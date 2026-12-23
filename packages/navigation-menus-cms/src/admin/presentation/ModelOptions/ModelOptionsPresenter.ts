@@ -16,9 +16,8 @@ class ModelOptionsPresenterImpl implements Abstraction.Interface {
     private loading = false;
     private models: ModelOption[] = [];
     private error: string | null = null;
-    /** The stored model id the select shows; empty when none is picked. */
     private modelId = "";
-    /** Each load and `dispose` takes the next number; an older answer is dropped. */
+    // Each load and `dispose` takes the next number; an older answer is dropped.
     private sequence = 0;
 
     constructor(private readonly describeNodeType: DescribeNodeTypeUseCase.Interface) {

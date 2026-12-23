@@ -49,9 +49,7 @@ interface ISetupOptions {
     canEdit?: boolean;
     canPublish?: boolean;
     canCreate?: boolean;
-    /** `null` registers no languages use case. */
     languages?: LanguageDto[] | null;
-    /** Replaces the languages use case's `execute`. */
     listLanguages?: Mock;
 }
 

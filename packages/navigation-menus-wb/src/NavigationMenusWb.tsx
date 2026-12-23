@@ -2,9 +2,6 @@ import React from "react";
 import { Admin } from "@webiny/project-extensions";
 import { Api } from "@webiny/project-extensions";
 
-/**
- * Website Builder node types and page events for navigation menus.
- */
 export const NavigationMenusWb = () => {
     return (
         <>

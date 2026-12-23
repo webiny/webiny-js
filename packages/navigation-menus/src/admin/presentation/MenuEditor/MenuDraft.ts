@@ -8,11 +8,6 @@ import type { MenuDraftSaveFields } from "./MenuDraftSaveFields.js";
 const TITLE_EDIT_TITLE = "Menu title";
 const SETTINGS_EDIT_TITLE = "Menu settings";
 
-/**
- * The menu's title and settings in the editor: the working values and the loaded
- * ones. `adopt` takes both from a menu, `adoptLoaded` only the loaded ones, so a publish, a
- * rollback or an unpublish keeps the unsaved edits as it keeps the working tree.
- */
 export class MenuDraft {
     title = "";
     settings: Record<string, unknown> = {};
@@ -41,7 +36,6 @@ export class MenuDraft {
         this.loadedSettings = menu.settings;
     }
 
-    /** Before a load: nothing loaded, nothing changed. */
     reset(): void {
         this.title = "";
         this.settings = {};
@@ -77,7 +71,6 @@ export class MenuDraft {
         return fields;
     }
 
-    /** "Menu title", then one "Menu settings" item naming every changed setting. */
     edits(fieldLabel: (key: string) => string): UnsavedEdit[] {
         const edits: UnsavedEdit[] = [];
         if (this.title !== this.loadedTitle) {
@@ -98,7 +91,6 @@ export class MenuDraft {
         return edits;
     }
 
-    /** Loaded keys first, then the added ones; a key set or removed on one side only counts. */
     private get changedKeys(): string[] {
         const loaded = this.loadedSettings;
         const working = this.settings;

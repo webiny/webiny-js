@@ -1,4 +1,3 @@
-/** The `entryId` a node stores in `data`; `null` when it stores none. */
 export class StoredEntryId {
     private constructor(private readonly entryId: string | null) {}
 

@@ -65,7 +65,6 @@ const tree: NavigationMenuNode[] = [
     }
 ];
 
-/** Simulated index lag: the group list hides these menu ids. */
 interface ListLag {
     hidden: string[];
 }

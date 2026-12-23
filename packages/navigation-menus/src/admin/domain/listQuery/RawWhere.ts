@@ -10,12 +10,10 @@ export interface RawWhereInvalid {
 
 export type RawWhereResult = RawWhereParsed | RawWhereInvalid;
 
-/** The raw filter text of a list query. */
 export class RawWhere {
     private static readonly INVALID_JSON_TEXT = "This is not valid JSON.";
     private static readonly NOT_OBJECT_TEXT = "Use a JSON object.";
 
-    /** The raw filter text of a stored `where`: pretty JSON, empty for no filter. */
     static text(where: unknown): string {
         if (where === undefined || where === null) {
             return "";
@@ -23,7 +21,6 @@ export class RawWhere {
         return JSON.stringify(where, null, 2);
     }
 
-    /** Parses the raw filter text; an empty text clears `where`. */
     static parse(text: string): RawWhereResult {
         if (text.trim() === "") {
             return { ok: true, where: undefined };

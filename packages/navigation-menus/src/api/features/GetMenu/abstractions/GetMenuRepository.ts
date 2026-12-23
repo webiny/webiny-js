@@ -11,7 +11,7 @@ export interface GetMenuRepositoryOutput {
     menu: StoredNavigationMenu;
     publishedRevisionId: string | null;
     token: MenuEditToken;
-    /** Of the latest revision, whichever revision was requested. */
+    // Of the latest revision, whichever revision was requested.
     latestSavedBy: NavigationMenuIdentity;
 }
 

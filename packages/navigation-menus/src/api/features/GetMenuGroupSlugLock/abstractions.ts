@@ -3,7 +3,7 @@ import type { Result } from "@webiny/feature/api";
 import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 
 export interface IGetMenuGroupSlugLockUseCase {
-    /** True once the group was ever built; a failed read counts as locked. */
+    // A failed read counts as locked.
     execute(groupId: string): Promise<Result<boolean, NavigationMenuNotAuthorizedError>>;
 }
 

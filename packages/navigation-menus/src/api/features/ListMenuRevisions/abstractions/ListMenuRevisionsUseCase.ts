@@ -15,7 +15,6 @@ export interface MenuRevisionRecord {
 }
 
 export interface NavigationMenuRevisionItem extends MenuRevisionRecord {
-    /** The system's last write into the revision is its current `savedOn`. */
     bySync: boolean;
 }
 

@@ -66,7 +66,6 @@ import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/Pe
 
 interface ISetupOptions {
     canEdit?: boolean;
-    /** Opens this older revision instead of the latest. */
     revision?: string;
     settings?: Record<string, unknown>;
     tree?: EditorNode[];
@@ -96,7 +95,6 @@ const LANGUAGE: MenuSettingsLevel = { level: "language", values: { trailingSlash
 
 const LOADED_SETTINGS: Record<string, unknown> = { baseUrl: "https://a.io" };
 
-/** A CMS-like ranking: a default key at node level checks the node's model key first. */
 const CMS_FIELD: SettingsFieldConfig = {
     key: DEFAULT_KEY,
     cascadeKeys: (input: SettingContextInput) => {
@@ -114,7 +112,6 @@ const PER_MODEL_FIELD: SettingsFieldConfig = {
     cascadeKeys: (input: SettingContextInput) => [input.settingKey, DEFAULT_KEY]
 };
 
-/** A node-level key for the trailing slash that outranks the menu's own value. */
 const TRAILING_SLASH_FIELD: SettingsFieldConfig = {
     key: "trailingSlash",
     cascadeKeys: (input: SettingContextInput) => {
@@ -856,10 +853,8 @@ describe("MenuSettingsPresenter", () => {
         expect(presenter.inheritedFor(node, DEFAULT_KEY)?.value).toBe("/a/{slug}");
         expect(presenter.fieldFor(ARTICLE_KEY)?.label).toBe("Entry URL");
 
-        // The first level with either key wins: the menu's default beats the site-wide model key.
         presenter.setValue(DEFAULT_KEY, "/menu/{slug}");
         expect(presenter.inheritedFor(node, DEFAULT_KEY)?.value).toBe("/menu/{slug}");
-        // On one level the model key beats the default.
         presenter.setValue(ARTICLE_KEY, "/menu-article/{slug}");
 
         const resolved = presenter.inheritedFor(node, DEFAULT_KEY);

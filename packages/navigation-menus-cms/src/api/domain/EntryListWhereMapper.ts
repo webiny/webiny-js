@@ -9,11 +9,9 @@ interface WhereFieldIds {
     dateOnly: Set<string>;
 }
 
-/**
- * Maps a stored `where` onto the CMS list input. The CMS renames only a top-level `location`, so
- * the folder is written as `wbyAco_location` at every level. A day on a date-only field becomes
- * bounds on the stored midnight value (`DateOnlyCondition`), added to the level's `AND`.
- * Everything else is passed through.
+/*
+ * The CMS renames only a top-level `location`, so the folder is written as `wbyAco_location` at
+ * every level.
  */
 export class EntryListWhereMapper {
     static map(model: CmsListModel, where: EntryListWhere): Record<string, unknown> {

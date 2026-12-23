@@ -102,34 +102,21 @@ vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     canEdit?: boolean;
-    /** Opens this older revision (the latest is "main#0002"). */
     revision?: string;
-    /** The menu's group is being duplicated. */
     duplicating?: boolean;
     nodeFields?: NodeFieldsData;
-    /** The menu is a copy of "main" (its record has a source). */
     copy?: boolean;
-    /** Every sent list node previews with these rows; without it the preview answers nothing. */
     previewRows?: ListPreviewNode[];
-    /** Preview issues by node id; a node with issues previews no rows. */
     previewIssues?: Record<string, ListNodePreviewIssue[]>;
-    /** The latest build's node issues. */
     buildNodeIssues?: Record<string, MenuNodeIssue[]>;
-    /** The loaded revision is the published one. */
     published?: boolean;
-    /** Replaces fields of the "news" list node. */
     news?: Partial<EditorNode>;
-    /** Replaces fields of the "contact" node. */
     contact?: Partial<EditorNode>;
-    /** The original's published tree, as the copy editor reads it. */
     original?: EditorNode[];
-    /** Root nodes after the fixture's. */
     extraNodes?: EditorNode[];
-    /** Issues kept for the loaded revision, as a refused publish from another revision keeps them. */
     keptIssues?: GatewayValidationIssue[];
 }
 
-/** A mocked use case `execute`. */
 type UseCaseMock = ReturnType<typeof vi.fn>;
 
 interface ISetupResult {
@@ -154,10 +141,6 @@ const node = (
     ...extra
 });
 
-/**
- * About(Company(PLC partners)), Shop (a type without registration), Legacy (unknown), Contact,
- * two list nodes (Products is from the original), Pricing (a link with an inherited title).
- */
 const createTree = (
     news: Partial<EditorNode> = {},
     contact: Partial<EditorNode> = {}
@@ -227,7 +210,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
     }
 ];
 
-/** A data form with local state (two nodes of one type must not share it); lists its errors. */
 const TestListForm = (props: NodeDataFormProps) => {
     const [draft, setDraft] = useState("");
     return (
@@ -248,10 +230,6 @@ const TestListForm = (props: NodeDataFormProps) => {
     );
 };
 
-/**
- * A lead form: writes `source` through the same `onChange` as the data form; its field is marked
- * for the focus after a rejected save, as the CMS model select is.
- */
 const TestListLeadForm = (props: NodeDataFormProps) => {
     const source = typeof props.data.source === "string" ? props.data.source : "";
     return (
@@ -276,11 +254,8 @@ const TestListLeadForm = (props: NodeDataFormProps) => {
     );
 };
 
-/** The loads the next mounted `TestConditionsForm` waits for; none: loaded at once. */
 interface IConditionsLoads {
-    /** After it the rows render, still disabled (the fields are described). */
     describe: Promise<void>;
-    /** After it the rows are enabled (the folders are loaded). */
     folders: Promise<void>;
 }
 
@@ -301,11 +276,6 @@ const deferred = (): IDeferredLoad => {
 
 type ConditionsStage = "loading" | "described" | "ready";
 
-/**
- * Two condition rows in the `where` wrapper, the second waiting for its value: once its loads
- * settle it keeps `where` as unfinished, marks the second row's value, and shows what the editor
- * handed back, as the list forms do.
- */
 const TestConditionsForm = (props: NodeDataFormProps) => {
     const { onKeep } = props;
     const [stage, setStage] = useState<ConditionsStage>(conditionsLoads ? "loading" : "ready");
@@ -360,20 +330,15 @@ const TestConditionsForm = (props: NodeDataFormProps) => {
     );
 };
 
-/** The props of every render of `TestLinkForm`, oldest first. */
 const linkFormRenders: NodeDataFormProps[] = [];
 
-/**
- * A link form that reports its picked target's title from an effect that lists the callback, as
- * the CMS model select does.
- */
+// Lists the callback in the effect, as the CMS model select does.
 const TestLinkForm = (props: NodeDataFormProps) => {
     linkFormRenders.push(props);
     const { onTargetTitle, onChange, data } = props;
     useEffect(() => {
         onTargetTitle("Pricing plans");
     }, [onTargetTitle]);
-    // Reports its data back on every change, as a form that normalises its data does.
     useEffect(() => {
         onChange({ ...data });
     }, [data, onChange]);
@@ -609,7 +574,6 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
 
 const renderPanels = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     const result = await createPresenter(options);
-    // The custom fields form reads the admin's runtime config from the app container.
     const appContainer = new Container();
     const runtimeConfig = new DefaultRuntimeConfig({});
     RuntimeConfigFeature.register(appContainer, runtimeConfig);
@@ -634,10 +598,9 @@ const selectNode = (presenter: Abstraction.Interface, id: string): void => {
     });
 };
 
-/** Queries inside the node form only (the tree panel has its own inputs). */
+// Queries inside the node form only (the tree panel has its own inputs).
 const form = () => within(screen.getByTestId("form"));
 
-/** Clicks the one "Load preview" button: the widget's, or the form alert's while a rule is unconfirmed. */
 const loadPreview = (): void => {
     fireEvent.click(form().getByRole("button", { name: "Load preview" }));
 };
@@ -649,7 +612,6 @@ const typeSelect = (): HTMLElement => form().getByRole("combobox", { name: /Node
 const textInput = (name: RegExp): HTMLInputElement =>
     form().getByRole<HTMLInputElement>("textbox", { name });
 
-/** `a` comes before `b` in the document. */
 const isBefore = (a: HTMLElement, b: HTMLElement): boolean =>
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
@@ -660,7 +622,6 @@ const validationError = (issues: GatewayValidationIssue[]) =>
         data: { issues }
     });
 
-/** Edits Legacy, so there is something to save, and saves into a rejection with these issues. */
 const saveRejected = async (
     presenter: Abstraction.Interface,
     updateMenu: UseCaseMock,
@@ -1095,7 +1056,6 @@ describe("NodeFormPanel", () => {
 
             selectNode(presenter, "plc");
             expect(document.activeElement).toBe(outside);
-            // Contact still has its issues: selecting it again does not focus its URL.
             selectNode(presenter, "contact");
             expect(document.activeElement).toBe(outside);
             outside.remove();
@@ -1893,7 +1853,6 @@ describe("NodeFormPanel", () => {
         const INLINE_TEXT =
             "The last build skipped it, so its pages are missing from the live menu. The nodes around it are not affected. Fix the field marked below.";
 
-        /** A page list whose limit is above the new maximum, skipped by the last build. */
         const LIMIT_STATE: ISetupOptions = {
             news: { data: { limit: 150 } },
             buildNodeIssues: {
@@ -1906,7 +1865,6 @@ describe("NodeFormPanel", () => {
             }
         };
 
-        /** A page list whose order is no longer available, shown in line. */
         const SORT_STATE: ISetupOptions = {
             news: { data: { sort: ["title_ASC"] }, expandPlacement: "inline" },
             buildNodeIssues: {
@@ -1923,7 +1881,6 @@ describe("NodeFormPanel", () => {
             }
         };
 
-        /** Pending preview answers (the generated rows of an expanded list node) have arrived. */
         const settle = async (): Promise<void> => {
             await act(async () => {
                 await Promise.resolve();

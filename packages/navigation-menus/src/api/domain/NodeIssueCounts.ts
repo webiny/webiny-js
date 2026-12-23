@@ -7,11 +7,7 @@ export interface MenuNodeIssueCounts {
     queryInvalid: number;
 }
 
-/** The node issues of a menu build, counted per kind. */
 export class NodeIssueCounts {
-    /**
-     * Counts nodes, not issues: notLive → broken; urlNotBuilt or generatedUrlNotBuilt → urlNotBuilt.
-     */
     static count(issues: NavigationNodeIssues): MenuNodeIssueCounts {
         const counts: MenuNodeIssueCounts = {
             broken: 0,

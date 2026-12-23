@@ -30,9 +30,7 @@ import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSe
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface CreateFailures {
-    /** The next group create fails without writing, once. */
     groupOnce: boolean;
-    /** The next settings record create fails without writing, once. */
     recordOnce: boolean;
 }
 
@@ -253,7 +251,6 @@ describe("DuplicateMenuGroupUseCase", () => {
         expect(ctx.tasks.triggered).toHaveLength(0);
         expect((await ctx.groups.findBySlug("main-two")).value).toBeNull();
 
-        // The half-written root holds no slug; it is listed without a group and can be deleted.
         const leftover = (await ctx.list.execute()).value!.items.find(
             entry => entry.title === "Main two"
         )!;

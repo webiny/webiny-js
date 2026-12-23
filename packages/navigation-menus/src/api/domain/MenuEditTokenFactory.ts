@@ -3,7 +3,6 @@ import type { MenuEditToken } from "./MenuEditToken.js";
 
 type MenuEditTokenSource = Pick<NavigationMenu, "id" | "savedOn" | "systemStamp">;
 
-/** Builds the edit token of a menu from its latest revision. */
 export class MenuEditTokenFactory {
     static create(latest: MenuEditTokenSource, publishedRevisionId: string | null): MenuEditToken {
         return {

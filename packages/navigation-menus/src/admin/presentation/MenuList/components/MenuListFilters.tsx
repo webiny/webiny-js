@@ -9,7 +9,6 @@ export interface MenuListFiltersProps {
     languageOptions: MenuLanguageOption[];
 }
 
-/** Always shown (no toggle): status and language, read from and written to the list filters. */
 export const MenuListFilters = createReactiveComponent(
     ({ languageOptions }: MenuListFiltersProps) => {
         return (

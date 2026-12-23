@@ -9,7 +9,6 @@ interface CodeChangedAlertProps {
     presenter: NavigationSettingsPresenter.Interface;
 }
 
-/** The banner above the split view: what changed in code and the action that rebuilds the menus. */
 export const CodeChangedAlert = createReactiveComponent(({ presenter }: CodeChangedAlertProps) => {
     const { vm } = presenter;
     const banner = vm.codeChanges;

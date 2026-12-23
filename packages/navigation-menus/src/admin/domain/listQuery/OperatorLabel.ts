@@ -1,6 +1,5 @@
 import type { QueryFieldValueType } from "./QueryField.js";
 
-/** The label of a condition operator for a field type; an unknown operator shows its key. */
 export class OperatorLabel {
     private static readonly LABELS: Record<string, string> = {
         eq: "is",

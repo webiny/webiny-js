@@ -10,7 +10,6 @@ export interface CopySyncErrorProps {
     line: CopyLineVm;
 }
 
-/** The copy's last sync failure with "Try again", disabled by the same reason as "Sync now". */
 export const CopySyncError = ({ presenter, line }: CopySyncErrorProps) => {
     const { syncError } = line;
     if (!syncError) {

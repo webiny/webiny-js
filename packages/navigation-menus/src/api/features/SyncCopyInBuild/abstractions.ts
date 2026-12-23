@@ -7,25 +7,21 @@ import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSe
 import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
-/** The copy's source as published, through `toSourceTree`. */
+// Through `MenuTree.toSourceTree`.
 export interface CopySyncSource {
     menuId: string;
     tree: NavigationMenuNode[];
     hash: string;
 }
 
-/** A sync of the copy in this turn. */
 export interface CopySyncPlan {
     source: CopySyncSource;
     previousSourceTree?: NavigationMenuNode[];
-    /** The `syncRequestedAt` value of a pending forced sync. */
     forcedAt?: string;
 }
 
-/** A re-map of the copy's missing and dead targets in this turn. */
 export interface CopyRemapPlan {
     source: CopySyncSource;
-    /** Copy node ids with a `notLive` issue in the copy's build. */
     deadNodeIds: string[];
 }
 
@@ -36,35 +32,27 @@ export interface SyncCopyInBuildInput {
     latest: NavigationMenu;
     published: NavigationMenu | null;
     state: NavigationMenuSyncState | null;
-    /** The latest owner record the step has seen. */
     owner: NavigationMenuGroupOwner;
-    /** Null: the copy does not sync in this turn. */
     plan: CopySyncPlan | null;
-    /** Null: the copy is not re-mapped in this turn. */
+    // The step already wrote in this call: from here on the turn never fails.
     remap: CopyRemapPlan | null;
-    /** The step already wrote in this call: from here on the turn never fails. */
     wroteBefore: boolean;
 }
 
 export interface SyncCopyInBuildOutput {
-    /**
-     * done: go on with the next copy; changed: an editor saved after the step's read (the copy
-     * is left unhandled); released: the owner record is not ours; continue: a storage failure
-     * after a write, the step stops for this iteration.
+    /*
+     * changed: an editor saved after the step's read, the copy is left unhandled. continue: a
+     * storage failure after a write, the step stops for this iteration.
      */
     status: "done" | "changed" | "released" | "continue";
     owner: NavigationMenuGroupOwner;
     state: NavigationMenuSyncState | null;
-    /** The copy's latest revision after the turn. */
     latest: NavigationMenu;
-    /** Set when the turn published the copy. */
     published: NavigationMenu | null;
-    /** A system write or publish happened in this turn. */
     wrote: boolean;
 }
 
 export interface ISyncCopyInBuild {
-    /** One copy's turn in the build's sync step: state, sync, re-map, adopt, publish. */
     execute(
         input: SyncCopyInBuildInput
     ): Promise<Result<SyncCopyInBuildOutput, NavigationMenuPersistenceError>>;

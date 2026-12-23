@@ -52,7 +52,6 @@ export class SegmentItemSummary {
         return text === "" ? null : `${row.fieldLabel} ${text}`;
     }
 
-    /** The level label of the first row whose winning entry is its own key, else null. */
     private inheritedFrom(): string | null {
         for (const row of this.input.rows) {
             const winner = row.chain.find(entry => entry.used);

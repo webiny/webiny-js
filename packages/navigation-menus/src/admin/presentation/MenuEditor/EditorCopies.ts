@@ -3,12 +3,6 @@ import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/abstractions.js";
 import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 
-/**
- * The editor as a host of the language copies drawer: every copies answer, and a
- * create or mode change, replaces the language switcher's copies and original and, when the open
- * menu is a listed copy, its `record.syncMode`; the drawer asks the editor's dirty
- * state for its own menu; a detach of the open copy reloads the editor.
- */
 export class EditorCopies implements LanguageCopiesPresenter.Listener {
     constructor(private readonly host: EditorCopiesHost) {}
 
@@ -29,9 +23,9 @@ export class EditorCopies implements LanguageCopiesPresenter.Listener {
         this.adopt(data);
     }
 
-    /**
-     * The drawer's read before this already gave the copies (`copiesRead`); a detach of the open
-     * copy loads it again, as an original.
+    /*
+     * The drawer's read before this already gave the copies (`copiesRead`); a detached copy loads
+     * again, as an original.
      */
     copyDetached(menuId: string): void {
         const host = this.host;

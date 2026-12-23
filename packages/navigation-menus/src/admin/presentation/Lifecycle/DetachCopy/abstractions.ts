@@ -5,11 +5,9 @@ export interface DetachCopyOpenInput {
     menuId: string;
     title: string;
     languageLabel: string;
-    /** Called once when the dialog closes; `detached` is true after a successful detach. */
     onClosed?(detached: boolean): void;
 }
 
-/** A host's toast after a detach; gets the copy's title and language label. */
 export type CopyDetachedListener = (title: string, languageLabel: string) => void;
 
 export interface DetachCopyVm {
@@ -19,7 +17,6 @@ export interface DetachCopyVm {
     identifier: string;
     identifierFeedback: IdentifierFeedbackVm;
     detaching: boolean;
-    /** The danger alert: the error, else the failed identifier check's message. */
     alert: string | null;
     canSubmit: boolean;
 }
@@ -29,7 +26,6 @@ export interface IDetachCopyPresenter {
     open(input: DetachCopyOpenInput): void;
     close(): void;
     setIdentifier(value: string): void;
-    /** True when the copy was detached. */
     submit(): Promise<boolean>;
     dispose(): void;
 }

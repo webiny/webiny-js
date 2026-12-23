@@ -21,7 +21,7 @@ import type { BuildStatusVm } from "./abstractions.js";
 import { BuildLanguageLineText } from "./BuildLanguageLineText.js";
 import { BuildStatusState } from "./BuildStatusState.js";
 
-/** The build message reads the status back; this read only covers a message that never came. */
+// The build message reads the status back; this read only covers a message that never came.
 const FALLBACK_INTERVAL_MS = 60_000;
 const IDENTIFIER_IN_USE_TEXT = "Identifier in use";
 const STOPPED_TEXT = "Stopped · live menu not updated";
@@ -30,17 +30,13 @@ const LABEL_SEPARATOR = ", ";
 
 class BuildStatusPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
-    /** Set by `dispose`, cleared by `start`: no read and no fallback read in between. */
     private disposed = false;
     private input: BuildStatusStartInput | null = null;
     private status: MenuBuildStatus | null = null;
     private detailsOpen = false;
     private timer: ReturnType<typeof setTimeout> | null = null;
-    /** Each `start`, `reset` and `refresh` takes the next number; an older read is dropped. */
     private sequence = 0;
-    /** Removes the build message listener; set by `start`, called by `reset` and `dispose`. */
     private unsubscribe: (() => void) | null = null;
-    /** A build message came and no read has shown the finished build yet. */
     private messageUnread = false;
     endedBuilds = 0;
 
@@ -230,8 +226,8 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
             return;
         }
         /*
-         * Marked before the request: the build message can come back before the response,
-         * and a mark made after it would drop that message's read.
+         * Marked before the request: the build message can come back before the response, and a
+         * mark made after it would drop that message's read.
          */
         this.markBuilding();
         const result = await this.rebuildMenu.execute(input.menuId);
@@ -277,11 +273,10 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         this.clearTimer();
         this.unsubscribe?.();
         this.unsubscribe = null;
-        // A read still running is dropped.
         this.sequence += 1;
     }
 
-    /** The permission first, then a menu with nothing published (a build builds only that). */
+    // The permission first, then a menu with nothing published (a build builds only that).
     private static rebuildDisabledReason(input: BuildStatusStartInput | null): string | null {
         if (!input) {
             return null;
@@ -292,7 +287,6 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         return input.hasPublished ? null : SHARED_REASONS.publishFirst;
     }
 
-    /** The group-level `slugConflict` and `outdated` of the refreshed status apply to every line. */
     private reason(menuId: string, status: MenuBuildStatus): string | null {
         const member = this.host?.notBuiltMembers.member(menuId);
         if (!member) {

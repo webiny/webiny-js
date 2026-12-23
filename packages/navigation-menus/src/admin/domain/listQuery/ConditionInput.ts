@@ -2,9 +2,7 @@ import type { QueryField } from "./QueryField.js";
 import type { ConditionValue } from "./QueryRow.js";
 import type { ValueInputKind } from "./ValueInputKind.js";
 
-/** The value input of a condition row: which input a field and operator take, and its value. */
 export class ConditionInput {
-    /** At most this many values in an `in` / `not_in` list. */
     static readonly MAX_LIST_VALUES = 50;
 
     private static readonly NUMBER_TEXT = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
@@ -12,7 +10,6 @@ export class ConditionInput {
     private static readonly PAIR_OPERATORS = ["between", "not_between"];
     private static readonly DATE_RANGE_OPERATORS = ["lt", "lte", "gt", "gte"];
 
-    /** Which value input a field and operator take. */
     static kindOf(field: QueryField, operator: string): ValueInputKind {
         if (operator === "empty" || operator === "not_empty") {
             return "none";
@@ -35,10 +32,7 @@ export class ConditionInput {
         return field.valueType;
     }
 
-    /**
-     * The typed server value of an input, or `undefined` when the input gives none (the row is then
-     * not filled). "is empty" / "is not empty" always give `null`.
-     */
+    // `undefined` means the row is not filled. "is empty" / "is not empty" give `null`.
     static toValue(
         field: QueryField,
         operator: string,
@@ -71,7 +65,6 @@ export class ConditionInput {
         }
     }
 
-    /** The value in the shape its input takes: a string, a string list or a string pair. */
     static fromValue(field: QueryField, operator: string, value: ConditionValue): unknown {
         const kind = ConditionInput.kindOf(field, operator);
         switch (kind) {
@@ -114,7 +107,7 @@ export class ConditionInput {
         return input;
     }
 
-    /** The option's typed value for a picked string; an unknown string stays as it is (a kept value). */
+    // An unknown string is a kept value.
     private static toChoice(field: QueryField, input: string): string | number | boolean {
         const option = field.options?.find(item => String(item.value) === input);
         return option ? option.value : input;

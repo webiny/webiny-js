@@ -7,7 +7,6 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface GetMenuEffectiveSettingsInput {
     menuId: string;
-    /** "latest" (default), "published", or a revision id. */
     revision?: "latest" | "published" | string;
 }
 
@@ -18,9 +17,7 @@ export interface EffectiveSettingValue {
 }
 
 export interface MenuEffectiveSettings {
-    /** Winner per key, sorted by key. */
     values: EffectiveSettingValue[];
-    /** Every level's valid values, most specific first. */
     levels: NavigationSettingsLevelValues[];
 }
 

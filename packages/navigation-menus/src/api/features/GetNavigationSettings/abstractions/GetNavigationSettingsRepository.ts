@@ -4,7 +4,7 @@ import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IGetNavigationSettingsRepository {
-    /** No permission check: used by the settings cascade callers. Never writes. */
+    // No permission check. Never writes.
     execute(): Promise<Result<NavigationSettings, NavigationMenuPersistenceError>>;
 }
 

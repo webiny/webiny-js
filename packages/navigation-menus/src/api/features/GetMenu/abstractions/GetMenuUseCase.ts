@@ -10,7 +10,6 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface GetMenuInput {
     menuId: string;
-    /** "latest" (default), "published", or a revision id (`<menuId>#000N`). */
     revision?: "latest" | "published" | string;
 }
 
@@ -19,7 +18,7 @@ export interface NavigationMenuDetails {
     group: NavigationMenuGroup;
     record: NavigationMenuSettingsRecord;
     publishedRevisionId: string | null;
-    /** Built from the latest revision, whichever revision was requested. */
+    // Built from the latest revision, whichever revision was requested.
     token: MenuEditToken;
 }
 

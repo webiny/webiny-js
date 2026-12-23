@@ -12,7 +12,6 @@ export interface NodesOfType {
     titleOnly: NavigationMenuNode[];
 }
 
-/** Menu nodes grouped by node type, so each type resolves and expands its nodes in one call. */
 export class NodeTypeGroups {
     private readonly groups = new Map<string, NodesOfType>();
 
@@ -26,18 +25,15 @@ export class NodeTypeGroups {
         this.groupOf(nodeType, node.type).nodes.push(node);
     }
 
-    // Resolved with the others, never expanded.
     addForTitle(nodeType: NavigationNodeType.Interface, node: NavigationMenuNode): void {
         this.groupOf(nodeType, node.type).titleOnly.push(node);
     }
 
-    /** All grouped nodes, group by group. */
     nodes(): NavigationMenuNode[] {
         const groups = Array.from(this.groups.values());
         return groups.flatMap(group => [...group.nodes, ...group.titleOnly]);
     }
 
-    /** One `resolve` call per type; the resolutions by node id. */
     async resolve(
         context: NavigationNodeTypeContext
     ): Promise<Map<string, NavigationNodeResolution>> {
@@ -67,7 +63,6 @@ export class NodeTypeGroups {
         return Object.fromEntries(entries);
     }
 
-    /** One `expand` call per expanding type; the expansions by node id. */
     async expand(
         context: NavigationNodeTypeContext
     ): Promise<Map<string, NavigationNodeExpansion>> {

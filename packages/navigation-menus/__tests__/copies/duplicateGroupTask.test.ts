@@ -39,9 +39,7 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface CreateCalls {
-    /** Ids passed to `CreateMenuRepository`, failed attempts included. */
     ids: string[];
-    /** Ids whose next create fails once. */
     failOnce: Set<string>;
 }
 
@@ -143,7 +141,6 @@ const publishedOf = async (ctx: Context, menuId: string): Promise<NavigationMenu
     return StoredMenuReader.toMenus(stored.value!).value![0] ?? null;
 };
 
-/** The copy's editor removes "Home", which leaves a tombstone. */
 const removeHome = async (ctx: Context, menuId: string) => {
     const latest = (await latestOf(ctx, menuId))!;
     const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({

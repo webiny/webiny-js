@@ -18,11 +18,7 @@ export interface StaleSaveDialogProps {
     dialog: StaleDialogState;
 }
 
-/**
- * A save or publish refused as stale. With unsaved edits it cannot be dismissed:
- * Escape, the overlay and a close button do nothing, so the edits stay listed until "Reload menu".
- * Without edits it is dismissible: Cancel, Escape and the close button close it.
- */
+// With unsaved edits it cannot be dismissed, so the edits stay listed until "Reload menu".
 export const StaleSaveDialog = createReactiveComponent(
     ({ presenter, dialog }: StaleSaveDialogProps) => {
         const hasEdits = dialog.edits.length > 0;

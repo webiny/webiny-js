@@ -10,7 +10,6 @@ export class SettingsLevelText {
         private readonly languageName: string
     ) {}
 
-    /** `languageName` is the language level's text; the other levels ignore it. */
     static from(level: SettingsLevelName, languageName: string): SettingsLevelText {
         return new SettingsLevelText(level, languageName);
     }

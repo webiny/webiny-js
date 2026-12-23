@@ -73,9 +73,7 @@ vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     tree?: EditorNode[];
-    /** A German copy of "main" using `publish` sync mode, published. */
     copy?: boolean;
-    /** The latest revision is published; defaults to `copy`. */
     published?: boolean;
     build?: MenuBuildStatus;
 }
@@ -340,7 +338,7 @@ const dialog = (): HTMLElement => screen.getByRole("dialog");
 
 const button = (name: string): HTMLElement => screen.getByRole("button", { name });
 
-/** The type's title; its icon repeats the label for assistive technology. */
+// The type's icon repeats the label for assistive technology.
 const typeItem = (view: ReturnType<typeof within>, label: string): HTMLElement =>
     view.getByText(label, { selector: "div" });
 
@@ -379,7 +377,6 @@ describe("EditorDialogs", () => {
             expect(view.getByText("Holds other nodes.")).toBeTruthy();
             expect(view.getByText("Links to another website.")).toBeTruthy();
             expect(view.getByTestId("external-icon")).toBeTruthy();
-            // "Basic" comes before "Other apps"; the unregistered list type has no description.
             expect(
                 view.getByText("Basic").compareDocumentPosition(view.getByText("Other apps")) &
                     Node.DOCUMENT_POSITION_FOLLOWING

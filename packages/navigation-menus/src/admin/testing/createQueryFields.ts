@@ -1,6 +1,5 @@
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 
-/** Fields of every value type, CMS-like: all with `emptyOperators` except `folderId` and `path`. */
 export const createQueryFields = (): QueryField[] => [
     {
         id: "title",

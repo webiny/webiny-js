@@ -6,7 +6,6 @@ import { MenuListPresenterFeature } from "~/admin/presentation/MenuList/feature.
 import { NewMenuPresenterFeature } from "~/admin/presentation/NewMenu/feature.js";
 import { MenuListViewInner } from "./MenuListViewInner.js";
 
-/** The menu list: a fresh presenter per visit, in its own child container. */
 export const MenuListView = () => {
     const container = useContainer();
 

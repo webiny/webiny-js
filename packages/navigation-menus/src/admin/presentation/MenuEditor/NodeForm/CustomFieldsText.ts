@@ -1,4 +1,3 @@
-/** How many custom fields the developers added to the node form. */
 export class CustomFieldsText {
     public static of(count: number): string {
         if (count === 1) {

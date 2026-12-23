@@ -14,7 +14,6 @@ type IDeleteMenuRevisionError =
     | NavigationMenuPersistenceError;
 
 export interface IDeleteMenuRevisionUseCase {
-    /** `revisionId` is `<menuId>#<version>`. */
     execute(revisionId: string): Promise<Result<void, IDeleteMenuRevisionError>>;
 }
 

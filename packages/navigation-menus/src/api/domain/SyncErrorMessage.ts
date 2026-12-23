@@ -1,8 +1,6 @@
 import { NavigationMenuValidationError } from "./errors.js";
 
-/** A copy's `syncErrors` message: validation issues name the node and the issue code. */
 export class SyncErrorMessage {
-    /** Issues a message names; the rest are counted. */
     private static readonly MAX_NAMED_ISSUES = 5;
 
     static describe(error: Error): string {

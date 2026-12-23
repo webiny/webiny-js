@@ -12,9 +12,6 @@ import type { NodeFormProps } from "./NodeFormProps.js";
 const MUTED = "text-neutral-strong";
 const CUSTOM_FIELDS_FORM_NAME = "Navigation menu node fields";
 
-/**
- * The fields of every node type after Title, as `Grid` columns: the switches side by side.
- */
 export const CommonFields = createReactiveComponent(({ presenter, node, vm }: NodeFormProps) => {
     const { nodeForm } = presenter;
     const readOnly = vm.kind === "readOnly";

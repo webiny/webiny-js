@@ -32,17 +32,14 @@ interface ISystemWriteInput {
     latest: NavigationMenu;
     stamp: string;
     publishing: boolean;
-    /** Set when an adopt is pending. */
     adoptRequestedAt?: string;
-    /** The source hash of a sync in this turn. */
     sourceHash?: string;
-    /** Null: only the stamp is written (adopt). */
+    // Null: only the stamp is written (adopt).
     tree: NavigationMenuNode[] | null;
 }
 
 interface ISystemWrite {
     write: WriteMenuBySystemUseCase.Input;
-    /** The stamp pending, the adopt and the sync handled. */
     done: NavigationMenuSyncStatePatch;
 }
 
@@ -72,17 +69,13 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             published: null,
             wrote: false
         };
-        /** Set: the copy's turn failed; null: it succeeded. */
         let failure: string | null = null;
-        /** A write or publish of this copy that the owner record must follow. */
         let changed = false;
-        /** An editor saved the copy after the step's read: the copy is left unhandled. */
+        // An editor saved the copy after the step's read: the copy is left unhandled.
         let editorChanged = false;
         let written: NavigationMenu | null = null;
-        /** The forced sync request this turn handled. */
         let handledAt: string | undefined = undefined;
 
-        // A copy the task sees for the first time gets its sync state.
         if (!turn.state) {
             const lostBeforeState = await this.reReadOwner(input, turn);
             if (lostBeforeState) {
@@ -99,10 +92,6 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
         }
 
-        /*
-         * The copy's tree synced from its source and re-mapped, in the copy's language: one
-         * mapping call per turn.
-         */
         let sync: CopyTreeSync | null = null;
         if (plan) {
             sync = { sourceTree: plan.source.tree, previousSourceTree: plan.previousSourceTree };
@@ -145,8 +134,8 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         const tree = change?.changed ? change.tree : null;
 
         /*
-         * System write, in this order: the next stamp (publishing modes), the revision, then
-         * the stamp pending, the adopt and the sync handled.
+         * Write order: next stamp (publishing modes), revision, then stamp pending, adopt and sync
+         * handled.
          */
         if (turn.state && failure === null && (adoptPending || tree)) {
             const { write, done } = SyncCopyInBuildImpl.systemWrite({
@@ -158,7 +147,6 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 tree
             });
 
-            // The next stamp.
             if (publishing) {
                 const lostBeforeStamp = await this.reReadOwner(input, turn);
                 if (lostBeforeStamp) {
@@ -176,7 +164,6 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 }
             }
 
-            // The revision with that stamp.
             if (failure === null) {
                 const lostBeforeWrite = await this.reReadOwner(input, turn);
                 if (lostBeforeWrite) {
@@ -197,7 +184,6 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 }
             }
 
-            // The stamp is pending, the adopt and the sync handled.
             if (written) {
                 const doneResult = await this.syncStates.update(menuId, {
                     ...done,
@@ -235,11 +221,9 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         }
 
         /*
-         * Completes the sync-state update after a crash between the revision write and that
-         * update: the stamp is recorded as pending and the latest revision's `savedOn` as the
-         * last system write. An editor save between the crash and this heal is recorded as the
-         * system write. A draft-mode crash after the revision write is not detectable (no next
-         * stamp) and not healed.
+         * Heals a crash between the revision write and the sync-state update. An editor save in
+         * between is recorded as the system write. A draft-mode crash there is not detectable (no
+         * next stamp).
          */
         if (
             turn.state &&
@@ -269,8 +253,8 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         }
 
         /*
-         * Publish per the copy's mode, checked again on the directly read record and, without a
-         * write in this turn, on the directly read latest revision of a `publishWhenTranslated` copy.
+         * Publish is checked again on the directly read record and, for a `publishWhenTranslated`
+         * copy not written in this turn, on its directly read latest revision.
          */
         const published = input.published;
         if (
@@ -325,7 +309,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
         }
 
-        // The owner record follows the turn; an unhandled copy keeps its `syncErrors` entry.
+        // An unhandled copy keeps its `syncErrors` entry.
         const hasError = !editorChanged && Object.hasOwn(turn.owner.syncErrors, menuId);
         if (changed || failure !== null || hasError || handledAt !== undefined) {
             const patch = SyncCopyInBuildImpl.ownerPatch(menuId, failure, editorChanged, handledAt);
@@ -345,10 +329,6 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         return Result.ok({ ...turn, status: editorChanged ? "changed" : "done" });
     }
 
-    /**
-     * Re-reads the group owner before a write. Returns the turn's result when the task lost the
-     * group (or could not read the owner); `null` when it still owns it.
-     */
     private async reReadOwner(
         input: SyncCopyInBuildAbstraction.Input,
         turn: SyncCopyInBuildAbstraction.Output
@@ -387,7 +367,6 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         return { write, done };
     }
 
-    /** The owner record after the turn; an unhandled copy keeps its `syncErrors` entry. */
     private static ownerPatch(
         menuId: string,
         failure: string | null,

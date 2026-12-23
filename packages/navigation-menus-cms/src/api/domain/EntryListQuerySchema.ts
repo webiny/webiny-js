@@ -2,20 +2,16 @@ import { z } from "zod";
 import type { EntryListQuery } from "./EntryListQuery.js";
 import type { EntryListWhere } from "./EntryListQuery.js";
 
-/** The longest string value a condition may hold. */
 const MAX_VALUE_LENGTH = 200;
 const MAX_ARRAY_LENGTH = 50;
 
-/** The most conditions in one `AND` / `OR` list and the most keys in one condition object. */
 const MAX_CONDITIONS = 50;
 
-/** The top-level `where` is depth 1; nesting through `AND` / `OR` goes down to depth 3. */
 const MAX_WHERE_DEPTH = 3;
 
 const scalar = z.union([z.string().max(MAX_VALUE_LENGTH), z.number(), z.boolean()]);
 const conditionValue = z.union([scalar, z.null(), z.array(scalar).min(1).max(MAX_ARRAY_LENGTH)]);
 
-/** The shape a `cmsEntryList` node stores in `data`. */
 export class EntryListQuerySchema {
     static readonly DEFAULT_LIMIT = 10;
     static readonly MAX_LIMIT = 100;

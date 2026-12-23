@@ -104,15 +104,11 @@ interface ISetupOptions {
     canPublish?: boolean;
     canDelete?: boolean;
     withHotkeyLayer?: boolean;
-    /** The original's language; null for a language-less menu. */
     language?: string | null;
     copies?: MenuCopiesData;
     revisions?: MenuRevisionItem[];
-    /** The latest revision is the published one; else nothing is published. */
     published?: boolean;
-    /** The route's `drawer` param. */
     drawer?: "settings" | null;
-    /** The group is being duplicated. */
     duplicating?: boolean;
 }
 
@@ -219,7 +215,6 @@ const createDetails = (
     }
 });
 
-/** The same details with their latest revision published. */
 const withLatestPublished = (details: MenuDetails): MenuDetails => ({
     ...details,
     publishedRevisionId: details.token.latestRevisionId,
@@ -259,7 +254,6 @@ const COPIES: MenuCopiesData = {
     ]
 };
 
-/** Blocks a transition while any guard says so, as the admin router does. */
 class FakeRouter {
     public guards: RouteTransitionGuardConfig[] = [];
     public navigations: INavigation[] = [];
@@ -296,7 +290,6 @@ class FakeRouter {
         this.pending = null;
     };
 
-    /** The editor reads the matched route through `useRoute`. */
     public vm = { currentRoute: undefined };
     public replacedParams: unknown[] = [];
     public replaceRouteParams = vi.fn((cb: (params: Record<string, string>) => unknown) => {
@@ -310,7 +303,6 @@ class FakeRouter {
     public bootstrap = vi.fn();
 }
 
-/** The admin dialogs, reduced to a title and its two actions. */
 const TestDialogs = ({ children }: ITestDialogsProps) => {
     const [dialog, setDialog] = useState<ITestDialog | null>(null);
     const context = {
@@ -360,7 +352,6 @@ interface IHotkeyLayerProps {
     children: React.ReactNode;
 }
 
-/** A layer above any the editor could use, as the admin command palette registers. */
 const HotkeyLayer = ({ onKey, children }: IHotkeyLayerProps) => {
     useHotkeys({ zIndex: 1000, keys: { "mod+k": onKey } });
     return <>{children}</>;
@@ -387,7 +378,6 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     const canEdit = options.canEdit ?? true;
     const canPublish = options.canPublish ?? true;
     const canDelete = options.canDelete ?? true;
-    // A detached copy reads as an original of its own group from then on.
     const detachedIds = new Set<string>();
     const readDetails = (menuId: string, revision: string): MenuDetails => {
         const language = menuId === "main" ? (options.language ?? "en-US") : "de-DE";
@@ -536,7 +526,6 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         );
         return (
             <CompositionProvider>
-                {/* The admin's config root: the editor declares its breadcrumb into it. */}
                 <Properties name={"AdminConfig"}>
                     <AdminUiProvider>
                         <DiContainerProvider container={container}>
@@ -586,7 +575,6 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     };
 };
 
-/** A keydown at the page; returns the event to read `defaultPrevented`. */
 const press = (key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent => {
     const event = new KeyboardEvent("keydown", {
         key,
@@ -622,7 +610,6 @@ const pressOnTree = (key: string, modifiers: KeyboardEventInit = {}): KeyboardEv
 const saveButton = (): HTMLButtonElement =>
     screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
 
-/** The reason a disabled action gives to assistive technology (`aria-describedby`). */
 const describedReason = (element: HTMLElement): string | null => {
     const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
     return id ? (document.getElementById(id)?.textContent ?? null) : null;
@@ -634,7 +621,7 @@ const makeDirty = (presenter: MenuEditorPresenter.Interface): void => {
     });
 };
 
-/** The language switcher; the node form's "Node type" select is the other combobox. */
+// The node form's "Node type" select is the other combobox.
 const LANGUAGE_SWITCHER = { name: (name: string) => !name.includes("Node type") };
 
 const openLanguageOptions = async (): Promise<void> => {
@@ -653,7 +640,6 @@ const pickLanguage = async (label: string): Promise<void> => {
     });
 };
 
-/** The node form's Title input of the selected Contact node. */
 const contactTitleInput = (): HTMLElement | undefined =>
     screen
         .getAllByRole<HTMLInputElement>("textbox", { hidden: true })
@@ -684,7 +670,6 @@ const contactTitleError = (): DomainError =>
         }
     });
 
-/** The closest ancestor matching the selector, which the test expects to exist. */
 const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
     const found = element.closest<HTMLElement>(selector);
     if (!found) {
@@ -1302,7 +1287,6 @@ describe("MenuEditorView", () => {
         expect(router.replacedParams).toEqual([{ menuId: "main" }]);
         expect(loadMenuSettings).toHaveBeenCalledTimes(1);
 
-        // The route without `drawer` keeps the same editor; a reload does not open it again.
         act(() => {
             presenter().menuSettings.close();
         });

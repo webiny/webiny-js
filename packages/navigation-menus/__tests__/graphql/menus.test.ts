@@ -61,7 +61,6 @@ class ThrowingDescribeNodeTypeImpl
 }
 
 interface SyncStateReads {
-    /** Every `getMany` fails while set. */
     fail: boolean;
 }
 
@@ -564,7 +563,6 @@ describe("Navigation menus GraphQL: revisions written by sync", () => {
         return revisions.map(revision => [revision.version, revision.bySync]);
     };
 
-    /** Revision 1 published, revision 2 a draft saved by the editor. */
     const createTwoRevisions = async (slug: string) => {
         const created = await run(CREATE_MENU, { input: { title: "Main", slug, tree } });
         const first: WrittenRevision = created.data.navigationMenus.createMenu.data;

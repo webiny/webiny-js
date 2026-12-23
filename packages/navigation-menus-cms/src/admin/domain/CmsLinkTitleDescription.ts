@@ -1,6 +1,5 @@
 import type { NavigationMenuNode } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 
-/** The hint under a `cmsEntry` or `cmsModel` node's title while it is empty and the target's name shows. */
 export class CmsLinkTitleDescription {
     private static readonly ENTRY_TEXT =
         "Empty, so it shows the entry's title. Type to use a different one in this menu.";
@@ -24,7 +23,6 @@ export class CmsLinkTitleDescription {
         return new CmsLinkTitleDescription(text);
     }
 
-    /** `undefined` when the node has its own title. */
     toText(): string | undefined {
         return this.text;
     }

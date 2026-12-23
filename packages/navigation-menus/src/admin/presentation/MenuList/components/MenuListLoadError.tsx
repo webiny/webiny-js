@@ -5,7 +5,6 @@ export interface MenuListLoadErrorProps {
     onRetry: () => void;
 }
 
-/** The menus could not be loaded: a danger alert with "Try again", no rows. */
 export const MenuListLoadError = ({ onRetry }: MenuListLoadErrorProps) => {
     return (
         <Alert

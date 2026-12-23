@@ -1,8 +1,4 @@
-/**
- * Seeds the navigation menu list states the public GraphQL API can reach, on a deployed
- * environment. Not a test (the runner only picks up `*.test.ts`) and not shipped (the package
- * builds `src` only). See README.md. Holds no URL, key or secret: both come from the environment.
- */
+// Seeds a deployed environment (see README.md). The URL and the key come from the environment.
 
 interface NavigationMenuNodeInput {
     id: string;
@@ -192,10 +188,8 @@ const request = async (query: string, variables: object): Promise<WriteResponse>
     return operation as unknown as WriteResponse;
 };
 
-/** The CMS manage endpoint sits next to the main one: `/graphql` becomes `/cms/manage`. */
 const cmsUrl = apiUrl.replace(/\/graphql\/?$/, "/cms/manage");
 
-/** A CMS manage or website builder operation: the single field under its namespace, unwrapped. */
 const unwrapEnvelope = (label: string, envelope: Envelope): unknown => {
     if (envelope.error) {
         return fail(`${label} failed: ${JSON.stringify(envelope.error)}`);
@@ -326,7 +320,6 @@ interface ContentModelField {
     settings?: Record<string, unknown>;
 }
 
-/** A content model the seed creates once; a rerun finds it and skips it. */
 interface SeedModel {
     modelId: string;
     name: string;
@@ -510,10 +503,6 @@ const findPage = async (): Promise<ListedPage | undefined> => {
     return pages.find(page => page.status === "published") ?? pages[0];
 };
 
-/**
- * The throwaway model: created with a `region` field, two published entries, then (after the
- * menu filtering on `region` built) updated without that field.
- */
 const CREATE_MODEL = /* GraphQL */ `
     mutation SeedCreateModel($data: CmsContentModelCreateInput!) {
         createContentModel(data: $data) {
@@ -601,7 +590,6 @@ const createSeedModel = async (model: SeedModel): Promise<boolean> => {
     return true;
 };
 
-/** The entry's values and, for an entry in a folder, the folder id. */
 interface SeedEntry {
     values: Record<string, string>;
     folderId?: string;
@@ -732,7 +720,6 @@ const waitForBuild = async (menuId: string): Promise<BuildStatus> => {
 };
 
 const seedEditorLists = async (prefix: string): Promise<void> => {
-    // 7. List nodes and the three single-target nodes, ids resolved at run time.
     const model = await findNavigationModel();
     const entry = model ? await findEntry(model.modelId) : undefined;
     const page = await findPage();
@@ -787,7 +774,6 @@ const seedEditorLists = async (prefix: string): Promise<void> => {
     });
     await publishMenu(lists);
 
-    // 8. The invalid CMS list: filter on a field of a throwaway model, then remove the field.
     if (!(await createSeedModel(THROWAWAY_MODEL))) {
         return;
     }
@@ -857,12 +843,9 @@ const createFolder = async (
     return folder;
 };
 
-/** Released-on dates of the dated entries: seven in a row, then one apart. */
 const DATED_DAYS = ["10", "11", "12", "13", "14", "15", "16", "20"];
 
 const seedListExtra = async (prefix: string): Promise<void> => {
-    // 9. A list with more than five rows ("Show all"), dated entries ("on or before"), nested
-    // folders (path labels), a language copy (the copy note) and a second revision (read-only).
     if (await createSeedModel(DATED_MODEL)) {
         const parent = await createFolder("Seed parent", "seed-parent", null);
         const child = await createFolder("Seed child", "seed-child", parent.id);
@@ -969,16 +952,15 @@ interface SettingsUpdated {
 
 const SEED_LANGUAGE = "de";
 
-/** The keys of `wanted` the level does not hold yet: a rerun never overwrites a value. */
 const missingKeys = (
     current: Record<string, unknown>,
     wanted: Record<string, unknown>
 ): Record<string, unknown> =>
     Object.fromEntries(Object.entries(wanted).filter(([key]) => !Object.hasOwn(current, key)));
 
-/**
- * Site-wide and German settings, merged into the stored maps (`updateSettings` replaces a whole
- * level, so the script sends the existing keys along and adds only what is missing).
+/*
+ * `updateSettings` replaces a whole level, so the existing keys are sent along and only missing
+ * ones are added.
  */
 const seedSettings = async (modelId: string | undefined): Promise<void> => {
     const stateResponse = await nestedOperation("getSettings", "navigationMenus", GET_SETTINGS);
@@ -1026,7 +1008,6 @@ const seedSettings = async (modelId: string | undefined): Promise<void> => {
     }
 };
 
-/** A menu with menu-level settings and a `cmsEntry` node with a URL template override. */
 const seedSettingsMenu = async (prefix: string): Promise<void> => {
     const model = await findNavigationModel();
     await seedSettings(model?.modelId);
@@ -1067,7 +1048,6 @@ const main = async (): Promise<void> => {
     const { prefix, listModelId, listField } = readOptions();
     console.log(`Prefix: ${prefix}`);
 
-    // 1. A root with two language copies.
     const root = await createMenu({
         title: `${prefix} Root with copies`,
         slug: `${prefix}-root`,
@@ -1081,7 +1061,6 @@ const main = async (): Promise<void> => {
         await createCopy(root.menu.menuId, language);
     }
 
-    // 2. A published menu with unpublished changes (changesPending): publish, then save a draft.
     const pending = await createMenu({
         title: `${prefix} Changes pending`,
         slug: `${prefix}-pending`,
@@ -1103,14 +1082,12 @@ const main = async (): Promise<void> => {
         `edited    menuId=${pending.menu.menuId} (draft newer than the published revision)`
     );
 
-    // 3. A languageless menu.
     await createMenu({
         title: `${prefix} Languageless`,
         slug: `${prefix}-languageless`,
         tree: [externalNode("node-home", "Home", "/")]
     });
 
-    // 4. A plain draft.
     await createMenu({
         title: `${prefix} Plain draft`,
         slug: `${prefix}-draft`,
@@ -1118,9 +1095,10 @@ const main = async (): Promise<void> => {
         tree: []
     });
 
-    // 5. Optional: a published menu holding an entry list over a field of a CMS model. The API
-    // rejects an invalid query on save, so the list turns "Needs attention" (queryInvalid) only
-    // after you remove that field from the model in the Admin and the menu rebuilds.
+    /*
+     * The API rejects an invalid query on save, so the list turns "Needs attention" (queryInvalid)
+     * only after you remove that field from the model in the Admin and the menu rebuilds.
+     */
     if (listModelId && listField) {
         const listNode: NavigationMenuNodeInput = {
             id: "node-entries",
@@ -1143,9 +1121,6 @@ const main = async (): Promise<void> => {
         );
     }
 
-    // 6. The menu editor: groups four levels deep, external links, a hidden node, a collapsed
-    // group with three children, and an en -> de copy (its nodes are synced to the source by
-    // sourceNodeId, so moving one asks for confirmation).
     const editorHidden = externalNode("node-editor-hidden", "Hidden link", "/internal");
     editorHidden.hidden = true;
     const editor = await createMenu({

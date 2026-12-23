@@ -24,10 +24,6 @@ type IRestoreMenuNodesError =
     | NavigationMenuPersistenceError;
 
 export interface IRestoreMenuNodesUseCase {
-    /**
-     * Flags the given tombstones restore pending, so the next sync adds the source nodes back.
-     * Tombstones already flagged are left as they are; with only those, nothing is written.
-     */
     execute(
         input: RestoreMenuNodesInput
     ): Promise<Result<NavigationMenuWriteResult, IRestoreMenuNodesError>>;

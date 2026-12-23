@@ -1,12 +1,7 @@
 import { ListQueryWhere } from "~/admin/domain/listQuery/ListQueryWhere.js";
 import { ListLimit } from "./ListLimit.js";
 
-/** The data of a list form with one of its keys written, or `null` when nothing changes. */
 export class ListFormData {
-    /**
-     * The form data with the typed limit written (removed when the text is not a limit), or `null`
-     * when the stored limit does not change.
-     */
     public static withLimitText(
         data: Record<string, unknown>,
         text: string
@@ -24,10 +19,6 @@ export class ListFormData {
         return next;
     }
 
-    /**
-     * The form data with `where` written (removed for `undefined`), or `null` when the data already
-     * holds the same filter, so nothing is written.
-     */
     public static withWhere(
         data: Record<string, unknown>,
         where: Record<string, unknown> | undefined

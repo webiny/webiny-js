@@ -217,7 +217,6 @@ const setupList = (options: ListOptions = {}) => {
     return segmentList;
 };
 
-/** The closest ancestor matching the selector, which the test expects to exist. */
 const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
     const found = element.closest<HTMLElement>(selector);
     if (!found) {
@@ -226,7 +225,6 @@ const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
     return found;
 };
 
-/** The parent element, which the test expects to exist. */
 const parentOf = (element: HTMLElement): HTMLElement => {
     const parent = element.parentElement;
     if (!parent) {
@@ -286,7 +284,6 @@ describe("SettingsSectionsView", () => {
             </AdminUiProvider>
         );
     };
-    /** The child of the section's column that holds the row: the row itself, or its shared line. */
     const lineOf = (key: string): Element | null => {
         const column = screen.getByText("S").closest(".gap-sm")?.querySelector(":scope > .gap-lg");
         let element: Element | null = screen.getByLabelText(`input ${key}`);
@@ -297,7 +294,6 @@ describe("SettingsSectionsView", () => {
     };
     const inputsIn = (element: Element | null): number =>
         element?.querySelectorAll("input").length ?? 0;
-    /** How many elements lie between the row's input and its line. */
     const depthOf = (key: string): number => {
         const line = lineOf(key);
         let depth = 0;

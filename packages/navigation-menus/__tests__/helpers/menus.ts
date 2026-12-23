@@ -52,10 +52,7 @@ export const publishLatest = async (container: Container, menuId: string): Promi
     expect(published.isOk()).toBe(true);
 };
 
-/**
- * A language copy in the root's group. `CreateMenuUseCase` always starts a new group, so the
- * copy is written through the repositories.
- */
+// `CreateMenuUseCase` always starts a new group, so the copy is written through the repositories.
 export const createCopy = async (
     container: Container,
     rootMenuId: string,

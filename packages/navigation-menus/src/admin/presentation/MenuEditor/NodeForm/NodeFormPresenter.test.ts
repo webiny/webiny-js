@@ -85,7 +85,6 @@ const nodeType = (
 const EXTERNAL_ICON = React.createElement("span");
 const ExternalForm = (): null => null;
 
-/** Server order: a typed list first, then Basic, an unregistered bridge type and an ungrouped one. */
 const NODE_TYPES: EditorNodeType[] = [
     nodeType(
         "testList",
@@ -134,11 +133,6 @@ const NODE_FIELDS: NodeFieldsData = {
     layout: [["description"], ["priority"]]
 };
 
-/**
- * about(team(ext)), page, mystery, list, link, synced — ext is an external link, page an
- * unregistered type, list an expanding type, link a type with an inherited title, synced a node
- * from the original.
- */
 const createTree = (): EditorNode[] => [
     node("about", "group", [
         node("team", "group", [
@@ -176,13 +170,11 @@ const HIDDEN_PREVIEW: ListPreviewVm = {
     signal: null
 };
 
-/** One `overrideChanged` call on the fake host. */
 interface IOverrideChange {
     nodeId: string;
     overrideKey: string;
 }
 
-/** An editor host holding only what the node form reads. */
 class FakeEditorHost implements EditorHost {
     notifier: EditorNotifier | null = null;
     tree: EditorNode[] = createTree();
@@ -196,19 +188,16 @@ class FakeEditorHost implements EditorHost {
     nodeIssues: Record<string, NodeValidationIssues> = NO_ISSUES;
     changeNodeType: Mock = vi.fn(() => null);
     updates: EditorNodePatch[] = [];
-    // The node form does not read it.
     generated = {} as unknown as GeneratedRowsPresenter.Interface;
     previewVm: ListPreviewVm = HIDDEN_PREVIEW;
     buildIssues: Record<string, MenuNodeIssue[]> = {};
     publishedRevisionId: string | null = null;
     dataUnchanged = true;
-    // The node form does not read the menu draft in this task.
     draft = new MenuDraft();
     menuIssues: MenuIssues = { title: null, settings: {} };
     saveWarnings: SettingsWarning[] = [];
     unfinishedKeys: string[] = [];
     overrideChanges: IOverrideChange[] = [];
-    // Only the URL overrides tests attach a real one.
     menuSettings = {} as unknown as MenuSettingsAbstraction.Interface;
     copyActive = false;
     reviewActive = true;
@@ -236,12 +225,10 @@ class FakeEditorHost implements EditorHost {
         });
     }
 
-    /** The node form reads only the preview's `vm`. */
     get listPreview(): ListPreviewPresenter.Interface {
         return { vm: this.previewVm } as unknown as ListPreviewPresenter.Interface;
     }
 
-    /** The node form reads only the copy editor's `vm`. */
     get copyEditor(): CopyEditorPresenter.Interface {
         return {
             vm: {
@@ -264,17 +251,11 @@ class FakeEditorHost implements EditorHost {
         return this.buildIssues[nodeId] ?? [];
     }
 
-    identifierChanged(): void {
-        // Not used here.
-    }
+    identifierChanged(): void {}
 
-    identifierLocked(): void {
-        // Not used here.
-    }
+    identifierLocked(): void {}
 
-    openDuplicate(): void {
-        // Not used here.
-    }
+    openDuplicate(): void {}
 
     readonly notBuiltMembers = { member: () => null } as unknown as NotBuiltMembers;
 
@@ -1210,7 +1191,6 @@ describe("NodeFormPresenter", () => {
 
         const TemplateInput = (): null => null;
 
-        /** A CMS-like ranking: at node level the node's model key comes first. */
         const CMS_FIELD: SettingsFieldConfig = {
             key: DEFAULT_KEY,
             input: TemplateInput,
@@ -1234,7 +1214,6 @@ describe("NodeFormPresenter", () => {
         const entry = (id: string, overrides?: Record<string, unknown>): EditorNode =>
             node(id, "cmsEntry", [], { data: { modelId: "article" }, overrides });
 
-        /** Attaches a real menu settings presenter loading these levels. */
         const attachSettings = (levels: MenuSettingsLevel[], loadError?: string): void => {
             const context: MenuSettingsContext = { levels, fields: CONTEXT_FIELDS };
             loadMenuSettings = vi.fn(async () => {
@@ -1473,11 +1452,9 @@ describe("NodeFormPresenter", () => {
 
             expect(row().error).toBeNull();
             expect(row().warnings).toEqual([]);
-            // The host drops it too, so the form and the host agree.
             expect(host.overrideChanges).toEqual([{ nodeId: "entry", overrideKey: OVERRIDE_KEY }]);
             expect(host.saveWarnings).toHaveLength(3);
 
-            // The next save's warnings show again.
             runInAction(() => {
                 host.saveWarnings = [{ ...own }];
             });

@@ -26,7 +26,6 @@ export interface SegmentToolbarProps {
     onSearch(search: string): void;
 }
 
-/** The search and the filter above a long list of segment items. */
 export const SegmentToolbar = ({
     total,
     filter,

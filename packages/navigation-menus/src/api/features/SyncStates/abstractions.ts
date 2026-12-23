@@ -5,11 +5,9 @@ import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSy
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface ISyncStateRepository {
-    /** One batched get by ids; menus without a state are skipped. */
     getMany(
         menuIds: string[]
     ): Promise<Result<NavigationMenuSyncState[], NavigationMenuPersistenceError>>;
-    /** Re-reads the stored state, applies the patch and writes it; creates it when missing. */
     update(
         menuId: string,
         patch: NavigationMenuSyncStatePatch

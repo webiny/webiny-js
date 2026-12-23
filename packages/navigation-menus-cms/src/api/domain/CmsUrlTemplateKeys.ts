@@ -2,7 +2,6 @@ import type { NavigationSettingsFieldPlaceholder } from "@webiny/navigation-menu
 import type { CmsUrlTemplateField } from "./CmsUrlTemplateModel.js";
 import type { CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
 
-/** The placeholders a CMS URL template can use. */
 export class CmsUrlTemplateKeys {
     static readonly ENTRY_VALUES_PREFIX = "entry.values.";
 
@@ -22,7 +21,6 @@ export class CmsUrlTemplateKeys {
         }
     ];
 
-    /** The entry placeholders every model has. */
     static genericEntry(): NavigationSettingsFieldPlaceholder[] {
         return [
             ...CmsUrlTemplateKeys.MODEL,
@@ -32,7 +30,6 @@ export class CmsUrlTemplateKeys {
         ];
     }
 
-    /** The generic entry placeholders plus the model's single-value text and date fields. */
     static entry(model: CmsUrlTemplateModel): NavigationSettingsFieldPlaceholder[] {
         const fieldKeys: NavigationSettingsFieldPlaceholder[] = [];
         for (const field of model.fields) {
@@ -61,7 +58,6 @@ export class CmsUrlTemplateKeys {
         return [...CmsUrlTemplateKeys.genericEntry(), ...fieldKeys];
     }
 
-    /** A single-value text field (choice fields are text too). */
     private static isTextField(field: CmsUrlTemplateField): boolean {
         return field.type === "text" && !field.list;
     }

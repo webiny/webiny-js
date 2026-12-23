@@ -91,9 +91,7 @@ interface ISetupOptions {
     tree?: EditorNode[];
     canEdit?: boolean;
     previewFails?: boolean;
-    /** The open menu is a copy; the editor's copies carry its sync item. */
     copy?: boolean;
-    /** Replaces the preview call; else it answers `PREVIEW` (or fails with `previewFails`). */
     previewExecute?: () => Promise<PreviewResult>;
 }
 
@@ -125,7 +123,6 @@ const node = (
     ...extra
 });
 
-/** About(Company(PLC partners)), News (a list), Legacy (unknown type, one child), Contact. */
 const createTree = (): EditorNode[] => [
     node("about", "About", [
         node("company", "Company", [
@@ -357,7 +354,7 @@ const renderPanel = async (options: ISetupOptions = {}): Promise<Abstraction.Int
     return presenter;
 };
 
-/** Text → (a title's scroll `span`) → `Tree.Item.Content` → the row's `Tree.Item`. */
+// Text, then the title's scroll `span`, `Tree.Item.Content` and the row's `Tree.Item`.
 const rowOf = (text: string): HTMLElement => {
     const row = screen.getByText(text).closest("div.truncate")?.parentElement;
     if (!row) {
@@ -368,7 +365,6 @@ const rowOf = (text: string): HTMLElement => {
 
 const treeArea = (): HTMLElement => screen.getByRole("group", { name: "Main menu nodes" });
 
-/** A keydown on the tree wrapper itself; returns the event to read `defaultPrevented`. */
 const pressOnTree = (key: string, init: KeyboardEventInit = {}): KeyboardEvent => {
     const event = new KeyboardEvent("keydown", { ...init, key, bubbles: true, cancelable: true });
     act(() => {
@@ -393,14 +389,13 @@ const menuItem = (items: HTMLElement[], text: string): HTMLElement => {
     return item;
 };
 
-/** admin-ui puts the item's `onClick` on its inner content. */
+// admin-ui puts the item's `onClick` on its inner content.
 const clickMenuItem = (items: HTMLElement[], text: string): void => {
     fireEvent.click(within(menuItem(items, text)).getByText(text));
 };
 
 const TRIGGER = "Open / Close tree item";
 
-/** The tree with News as an in-line list. */
 const inlineNewsTree = (): EditorNode[] =>
     createTree().map(item =>
         item.id === "news" ? { ...item, expandPlacement: "inline" as const } : item
@@ -459,7 +454,6 @@ describe("NodeTreePanel", () => {
     });
 
     describe("copy editor", () => {
-        /** About(Company(PLC partners, needs translation)), News (moved by sync), Contact. */
         const reviewTree = (): EditorNode[] => [
             node("about", "About", [
                 node("company", "Company", [
@@ -477,7 +471,6 @@ describe("NodeTreePanel", () => {
         it("checks a row without selecting it", async () => {
             const presenter = await renderPanel({ copy: true, tree: reviewTree() });
             const before = presenter.vm.selectedId;
-            // The nodes under the collapsed About have no row yet.
             expect(checkboxes()).toHaveLength(1);
 
             fireEvent.click(checkboxes()[0]);
@@ -726,10 +719,8 @@ describe("NodeTreePanel", () => {
                     Node.DOCUMENT_POSITION_FOLLOWING
             ).toBeTruthy();
         }
-        // The registration icon, else the generic one labelled with the type.
         expect(within(rowOf("PLC partners")).getByTestId("external-icon")).toBeTruthy();
         expect(within(rowOf("About")).getByText("Group")).toBeTruthy();
-        // An empty title shows the type label; the flags show as tags.
         expect(
             screen
                 .getAllByText("External link")
@@ -1078,7 +1069,6 @@ describe("NodeTreePanel", () => {
 
         expect(screen.getByText("No nodes yet")).toBeTruthy();
         expect(screen.getByText("Add the first node of this menu.")).toBeTruthy();
-        // The header button and the empty state's action.
         const buttons = screen.getAllByRole("button", { name: "Add node" });
         expect(buttons).toHaveLength(2);
         fireEvent.click(buttons[1]);
@@ -1133,10 +1123,8 @@ describe("NodeTreePanel", () => {
         act(() => presenter.select("about"));
         const before = presenter.vm.tree;
 
-        // A top level node has nothing to outdent from; it stays open.
         expect(pressOnTree("ArrowLeft", { altKey: true }).defaultPrevented).toBe(true);
         expect(presenter.vm.expandedIds).toContain("about");
-        // The first node has nothing to indent into or to move above.
         expect(pressOnTree("ArrowRight", { altKey: true }).defaultPrevented).toBe(true);
         expect(pressOnTree("ArrowUp", { altKey: true }).defaultPrevented).toBe(true);
         expect(presenter.vm.tree).toBe(before);

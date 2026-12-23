@@ -1,6 +1,5 @@
 import { NavigationMenuPersistenceError } from "./errors.js";
 
-/** A navigation menu field stored as a JSON string. */
 export class MenuStoredJson {
     public static parse<T>(stored: string | null | undefined, field: string, fallback: T): T {
         if (!stored) {

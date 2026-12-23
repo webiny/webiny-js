@@ -43,10 +43,8 @@ interface ISetupOptions {
     data?: Record<string, unknown>;
     errors?: Record<string, string>;
     readOnly?: boolean;
-    /** The menu language; "en" by default. */
     language?: string | null;
     read?: PagesResult;
-    /** The read-back never answers. */
     readPending?: boolean;
     search?: PagesResult;
 }

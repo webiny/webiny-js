@@ -37,7 +37,6 @@ const item = (version: number, status: string): MenuRevisionItem => ({
     bySync: false
 });
 
-/** Revision 3 is the latest draft, 2 the published one, 1 unpublished. */
 const ITEMS: MenuRevisionItem[] = [item(3, "draft"), item(2, "published"), item(1, "unpublished")];
 
 const createHostVm = (overrides: Partial<MenuEditorVm> = {}): MenuEditorVm =>
@@ -80,12 +79,10 @@ describe("RevisionsPresenter", () => {
             changeNodeType: vi.fn(() => null),
             isNodeDataUnchanged: vi.fn(() => true),
             nodeBuildIssues: vi.fn(() => []),
-            // The revisions presenter reads neither.
             generated: {} as unknown as GeneratedRowsPresenter.Interface,
             listPreview: {} as unknown as ListPreviewPresenter.Interface,
             menuSettings: {} as unknown as MenuSettingsPresenter.Interface,
             copyEditor: {} as unknown as CopyEditorPresenter.Interface,
-            // The revisions presenter does not read the menu draft.
             draft: new MenuDraft(),
             menuIssues: { title: null, settings: {} },
             saveWarnings: [],
@@ -365,7 +362,6 @@ describe("RevisionsPresenter", () => {
             listMenuRevisions.mockResolvedValueOnce(Result.ok([item(4, "draft"), ...ITEMS]));
 
             const reload = presenter.reload();
-            // The rows stay on screen meanwhile.
             expect(presenter.vm.loading).toBe(false);
             await reload;
 

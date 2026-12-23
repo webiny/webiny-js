@@ -486,7 +486,6 @@ const setupCopy = async (syncMode: "publishWhenTranslated" | "draft") => {
     return { container, root, copy, tasks };
 };
 
-/** When the group request last recorded the menu as touched. */
 const touchedAt = async (container: Container, groupId: string, menuId: string) => {
     const request = (await container.resolve(GroupRequestRepository).get(groupId)).value!;
     return request.touchedMenuIds[menuId];

@@ -13,12 +13,9 @@ import { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/D
 
 const NOT_EXPECTED = "Not expected in this test.";
 
-/**
- * The language copies drawer's write and preview use cases for editor tests that never open the
- * drawer: each answers a failed `Result`. Registers `DetachCopyPresenter` too, the
- * drawer's and the editor's Detach dialog, and the editor's `DeleteMenuPresenter` with a
- * failing `DeleteMenuUseCase`. The tests register `GetMenuCopiesUseCase`,
- * `CheckMenuSlugUseCase`, `MenuBuildMessages` and `NavigationMenuPermissions` themselves.
+/*
+ * Tests register `GetMenuCopiesUseCase`, `CheckMenuSlugUseCase`, `MenuBuildMessages` and
+ * `NavigationMenuPermissions` themselves.
  */
 export const registerLanguageCopiesFakes = (container: Container): void => {
     const fail = async () => Result.fail(new DomainError({ message: NOT_EXPECTED }));

@@ -22,7 +22,6 @@ export interface CopyLineItemProps {
     onOpenMenu: (menuId: string) => void;
 }
 
-/** A copy's section: name, Sync now, Open, ⋯ (Detach); tags, progress, sync mode, changes, errors. */
 export const CopyLineItem = createReactiveComponent(
     ({ presenter, line, onOpenMenu }: CopyLineItemProps) => {
         const syncNow = (

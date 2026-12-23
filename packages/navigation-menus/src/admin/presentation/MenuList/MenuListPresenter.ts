@@ -26,25 +26,20 @@ import type { MenuRebuildResult } from "./abstractions.js";
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
 import { MenuActionState } from "~/admin/domain/MenuActionState.js";
 
-/** The build messages update the list; this quiet read only covers a message that never came. */
+// The build messages update the list; this quiet read only covers a message that never came.
 const BUILD_FALLBACK_MS = 60_000;
 
 class MenuListPresenterImpl implements Abstraction.Interface {
     private dataSource: MenuSummaryDataSource | null = null;
-    /** Groups with a retry in flight: a second click sends nothing. */
     private retrying = new Set<string>();
     private userExpanded: Record<string, boolean> = {};
-    /** Context groups the user collapsed; they stay collapsed until expanded again. */
     private collapsed = new Set<string>();
-    /** One quiet read at a time while a shown menu is building or duplicating. */
     private refreshTimer: ReturnType<typeof setTimeout> | null = null;
-    /** Removes the build message listener; set by `init`, called by `dispose`. */
     private unsubscribe: (() => void) | null = null;
-    /** Set by `dispose`, cleared by `init`: a load finishing in between schedules nothing. */
+    // A load finishing after `dispose` schedules nothing.
     private disposed = false;
-    /** The one-line "Code changed" text; `null` without settings access, a read or a change. */
     private codeChanged: string | null = null;
-    /** The delete dialogs' presenter; `delete` can't be a parameter property. */
+    // The delete dialogs' presenter; `delete` can't be a parameter property.
     readonly delete: DeleteMenuPresenter.Interface;
 
     constructor(
@@ -217,7 +212,6 @@ class MenuListPresenterImpl implements Abstraction.Interface {
                 runInAction(() => this.dataSource?.hide(deleted.menuId));
                 void this.listPresenter.actions.refresh();
             },
-            // A HasCopies answer: the server's ids, from the summaries the list loaded.
             resolveCopies: copyIds => this.blockedCopies(copyIds)
         });
     }
@@ -347,7 +341,6 @@ class MenuListPresenterImpl implements Abstraction.Interface {
         this.userExpanded = expanded;
     }
 
-    /** Any tab's build of a shown group ended: one quiet read, whatever this tab showed. */
     private buildEnded(groupId: string): void {
         const dataSource = this.dataSource;
         if (this.disposed || !dataSource?.summaries.some(summary => summary.groupId === groupId)) {
@@ -356,7 +349,6 @@ class MenuListPresenterImpl implements Abstraction.Interface {
         void dataSource.reloadQuietly();
     }
 
-    /** After a read: one quiet read in 60 s while a menu is building or duplicating. */
     private scheduleRefresh(summaries: MenuSummary[]): void {
         this.clearRefreshTimer();
         if (this.disposed || !summaries.some(summary => MenuListPresenterImpl.isRunning(summary))) {
@@ -409,10 +401,6 @@ class MenuListPresenterImpl implements Abstraction.Interface {
         });
     }
 
-    /**
-     * The blocked dialog's lines of these copies, without those deleted this session: a loaded copy
-     * from its summary, any other with its menu id only. The delete presenter sorts them.
-     */
     private blockedCopies(menuIds: string[]): MenuDeleteBlockedCopy[] {
         const dataSource = this.dataSource;
         const permissions = {
@@ -438,7 +426,6 @@ class MenuListPresenterImpl implements Abstraction.Interface {
         return copies;
     }
 
-    /** A build running, or a duplicate still running (a stopped one stays as it is). */
     private static isRunning(summary: MenuSummary): boolean {
         return (
             summary.build.building || (summary.duplicating && summary.duplicate?.running !== false)

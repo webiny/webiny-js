@@ -10,11 +10,10 @@ export interface PreviewSettingInput {
     context?: unknown;
 }
 
-/** A throw from the field's `preview` is returned as the error. */
 type IPreviewSettingError = NavigationMenuNotAuthorizedError | NavigationMenuNotFoundError | Error;
 
 export interface IPreviewSettingUseCase {
-    /** A value failing the field's schema is an `invalidTemplate` preview, not an error. */
+    // A value failing the field's schema is an `invalidTemplate` preview, not an error.
     execute(
         input: PreviewSettingInput
     ): Promise<Result<NavigationSettingsFieldPreview, IPreviewSettingError>>;

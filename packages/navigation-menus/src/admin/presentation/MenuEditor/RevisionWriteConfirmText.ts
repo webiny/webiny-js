@@ -2,10 +2,6 @@ import { SyncModeDraftText } from "./SyncModeDraftText.js";
 
 const COPIES_STAY_PUBLISHED_SENTENCE = "Its language copies stay published.";
 
-/**
- * The confirm of an unpublish, a rollback or a publish of the latest revision. A copy that
- * switches to Draft gets the sync mode sentence in the same dialog.
- */
 export class RevisionWriteConfirmText {
     static readonly PUBLISHED = "Menu published.";
 

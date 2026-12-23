@@ -21,8 +21,8 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         const current = await this.computeCurrent([menu]);
 
         /*
-         * Only the types the menu uses: a type added elsewhere does not change this menu. A used
-         * type that is no longer registered is left out, so a diff lists it as removed.
+         * Only used types. A used type no longer registered is left out, so a diff lists it as
+         * removed.
          */
         const nodeTypes: Record<string, string> = {};
         for (const type of used.keys()) {
@@ -49,7 +49,6 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             nodeTypes[nodeType.type] = typeHash.prefix(16);
         }
 
-        // One `fingerprint` call per type, over the nodes of all menus.
         const contributions: Record<string, string> = {};
         for (const [type, nodes] of used) {
             const nodeType = this.nodeTypes.get(type);
@@ -62,7 +61,7 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             }
         }
 
-        /* Sorted, so the registration order of extensions does not change the hash. */
+        // Sorted, so the registration order of extensions does not change the hash.
         const sortedNodeFields = [...this.nodeFields.list()].sort((a, b) =>
             a.fieldId.localeCompare(b.fieldId)
         );
@@ -89,8 +88,8 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         const used = BuildFingerprintImpl.nodesByType([menu]);
 
         /*
-         * The stored types plus the registered types the menu uses: a type missing at build
-         * time and registered again is a change, a type only other menus use is not.
+         * Plus the used registered types: one missing at build time and registered again is a
+         * change.
          */
         const nodeTypeKeys = new Set(Object.keys(stored.nodeTypes));
         for (const type of used.keys()) {
@@ -118,7 +117,6 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         return BuildFingerprintImpl.changes(stored, current, nodeTypes, contributions);
     }
 
-    /** The changed parts, given the changed node type and contribution keys. */
     private static changes(
         stored: NavigationBuildFingerprint,
         current: NavigationBuildFingerprint,
@@ -141,7 +139,6 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         return changes;
     }
 
-    /** The nodes of all menus by node type, in tree order. */
     private static nodesByType(menus: NavigationMenu[]): Map<string, NavigationMenuNode[]> {
         const byType = new Map<string, NavigationMenuNode[]>();
         for (const menu of menus) {
@@ -157,7 +154,6 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         return byType;
     }
 
-    /** A key missing from either side is a change. */
     private static sameValue(
         stored: Record<string, string>,
         current: Record<string, string>,

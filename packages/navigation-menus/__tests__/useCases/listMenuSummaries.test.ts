@@ -39,9 +39,7 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface ListControl {
-    /** While set, the list repository is called with at most this limit. */
     limitCap: number | null;
-    /** Menu ids the list leaves out, as an index that lags behind. */
     hidden: Set<string>;
 }
 
@@ -73,7 +71,6 @@ const ControlledListMenusDecorator = ListMenusRepository.createDecorator({
 
 interface StorageCalls {
     recording: boolean;
-    /** Model id of every recorded storage call. */
     calls: string[];
 }
 
@@ -210,7 +207,6 @@ const saveTree = async (ctx: Context, menuId: string, tree: NavigationMenuNode[]
     expect(saved.isOk()).toBe(true);
 };
 
-/** Every node flagged as translated except the given one, which needs translation. */
 const flagged = (tree: NavigationMenuNode[], needsTranslationId: string): NavigationMenuNode[] =>
     tree.map(node => ({
         ...node,
@@ -240,7 +236,6 @@ const rowOf = (items: NavigationMenuSummary[], menuId: string): NavigationMenuSu
     return row;
 };
 
-/** Root `en` published and built, then edited; copy `de` (manual) published with one flagged node. */
 const setupGroup = async () => {
     const ctx = await setup();
     const copy = await createClone(ctx, "de", "manual");

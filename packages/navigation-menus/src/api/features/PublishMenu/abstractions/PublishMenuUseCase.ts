@@ -11,7 +11,6 @@ import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 export type PublishMenuOrigin = "editor" | "system";
 
 export interface PublishMenuInput {
-    /** `<menuId>#<version>`. */
     revisionId: string;
     token?: MenuEditToken;
 }

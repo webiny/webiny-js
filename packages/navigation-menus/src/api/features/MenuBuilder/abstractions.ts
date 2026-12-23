@@ -15,13 +15,12 @@ export interface MenuBuilderInput {
 export interface MenuBuilderOutput {
     nodes: ResolvedNavigationNode[];
     nodeIssues: NavigationNodeIssues;
-    /** Union of every generated node's watch ids. */
     generatedWatchIds: string[];
     targetTitles: NavigationTargetTitles;
 }
 
 export interface IMenuBuilder {
-    /** Rejects only when a node type throws. */
+    // Rejects only when a node type throws.
     execute(input: MenuBuilderInput): Promise<MenuBuilderOutput>;
 }
 

@@ -8,7 +8,6 @@ export type NodeVisitor = (
     parent: NavigationMenuNode | null
 ) => void;
 
-/** Reads over a menu tree: walking, flattening and comparing its nodes. */
 export class MenuTree {
     static walk(tree: NavigationMenuNode[], visit: NodeVisitor): void {
         MenuTree.walkLevel(tree, 1, null, visit);
@@ -22,7 +21,7 @@ export class MenuTree {
         return result;
     }
 
-    // Without tombstones (`excludedFromSync`) and their subtrees, which no build renders.
+    // No build renders tombstones or their subtrees.
     static flattenIncluded(tree: NavigationMenuNode[]): NavigationMenuNode[] {
         const result: NavigationMenuNode[] = [];
         for (const node of tree) {
@@ -50,7 +49,6 @@ export class MenuTree {
         return changed;
     }
 
-    /** The tree without `targetTitle` at any depth, for comparing and hashing trees. */
     static withoutTargetTitles(tree: NavigationMenuNode[]): NavigationMenuNode[] {
         return tree.map(node => {
             const { targetTitle: _targetTitle, ...kept } = node;
@@ -58,7 +56,6 @@ export class MenuTree {
         });
     }
 
-    /** The tree as a source for language copies: tombstones dropped, sync fields stripped. */
     static toSourceTree(tree: NavigationMenuNode[]): NavigationMenuNode[] {
         const result: NavigationMenuNode[] = [];
         for (const node of tree) {
@@ -71,10 +68,7 @@ export class MenuTree {
         return result;
     }
 
-    /**
-     * Source node id → the copy node linked to it: the first one in tree order, tombstones skipped.
-     * A second node linked to the same source node counts as copy-only.
-     */
+    // A second node linked to the same source node counts as copy-only.
     static linkedCopyNodes(copyTree: NavigationMenuNode[]): Map<string, NavigationMenuNode> {
         const linked = new Map<string, NavigationMenuNode>();
         MenuTree.walk(copyTree, node => {
@@ -88,10 +82,6 @@ export class MenuTree {
         return linked;
     }
 
-    /**
-     * Source ids inside a subtree whose top node a copy tombstoned, the tombstoned nodes included.
-     * `tombstones` are the copy's `excludedFromSync` nodes.
-     */
     static tombstonedSourceIds(
         sourceTree: NavigationMenuNode[],
         tombstones: NavigationMenuNode[]

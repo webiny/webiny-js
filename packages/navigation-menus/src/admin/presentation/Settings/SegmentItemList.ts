@@ -3,10 +3,6 @@ import type { SettingSegmentGroupVm } from "./SettingsSectionVm.js";
 import type { SettingSegmentItemVm } from "./SettingsSectionVm.js";
 import type { SettingsSectionVm } from "./SettingsSectionVm.js";
 
-/**
- * The segment items of a section as the list shows them: sorted by label, then filtered by the
- * filter and the search. Defaults and the open item always show.
- */
 export class SegmentItemList {
     private readonly needle: string;
 

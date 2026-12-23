@@ -6,9 +6,7 @@ import { LANGUAGE_MODEL_ID } from "@webiny/languages/shared/constants.js";
 export interface CreateLanguageParams {
     name: string;
     code: string;
-    /** Defaults to true. */
     enabled?: boolean;
-    /** Defaults to false. */
     isDefault?: boolean;
 }
 

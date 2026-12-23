@@ -6,7 +6,6 @@ export interface StatusTag {
     variant: TagProps["variant"];
 }
 
-/** The lighter neutral tag variant. */
 export const STATUS_LIGHT: NonNullable<TagProps["variant"]> = "neutral-light";
 
 export const STATUS_STRONG: NonNullable<TagProps["variant"]> = "neutral-muted";

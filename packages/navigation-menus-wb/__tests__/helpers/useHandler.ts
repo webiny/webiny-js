@@ -12,12 +12,7 @@ import { NoopTaskService } from "@webiny/navigation-menus/testing/index.js";
 import { FakeBuildTaskStatus } from "@webiny/navigation-menus/testing/index.js";
 
 interface UseHandlerParams extends Omit<CmsTestHandlerParams, "setup"> {
-    /** Register the Languages extension. On by default. */
     languages?: boolean;
-    /**
-     * Register the real navigation menus extension, with fake task service and build status,
-     * instead of the no-op watch trigger. Off by default.
-     */
     navigationMenus?: boolean;
 }
 
@@ -52,7 +47,6 @@ export const useHandler = <C extends ApiCoreContext = ApiCoreContext>({
         identity: params.identity === undefined ? DEFAULT_IDENTITY : params.identity,
         tenant: { id: "root" },
         handler: () => getContext<C>(),
-        /** A GraphQL request to `/graphql`, with this handler's identity and permissions. */
         invoke
     };
 };

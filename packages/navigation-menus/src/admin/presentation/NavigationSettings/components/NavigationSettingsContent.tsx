@@ -24,7 +24,6 @@ const SPLIT_VIEW_NAMESPACE = "navigationMenus.settings";
 const LEFT_PANEL_MAX_SIZE = 300;
 
 export interface NavigationSettingsContentProps {
-    /** The scope to select after the load, from the route; site-wide when null or unknown. */
     scope: string | null;
 }
 
@@ -73,7 +72,6 @@ export const NavigationSettingsContent = createReactiveComponent(
                     </RightPanel>
                 </SplitView>
                 <SettingsStaleDialog presenter={presenter} />
-                {/* A save blocks the screen until it returns. */}
                 {vm.saving ? <OverlayLoader text={SAVING_TEXT} /> : null}
             </div>
         );

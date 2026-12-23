@@ -20,10 +20,6 @@ export interface NodeFormPanelProps {
     presenter: MenuEditorPresenter.Interface;
 }
 
-/**
- * The content of the editor's right panel: the selected node's
- * form.
- */
 export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPanelProps) => {
     const { vm } = presenter.nodeForm;
     const { node } = vm;
@@ -69,11 +65,7 @@ export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPan
     if (!presenter.listPreview.vm.visible) {
         return <SimpleForm size={"lg"}>{card}</SimpleForm>;
     }
-    /*
-     * A list node: the form and its preview side by side, wrapping when narrow; nothing sits
-     * under them. One frame for both, wide enough for the
-     * two columns, so a wrapped preview has the form's width.
-     */
+    // One frame for both columns, so a wrapped preview has the form's width.
     return (
         <SimpleForm size={"xl"}>
             <div className={"flex flex-wrap gap-md items-start"}>

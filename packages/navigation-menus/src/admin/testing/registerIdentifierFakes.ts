@@ -7,11 +7,7 @@ import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/a
 
 const NOT_EXPECTED = "Not expected in this test.";
 
-/**
- * The identifier and duplicate use cases for editor tests that never change the identifier or
- * duplicate the menu: each answers a failed `Result`. The tests register
- * `DuplicateMenuPresenter` themselves.
- */
+// Tests register `DuplicateMenuPresenter` themselves.
 export const registerIdentifierFakes = (container: Container): void => {
     const fail = async () => Result.fail(new DomainError({ message: NOT_EXPECTED }));
     container.registerInstance(CheckMenuSlugUseCase, {

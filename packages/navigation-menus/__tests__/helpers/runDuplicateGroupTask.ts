@@ -7,9 +7,7 @@ import type { DuplicateGroupTaskOutput } from "~/api/features/DuplicateGroupTask
 
 export interface RunDuplicateGroupTaskOptions {
     input: DuplicateGroupTaskInput;
-    /** Called on every `isCloseToTimeout()`; defaults to never close. */
     isCloseToTimeout?: () => boolean;
-    /** Runs before every iteration after the first, with the iteration index (1, 2, ...). */
     beforeIteration?: (iteration: number) => Promise<void>;
     maxIterations?: number;
 }
@@ -19,10 +17,7 @@ type DuplicateGroupTaskResult = TaskDefinition.Result<
     DuplicateGroupTaskOutput
 >;
 
-/**
- * Runs the duplicate-group task handler with a hand-made controller. A `continue` input is merged
- * into the previous input, like the background task runner does, until the task stops.
- */
+// A `continue` input is merged into the previous input, like the background task runner does.
 export const runDuplicateGroupTask = async (
     container: Container,
     options: RunDuplicateGroupTaskOptions

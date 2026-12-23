@@ -6,7 +6,7 @@ import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMe
 
 export interface INavigationMenuGroupRequestTransformer {
     fromStorage(entry: CmsEntry<NavigationMenuGroupRequestValues>): NavigationMenuGroupRequest;
-    /** Keys that are undefined are not updated. */
+    // Keys that are undefined are not updated.
     toStorage(
         record: NavigationMenuGroupRequestStorageInput
     ): Partial<NavigationMenuGroupRequestValues>;

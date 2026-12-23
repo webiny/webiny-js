@@ -17,22 +17,18 @@ import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncSta
 
 type IStatus = SyncGroupCopiesAbstraction.Output["status"];
 
-/** What the step has done so far in this call. */
 interface IProgress {
     publishedById: Map<string, NavigationMenu>;
     publishedMenuIds: string[];
     statesById: Map<string, NavigationMenuSyncState>;
-    /** The copies' latest revisions. */
     latestById: Map<string, NavigationMenu>;
-    /** A system write or publish happened: from here on the step never fails. */
+    // After a system write or publish the step never fails.
     wrote: boolean;
 }
 
-/** A copy that syncs in this pass, before its source's previous tree is known. */
 interface ISyncingCopy {
     record: NavigationMenuSettingsRecord;
     source: SyncCopyInBuild.Source;
-    /** The source hash the copy last synced from. */
     lastSyncedHash?: string;
     forcedAt?: string;
 }
@@ -88,7 +84,6 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         const latestById = new Map(latestEntries);
         progress.latestById = new Map(latestById);
 
-        // Sources with a published revision; a copy whose source has none does not sync.
         const sourcesById = new Map<string, SyncCopyInBuild.Source>();
         for (const record of copies) {
             const sourceMenu = progress.publishedById.get(record.source ?? "");
@@ -102,10 +97,6 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             }
         }
 
-        /*
-         * A copy syncs on a pending forced sync, or, outside `manual`, on a changed source; it is
-         * re-mapped on a pending forced sync, or outside `manual`.
-         */
         const syncingById = new Map<string, ISyncingCopy>();
         const remapById = new Map<string, SyncCopyInBuild.Remap>();
         for (const record of copies) {
@@ -127,10 +118,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             }
         }
 
-        /*
-         * One read of the source's revisions for the trees the syncing copies last synced from.
-         * Every copy of a group has the group's root as its source.
-         */
+        // Every copy of a group has the group's root as its source, so one read serves them all.
         const syncing = Array.from(syncingById.values());
         const previousSourceId = syncing[0]?.source.menuId;
         const hashes = new Set<string>();
@@ -154,7 +142,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         }
 
         let owner = input.owner;
-        /** A copy an editor saved after the step's read: the step runs again. */
+        // A copy an editor saved after the step's read: the step runs again.
         let unhandled = false;
 
         for (const record of copies) {
@@ -214,7 +202,6 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         return Result.ok(output);
     }
 
-    /** Node ids of a build with a `notLive` issue. */
     private static notLiveNodeIds(build: NavigationMenuBuild | undefined): string[] {
         if (!build) {
             return [];

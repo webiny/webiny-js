@@ -2,9 +2,7 @@ import { PageRevisionAfterDeleteEventHandler } from "@webiny/api-website-builder
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
 import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";
 
-/**
- * Only deleting the published revision changes what menus see.
- */
+// Only deleting the published revision changes what menus see.
 class OnPageRevisionDeletedHandlerImpl implements PageRevisionAfterDeleteEventHandler.Interface {
     constructor(private readonly watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 

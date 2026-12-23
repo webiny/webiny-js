@@ -9,10 +9,9 @@ import { WhereKey } from "./WhereKey.js";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 
-/** Date equality compares the stored value, which is a full datetime. */
+// Date equality compares the stored value, which is a full datetime.
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T/;
 
-/** Checks a stored entry list query against the fields its model offers now. */
 export class EntryListQueryChecker {
     static check(model: CmsListModel, query: EntryListQuery): EntryListQueryIssue[] {
         const fields = new Map<string, CmsListField>();

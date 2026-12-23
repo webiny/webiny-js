@@ -79,7 +79,6 @@ interface IRenderOptions {
     slugCheck?: MenuSlugCheck;
     retryError?: DomainError;
     outdatedMenus?: number;
-    /** The first load of the summaries fails with this error. */
     firstLoadError?: DomainError;
 }
 
@@ -353,13 +352,11 @@ const rowOf = (title: string): HTMLElement => {
     return row;
 };
 
-/** The reason a disabled action gives to assistive technology (`aria-describedby`). */
 const describedReason = (element: HTMLElement): string | null => {
     const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
     return id ? (document.getElementById(id)?.textContent ?? null) : null;
 };
 
-/** Opens a filter Select by its label and picks the option. */
 const pickFilterOption = async (filter: RegExp, option: string | RegExp): Promise<void> => {
     act(() => {
         fireEvent.keyDown(screen.getByRole("combobox", { name: filter }), { key: "Enter" });
@@ -377,7 +374,6 @@ const openRowMenu = async (title: string): Promise<HTMLElement[]> => {
     return screen.getAllByRole("menuitem");
 };
 
-/** The closest ancestor matching the selector, which the test expects to exist. */
 const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
     const found = element.closest<HTMLElement>(selector);
     if (!found) {
@@ -526,7 +522,6 @@ describe("MenuListView", () => {
     it("keeps the original as muted context without a status tag when a filter matches only a copy", async () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
 
-        // The status filter is a Select: open it, then pick "Draft".
         act(() => {
             fireEvent.keyDown(screen.getByRole("combobox", { name: /Status/ }), { key: "Enter" });
         });
@@ -701,7 +696,6 @@ describe("MenuListView", () => {
         expect(dialog.textContent).toContain(
             "Main menu is the original of 2 language copies. Delete each copy, or detach it to keep it as its own menu. Then delete Main menu."
         );
-        // The line's title is the language label; it has no status line.
         expect(within(dialog).getByText("de-DE")).toBeTruthy();
         expect(within(dialog).getByText("fr-FR")).toBeTruthy();
         expect(within(dialog).queryByText("Published")).toBeNull();
@@ -727,7 +721,6 @@ describe("MenuListView", () => {
 
         const dialog = await screen.findByText("Footer can't be deleted yet");
         const blocked = closestOf(dialog, "[role=dialog]");
-        // The title falls back to the id: never an empty label.
         expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(1);
         expect(blocked.textContent).toContain(
             "Footer is the original of 1 language copy. Delete it, or detach it to keep it as its own menu. Then delete Footer."
@@ -1192,7 +1185,6 @@ describe("MenuListView", () => {
                 fireEvent.click(within(blocked).getAllByRole("button", { name: "Detach" })[0]);
 
                 const detach = await screen.findByText("Detach de-DE copy?");
-                // The blocked dialog steps aside while Detach is open.
                 expect(screen.queryByText("Main menu can't be deleted yet")).toBeNull();
                 expect(screen.getAllByRole("dialog")).toHaveLength(1);
                 fireEvent.click(

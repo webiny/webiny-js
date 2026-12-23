@@ -26,7 +26,6 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
     private error: string | null = null;
     private readError: string | null = null;
     private pendingDelete: RevisionRow | null = null;
-    /** Each `reload` and `reset` takes the next number; an older read is dropped. */
     private sequence = 0;
 
     constructor(private readonly listMenuRevisions: ListMenuRevisionsUseCase.Interface) {

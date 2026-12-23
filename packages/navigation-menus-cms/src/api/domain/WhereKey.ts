@@ -3,9 +3,8 @@ export interface ParsedWhereKey {
     operator: string;
 }
 
-/** A key of a stored `where`: a field id, optionally followed by `_<operator>`. */
 export class WhereKey {
-    /** Longest first, so `not_contains` wins over `contains`. */
+    // Longest first, so `not_contains` wins over `contains`.
     static readonly OPERATORS = [
         "not_startsWith",
         "not_contains",
@@ -39,7 +38,6 @@ export class WhereKey {
         return null;
     }
 
-    /** The key without a trailing known operator suffix or `_ASC` / `_DESC`; the raw key when none matches. */
     static stripOperator(key: string): string {
         for (const operator of [...WhereKey.OPERATORS, "ASC", "DESC"]) {
             const suffix = `_${operator}`;

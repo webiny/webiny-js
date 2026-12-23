@@ -18,19 +18,15 @@ export interface InheritedSettingFieldProps {
     input: React.ComponentType<SettingInputProps>;
     context: Record<string, unknown> | null;
     levelLabel(level: SettingsLevelValues): string;
-    /** A line under the row, before its warnings; null for none. */
     note?: string | null;
-    /** Moves the focus into the field's input; `onFocused` reports that it did. */
     focus?: boolean;
     onFocused?(): void;
-    /** Opens the settings of the chain's winning site-wide or language level; no link without. */
     onOpenLevel?: OpenSettingsLevel;
     onChange(key: string, value: unknown): void;
     onSet(key: string): void;
     onReset(key: string): void;
 }
 
-/** One setting row: the value or the inherited text, its source and the action. */
 export const InheritedSettingField = ({
     row,
     input: SettingInput,

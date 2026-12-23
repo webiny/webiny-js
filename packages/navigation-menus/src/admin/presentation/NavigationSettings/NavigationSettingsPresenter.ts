@@ -204,7 +204,6 @@ class NavigationSettingsPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    /** Selects site-wide, where the setting lives, and asks the view to focus its input. */
     focusSetting(key: string): void {
         this.selectScope(SettingsScopeId.GLOBAL);
         this.focusKey = key;
@@ -415,7 +414,6 @@ class NavigationSettingsPresenterImpl implements Abstraction.Interface {
         this.notifier?.success(SAVED_TEXT);
     }
 
-    /** Keeps the scope selected while it is listed, else selects site-wide. */
     private keepSelection(scopeId: string): void {
         const listed = this.scopeItems().some(scope => scope.id === scopeId);
         this.selectedScopeId = listed ? scopeId : SettingsScopeId.GLOBAL;
@@ -469,7 +467,6 @@ class NavigationSettingsPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    /** Every item of the selected scope, unfiltered: Defaults, then the segment items by label. */
     private items(): SettingSegmentItemVm[] {
         return this.allSections().flatMap(section => {
             const sorted = SegmentItemList.from(section, "all", "", null).toList();
@@ -603,7 +600,6 @@ class NavigationSettingsPresenterImpl implements Abstraction.Interface {
         }).toList();
     }
 
-    /** The site-wide draft value, overridden by the selected language's own value when set. */
     private baseUrl(draft: SettingsDraft): string | null {
         const globalValues = draft.values(SettingsScopeId.GLOBAL);
         const values = [globalValues[EffectiveBaseUrl.KEY]];

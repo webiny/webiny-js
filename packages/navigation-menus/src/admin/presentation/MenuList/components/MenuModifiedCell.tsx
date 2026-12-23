@@ -7,7 +7,6 @@ export interface MenuModifiedCellProps {
     row: MenuListRow;
 }
 
-/** "<name> · <time>", or "Sync · <time>" after a system write. */
 export const MenuModifiedCell = ({ row }: MenuModifiedCellProps) => {
     const { bySync, name, savedOn } = row.modified;
     const who = bySync ? "Sync" : name;

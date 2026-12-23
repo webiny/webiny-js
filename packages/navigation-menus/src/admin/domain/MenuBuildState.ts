@@ -22,7 +22,7 @@ export interface MenuBuildBuilt {
 
 export interface MenuBuildNotBuilt {
     kind: "notBuilt";
-    /** Why nothing was built; the summary has no `outdated`, so a stopped build is not named here. */
+    // The summary has no `outdated`, so a stopped build is not named here.
     reason: string | null;
 }
 
@@ -38,7 +38,6 @@ export interface MenuGroupBuildFailures {
     total: number;
 }
 
-/** The build column of a menu list row, and the failures of its group's build. */
 export class MenuBuildState {
     private constructor(private readonly summary: MenuSummary) {}
 
@@ -77,7 +76,7 @@ export class MenuBuildState {
         return { kind: "notBuilt", reason: reason.toString() };
     }
 
-    /** Originals only (root with copies and failedLanguages > 0), else null: the group summary is not repeated on every row. */
+    // Originals only: the group summary is not repeated on every row.
     get groupFailures(): MenuGroupBuildFailures | null {
         if (
             !this.summary.isRoot ||

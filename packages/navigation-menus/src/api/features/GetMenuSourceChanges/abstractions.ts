@@ -16,18 +16,13 @@ type IGetMenuSourceChangesError =
 export interface ISourceChange {
     kind: MenuSourceChangeKind;
     sourceNodeId: string;
-    /** The linked copy node; none for `added`. */
     nodeId?: string;
-    /** The source title; the copy node's title for `removed`. */
     title?: string;
-    /** For `settings` only, in form order. */
     settings?: MenuNodeSetting[];
-    /** For `settings` only: the changed custom fields' labels, the id for an unknown field. */
     fieldLabels?: string[];
 }
 
 export interface IGetMenuSourceChangesUseCase {
-    /** What changed in the group's published root since the copy's last sync; `[]` when nothing is published. */
     execute(menuId: string): Promise<Result<ISourceChange[], IGetMenuSourceChangesError>>;
 }
 

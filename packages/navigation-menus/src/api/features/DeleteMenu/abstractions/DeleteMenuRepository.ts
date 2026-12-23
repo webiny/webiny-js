@@ -5,7 +5,7 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 type IDeleteMenuRepositoryError = NavigationMenuPersistenceError;
 
 export interface IDeleteMenuRepository {
-    /** Permanently deletes every revision of the menu. A menu that does not exist is ok. */
+    // A menu that does not exist is ok.
     execute(menuId: string): Promise<Result<void, IDeleteMenuRepositoryError>>;
 }
 

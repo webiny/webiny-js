@@ -4,10 +4,7 @@ import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSe
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IGroupMembersRepository {
-    /**
-     * The settings records of a group, read by id: the ids come from the group list and from
-     * the group request's touched ids, so a menu the list index has not caught up with is found.
-     */
+    // Read by id, so a menu the list index has not caught up with is found.
     execute(
         groupId: string
     ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;

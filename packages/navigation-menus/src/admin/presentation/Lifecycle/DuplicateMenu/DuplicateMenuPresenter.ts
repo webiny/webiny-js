@@ -120,7 +120,6 @@ class DuplicateMenuPresenterImpl implements Abstraction.Interface {
         return group;
     }
 
-    /** The host went away: the dialog closes. */
     dispose(): void {
         this.identifierCheck.dispose();
         this.error = null;

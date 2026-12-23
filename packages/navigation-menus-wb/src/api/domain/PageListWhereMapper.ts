@@ -12,11 +12,7 @@ export interface PageListFolderCondition {
     folderId: string;
 }
 
-/**
- * A page list `where` in the shape the CMS where mapper takes: model fields (`properties`) at
- * the root, the folder as `wbyAco_location`. `CmsWhereMapper` nests the model fields under
- * `values`.
- */
+// Model fields stay at the root: `CmsWhereMapper` nests them under `values`.
 export interface PageListCmsWhere {
     properties?: PageListPropertiesCondition;
     wbyAco_location?: PageListFolderCondition;
@@ -24,7 +20,6 @@ export interface PageListCmsWhere {
     OR?: PageListCmsWhere[];
 }
 
-/** Maps a page list `where`, and the language asked for, onto the CMS where mapper's input. */
 export class PageListWhereMapper {
     static map(where?: PageListWhere, language?: string): PageListCmsWhere {
         const out = PageListWhereMapper.mapNode(where ?? {});

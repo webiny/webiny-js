@@ -8,9 +8,7 @@ export interface ResolvedNodeUrl {
     path: string | null;
 }
 
-/** The URL of a built node: the node type's URL value with the `baseUrl` and `trailingSlash` settings applied. */
 export class NodeUrl {
-    /** Returns `undefined` when the URL could not be built. */
     static resolve(
         value: string | undefined,
         settings: NavigationResolvedSettings

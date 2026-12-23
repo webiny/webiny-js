@@ -16,18 +16,12 @@ const NEXT_FLAGGED_TEXT = "Next flagged node";
 
 export interface NodeFlagHeaderProps {
     copy: NodeCopyVm | null;
-    /** "Node 2 of 5 flagged"; "" hides the walk. */
     flaggedText: string;
     nodeId: string;
     copyEditor: CopyEditorPresenter.Interface;
-    /** False in a read-only editor: only the walk shows. */
     showMarks?: boolean;
 }
 
-/**
- * The node form header's walk over the flagged nodes, in any menu, and a copy's marks of the node
- * (an original gets the walk only).
- */
 export const NodeFlagHeader = createReactiveComponent(
     ({ copy, flaggedText, nodeId, copyEditor, showMarks = true }: NodeFlagHeaderProps) => {
         let walk: React.ReactNode = null;

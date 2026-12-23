@@ -1,6 +1,5 @@
 import type { RevisionPublishAction } from "./Revisions/abstractions.js";
 
-/** The error toast of a revision the server refused to publish or roll back to for its issues. */
 export class RevisionIssuesPointer {
     private constructor(
         readonly message: string,

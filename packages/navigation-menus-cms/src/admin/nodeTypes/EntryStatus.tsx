@@ -6,7 +6,6 @@ export interface EntryStatusProps {
     entry: CmsEntryOption;
 }
 
-/** "Published" when the entry has a published revision, else "Draft". */
 export const EntryStatus = ({ entry }: EntryStatusProps) => {
     if (entry.published) {
         return <Tag content={"Published"} variant={"success-light"} />;

@@ -1,12 +1,7 @@
 import type { NavigationResolvedSettings } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { CmsUrlTemplateKind } from "./CmsUrlTemplateKind.js";
 
-/** Picks the URL template a CMS node renders from its resolved settings. */
 export class CmsUrlTemplatePicker {
-    /**
-     * Node override first; otherwise the first settings level (node level skipped) that holds
-     * either the per-model template or the default template, per-model winning on the same level.
-     */
     static pick(
         settings: NavigationResolvedSettings,
         kind: CmsUrlTemplateKind,

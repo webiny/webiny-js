@@ -3,12 +3,10 @@ import { MenuTree } from "./MenuTree.js";
 import { MenuTreeHash } from "./MenuTreeHash.js";
 import type { NavigationMenu } from "./NavigationMenu.js";
 
-/** Finds the trees language copies last synced from among the revisions of their source. */
 export class RevisionTreeSearch {
-    /**
-     * Source trees (`toSourceTree`) of the revisions whose `MenuTreeHash` is one of `hashes`, keyed
-     * by hash; a hash no revision has is absent. `revisions` are newest first: the most recent
-     * revision with a hash is the one the copy synced from.
+    /*
+     * `revisions` are newest first: the most recent one with a hash is the one the copy synced
+     * from.
      */
     static byHashes(
         revisions: NavigationMenu[],

@@ -5,16 +5,10 @@ export interface NodeTypeGroup {
     types: EditorNodeType[];
 }
 
-/** The node types of the editor, grouped for the type pickers. */
 export class EditorNodeTypeGroups {
     public static readonly BASIC_GROUP = "Basic";
     public static readonly OTHER_APPS_GROUP = "Other apps";
 
-    /**
-     * Groups the server types by their `group`: "Basic" first, then the other groups in
-     * their `listNodeTypes` order, then the ungrouped types under "Other apps". Types keep the server
-     * order inside a group.
-     */
     public static of(nodeTypes: EditorNodeType[]): NodeTypeGroup[] {
         const groups: NodeTypeGroup[] = [];
         const ungrouped: EditorNodeType[] = [];

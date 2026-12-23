@@ -30,10 +30,6 @@ const showAllRow = (listId: string, parentId: string): Row => ({
     data: { kind: "showAll", nodeId: listId }
 });
 
-/**
- * The tree after dropping "x" at the top level after an inline list "news" (with its generated
- * rows and show-all row at the top level) and before "c"; "x" came from inside "a".
- */
 const createDroppedTree = (): Row[] => [
     nodeRow("a", "0"),
     nodeRow("b", "a"),
@@ -78,7 +74,6 @@ const editorNode = (id: string, type: string, children: EditorNode[] = []): Edit
     children
 });
 
-/** a(b), news (a list), x */
 const createEditorTree = (): EditorNode[] => [
     editorNode("a", "group", [editorNode("b", "group")]),
     editorNode("news", "testList"),

@@ -24,18 +24,6 @@ const kinds: NodeKindResolver = {
     expands: type => type === "testList"
 };
 
-/**
- * a(external)
- * b(external)
- *   b1
- *   b2
- *     b2a
- *       b2a1
- *   b3
- * list(testList)
- * odd(mystery)
- *   o1, o2
- */
 const fixture = (): EditorNode[] => [
     node("a", "external"),
     node("b", "external", [
@@ -129,7 +117,6 @@ describe("EditorTreeEdits", () => {
         expect(EditorTree.findNode(next, "b2a")?.title).toBe("New");
         expect(EditorTree.findNode(tree, "b2a")?.title).toBe("b2a");
         expect(EditorTree.findNode(next, "b2a")?.children).toHaveLength(1);
-        // Only the path to the node is copied; `list` and `odd` come after it.
         expect(next[2]).toBe(tree[2]);
         expect(next[3]).toBe(tree[3]);
     });
@@ -390,7 +377,6 @@ describe("EditorTreeRows.from", () => {
             expect(under[2].data?.url).toBe("/row-2");
             expect(under[6].data).toEqual({ kind: "showAll", nodeId: "list" });
             expect(byId(rows, "list")?.data).toEqual({ kind: "node", nodeId: "list" });
-            // Every preview row comes right after its list node.
             const order = rows.map(row => row.id);
             expect(order.slice(order.indexOf("list") + 1, order.indexOf("list") + 8)).toEqual(
                 under.map(row => row.id)

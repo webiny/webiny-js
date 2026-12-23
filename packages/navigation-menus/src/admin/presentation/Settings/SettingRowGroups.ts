@@ -5,7 +5,6 @@ export interface SettingRowGroup {
     rows: SettingRowVm[];
 }
 
-/** The rows of a section in order: runs of two or more `half` rows form one group. */
 export class SettingRowGroups {
     private constructor(
         private readonly rows: SettingRowVm[],

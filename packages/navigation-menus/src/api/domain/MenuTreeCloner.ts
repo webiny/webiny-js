@@ -13,7 +13,6 @@ export interface MenuTreeClonerInput {
     translatableFieldIds: string[];
 }
 
-/** Clones a source menu tree, or one of its nodes, into a language copy. */
 export class MenuTreeCloner {
     static cloneTree(input: MenuTreeClonerInput): NavigationMenuNode[] {
         const sourceNodes = MenuTree.toSourceTree(input.sourceTree);

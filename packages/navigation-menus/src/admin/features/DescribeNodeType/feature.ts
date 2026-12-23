@@ -3,10 +3,9 @@ import { DescribeNodeTypeUseCase as UseCaseAbstraction } from "./abstractions/in
 import { DescribeNodeTypeUseCase } from "./DescribeNodeTypeUseCase.js";
 import { DescribeNodeTypeGateway } from "./DescribeNodeTypeGateway.js";
 
-/**
- * The repository (the cache) is not registered here: `MenuEditorPresenterFeature` registers it in
- * the editor's child container, so the cache lasts one editor visit. Resolve the use case through
- * that container only.
+/*
+ * The repository (cache) is registered by `MenuEditorPresenterFeature` in the editor's child
+ * container, so it lasts one visit. Resolve the use case only there.
  */
 export const DescribeNodeTypeFeature = createFeature({
     name: "NavigationMenus/DescribeNodeType",

@@ -22,16 +22,13 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
     private searchError: string | null = null;
     private picked: WbPageOption | null = null;
     private pickedState: WbPagePickedState = "none";
-    /** The stored id the presenter follows; `undefined` until `init` (and after `dispose`). */
     private entryId: string | null | undefined = undefined;
-    /** The menu language searches and reads use. */
     private language: string | null = null;
-    /** A search ran (or is due): a language change runs it again. */
     private searched = false;
     private onTargetTitle: (title: string | null) => void = () => undefined;
-    /** Each search and keystroke takes the next number; an older answer is dropped. */
+    // Each search and keystroke takes the next number; an older answer is dropped.
     private searchSequence = 0;
-    /** Each read, pick and stored id change takes the next number; an older read is dropped. */
+    // Each read, pick and stored id change takes the next number; an older read is dropped.
     private readSequence = 0;
     private timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -202,7 +199,6 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
         });
     }
 
-    /** One read of the stored page: its published title, path and tags. */
     private async read(entryId: string): Promise<void> {
         const sequence = this.readSequence;
         this.pickedState = "loading";
@@ -225,7 +221,6 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
         this.onTargetTitle(page?.title || null);
     }
 
-    /** Drops the old language's results and pending search, then searches the text again. */
     private searchAgain(): void {
         this.clearTimer();
         this.searchSequence += 1;

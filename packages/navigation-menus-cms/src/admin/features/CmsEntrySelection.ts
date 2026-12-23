@@ -17,11 +17,10 @@ export interface CmsEntriesEnvelope {
     error: GraphQLResponseEnvelopeError | null;
 }
 
-/** The entry fields both entry reads ask for, and how an answer becomes picker options. */
 export class CmsEntrySelection {
-    /**
-     * `published` is a nullable object, so it needs a sub-selection; `entryId` is read as is,
-     * never derived from the revision `id`.
+    /*
+     * `published` is a nullable object, so it needs a sub-selection; `entryId` is never derived
+     * from the revision `id`.
      */
     static readonly FIELDS = /* GraphQL */ `
     entryId
@@ -42,7 +41,6 @@ export class CmsEntrySelection {
         };
     }
 
-    /** The listed entries as options; empty list items are skipped. */
     static toOptions(entries: (CmsEntryDto | null)[]): CmsEntryOption[] {
         const options: CmsEntryOption[] = [];
         for (const entry of entries) {

@@ -10,7 +10,6 @@ interface ParentedNode<T> {
     parentId: string | null;
 }
 
-/** A tree as a list of nodes naming their parents. Depth first; siblings keep their order. */
 export class FlatNodes {
     static flatten<T extends TreeNode<T>>(tree: T[]): FlatNode<T>[] {
         const nodes: FlatNode<T>[] = [];
@@ -28,7 +27,6 @@ export class FlatNodes {
         return nodes;
     }
 
-    /** Throws on a duplicate id, an unknown parent or a circular parent. */
     static toTree<T extends TreeNode<T>>(nodes: FlatNode<T>[]): T[] {
         const byId = new Map<string, ParentedNode<T>>();
         for (const flat of nodes) {

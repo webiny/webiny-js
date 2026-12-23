@@ -5,11 +5,9 @@ import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { STATUS_LIGHT } from "~/admin/presentation/statusTag.js";
 import { STATUS_STRONG } from "~/admin/presentation/statusTag.js";
 
-/** A status word on a tree row; existing admin-ui `Tag` variants only. */
 export interface RowTag {
     text: string;
     variant: TagProps["variant"];
-    /** "reviewed": the tag's dismiss marks the node as reviewed; null: not dismissible. */
     dismiss: "reviewed" | null;
 }
 
@@ -17,22 +15,14 @@ export interface RowFlagsInput {
     node: EditorNode;
     known: boolean;
     expands: boolean;
-    /** `getMenuBuildStatus.nodeIssues[nodeId]` (latest revision only). */
     issues: MenuNodeIssue[];
-    /** The preview's query error of a list node; shown only with `expands` and `previewLoaded`. */
     queryError: ListNodeQueryError | null;
     hasValidationIssues: boolean;
-    /** The node's data form keeps a condition without a value; shown without validation issues. */
     incomplete: boolean;
-    /** All descendants of a collapsed node with children; null otherwise. */
     collapsedDescendants: number | null;
-    /** The last generated count of a collapsed list node; null when open or never read. */
     collapsedGenerated: number | null;
-    /** The node is expanded and its preview loaded. */
     previewLoaded: boolean;
-    /** The node is in a copy menu. */
     isCopy: boolean;
-    /** The sync tags carry a dismiss that marks the node as reviewed. */
     dismissible: boolean;
 }
 
@@ -58,7 +48,6 @@ const URL_OVERRIDE_TEXT = "URL override";
 
 export const PREVIEW_TAG: RowTag = { text: "Preview", variant: STATUS_LIGHT, dismiss: null };
 
-/** The status tags of one tree row, in the order the row shows them. */
 export class RowFlags {
     public static of(input: RowFlagsInput): RowTag[] {
         const { node } = input;
@@ -139,11 +128,6 @@ export class RowFlags {
         return tags;
     }
 
-    /**
-     * "Rule invalid: <area>" when the API names the area; otherwise "Rule invalid: <reason>". A reason
-     * outside the known ones shows "Rule invalid" alone, and an empty field name leaves the field
-     * part out.
-     */
     private static queryInvalidText(
         reason: string | undefined,
         field: string | undefined,
@@ -168,7 +152,7 @@ export class RowFlags {
         return RULE_INVALID_TEXT;
     }
 
-    /** `unknownType` is the `known` flag's tag; codes outside the known ones show nothing. */
+    // `unknownType` is already the `known` flag's tag.
     private static issueText(issue: MenuNodeIssue, area: string | null): string | null {
         switch (issue.code) {
             case "notLive":

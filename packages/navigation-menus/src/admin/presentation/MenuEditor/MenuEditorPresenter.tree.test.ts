@@ -95,7 +95,6 @@ const node = (
     ...extra
 });
 
-/** a(b(c), d), e, f — c is an external link titled "PLC partners". */
 const createTree = (): EditorNode[] => [
     node("a", [
         node("b", [
@@ -111,7 +110,6 @@ const createTree = (): EditorNode[] => [
     node("f")
 ];
 
-/** l1 … l10, each the only child of the previous one. */
 const createChain = (): EditorNode => {
     let current = node("l10");
     for (let level = 9; level >= 1; level--) {
@@ -581,7 +579,6 @@ describe("MenuEditorPresenter tree commands", () => {
             await setup({ copy: true, tree: copyTree() });
             presenter.select("a");
 
-            // Waiting for the dialog counts as acting.
             expect(presenter.moveSelected("down")).toBe(true);
             expect(presenter.vm.dialog).toEqual({
                 kind: "moveInCopy",
@@ -878,7 +875,6 @@ describe("MenuEditorPresenter tree commands", () => {
                 }))
             );
 
-        /** a(b), news (list), legacy (a list node with a child from older data), deeplist (list). */
         const expandTree = (): EditorNode[] => [
             node("a", [node("b")]),
             node("news", [], { type: "testList" }),

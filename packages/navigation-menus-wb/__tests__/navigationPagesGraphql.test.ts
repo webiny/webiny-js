@@ -180,13 +180,9 @@ const byEntryId = (pages: NavigationPageResult[] | null) => {
 
 describe("navigationMenusWb pages GraphQL", () => {
     let context: ApiCoreContext;
-    /** en, published. */
     let home: CreatedPage;
-    /** en, published "About", then a draft revision "Company" at "/company". */
     let about: CreatedPage;
-    /** en, never published. */
     let draft: CreatedPage;
-    /** de, published. */
     let german: CreatedPage;
 
     const createPage = async (title: string, path: string, language: string) => {

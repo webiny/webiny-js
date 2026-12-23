@@ -7,15 +7,12 @@ import { MenuValue } from "./MenuValue.js";
 
 export interface CopyTreeRemapperInput {
     copyTree: NavigationMenuNode[];
-    /** Through `MenuTree.toSourceTree` here. */
+    // Through `MenuTree.toSourceTree`.
     sourceTree: NavigationMenuNode[];
-    /** Copy node ids whose target is dead. */
     deadNodeIds: string[];
 }
 
-/** Re-targets copy nodes with a missing translation or a dead target from their source nodes. */
 export class CopyTreeRemapper {
-    /** Source nodes to map: linked to a candidate copy node whose source node still exists. */
     static candidates(input: CopyTreeRemapperInput): NavigationMenuNode[] {
         const dead = new Set(input.deadNodeIds);
         const sourceNodes = CopyTreeRemapper.liveSourceNodes(input);
@@ -30,7 +27,6 @@ export class CopyTreeRemapper {
         return sourceNodes.filter(node => linked.has(node.id));
     }
 
-    /** Re-targets candidate copy nodes from `mapped` (source node id → node); `null` or absent keeps a node. */
     static remap(input: CopyTreeRemapperInput, mapped: MappedNodeData): CopyTreeChange {
         const dead = new Set(input.deadNodeIds);
         const sourceNodes = CopyTreeRemapper.liveSourceNodes(input);
@@ -77,7 +73,6 @@ export class CopyTreeRemapper {
         return { tree, changed: !MenuValue.equals(after, before) };
     }
 
-    /** A non-tombstoned copy node linked to a live source node, with a missing translation or a dead target. */
     private static isCandidate(
         node: NavigationMenuNode,
         dead: Set<string>,

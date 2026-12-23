@@ -17,7 +17,6 @@ const LOAD_TEXT = "Load preview";
 const IDLE_TEXT = "Load the preview to see what this list returns now.";
 export interface ListPreviewWidgetProps {
     preview: ListPreviewPresenter.Interface;
-    /** An unconfirmed rule-invalid state: its Alert action loads the preview instead. */
     hideLoad: boolean;
 }
 
@@ -27,7 +26,6 @@ export const ListPreviewWidget = createReactiveComponent(
         if (!vm.visible) {
             return null;
         }
-        // Nothing loads until the user asks.
         if (!vm.requested) {
             return (
                 <Widget

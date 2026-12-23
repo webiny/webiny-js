@@ -10,7 +10,6 @@ export interface SegmentGroupViewProps {
     onRetry(prefix: string): void;
 }
 
-/** One segment group: its load error with a retry, and its items as flat rows unless listed. */
 export const SegmentGroupView = ({ group, asList, renderRows, onRetry }: SegmentGroupViewProps) => {
     let error: React.ReactNode = null;
     if (group.error) {

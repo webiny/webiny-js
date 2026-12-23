@@ -13,14 +13,13 @@ export interface IMenuBuildRepository {
     get(
         key: NavigationMenuBuildKey
     ): Promise<Result<NavigationMenuBuild | null, NavigationMenuPersistenceError>>;
-    /** One batched get by ids; keys without a build are skipped. */
     getMany(
         keys: NavigationMenuBuildKey[]
     ): Promise<Result<NavigationMenuBuild[], NavigationMenuPersistenceError>>;
     listByGroup(
         groupId: string
     ): Promise<Result<NavigationMenuBuild[], NavigationMenuPersistenceError>>;
-    /** Editor-time slug checks only, never on website reads. */
+    // Editor-time slug checks only, never on website reads.
     listBySlug(
         slug: string
     ): Promise<Result<NavigationMenuBuild[], NavigationMenuPersistenceError>>;
@@ -28,7 +27,6 @@ export interface IMenuBuildRepository {
         after: string | undefined,
         limit: number
     ): Promise<Result<IMenuBuildPage, NavigationMenuPersistenceError>>;
-    /** Creates or replaces. */
     save(build: NavigationMenuBuild): Promise<Result<void, NavigationMenuPersistenceError>>;
     deleteMany(
         keys: NavigationMenuBuildKey[]

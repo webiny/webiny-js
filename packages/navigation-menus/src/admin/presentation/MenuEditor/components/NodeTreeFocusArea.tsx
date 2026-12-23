@@ -7,11 +7,10 @@ export interface NodeTreeFocusAreaProps {
     children: React.ReactNode;
 }
 
-/**
- * The tree's focus target: admin-ui `Tree` takes no aria-label and its rows take no
- * focus, so this wrapper does, and its `onKeyDown` runs the tree keys on the selected row. Keys
- * act only when the wrapper itself has the event: a key pressed on a row
- * button or a menu inside it is that control's.
+/*
+ * admin-ui `Tree` takes no aria-label and its rows take no focus, so this wrapper does. Keys act
+ * only when the wrapper itself has the event: a key pressed on a row button or a menu inside it is
+ * that control's.
  */
 export const NodeTreeFocusArea = createReactiveComponent(
     React.forwardRef<HTMLDivElement, NodeTreeFocusAreaProps>(function NodeTreeFocusArea(

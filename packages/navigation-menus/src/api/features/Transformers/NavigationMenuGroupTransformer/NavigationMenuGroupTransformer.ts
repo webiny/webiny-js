@@ -16,7 +16,6 @@ class NavigationMenuGroupTransformerImpl implements TransformerAbstraction.Inter
         };
     }
 
-    /** undefined = not updated. */
     public toStorage(group: NavigationMenuGroupStorageInput): Partial<NavigationMenuGroupValues> {
         const values: Partial<NavigationMenuGroupValues> = {};
 

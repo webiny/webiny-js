@@ -63,7 +63,6 @@ interface ISetupOptions {
     canReadSettings?: boolean;
     publishedRevisionId?: string | null;
     build?: MenuBuildStatus;
-    /** Opens this older revision instead of the latest. */
     revision?: string;
 }
 
@@ -308,7 +307,6 @@ describe("MenuEditorPresenter menu draft", () => {
         await presenter.load({ menuId: "main", revision: options.revision ?? null });
     };
 
-    /** The server trims the title and echoes the sent settings, with the given warnings. */
     const echoSave = (warnings: SettingsWarning[] = []): void => {
         updateMenu.mockImplementation(async (input: UpdateMenuInput) => {
             const result: MenuWriteResult = {

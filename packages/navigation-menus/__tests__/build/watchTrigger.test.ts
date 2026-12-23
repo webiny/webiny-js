@@ -35,7 +35,6 @@ const setup = async () => {
         }
     }).handle();
     const tasks = container.resolve(TaskService) as unknown as NoopTaskService;
-    /** Creates, publishes and builds a menu; returns its group key. */
     const createBuilt = async (slug: string, tree: NavigationMenuNode[]) => {
         const created = await container
             .resolve(CreateMenuUseCase)

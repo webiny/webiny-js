@@ -1,7 +1,6 @@
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorNodeType } from "./abstractions.js";
 
-/** Which node types the editor knows and which of them expand. */
 export class EditorNodeKindResolver {
     public static of(nodeTypes: EditorNodeType[]): NodeKindResolver {
         const byTypeEntries = nodeTypes.map((nodeType): [string, EditorNodeType] => [

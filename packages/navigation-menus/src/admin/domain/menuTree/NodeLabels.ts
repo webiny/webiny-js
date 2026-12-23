@@ -4,9 +4,7 @@ import { NodeTarget } from "./NodeTarget.js";
 
 export interface NodeLabelsInput {
     typeLabel: (type: string) => string;
-    /** From the menu's build, by node id. */
     built: Record<string, MenuTargetTitle>;
-    /** The title a form loaded in this session for the node's current type and data; "" without one. */
     loadedTitle: (node: EditorNode) => string;
 }
 

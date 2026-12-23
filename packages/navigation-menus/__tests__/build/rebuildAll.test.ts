@@ -27,7 +27,6 @@ import type { RebuildAllTaskInput } from "~/api/features/RebuildAllTask/types.js
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 
 interface ListPageHooks {
-    /** Called before every `MenuGroupRepository.listPage`, with the 1-based call number. */
     onListPage: ((call: number) => Promise<void>) | null;
     calls: number;
 }
@@ -317,7 +316,6 @@ describe("rebuild all menus", () => {
         const first = await runRebuildAllTask(ctx.container, { input });
         expect(first.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
 
-        // A request arrives after the release; the next trigger attempt fails once.
         const requests = ctx.container.resolve(GroupRequestRepository);
         expect((await requests.update(REBUILD_ALL_GROUP_KEY, { requestId: "late" })).isOk()).toBe(
             true
@@ -338,7 +336,6 @@ describe("rebuild all menus", () => {
         expect(ctx.tasks.triggered.map(t => t.definition)).toEqual([
             NAVIGATION_MENUS_REBUILD_ALL_TASK
         ]);
-        // No pass ran: no group page was read.
         expect(hooks.calls).toBe(0);
     });
 });

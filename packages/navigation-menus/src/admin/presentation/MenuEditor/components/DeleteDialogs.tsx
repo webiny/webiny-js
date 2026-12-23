@@ -7,7 +7,6 @@ export interface DeleteDialogsProps {
     presenter: MenuEditorPresenter.Interface;
 }
 
-/** The menu actions' delete dialogs; the blocked dialog steps aside while Detach is open. */
 export const DeleteDialogs = createReactiveComponent(function DeleteDialogs({
     presenter
 }: DeleteDialogsProps) {

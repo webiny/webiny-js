@@ -1,4 +1,3 @@
-/** A key for a new or read condition row, unique for the page's lifetime. */
 export class QueryRowKey {
     private static counter = 0;
 

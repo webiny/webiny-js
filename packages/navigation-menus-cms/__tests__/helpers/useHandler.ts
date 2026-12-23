@@ -12,12 +12,7 @@ import { CmsNavigationMenusFeature } from "~/api/CmsNavigationMenusFeature.js";
 import { PrivateTestModel } from "./PrivateTestModel.js";
 
 interface UseHandlerParams extends Omit<CmsTestHandlerParams, "setup"> {
-    /** Register the Languages extension. Off by default. */
     languages?: boolean;
-    /**
-     * Register the real navigation menus extension, with fake task service and build status,
-     * instead of the no-op watch trigger. Off by default.
-     */
     navigationMenus?: boolean;
 }
 

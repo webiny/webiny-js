@@ -6,9 +6,7 @@ export type EditorNodePatch = Partial<Omit<EditorNode, "id" | "children">>;
 
 type SiblingsEdit = (siblings: EditorNode[]) => EditorNode[];
 
-/** Edits of the editor's menu tree; each returns a new tree that shares the unchanged nodes. */
 export class EditorTreeEdits {
-    /** Default position: last. An unknown parent leaves the tree unchanged. */
     static insertNode(
         tree: EditorNode[],
         node: EditorNode,
@@ -43,7 +41,6 @@ export class EditorTreeEdits {
         return remove(tree);
     }
 
-    /** The node's children go into its parent's list right after it, in order; they keep their ids. */
     static liftChildren(tree: EditorNode[], id: string): EditorNode[] {
         const node = EditorTree.findNode(tree, id);
         const position = EditorTree.findPosition(tree, id);
@@ -59,7 +56,7 @@ export class EditorTreeEdits {
         ]);
     }
 
-    /** `to.index` counts the siblings without the moved node. */
+    // `to.index` counts the siblings without the moved node.
     static moveNode(tree: EditorNode[], id: string, to: NodePosition): EditorNode[] {
         const node = EditorTree.findNode(tree, id);
         if (!node) {
@@ -96,7 +93,6 @@ export class EditorTreeEdits {
         return Math.max(index, 0);
     }
 
-    /** Copies only the path to the node with `id`; everything else is shared. */
     private static editChildren(
         tree: EditorNode[],
         parentId: string | null,
@@ -121,7 +117,6 @@ export class EditorTreeEdits {
         return changed ? next : tree;
     }
 
-    /** The node with the patch applied; a key whose patch value is `undefined` is removed. */
     private static patchNode(node: EditorNode, patch: EditorNodePatch): EditorNode {
         const next: EditorNode = { ...node, ...patch };
         for (const [key, value] of Object.entries(patch)) {

@@ -12,7 +12,6 @@ type IDeleteMenuError =
     | NavigationMenuPersistenceError;
 
 export interface IDeleteMenuUseCase {
-    /** Deletes the menu with all its revisions, its settings record and, for a root, its group. */
     execute(menuId: string): Promise<Result<void, IDeleteMenuError>>;
 }
 

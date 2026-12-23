@@ -11,18 +11,12 @@ interface DataFormProps extends NodeFormProps {
     slot: DataFormSlot;
 }
 
-/**
- * The registration's `data` form or lead form; the server's data issues as
- * `errors`. Keyed by node id, so two nodes of one type never share form state.
- */
+// Keyed by node id, so two nodes of one type never share form state.
 export const DataForm = createReactiveComponent(({ presenter, node, vm, slot }: DataFormProps) => {
     const nodeId = node.id;
     const renderedNode = useRef(node);
     renderedNode.current = node;
-    /*
-     * Stable (`NodeDataFormProps`): a form may list them in its effects. `onChange` writes to the
-     * selected node; `onTargetTitle` is bound to this node.
-     */
+    // Stable: a form may list them in its effects.
     const onChange = useCallback(
         (data: Record<string, unknown>, targetTitle?: string | null) =>
             presenter.nodeForm.setData(data, targetTitle),

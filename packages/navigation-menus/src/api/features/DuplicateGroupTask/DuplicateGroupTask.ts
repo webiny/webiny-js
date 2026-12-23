@@ -23,9 +23,7 @@ type IRunParams = TaskHandler.RunParams<DuplicateGroupTaskInput, DuplicateGroupT
 const SLICE_SIZE = 10;
 const CONCURRENCY = 5;
 
-/** A copy of the old group whose menu or record in the new group is missing. */
 interface IPendingCopy {
-    /** The copy's id in the new group. */
     menuId: string;
     oldRecord: NavigationMenuSettingsRecord;
     oldMenu: StoredNavigationMenu;
@@ -83,7 +81,6 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
             DuplicateMenuId.from(record.menuId, groupId).toString()
         );
 
-        // One read of the old copies and their derived copies, one read of the derived records.
         let menus: StoredNavigationMenu[] = [];
         if (oldCopies.length > 0) {
             const oldCopyIds = oldCopies.map(record => record.menuId);
@@ -219,7 +216,7 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
             return controller.response.continue({ groupId });
         }
 
-        // The group's records are written: a trigger failure is logged.
+        // The group's records are written: a trigger failure is only logged.
         const triggered = await this.triggerGroupBuild.execute({
             groupKeys: [groupId],
             touchedMenuIds: copyIds

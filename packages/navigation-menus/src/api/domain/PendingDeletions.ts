@@ -1,7 +1,6 @@
 import type { NavigationMenuGroupOwner } from "./NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupRequest } from "./NavigationMenuGroupRequest.js";
 
-/** Deletion requests of a group that its owner has not handled yet, menu id to deletion time. */
 export class PendingDeletions {
     static of(
         request: NavigationMenuGroupRequest | null,

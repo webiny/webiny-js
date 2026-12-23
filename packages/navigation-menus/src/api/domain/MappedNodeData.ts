@@ -3,5 +3,5 @@ export interface MappedNode {
     title?: string;
 }
 
-/** Source node id → the node in the language; null = no equivalent. */
+// Null means no equivalent in the language.
 export type MappedNodeData = Map<string, MappedNode | null>;

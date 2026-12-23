@@ -9,10 +9,6 @@ interface IssueTarget {
     key: string;
 }
 
-/**
- * The issues of a refused settings save: `global.<key>` and `languages.<code>.<key>` belong to a
- * row of a scope; `global`, `languages`, `languages.<code>` and any other path are general.
- */
 export class SettingsSaveIssues {
     readonly errors: Record<string, Record<string, string>> = {};
     readonly general: string[] = [];
@@ -25,7 +21,6 @@ export class SettingsSaveIssues {
                 continue;
             }
             const byKey = this.errors[target.scopeId] ?? {};
-            // The first message of a row wins.
             if (!Object.hasOwn(byKey, target.key)) {
                 byKey[target.key] = issue.message;
             }

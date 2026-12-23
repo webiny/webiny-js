@@ -7,7 +7,6 @@ export interface DisabledWithReasonProps {
     children: React.ReactElement;
 }
 
-/** A disabled action with its reason on hover and for assistive technology. */
 export const DisabledWithReason = ({ reason, children }: DisabledWithReasonProps) => {
     const descriptionId = useId();
 

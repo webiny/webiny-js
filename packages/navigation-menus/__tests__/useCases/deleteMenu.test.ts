@@ -24,7 +24,6 @@ import { GroupRequestRepository } from "~/api/features/GroupRequests/abstraction
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
-/** Simulated index lag: the group list hides these menu ids and adds these stale records. */
 interface ListLag {
     hidden: string[];
     stale: NavigationMenuSettingsRecord[];
@@ -121,7 +120,6 @@ const publish = async (container: Container, menuId: string, revisionId: string)
     expect(result.isOk()).toBe(true);
 };
 
-/** Updating a published menu creates revision 2. */
 const createRevision2 = async (container: Container, menuId: string) => {
     const token = await tokenOf(container, menuId);
     const result = await container

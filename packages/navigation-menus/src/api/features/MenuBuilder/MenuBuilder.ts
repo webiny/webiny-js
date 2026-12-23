@@ -14,7 +14,6 @@ import type { NavigationNodeIssue } from "~/api/domain/resolvedMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import { MenuBuilder as BuilderAbstraction } from "./abstractions.js";
 
-/** A kept node with its registered type and its kept children. */
 interface CollectedNode {
     node: NavigationMenuNode;
     nodeType: NavigationNodeType.Interface;
@@ -25,7 +24,7 @@ interface BuildState {
     resolutions: Map<string, NavigationNodeResolution>;
     expansions: Map<string, NavigationNodeExpansion>;
     nodeSettings: NodeSettings;
-    /** A map, so a node id never reaches an object prototype. */
+    // A map, so a node id never reaches an object prototype.
     nodeIssues: Map<string, NavigationNodeIssue[]>;
     generatedWatchIds: Set<string>;
 }

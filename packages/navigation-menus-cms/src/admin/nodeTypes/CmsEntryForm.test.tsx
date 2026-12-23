@@ -45,13 +45,11 @@ vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 type EntriesResult = Result<CmsEntryOption[], DomainError>;
 
 interface ISetupOptions {
-    /** The models' describe fails with this message. */
     describeError?: string;
     data?: Record<string, unknown>;
     errors?: Record<string, string>;
     readOnly?: boolean;
     read?: EntriesResult;
-    /** The read-back never answers. */
     readPending?: boolean;
     search?: EntriesResult;
 }
@@ -78,7 +76,6 @@ const MODELS = {
     ]
 };
 
-/** Published, with a newer draft whose title differs. */
 const ABOUT: CmsEntryOption = {
     entryId: "about",
     title: "About (draft)",
@@ -108,7 +105,6 @@ afterEach(() => {
     cleanup();
 });
 
-/** Feeds every change back as the next props, as the editor does. */
 const Harness = (props: IHarnessProps) => {
     const [data, setData] = useState(props.initial);
     const { onChange: report } = props;
@@ -192,7 +188,6 @@ const entryInput = (): HTMLInputElement => {
     return input;
 };
 
-/** The status shows as an admin-ui Tag: success-light "Published", neutral-muted "Draft". */
 const statusTagClass = (text: string): string => {
     return screen.getByText(text).parentElement?.className ?? "";
 };

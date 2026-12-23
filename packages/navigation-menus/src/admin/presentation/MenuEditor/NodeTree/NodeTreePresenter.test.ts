@@ -68,7 +68,6 @@ const node = (
     ...extra
 });
 
-/** About(Company(PLC partners)), News (a list), Legacy (unknown type, one child), Contact. */
 const createTree = (): EditorNode[] => [
     node("about", "About", [
         node("company", "Company", [node("plc", "PLC partners", [], { type: "external" })])
@@ -232,10 +231,6 @@ const showAllRow = (listId: string, parentId: string): Row => ({
     data: { kind: "showAll", nodeId: listId }
 });
 
-/**
- * The tree after dropping "x" at the top level after an inline list "news" (with its generated
- * rows and show-all row at the top level) and before "c"; "x" came from inside "a".
- */
 const createDroppedTree = (): Row[] => [
     nodeRow("a", "0"),
     nodeRow("b", "a"),

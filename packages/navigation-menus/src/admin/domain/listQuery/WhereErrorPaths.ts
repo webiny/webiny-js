@@ -4,16 +4,9 @@ import type { WhereLayoutEntry } from "./WhereLayout.js";
 
 interface ErrorTarget {
     kind: "row" | "extra" | "block";
-    /** The row key, for `kind: "row"`. */
     row: string;
 }
 
-/**
- * Maps `where.*` error paths through the layout: `where.AND.<i>.<key>` (or `OR`) to the row with that
- * key in entry `i`, `where.<key>` to the row with that key in a flat object, an extra key to
- * `extra`; an error on a whole object (`where.AND.<i>`, a flat `where`) to its single row, or to the
- * block when it holds several. Everything else goes to `block`. First message wins.
- */
 export class WhereErrorPaths {
     private static readonly ENTRY_PATH = /^where\.(AND|OR)\.(\d+)(?:\.([^.]+))?/;
     private static readonly KEY_PATH = /^where\.([^.]+)/;
@@ -42,7 +35,6 @@ export class WhereErrorPaths {
         return { kind: "row", row };
     }
 
-    /** A key inside one stored object: its row, its extra key, or the block. */
     private static keyTarget(entry: WhereLayoutEntry, key: string): ErrorTarget {
         if (entry.extraKeys.includes(key)) {
             return WhereErrorPaths.EXTRA;
@@ -51,7 +43,6 @@ export class WhereErrorPaths {
         return row ? WhereErrorPaths.rowTarget(row) : WhereErrorPaths.BLOCK;
     }
 
-    /** An error on a whole object: its single row, its extra, or the block when it holds several. */
     private static objectTarget(entry: WhereLayoutEntry): ErrorTarget {
         const rows = Object.values(entry.rows);
         if (rows.length === 1 && entry.extraKeys.length === 0) {

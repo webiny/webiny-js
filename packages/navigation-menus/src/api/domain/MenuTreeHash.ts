@@ -2,7 +2,6 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuTree } from "./MenuTree.js";
 import { Sha256Hash } from "./Sha256Hash.js";
 
-/** The hash of a menu tree's stable JSON. */
 export class MenuTreeHash {
     private constructor(private readonly hash: string) {}
 

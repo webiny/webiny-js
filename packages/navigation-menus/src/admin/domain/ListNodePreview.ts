@@ -14,14 +14,12 @@ export interface ListNodeQueryError {
     message: string;
 }
 
-/** One reason the node is not expanded, as the API's validation issue reports it. */
 export interface ListNodePreviewIssue {
     path: string;
     code: string;
     message: string;
 }
 
-/** A node with `issues` is not expanded (`nodes` is empty). */
 export interface ListNodePreview {
     nodeId: string;
     nodes: ListPreviewNode[];

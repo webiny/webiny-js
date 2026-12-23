@@ -185,7 +185,6 @@ export class RevisionWrites {
         );
     }
 
-    /** An original with at least one published copy: its unpublish leaves that copy published. */
     private hasPublishedLanguageCopies(): boolean {
         const record = this.host.record;
         if (record === null || record.source !== null) {
@@ -194,7 +193,6 @@ export class RevisionWrites {
         return this.host.copies.some(copy => copy.status === PUBLISHED_STATUS);
     }
 
-    /** The error toast's action keeps the issues for the revision and opens it. */
     private pointToIssues(
         action: RevisionPublishAction,
         revisionId: string,
@@ -228,7 +226,6 @@ export class RevisionWrites {
         return revisionId !== openId;
     }
 
-    /** A copy in a publishing sync mode switches to Draft mode on unpublish and rollback. */
     private switchesToDraft(): boolean {
         const record = this.host.record;
         return (
@@ -238,11 +235,6 @@ export class RevisionWrites {
         );
     }
 
-    /**
-     * An unpublish, a rollback or a publish of the latest revision: adopts the result as a
-     * publish, shows the sync mode toast next to the success toast, or the write error (a
-     * stale token opens the stale dialog).
-     */
     private async writeRevision(
         action: RevisionWriteAction,
         revisionId: string | null,
@@ -263,8 +255,8 @@ export class RevisionWrites {
             runInAction(() => {
                 host.setSaving(false);
                 /*
-                 * Node ids are shared between revisions: another revision's issues would
-                 * flag and select nodes of the viewed, read-only tree.
+                 * Node ids are shared between revisions: another revision's issues would flag and
+                 * select nodes of the viewed, read-only tree.
                  */
                 if (otherRevision && error.is("NavigationMenus/Menu/ValidationError")) {
                     if (action === "unpublish" || revisionId === null || version === null) {

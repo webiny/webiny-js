@@ -7,13 +7,11 @@ const RAW_ONLY_TEXT = "This rule can only be edited in Raw.";
 
 export interface FilterModeSwitchProps {
     mode: ListQueryMode;
-    /** True while the stored `where` cannot be shown as conditions. */
     conditionsDisabled: boolean;
     readOnly: boolean;
     onChange(mode: ListQueryMode): void;
 }
 
-/** "Filter mode": Conditions / Raw, in both list forms. */
 export const FilterModeSwitch = (props: FilterModeSwitchProps) => {
     const items = [
         {

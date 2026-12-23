@@ -42,7 +42,7 @@ import { PreviewFieldErrors } from "./PreviewFieldErrors.js";
 import { QueryInvalidState } from "./QueryInvalidState.js";
 
 const PATH_SEPARATOR = " › ";
-// The Title's key among the issue keys; the data form's own `title` key does not count.
+// The data form's own `title` key does not count.
 const TITLE_KEY = "title";
 const NO_ISSUES: NodeValidationIssues = {
     title: null,
@@ -57,24 +57,20 @@ const UPDATES_BY_ITSELF_TEXT = "Updates by itself";
 const THIS_NODE_TEXT = "this node";
 const NODE_WARNING_LEVEL = "node";
 
-/** What the custom fields form is built from; a change of any of them builds it again. */
 interface FormKey {
     nodeId: string | null;
     extensions: Record<string, unknown> | null;
     readOnly: boolean;
     known: boolean;
     nodeFields: NodeFieldsData | null;
-    /** A node from the original in a copy: its non-translatable fields are disabled. */
     lock: boolean;
 }
 
-/** The custom field issues of the current form. */
 interface IssuesKey {
     form: IFormModel | null;
     extensions: Record<string, string>;
 }
 
-/** A data form's target title, for the node type and data it was read for. */
 interface TargetTitle {
     type: string;
     data: Record<string, unknown>;
@@ -85,9 +81,8 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
     private form: IFormModel | null = null;
     private typeChangeRefusal: string | null = null;
-    /** The extensions this form wrote last: the tree change they cause keeps the form. */
+    // The tree change these written extensions cause keeps the form.
     private lastWritten: Record<string, unknown> | null = null;
-    /** `setErrors` put custom field issues on the current form. */
     private errorsShown = false;
     private targetTitles = new Map<string, TargetTitle>();
     private disposers: IReactionDisposer[] = [];
@@ -175,7 +170,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         const dataUnchanged = host.isNodeDataUnchanged(node.id);
         const queryInvalid = QueryInvalidState.of({
             buildIssues,
-            // Kept while a newer request loads and after a failed request.
             preview: host.listPreview.vm.signal,
             publishedIsLatest:
                 host.vm.publishedRevisionId !== null &&
@@ -198,7 +192,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             breadcrumb,
             typeOptions,
             typeChangeRefusal: this.typeChangeRefusal,
-            // Required by default with a registration, not without one.
             titleRequired: config ? (config.titleRequired?.(node) ?? true) : false,
             showOpenIn: !(config?.linkless ?? false),
             issues,
@@ -377,7 +370,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         this.disposers = [];
     }
 
-    /** The form and issue reactions; `reset` creates them again after a `dispose`. */
     private watch(): void {
         this.disposers.push(
             reaction(
@@ -390,7 +382,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
                 key => this.showIssues(key),
                 { equals: NodeFormPresenterImpl.sameIssuesKey, fireImmediately: true }
             ),
-            // One menu settings load per editor visit; `ensureContext` reuses a started one.
             reaction(
                 () => this.needsSettingsContext(),
                 needs => {
@@ -403,7 +394,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         );
     }
 
-    /** Title, data, open-in and visibility: not for an unknown type or a read-only editor. */
     private patch(apply: (id: string) => void): void {
         const { node, kind } = this.vm;
         if (!node || kind === "unknown" || kind === "readOnly") {
@@ -445,7 +435,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         this.form = this.formModelFactory.create(config);
     }
 
-    /** Server issues of `extensions.<fieldId>`; the keys stay whole (a nested path included). */
+    // The keys stay whole, a nested path included.
     private showIssues(key: IssuesKey): void {
         const { form } = key;
         if (!form) {
@@ -477,10 +467,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         host.updateNode(nodeId, { extensions });
     }
 
-    /**
-     * The save issues, with the selected node's preview field errors under them (save issues win
-     * per key); nothing from a preview that is not ready.
-     */
     private static issues(host: EditorHost, node: EditorNode): NodeValidationIssues {
         let saved = NO_ISSUES;
         if (Object.hasOwn(host.vm.nodeIssues, node.id)) {
@@ -540,10 +526,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         };
     }
 
-    /**
-     * A node row (node scope): the node's own entry, keyed by `overrideKey`, goes in
-     * front of the inherited chain and wins when the node owns the key.
-     */
     private static overrideRow(
         host: EditorHost,
         node: EditorNode,
@@ -566,7 +548,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         const inherited = menuSettings
             .chainFor(node, settingKey)
             .map(entry => ({ ...entry, used: !owned && entry.used }));
-        // The last save's node warnings of the override; the host drops them on a change.
         const warnings = host.saveWarnings
             .filter(
                 warning =>
@@ -609,7 +590,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         return settings.find(setting => setting.overrideKey === overrideKey) ?? null;
     }
 
-    /** The selected node's type has overridable settings. */
     private needsSettingsContext(): boolean {
         const node = this.selectedNode();
         const settings = node ? (this.nodeType(node.type)?.overridableSettings ?? []) : [];
@@ -652,7 +632,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         };
     }
 
-    /** The copy parts of the form; null unless the copy editor is active. */
     private copy(host: EditorHost, node: EditorNode): NodeCopyVm | null {
         const { copyEditor } = host;
         if (!copyEditor.vm.active) {

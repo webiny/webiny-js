@@ -9,7 +9,6 @@ export type MenuStatusKind =
     | "unpublished"
     | "draft";
 
-/** The status column of a menu list row. */
 export class MenuStatusState {
     private constructor(private readonly summary: MenuSummary) {}
 

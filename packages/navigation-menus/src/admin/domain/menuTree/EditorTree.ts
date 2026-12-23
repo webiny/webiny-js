@@ -12,7 +12,7 @@ export interface SplitTree {
     tombstones: EditorNode[];
 }
 
-/** Reads over the editor's menu tree. Trees here never hold tombstones. */
+// Trees here never hold tombstones.
 export class EditorTree {
     static findNode(tree: EditorNode[], id: string): EditorNode | null {
         for (const node of tree) {
@@ -43,7 +43,6 @@ export class EditorTree {
         return walk(tree, null);
     }
 
-    /** Ancestors, top first, without the node itself. */
     static nodePath(tree: EditorNode[], id: string): EditorNode[] {
         const walk = (nodes: EditorNode[], path: EditorNode[]): EditorNode[] | null => {
             for (const node of nodes) {
@@ -60,7 +59,6 @@ export class EditorTree {
         return walk(tree, []) ?? [];
     }
 
-    /** Top level = 1; 0 when the node is not in the tree. */
     static depthOf(tree: EditorNode[], id: string): number {
         if (!EditorTree.findNode(tree, id)) {
             return 0;
@@ -68,7 +66,6 @@ export class EditorTree {
         return EditorTree.nodePath(tree, id).length + 1;
     }
 
-    /** A leaf = 1. */
     static subtreeHeight(node: EditorNode): number {
         let deepest = 0;
         for (const child of node.children) {
@@ -111,11 +108,7 @@ export class EditorTree {
         return EditorTree.listNodesInOrder(tree, kinds).length;
     }
 
-    /**
-     * Ids of the visible hand-made rows in display order. Children of a collapsed
-     * node are absent. With a filter only listed ids appear, and expansion is
-     * ignored: a search result reveals its matches through collapsed ancestors.
-     */
+    // A filter ignores expansion, so search matches show through collapsed ancestors.
     static visibleOrder(
         tree: EditorNode[],
         expanded: ReadonlySet<string>,
@@ -137,7 +130,6 @@ export class EditorTree {
         return result;
     }
 
-    /** A known type that does not expand. */
     static canHaveChildren(node: EditorNode, kinds: NodeKindResolver): boolean {
         return kinds.isKnown(node.type) && !kinds.expands(node.type);
     }
@@ -167,7 +159,6 @@ export class EditorTree {
             (a.missingTranslation ?? false) === (b.missingTranslation ?? false)
     };
 
-    // Target titles aside: whether saving either tree would store the same menu.
     static sameTrees(a: EditorNode[], b: EditorNode[]): boolean {
         if (a === b) {
             return true;
@@ -203,7 +194,6 @@ export class EditorTree {
         return [...keys].every(key => EditorTree.sameValue(left[key], right[key]));
     }
 
-    /** Removes excluded nodes with their subtrees at any depth; tombstones come in walk order. */
     static splitTombstones(tree: EditorNode[]): SplitTree {
         const tombstones: EditorNode[] = [];
 

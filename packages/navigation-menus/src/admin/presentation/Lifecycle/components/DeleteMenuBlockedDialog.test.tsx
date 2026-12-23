@@ -51,7 +51,6 @@ const DIALOG: MenuDeleteBlockedState = {
 
 const TEXTS = MenuDeleteDialogTexts.from(DIALOG).toVm();
 
-/** The dialog only calls the request methods, and none runs in this test. */
 const createPresenter = (): DeleteMenuPresenter.Interface => ({
     vm: { dialog: DIALOG, dialogTexts: TEXTS },
     open: vi.fn(),

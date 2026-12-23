@@ -7,7 +7,6 @@ export interface MarkButtonProps {
     children: React.ReactElement;
 }
 
-/** A disabled mark explains why when it can; while saving there is no reason. */
 export const MarkButton = ({ copy, children }: MarkButtonProps) => {
     if (!copy.marksDisabled || !copy.readOnlyReason) {
         return children;

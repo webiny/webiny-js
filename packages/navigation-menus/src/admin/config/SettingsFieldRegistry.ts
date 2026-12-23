@@ -12,7 +12,6 @@ export class SettingsFieldRegistry {
         return new SettingsFieldRegistry([...configs]);
     }
 
-    /** An exact registration key wins, else the first wildcard key that matches. */
     find(key: string): SettingsFieldConfig | null {
         const exact = this.configs.find(config => config.key === key);
         if (exact) {

@@ -5,7 +5,6 @@ import { TranslationFlags } from "./TranslationFlags.js";
 
 type StampedMenu = Pick<NavigationMenu, "systemStamp">;
 
-/** When the system publishes a language copy. */
 export class CopyPublish {
     static isPublishingMode(mode: NavigationMenuSyncMode | undefined): boolean {
         return mode === "publish" || mode === "publishWhenTranslated";
@@ -26,7 +25,6 @@ export class CopyPublish {
         return !published || published.systemStamp !== stamp;
     }
 
-    /** A pending publish the copy's mode allows; `latest` is the revision to publish. */
     static shouldPublish(
         mode: NavigationMenuSyncMode | undefined,
         latest: NavigationMenu,

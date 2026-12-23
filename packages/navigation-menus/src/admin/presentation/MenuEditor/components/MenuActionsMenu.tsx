@@ -18,11 +18,6 @@ export interface MenuActionsMenuProps {
     presenter: MenuEditorPresenter.Interface;
 }
 
-/**
- * The toolbar ⋯ menu: Detach (copies only), Duplicate as new menu, then Delete menu;
- * each disabled with the menu list's reason, while an older revision is open or while the menu
- * has unsaved changes. A deleted menu leaves the editor for the menu list.
- */
 export const MenuActionsMenu = createReactiveComponent(function MenuActionsMenu({
     presenter
 }: MenuActionsMenuProps) {

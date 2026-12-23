@@ -3,13 +3,15 @@ import type { NavigationCmsEntry } from "./NavigationCmsEntry.js";
 import type { CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
 import { CmsUrlTemplateKeys } from "./CmsUrlTemplateKeys.js";
 
-/** The values a CMS URL template is rendered with. */
 export class CmsUrlTemplateValues {
     static forModel(modelId: string, language?: string): Record<string, UrlTemplateValue> {
         return { modelId, language };
     }
 
-    /** Holds exactly the keys `CmsUrlTemplateKeys.entry(model)` lists: no other entry value is reachable. */
+    /*
+     * Holds exactly the keys `CmsUrlTemplateKeys.entry(model)` lists: no other entry value is
+     * reachable.
+     */
     static forEntry(
         model: CmsUrlTemplateModel,
         entry: NavigationCmsEntry,

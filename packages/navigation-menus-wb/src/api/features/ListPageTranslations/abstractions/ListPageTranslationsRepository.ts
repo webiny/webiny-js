@@ -9,7 +9,6 @@ export interface ListPageTranslationsInput {
 }
 
 export interface IListPageTranslationsRepository {
-    /** Published translations of the roots in the language, in one storage call. */
     execute(
         input: ListPageTranslationsInput
     ): Promise<Result<NavigationPage[], WbNavigationPagesError>>;

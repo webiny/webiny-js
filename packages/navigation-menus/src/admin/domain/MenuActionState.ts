@@ -9,30 +9,22 @@ export interface MenuActionPermissions {
     canDelete: boolean;
 }
 
-/** The menu the actions are for: a list row's summary, or the editor's and the drawer's copy. */
 export interface MenuActionSubject {
     isRoot: boolean;
     duplicating: boolean;
     duplicate: MenuSummaryDuplicate | null;
-    /** The host has unsaved changes of this menu (the editor, the drawer in the editor). */
     hasUnsavedChanges?: boolean;
-    /** The editor shows an older revision: the actions on the whole menu are off. */
     viewingRevision?: boolean;
 }
 
-/** What the menu actions (duplicate, detach, delete, retry) allow, and why one is off. */
 export class MenuActionState {
     private constructor(
-        /** The duplicate stopped before it finished: only Retry and Delete apply. */
         readonly stoppedDuplicate: boolean,
-        /** Set while a duplicate still runs, on the original and on every copy of the group. */
         readonly duplicatingDisabledReason: string | null,
         readonly canDuplicate: boolean,
         readonly duplicateDisabledReason: string | null,
-        /** Copies only; an original has nothing to detach. */
         readonly canDetach: boolean,
         readonly detachDisabledReason: string | null,
-        /** A stopped duplicate can be deleted; a running one can't. */
         readonly canDelete: boolean,
         readonly deleteDisabledReason: string | null,
         readonly canRetryDuplicate: boolean,

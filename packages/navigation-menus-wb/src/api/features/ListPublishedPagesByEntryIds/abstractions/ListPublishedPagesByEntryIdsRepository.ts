@@ -4,7 +4,6 @@ import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import type { WbNavigationPagesError } from "~/api/domain/errors.js";
 
 export interface IListPublishedPagesByEntryIdsRepository {
-    /** Published, not deleted pages for the given entry ids, in one storage call. */
     execute(entryIds: string[]): Promise<Result<NavigationPage[], WbNavigationPagesError>>;
 }
 

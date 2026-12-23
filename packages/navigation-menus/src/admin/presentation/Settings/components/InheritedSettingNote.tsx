@@ -12,7 +12,6 @@ export interface InheritedSettingNoteProps {
     onAction(): void;
 }
 
-/** The note under a setting row: the fallback text, the row's action and the source chain. */
 export const InheritedSettingNote = ({
     row,
     levelLabel,

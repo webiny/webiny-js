@@ -2,9 +2,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { MappedNode } from "./MappedNodeData.js";
 import { MenuValue } from "./MenuValue.js";
 
-/** The title of a language copy node's target. */
 export class CopyTargetTitle {
-    /** The copy node's `targetTitle`; undefined = none. */
     static of(
         sourceNode: NavigationMenuNode,
         mapped: MappedNode | null | undefined

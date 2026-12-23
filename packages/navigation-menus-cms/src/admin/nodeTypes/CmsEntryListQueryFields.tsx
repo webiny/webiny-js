@@ -22,7 +22,6 @@ export interface CmsEntryListQueryFieldsProps {
     readOnly: boolean;
 }
 
-/** A described model's filter, sort and limit fields. */
 export const CmsEntryListQueryFields = createReactiveComponent(
     ({ presenter, readOnly }: CmsEntryListQueryFieldsProps) => {
         const { vm, form } = presenter;

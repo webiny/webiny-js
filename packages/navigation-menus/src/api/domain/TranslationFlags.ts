@@ -7,7 +7,6 @@ export interface TranslationFlagCounts {
     missingTranslation: number;
 }
 
-/** The translation flags of a copy's nodes; tombstones and their subtrees are not counted. */
 export class TranslationFlags {
     static count(tree: NavigationMenuNode[]): TranslationFlagCounts {
         const counts: TranslationFlagCounts = {

@@ -11,18 +11,16 @@ import { MovedNodeIds } from "~/shared/MovedNodeIds.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 
 export interface CopyTreeSynchronizerInput {
-    /** Through `MenuTree.toSourceTree`. */
+    // Through `MenuTree.toSourceTree`.
     sourceTree: NavigationMenuNode[];
     previousSourceTree?: NavigationMenuNode[];
     copyTree: NavigationMenuNode[];
-    /** Source node id → the node in the copy's language. */
     mapped: MappedNodeData;
     getType: NodeTypeLookup;
     translatableFieldIds: string[];
     createNodeId(): string;
 }
 
-/** Parent key of root-level nodes. */
 const ROOT = "";
 
 interface CopyIndex {
@@ -35,26 +33,19 @@ interface CopyIndex {
 
 interface SourceIndex {
     nodes: Map<string, NavigationMenuNode>;
-    /** Source ids inside a tombstoned subtree, the tombstoned nodes included. */
     excluded: Set<string>;
     previousTitles: Map<string, string | undefined>;
 }
 
-/**
- * Syncs a language copy's tree from its source. Pure: the caller maps the source
- * data to the copy's language first.
- */
+// Pure: the caller maps the source data to the copy's language first.
 export class CopyTreeSynchronizer {
     private readonly input: CopyTreeSynchronizerInput;
     private readonly copy: CopyIndex;
     private readonly source: SourceIndex;
     private readonly nodeInput: LinkedCopyNodeSynchronizerInput;
     private readonly usedIds: Set<string>;
-    /** Copy node id → its node in the result. */
     private readonly placed = new Map<string, NavigationMenuNode>();
-    /** Copy node ids placed at their source position. */
     private readonly sourcePlaced = new Set<string>();
-    /** Per children list: anchor id (ROOT = first) → the node last inserted after it. */
     private readonly lastInserted = new Map<
         NavigationMenuNode[],
         Map<string, NavigationMenuNode>
@@ -87,7 +78,6 @@ export class CopyTreeSynchronizer {
         return { tree: result, changed: !MenuValue.equals(after, before) };
     }
 
-    /** A new source node, cloned; it takes the source id unless a copy node uses it. */
     private createSyncedNode(sourceNode: NavigationMenuNode): NavigationMenuNode {
         const { sourceTree, mapped, getType, translatableFieldIds } = this.input;
         const clone = MenuTreeCloner.cloneNode(sourceNode, {
@@ -101,7 +91,6 @@ export class CopyTreeSynchronizer {
         return { ...clone, id, changedBySync: true };
     }
 
-    /** Every source node outside a tombstoned subtree, in source order: linked copy nodes synced, new ones cloned. */
     private buildFromSource(sourceNodes: NavigationMenuNode[]): NavigationMenuNode[] {
         const result: NavigationMenuNode[] = [];
         for (const sourceNode of sourceNodes) {
@@ -129,7 +118,6 @@ export class CopyTreeSynchronizer {
         return siblings.slice(0, siblings.indexOf(id)).reverse();
     }
 
-    /** Inserts after the first anchor found in `children` (first when none), after nodes inserted there before. */
     private insertNode(
         children: NavigationMenuNode[],
         anchorIds: string[],
@@ -151,7 +139,6 @@ export class CopyTreeSynchronizer {
         pointers.set(key, node);
     }
 
-    /** Children list of a placed copy node that can take children; the root list for ROOT. */
     private containerOf(id: string, root: NavigationMenuNode[]): NavigationMenuNode[] | undefined {
         if (id === ROOT) {
             return root;
@@ -163,10 +150,6 @@ export class CopyTreeSynchronizer {
         return undefined;
     }
 
-    /**
-     * After the sibling it followed when its parent survives and can take children; else under the
-     * nearest such ancestor, right after the branch it came from, with `movedBySync`.
-     */
     private placeNode(
         copyNode: NavigationMenuNode,
         node: NavigationMenuNode,
@@ -194,10 +177,6 @@ export class CopyTreeSynchronizer {
         this.placed.set(copyNode.id, node);
     }
 
-    /**
-     * Copy-only nodes as they are; a second node linked to the same source node becomes copy-only;
-     * linked nodes whose source is tombstoned synced; nodes whose source is gone removed.
-     */
     private keptCopyNode(copyNode: NavigationMenuNode): NavigationMenuNode | undefined {
         if (copyNode.sourceNodeId === undefined) {
             return { ...copyNode, children: [] };
@@ -216,7 +195,7 @@ export class CopyTreeSynchronizer {
         return undefined;
     }
 
-    /** Walks the copy in order, so a node is placed after its parent and the siblings before it. */
+    // Walks in order, so a node is placed after its parent and the siblings before it.
     private placeCopyNodes(nodes: NavigationMenuNode[], root: NavigationMenuNode[]): void {
         for (const copyNode of nodes) {
             if (copyNode.excludedFromSync) {
@@ -232,7 +211,6 @@ export class CopyTreeSynchronizer {
         }
     }
 
-    /** Source-positioned nodes that moved relative to the copy get `changedBySync`. */
     private flagMovedNodes(tree: NavigationMenuNode[]): void {
         const moved = MovedNodeIds.between(tree, this.input.copyTree);
         MenuTree.walk(tree, node => {

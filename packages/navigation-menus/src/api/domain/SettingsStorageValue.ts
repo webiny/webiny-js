@@ -1,4 +1,3 @@
-/** A stored settings object: storage hands it over either already parsed or as a JSON string. */
 export class SettingsStorageValue {
     public static isObject(value: unknown): value is Record<string, unknown> {
         return typeof value === "object" && value !== null && !Array.isArray(value);

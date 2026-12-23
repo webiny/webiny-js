@@ -14,7 +14,6 @@ export interface SettingsStaleDialogProps {
     presenter: NavigationSettingsPresenter.Interface;
 }
 
-/** A save refused as stale: Reload loads the settings again, Cancel keeps the edits. */
 export const SettingsStaleDialog = createReactiveComponent(
     ({ presenter }: SettingsStaleDialogProps) => (
         <Dialog

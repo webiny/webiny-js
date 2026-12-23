@@ -6,11 +6,6 @@ export interface MovableNode {
 
 type NodeVisitor = (node: MovableNode, parent: MovableNode | null) => void;
 
-/**
- * Ids of nodes that moved between two trees: the parent changed, or the node is outside the longest
- * common subsequence of the ids found under the same parent in both trees (new nodes and previous
- * tombstones ignored).
- */
 export class MovedNodeIds {
     private static readonly ROOT = "";
 

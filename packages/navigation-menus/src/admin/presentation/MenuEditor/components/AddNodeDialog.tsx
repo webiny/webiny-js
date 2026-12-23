@@ -17,10 +17,7 @@ export interface AddNodeDialogProps {
     dialog: AddNodeDialogState;
 }
 
-/**
- * Picks the type of the node to add; a click adds it and closes the dialog.
- * The dialog has no close button: Escape and the overlay close it.
- */
+// No close button: Escape and the overlay close it.
 export const AddNodeDialog = createReactiveComponent(
     ({ presenter, dialog }: AddNodeDialogProps) => {
         const { vm } = presenter.addNodeDialog;

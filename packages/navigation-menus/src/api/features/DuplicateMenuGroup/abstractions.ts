@@ -21,10 +21,6 @@ type IDuplicateMenuGroupError =
     | NavigationMenuPersistenceError;
 
 export interface IDuplicateMenuGroupUseCase {
-    /**
-     * Requests a duplicate of the menu's group under a new slug: the new root is written
-     * (duplicating), then the task that fills the group's copies is started.
-     */
     execute(
         input: DuplicateMenuGroupInput
     ): Promise<Result<NavigationMenuGroup, IDuplicateMenuGroupError>>;

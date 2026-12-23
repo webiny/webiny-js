@@ -18,7 +18,6 @@ export interface ListPublishedCmsEntriesOutput {
 }
 
 export interface IListPublishedCmsEntriesRepository {
-    /** Published, not deleted entries matching the query, in one storage call. */
     execute(
         input: ListPublishedCmsEntriesInput
     ): Promise<Result<ListPublishedCmsEntriesOutput, CmsNavigationEntriesError>>;

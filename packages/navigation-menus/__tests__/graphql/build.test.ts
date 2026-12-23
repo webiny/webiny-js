@@ -15,7 +15,6 @@ interface FedBuilds {
 
 const fedBuilds: FedBuilds = { items: [] };
 
-/** `listPage` returns the builds a test feeds; the storage is not read. */
 const FedBuildRepository = MenuBuildRepository.createDecorator({
     decorator: class FedBuildRepositoryDecorator implements MenuBuildRepository.Interface {
         constructor(private readonly decoratee: MenuBuildRepository.Interface) {}

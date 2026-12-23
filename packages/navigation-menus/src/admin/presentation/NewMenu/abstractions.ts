@@ -11,11 +11,8 @@ export interface NewMenuViewModel {
     title: string;
     identifier: string;
     identifierFeedback: IdentifierFeedbackVm;
-    /** `null` is "Any language". */
     language: string | null;
-    /** The language `Select` value; "Any language" is a marker value. */
     languageSelectValue: string;
-    /** The language `Select` options: "Any language" first, then the languages. */
     languageSelectOptions: NewMenuLanguageSelectOption[];
     creating: boolean;
     error: string | null;
@@ -28,9 +25,7 @@ export interface INewMenuPresenter {
     close(): void;
     setTitle(title: string): void;
     setIdentifier(identifier: string): void;
-    /** A language `Select` value; the "Any language" marker is `null`. */
     selectLanguage(value: string): void;
-    /** The new menu's id; null when it failed. */
     submit(): Promise<string | null>;
 }
 

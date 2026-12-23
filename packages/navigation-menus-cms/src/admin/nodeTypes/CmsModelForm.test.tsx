@@ -79,7 +79,6 @@ afterEach(() => {
     cleanup();
 });
 
-/** Feeds every change back as the next props, as the editor does. */
 const Harness = (props: IHarnessProps) => {
     const [data, setData] = useState(props.initial);
     const { onChange: report } = props;

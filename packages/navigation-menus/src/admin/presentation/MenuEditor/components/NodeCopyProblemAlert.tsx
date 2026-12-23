@@ -6,11 +6,9 @@ import type { NodeCopyVm } from "~/admin/presentation/MenuEditor/NodeForm/NodeCo
 
 export interface NodeCopyProblemAlertProps {
     copy: NodeCopyVm;
-    /** The action of a problem that has one; the form focuses the picker. */
     onPick: () => void;
 }
 
-/** The problem of the node's target in a copy: not live, or not translated yet. */
 export const NodeCopyProblemAlert = createReactiveComponent(
     ({ copy, onPick }: NodeCopyProblemAlertProps) => {
         if (!copy.problem) {

@@ -4,11 +4,8 @@ import { RootPageId } from "./RootPageId.js";
 import type { WbNavigationPage } from "./WbNavigationPage.js";
 
 export interface NavigationPageViewParams {
-    /** The page's latest revision. */
     latest: WbPage;
-    /** The page's published revision, `null` when it has none. */
     published: CmsEntry | null;
-    /** The language the caller asked for, `null` for none. */
     language: string | null;
 }
 
@@ -18,10 +15,6 @@ export interface NavigationPageViewListParams {
     language: string | null;
 }
 
-/**
- * A page as the picker shows it: the published revision's title and path when the page has one,
- * else the latest revision's, marked as a draft.
- */
 export class NavigationPageView {
     private constructor(private readonly params: NavigationPageViewParams) {}
 
@@ -29,7 +22,6 @@ export class NavigationPageView {
         return new NavigationPageView(params);
     }
 
-    /** The latest revisions, in their order, each merged with its published revision. */
     public static list(params: NavigationPageViewListParams): WbNavigationPage[] {
         const published = new Map<string, CmsEntry>();
         for (const entry of params.published) {

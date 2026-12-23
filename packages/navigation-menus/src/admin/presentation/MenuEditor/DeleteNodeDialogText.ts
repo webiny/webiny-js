@@ -1,4 +1,3 @@
-/** The texts of the delete node dialog. */
 export class DeleteNodeDialogText {
     public static title(title: string): string {
         return `Delete ${title}?`;

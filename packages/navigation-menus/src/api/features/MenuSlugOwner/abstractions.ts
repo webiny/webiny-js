@@ -8,10 +8,6 @@ export interface MenuSlugOwnerRef {
 }
 
 export interface IMenuSlugOwnerRepository {
-    /**
-     * The group that holds the slug: the group with that slug, else the group of a build under
-     * it. `exceptGroupId` is not an owner. Null when the slug is free.
-     */
     execute(
         slug: string,
         exceptGroupId?: string

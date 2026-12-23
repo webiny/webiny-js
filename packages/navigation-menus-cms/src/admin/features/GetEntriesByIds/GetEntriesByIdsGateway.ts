@@ -33,10 +33,6 @@ interface GetEntriesResponse {
     getLatestContentEntries: CmsEntriesEnvelope;
 }
 
-/**
- * The entries' latest revisions in one read. An entry the API does not return (deleted, or one the
- * user cannot open) is simply absent.
- */
 class GetEntriesByIdsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: CmsGraphQLClient.Interface) {}
 

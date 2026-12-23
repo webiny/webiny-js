@@ -7,7 +7,6 @@ import { MenuEditorPresenterFeature } from "~/admin/presentation/MenuEditor/feat
 import { MenuEditorContent } from "./MenuEditorContent.js";
 import type { MenuEditorViewProps } from "./MenuEditorViewProps.js";
 
-/** One route's editor: a transient presenter in its own child container. */
 export const MenuEditorScope = (props: MenuEditorViewProps) => {
     const container = useContainer();
 

@@ -2,7 +2,7 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 
-/** "structure" checks only shape, depth cap, ids and tombstone shape, so it is safe on a raw client tree. */
+// "structure" checks only shape, depth cap, ids and tombstones, so it is safe on a raw client tree.
 export type MenuTreeValidatorMode = "editor" | "publish" | "system" | "structure";
 
 export interface MenuTreeValidatorInput {

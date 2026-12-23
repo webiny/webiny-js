@@ -70,10 +70,8 @@ interface ISetupOptions {
     syncMode?: string;
     duplicating?: boolean;
     publishedRevisionId?: string | null;
-    /** Opens this older revision instead of the latest. */
     revision?: string;
     revisions?: MenuRevisionItem[];
-    /** The language copies the copies read answers with. */
     copyItems?: MenuCopyItem[];
 }
 
@@ -246,7 +244,6 @@ const revisionItem = (menuId: string, version: number, status: string): MenuRevi
     bySync: false
 });
 
-/** Revisions 6 (latest), 5 and 4; the published one has the status `published`. */
 const createRevisions = (options: ISetupOptions): MenuRevisionItem[] => {
     const menuId = menuIdOf(options);
     return [6, 5, 4].map(version => {
@@ -747,7 +744,6 @@ describe("MenuEditorPresenter revisions", () => {
 
         it("a rollback to the latest revision keeps an unsaved title and setting, still dirty", async () => {
             await setup({ publishedRevisionId: "main#0006" });
-            // The written revision is the latest: its title and settings become the loaded values.
             publishMenu.mockResolvedValue(
                 Result.ok(
                     writeResult(

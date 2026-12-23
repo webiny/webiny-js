@@ -23,10 +23,9 @@ type IRunParams = TaskHandler.RunParams<RebuildAllTaskInput, RebuildAllTaskOutpu
 
 const DEFAULT_PAGE_SIZE = 50;
 
-/** The progress of one pass; mutated while the pass runs. */
+// Mutated while the pass runs.
 interface IPassState {
     phase: RebuildAllPhase;
-    /** An empty string starts at the first page. */
     cursor: string;
     orphanBuilds: RebuildAllOrphanBuild[];
 }
@@ -39,17 +38,14 @@ interface IPassParams {
     controller: IRunParams["controller"];
 }
 
-/** Every phase is done; the task finishes unless the request changed during the pass. */
 interface IPassFinished {
     status: "finished";
 }
 
-/** Close to timeout: the task continues with the pass's progress. */
 interface IPassContinue {
     status: "continue";
 }
 
-/** The owner token is no longer ours: stop without writing. */
 interface IPassReleased {
     status: "released";
 }
@@ -107,7 +103,6 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                     { error: requestResult.error, groupKey },
                     "Could not read the request of a navigation menus rebuild."
                 );
-                // A read or write failed: the next iteration retries with the same progress.
                 const continueInput = progress(false);
                 return controller.response.continue(continueInput);
             }
@@ -152,7 +147,6 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 return controller.response.done();
             }
 
-            // Finish, unless the request changed during the pass.
             const latestResult = await this.requests.get(groupKey);
             if (latestResult.isFail()) {
                 this.logger.error(
@@ -169,7 +163,7 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 state.cursor = "";
                 state.orphanBuilds = [];
                 if (controller.runtime.isCloseToTimeout()) {
-                    // The next iteration starts a new pass.
+                    // The request changed: the next iteration starts a new pass.
                     const continueInput = progress(false);
                     return controller.response.continue(continueInput);
                 }
@@ -196,9 +190,9 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         }
 
         /*
-         * A request stored between the last check and the release found a live owner and
-         * started no task: start one for it. A failure here continues with `released: true`,
-         * so the next iteration repeats only this check.
+         * A request stored between the last check and the release found a live owner and started no
+         * task, so start one. On failure, `released: true` makes the next iteration repeat only
+         * this check.
          */
         const afterResult = await this.requests.get(groupKey);
         if (afterResult.isFail()) {
@@ -237,7 +231,6 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         return controller.response.done();
     }
 
-    /** Runs the phases from the saved progress on, checking close-to-timeout after each page. */
     private async runPass(params: IPassParams): Promise<IPassOutcome> {
         const { groupKey, ownerToken, pageSize, state, controller } = params;
 
@@ -336,8 +329,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         }
 
         /*
-         * A new group may have saved its build under an orphan's key since the sweep: only
-         * builds that still belong to the gone group are removed.
+         * A new group may have saved under an orphan's key since the sweep: remove only the gone
+         * group's.
          */
         const orphanKeys = state.orphanBuilds.map(build => ({
             slug: build.slug,
@@ -358,8 +351,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         });
 
         /*
-         * A menu of an orphan build that another group has taken since loses its sync state
-         * too, when it has no settings record any more.
+         * A menu of an orphan build that another group took also loses its sync state if it has no
+         * record.
          */
         const orphanBuildMenuIds = state.orphanBuilds.map(build => build.menuId);
         const orphanMenuIds = [...new Set(orphanBuildMenuIds)];

@@ -12,7 +12,7 @@ export interface UpdateMenuRepositoryInput {
     title?: string;
     nodes?: StoredNavigationMenuNode[];
     settings?: Record<string, unknown> | null;
-    /** Written when given; an editor save leaves the stored stamp untouched. */
+    // An editor save leaves the stored stamp untouched.
     systemStamp?: string;
     base?: MenuWriteBase;
 }
@@ -23,7 +23,6 @@ type IUpdateMenuRepositoryError =
     | NavigationMenuPersistenceError;
 
 export interface IUpdateMenuRepository {
-    /** Updates an unlocked draft in place, otherwise creates a new revision from the latest one. */
     execute(
         input: UpdateMenuRepositoryInput
     ): Promise<Result<StoredNavigationMenu, IUpdateMenuRepositoryError>>;

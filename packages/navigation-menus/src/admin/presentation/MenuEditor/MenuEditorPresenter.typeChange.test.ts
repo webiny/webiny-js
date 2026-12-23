@@ -65,10 +65,6 @@ const node = (
     ...extra
 });
 
-/**
- * link (external with a URL, overrides, an inline placement and a child), fresh (external with the
- * default data), menu (group with two children and a grandchild), mystery (unknown type).
- */
 const createTree = (): EditorNode[] => [
     node("link", "external", [node("linkChild", "group")], {
         hidden: true,
@@ -87,7 +83,6 @@ const createTree = (): EditorNode[] => [
     node("mystery", "mysteryType")
 ];
 
-/** One preview row titled with the node's type, so a test sees which query answered. */
 const typedPreview = (item: EditorNode): ListNodePreview => ({
     nodeId: item.id,
     nodes: [{ key: `${item.id}-row`, title: item.type, url: null, reason: null }],
@@ -270,7 +265,6 @@ describe("MenuEditorPresenter type change", () => {
         await presenter.load({ menuId: "main", revision: null });
     };
 
-    /** `MAX_LIST_NODES` test lists and the group "plain". */
     const createFullTree = (): EditorNode[] => [
         ...Array.from({ length: MAX_LIST_NODES }, (_, index) => node(`list${index}`, "testList")),
         node("plain", "group")

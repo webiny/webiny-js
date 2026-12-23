@@ -8,7 +8,6 @@ export interface EditorDialogsProps {
     presenter: MenuEditorPresenter.Interface;
 }
 
-/** The editor's dialogs, rendered from `vm.dialog` and the build details' open state. */
 export const EditorDialogs = createReactiveComponent(({ presenter }: EditorDialogsProps) => {
     const { dialog } = presenter.vm;
     return (

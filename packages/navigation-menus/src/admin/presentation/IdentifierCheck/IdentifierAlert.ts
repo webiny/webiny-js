@@ -1,6 +1,5 @@
 import type { IdentifierState } from "./IdentifierState.js";
 
-/** The danger alert under an identifier: the write's error, else the failed check's message. */
 export class IdentifierAlert {
     private constructor(public readonly message: string | null) {}
 

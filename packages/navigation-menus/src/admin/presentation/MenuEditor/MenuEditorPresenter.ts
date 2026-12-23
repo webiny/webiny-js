@@ -132,7 +132,6 @@ const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
 const PUBLISH_REVISION_REASON = "Open the latest revision to publish.";
 const NOTHING_TO_PUBLISH_REASON = "Nothing to publish: the latest revision is live.";
 const SAVED_TEXT = "Menu saved.";
-// Loader texts over the editor while a write runs.
 const SAVING_TEXT = "Saving…";
 const PUBLISHING_TEXT = "Publishing…";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
@@ -154,14 +153,12 @@ class MenuEditorPresenterImpl
     notifier: EditorNotifier | null = null;
     revisionOpener: RevisionOpener | null = null;
     private configs: NodeTypeConfig[] = [];
-    /** The route params of the last `load`; a delete of the latest revision loads them again. */
     lastLoadInput: MenuEditorLoadInput | null = null;
-    /**
-     * Set when the view goes away. One presenter serves one route, so a load or a
-     * quiet reload that ends later has nothing to show and must start nothing.
+    /*
+     * A load or a quiet reload that ends after the view is gone must start nothing: one presenter
+     * serves one route.
      */
     disposed = false;
-    /** The overlay text while `saving`: a publish says so, every other write saves. */
     private savingText: string = SAVING_TEXT;
     private loading = false;
     private loadError: string | null = null;
@@ -175,7 +172,6 @@ class MenuEditorPresenterImpl
     private nodeFields: NodeFieldsData = EMPTY_NODE_FIELDS;
     copies: MenuCopyItem[] = [];
     copyRoot: MenuCopyRoot | null = null;
-    /** The first build status read; the build status presenter starts with it. */
     private buildStatus: MenuBuildStatus | null = null;
     private languages: LanguageDto[] | null = null;
     tree: EditorNode[] = [];
@@ -187,13 +183,9 @@ class MenuEditorPresenterImpl
     dialog: EditorDialog | null = null;
     private nodeIssues: Record<string, NodeValidationIssues> = {};
     private generalIssues: string[] = [];
-    /** Bumped when a rejected write selects a flagged node: the form focuses its first error. */
     private focusErrors = 0;
-    /** Bumped by every save: the selected node's data form shows its own errors. */
     private saveAttempts = 0;
-    /** What each node's data form keeps while the node is not selected, by node id. */
     private keptForms: Record<string, KeptFormState> = {};
-    /** The nodes a refused save found with unfinished keys, until their form reports none. */
     private fixErrorIds: string[] = [];
     menuIssues: MenuIssues = NO_MENU_ISSUES;
     saveWarnings: SettingsWarning[] = [];
@@ -207,9 +199,8 @@ class MenuEditorPresenterImpl
     readonly nodeTree: NodeTreePresenter;
     readonly addNodeDialog: AddNodeDialogPresenter;
     readonly nodeFormFocus: NodeFormFocusPresenter;
-    /** The settings field configs last handed to `menuSettings`, so `init` skips the same ones. */
     private settingsFieldConfigs: SettingsFieldConfig[] | null = null;
-    /** `delete` is a reserved word: no parameter property. */
+    // `delete` is a reserved word: no parameter property.
     readonly delete: DeleteMenuPresenter.Interface;
 
     constructor(
@@ -508,8 +499,8 @@ class MenuEditorPresenterImpl
         const languages = this.listLanguages ? this.listLanguages.execute() : Promise.resolve(null);
 
         /*
-         * One request for the menu data; node types, node fields and languages answer from the
-         * session cache after the first editor open.
+         * One request for the menu data; the rest answers from the session cache after the first
+         * editor open.
          */
         const [loadResult, nodeTypesResult, nodeFieldsResult, languagesResult] = await Promise.all([
             this.loadMenuEditor.execute(input.menuId, input.revision ?? "latest"),
@@ -535,7 +526,7 @@ class MenuEditorPresenterImpl
         const { menu: details, copies, copyRoot, buildStatus } = loadResult.value;
         const nodeTypes = nodeTypesResult.value;
         const nodeFields = nodeFieldsResult.value;
-        // A failed language read leaves the editor without names: the codes are the labels.
+        // A failed language read is not an error: the codes are the labels.
         const languageList = languagesResult?.isOk() ? languagesResult.value : null;
         runInAction(() => {
             const { tree, tombstones } = EditorTree.splitTombstones(details.menu.tree);
@@ -870,7 +861,6 @@ class MenuEditorPresenterImpl
         if (!filterIds) {
             return;
         }
-        // In the filter, a node with a child in the filter is an ancestor of a match.
         const filtered = new Set(filterIds);
         const ancestorIds = filterIds.filter(id =>
             (EditorTree.findNode(this.tree, id)?.children ?? []).some(child =>
@@ -896,7 +886,7 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /** One tree change for every id; the nodes' validation issues stay. */
+    // Unlike `updateNode`, the nodes' validation issues stay.
     patchNodes(ids: string[], patch: EditorNodePatch): void {
         if (this.editingBlocked()) {
             return;
@@ -1078,9 +1068,8 @@ class MenuEditorPresenterImpl
         runInAction(() => {
             this.setSaving(true, PUBLISHING_TEXT);
             /*
-             * Publishing starts the group build; its message reads the status back. Marked before
-             * the request: the message can come back before the response, and a mark made after
-             * it would drop that read.
+             * Marked before the request: the build message can come back before the response, and a
+             * later mark would drop that read.
              */
             this.build.markBuilding();
         });
@@ -1147,7 +1136,7 @@ class MenuEditorPresenterImpl
         try {
             await notifier.copyText(UnsavedEdits.asText(edits));
         } catch {
-            // A denied or missing clipboard; the stale dialog stays open, so the edits stay listed.
+            // A denied or missing clipboard: the stale dialog stays open, so the edits stay listed.
             notifier.error(EDITS_NOT_COPIED_TEXT);
             return;
         }
@@ -1155,7 +1144,6 @@ class MenuEditorPresenterImpl
     }
 
     dispose(): void {
-        // A load or a quiet reload still running when the view goes away is dropped.
         this.disposed = true;
         this.copyEditor.reset();
         this.buildEndReaction?.();
@@ -1249,10 +1237,6 @@ class MenuEditorPresenterImpl
         });
     }
 
-    /**
-     * A copy of the open original, from the blocked delete dialog: its line's Detach rules apply,
-     * and a detached copy leaves the copies.
-     */
     private openCopyDetach(menuId: string): void {
         const item = this.copies.find(copy => copy.menuId === menuId);
         if (!item) {
@@ -1285,7 +1269,6 @@ class MenuEditorPresenterImpl
         });
     }
 
-    /** A copy deleted or detached from the blocked delete dialog leaves the language switcher. */
     private copyRemoved(menuId: string): void {
         this.copies = this.copies.filter(copy => copy.menuId !== menuId);
     }
@@ -1304,7 +1287,7 @@ class MenuEditorPresenterImpl
         return copies;
     }
 
-    /** The group record is not part of the revision: the token, the draft and `dirty` stay. */
+    // The group record is not part of the revision: the token, the draft and `dirty` stay.
     identifierChanged(group: MenuGroupData): void {
         this.group = group;
     }
@@ -1315,9 +1298,9 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /**
-     * The duplicate copies the saved latest revisions: a dirty editor saves first and a revision
-     * view opens the latest first.
+    /*
+     * The duplicate copies the saved latest revisions, so unsaved edits and a revision view refuse
+     * it.
      */
     openDuplicate(): void {
         const menu = this.menu;
@@ -1327,7 +1310,6 @@ class MenuEditorPresenterImpl
         this.duplicate.open({ menuId: menu.menuId, title: menu.title });
     }
 
-    /** The list nodes go to one preview call; without `canEdit("menu")` none is made. */
     private generatedRowsLoadInput(nodes: EditorNode[]): GeneratedRowsLoadInput {
         return {
             menuId: this.lastLoadInput?.menuId ?? "",
@@ -1336,15 +1318,11 @@ class MenuEditorPresenterImpl
         };
     }
 
-    /**
-     * Every expanded list node still in the tree reads again in one call, loaded, failed or
-     * loading alike; at most `MAX_LIST_NODES` of them, the API's cap.
-     */
     reloadExpandedPreviews(): void {
         void this.generated.load(this.generatedRowsLoadInput(this.listNodesOf(this.expandedIds)));
     }
 
-    /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
+    // Clean, not saving and no dialog: a quiet reload can't drop anything the user sees.
     canReloadQuietly(): boolean {
         return !this.isDirty && !this.saving && this.dialog === null;
     }
@@ -1390,7 +1368,7 @@ class MenuEditorPresenterImpl
         return record !== null && record.source !== null;
     }
 
-    /** The open copy's entry of the copies, with the record's mode (an unpublish switches only it). */
+    // The record's mode: an unpublish switches only the record.
     copyItem(): MenuCopyItem | null {
         const record = this.record;
         const item = this.copies.find(copy => copy.menuId === record?.menuId);
@@ -1412,22 +1390,17 @@ class MenuEditorPresenterImpl
         this.editorCopies.copiesRead(data);
     }
 
-    /** The nodes with save issues and the nodes a refused save found unfinished. */
     validationIds(): ReadonlySet<string> {
         const ids = [...Object.keys(this.nodeIssues), ...this.fixErrorIds];
         return new Set(ids);
     }
 
-    /** The search ∩ the copy filter; reads no view model. */
+    // Must not read a view model: the copy editor's `vm` calls this.
     shownIds(): ReadonlySet<string> | null {
         const ids = this.filterIds();
         return ids === null ? null : new Set(ids);
     }
 
-    /**
-     * The list's action rules for the open menu, plus its unsaved changes; an
-     * original has nothing to detach.
-     */
     private actionState(): MenuActionState {
         const record = this.record;
         const subject: MenuActionSubject = {
@@ -1449,7 +1422,6 @@ class MenuEditorPresenterImpl
         };
     }
 
-    /** A read of the load failed: the editor shows its message instead of the menu. */
     private failLoad(message: string): void {
         runInAction(() => {
             this.loading = false;
@@ -1503,15 +1475,10 @@ class MenuEditorPresenterImpl
         this.draft.reset();
     }
 
-    /** Read-only, saving or restoring nodes of a copy: the tree commands and Save are off. */
     private editingBlocked(): boolean {
         return this.readOnlyReason() !== null || this.saving || this.copyEditor.isRestoring();
     }
 
-    /**
-     * The tree, the menu draft, or a node's data form that keeps unfinished keys or pending rows
-     * (the quiet reload and the leave guard).
-     */
     private get isDirty(): boolean {
         return (
             !EditorTree.sameTrees(this.tree, this.loadedTree) ||
@@ -1532,7 +1499,6 @@ class MenuEditorPresenterImpl
         });
     }
 
-    /** The nodes whose kept form has unfinished keys, in tree order. */
     private incompleteNodes(): EditorNode[] {
         const found: EditorNode[] = [];
         const walk = (nodes: EditorNode[]): void => {
@@ -1614,10 +1580,6 @@ class MenuEditorPresenterImpl
         return null;
     }
 
-    /**
-     * A save replaces the working tree and the draft; selection and open state are kept by id.
-     * Its warnings replace the last save's.
-     */
     private adoptSave(result: MenuWriteResult): void {
         this.quietReload.forget();
         this.token = result.token;
@@ -1630,7 +1592,6 @@ class MenuEditorPresenterImpl
         this.replaceTree(result.menu.tree);
     }
 
-    /** Working and loaded trees become the given one; selection and open state kept by id. */
     private replaceTree(menuTree: EditorNode[]): void {
         const { tree, tombstones } = EditorTree.splitTombstones(menuTree);
         // A count is of the read data: it goes when the node left or its data changed.
@@ -1656,10 +1617,10 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /**
-     * Publish, rollback and unpublish keep the working tree and the draft's working values; the
-     * loaded tree and the draft's loaded values follow only a write to the latest revision, and
-     * never in a revision view (its tree is the viewed revision's).
+    /*
+     * Publish, rollback and unpublish keep the unsaved edits. The loaded tree and values follow
+     * only a write to the latest revision, never in a revision view (its tree is the viewed
+     * revision's).
      */
     adoptPublish(result: MenuWriteResult): void {
         this.token = result.token;
@@ -1683,7 +1644,6 @@ class MenuEditorPresenterImpl
         this.tombstones = tombstones;
     }
 
-    /** Validation issues, the stale dialog or the message; the edits and the token stay. */
     showWriteError(error: MenuWriteError): void {
         if (error.is("NavigationMenus/Menu/ValidationError")) {
             const issues = error.data?.issues;
@@ -1724,10 +1684,6 @@ class MenuEditorPresenterImpl
         this.notifier?.error(error.message);
     }
 
-    /**
-     * Flags the issues' nodes, the general and the menu issues, and selects the first flagged
-     * node for the node form to focus.
-     */
     private applyIssues(issues: NavigationMenuValidationIssue[]): string | null {
         const mapped = ValidationIssues.map(issues);
         this.nodeIssues = mapped.byNode;
@@ -1744,7 +1700,6 @@ class MenuEditorPresenterImpl
         return firstNode;
     }
 
-    /** Issues kept from a refused publish or rollback; with issues in settings only, those open. */
     private openWithIssues(issues: NavigationMenuValidationIssue[]): void {
         const firstNode = this.applyIssues(issues);
         const hasNodeIssues = firstNode !== null;
@@ -1765,7 +1720,6 @@ class MenuEditorPresenterImpl
         return this.menuIssues.title !== null || Object.keys(this.menuIssues.settings).length > 0;
     }
 
-    /** The first of the ids in tree order. */
     private firstNodeIn(ids: ReadonlySet<string>): string | null {
         const walk = (nodes: EditorNode[]): string | null => {
             for (const item of nodes) {
@@ -1782,10 +1736,6 @@ class MenuEditorPresenterImpl
         return walk(this.tree);
     }
 
-    /**
-     * Draft edits first, then the tree's, then the nodes with a condition without a value; a
-     * setting is named by its field label, else its key.
-     */
     private unsavedEdits(): UnsavedEdit[] {
         const fields = this.nodeFields.fields;
         const labels = this.labels;
@@ -1809,7 +1759,6 @@ class MenuEditorPresenterImpl
         return this.search.trim() !== "";
     }
 
-    /** The search, the copy filter or both; the filter reads no view model. */
     private filterIds(): string[] | null {
         const filtered = this.copyEditor.filter();
         const only = filtered === null ? null : new Set(filtered.matchIds);
@@ -1865,23 +1814,18 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /**
-     * The list nodes among the ids, in tree order; at most `MAX_LIST_NODES`, since the preview
-     * API rejects a bigger batch and would fail every node in it.
-     */
+    // Capped: the preview API rejects a bigger batch and would fail every node in it.
     private listNodesOf(ids: string[]): EditorNode[] {
         return EditorTree.listNodesInOrder(this.tree, this.kinds())
             .filter(node => ids.includes(node.id))
             .slice(0, MAX_LIST_NODES);
     }
 
-    /**
-     * Opening and closing rows from the tree (`setExpandedIds`, `select`, search), a type change
-     * that collapses a node and a delete pass here: only tree nodes stay (preview row ids go), a
-     * list node newly in the list loads its preview anew (all of them in one call), a list node
-     * that left it drops its preview. Three paths write `expandedIds` directly and are safe
-     * without it: `applyMove` only opens parents, which are never list nodes, `replaceTree` only
-     * removes ids of nodes that left the tree, and `reset` clears every preview with it.
+    /*
+     * Changes of `expandedIds` pass here so list previews follow; only tree node ids stay.
+     * `applyMove`, `replaceTree` and `reset` write it directly and are safe: a move only opens
+     * parents (never list nodes), a replace only removes ids of nodes that left the tree, and reset
+     * clears every preview.
      */
     private applyExpanded(ids: string[]): void {
         const kinds = this.kinds();
@@ -1898,7 +1842,10 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /** `moveNode` drops the subtree on an unknown or descendant target, so every move passes here first. */
+    /*
+     * `moveNode` drops the subtree on an unknown or descendant target, so every move passes here
+     * first.
+     */
     private canApplyMove(id: string, to: NodePosition): boolean {
         if (EditorTreeMoves.isSamePosition(this.tree, id, to)) {
             return false;
@@ -1906,7 +1853,6 @@ class MenuEditorPresenterImpl
         return EditorTreeMoves.canMoveTo(this.tree, id, to, this.kinds()) === null;
     }
 
-    /** Opens the new parent with its ancestors, so the moved node stays visible. */
     private applyMove(id: string, to: NodePosition): void {
         this.tree = EditorTreeEdits.moveNode(this.tree, id, to);
         if (to.parentId === null) {
@@ -1922,7 +1868,6 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /** An unknown node can't be retyped; a list type needs room under the list node limit. */
     private typeChangeRefusal(node: EditorNode, nodeType: EditorNodeType): string | null {
         const kinds = this.kinds();
         if (!kinds.isKnown(node.type)) {
@@ -1938,13 +1883,7 @@ class MenuEditorPresenterImpl
         return null;
     }
 
-    /**
-     * Sets the type with the new type's default data; `targetTitle`, `overrides` and
-     * `expandPlacement` go (the server rejects leftover overrides or placement); title,
-     * visibility, open-in, extensions and children stay (for a list type `confirmTypeChange`
-     * lifts the children first). The old query's preview goes; an expanded node reads again under
-     * a list type or collapses otherwise.
-     */
+    // The server rejects leftover overrides or placement, so a type change drops them.
     private applyTypeChange(id: string, nodeType: EditorNodeType): void {
         this.updateNode(id, {
             type: nodeType.type,
@@ -1965,10 +1904,6 @@ class MenuEditorPresenterImpl
         void this.generated.load(this.generatedRowsLoadInput(this.listNodesOf([id])));
     }
 
-    /**
-     * A selection inside the removed subtree moves to the removed node's parent; the subtree's
-     * open rows close and their previews go (through `applyExpanded`).
-     */
     private removeFromTree(id: string): void {
         const removed = EditorTree.findNode(this.tree, id);
         const path = EditorTree.nodePath(this.tree, id);
@@ -2049,7 +1984,6 @@ class MenuEditorPresenterImpl
         });
     }
 
-    /** The original's language: the copies data's, else its build status entry. */
     rootLanguage(): string | null {
         const group = this.group;
         if (!group) {
@@ -2084,7 +2018,6 @@ class MenuEditorPresenterImpl
         return [original, ...copies];
     }
 
-    /** "<name> (<code>)" for a picker item; the bare label for a menu without a language. */
     private languageOptionText(language: string | null): string {
         if (!language) {
             return LanguageLabel.ANY;

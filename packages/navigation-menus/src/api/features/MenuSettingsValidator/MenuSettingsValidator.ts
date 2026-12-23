@@ -13,7 +13,6 @@ const MENU_REF = "menu";
 
 interface NodeMapRef {
     nodeId: string;
-    /** settingKey -> overrideKey. */
     overrideKeys: Map<string, string>;
 }
 
@@ -142,7 +141,6 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
         return { settings, tree, issues, warnings };
     }
 
-    /** Drops null overrides of registered node types; an emptied `overrides` is removed. */
     private cleanTree(nodes: NavigationMenuNode[]): NavigationMenuNode[] {
         return nodes.map(node => {
             const children = this.cleanTree(node.children);

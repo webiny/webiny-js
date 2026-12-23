@@ -18,7 +18,6 @@ export interface SettingsScopeListProps {
     presenter: NavigationSettingsPresenter.Interface;
 }
 
-/** Site-wide and the languages, each with "<n> set", and the note on which value wins. */
 export const SettingsScopeList = createReactiveComponent(
     ({ presenter }: SettingsScopeListProps) => {
         const { vm } = presenter;

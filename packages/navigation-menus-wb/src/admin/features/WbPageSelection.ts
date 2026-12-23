@@ -32,7 +32,6 @@ export interface WbGetPagesByEntryIdsResponse {
     navigationMenusWb: WbGetPagesByEntryIdsQuery;
 }
 
-/** The page fields both `navigationMenusWb` page reads ask for, and how a page becomes an option. */
 export class WbPageSelection {
     static readonly FIELDS = /* GraphQL */ `
     entryId

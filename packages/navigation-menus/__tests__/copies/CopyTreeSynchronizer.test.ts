@@ -71,7 +71,6 @@ const node = (partial: NodeInput): NavigationMenuNode => ({
     ...partial
 });
 
-/** A fresh clone of the source, as the copy holds it right after cloning. */
 const clone = (sourceTree: NavigationMenuNode[]): NavigationMenuNode[] =>
     MenuTreeCloner.cloneTree({ sourceTree, mapped: new Map(), getType, translatableFieldIds });
 

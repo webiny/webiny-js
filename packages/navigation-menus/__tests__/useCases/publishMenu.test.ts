@@ -73,7 +73,7 @@ const setup = async () => {
 const revisionIdOf = (menuId: string, version: number): string =>
     `${menuId}#${String(version).padStart(4, "0")}`;
 
-/** Writes a tree straight to the latest draft through the repository layer, skipping editor limits. */
+// Writes through the repository layer to skip editor limits.
 const writeTree = async (
     container: Container,
     menuId: string,

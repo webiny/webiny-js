@@ -5,11 +5,9 @@ export interface MenuUrlOptions {
     trailingSlash?: TrailingSlashMode;
 }
 
-/** A menu URL built from a node's URL value with the `baseUrl` and `trailingSlash` settings. */
 export class MenuUrl {
     private static readonly ABSOLUTE_PATTERN = /^(?:https?:|mailto:|tel:|\/\/|#|\?)/i;
 
-    /** True when the value is used as entered: no base URL, no trailing-slash change. */
     static isAbsolute(value: string): boolean {
         return MenuUrl.ABSOLUTE_PATTERN.test(value);
     }

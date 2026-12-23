@@ -11,7 +11,6 @@ interface CreateEntryParams {
     folderId?: string;
 }
 
-/** Creates an entry through the CMS use cases and optionally publishes it. */
 export const createEntry = async (container: Container, params: CreateEntryParams) => {
     const { model, values, publish = false, folderId } = params;
 
@@ -33,7 +32,6 @@ export const createEntry = async (container: Container, params: CreateEntryParam
     return published.value;
 };
 
-/** Creates the singleton entry of a `singleEntry` model and publishes it. */
 export const publishSingletonEntry = async (container: Container, model: CmsModel) => {
     const latest = await container.resolve(GetLatestSingletonEntryUseCase).execute(model);
     if (latest.isFail()) {

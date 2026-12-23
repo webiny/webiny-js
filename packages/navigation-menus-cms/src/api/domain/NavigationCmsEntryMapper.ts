@@ -1,7 +1,6 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import type { NavigationCmsEntry } from "./NavigationCmsEntry.js";
 
-/** Reads the fields navigation menus use from a CMS entry. */
 export class NavigationCmsEntryMapper {
     static fromCmsEntry(entry: CmsEntry): NavigationCmsEntry {
         const result: NavigationCmsEntry = {

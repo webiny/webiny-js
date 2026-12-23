@@ -17,9 +17,7 @@ import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
 import { REBUILD_ALL_GROUP_KEY } from "~/api/domain/constants.js";
 
 interface DropHooks {
-    /** How many next request updates lose their touched and deleted maps (a racing writer). */
     dropMaps: number;
-    /** The next request update stores its sync entries with an earlier time (a racing writer). */
     restoreEarlier: boolean;
     updates: NavigationMenuGroupRequestPatch[];
 }

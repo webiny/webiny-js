@@ -37,7 +37,6 @@ vi.mock("@webiny/icons/check_circle.svg", () => ({ ReactComponent: () => null })
 const OVERRIDE_KEY = "entryUrlTemplate";
 const SETTING_KEY = "cms.entryUrlTemplate";
 
-/** Renders its label and error, as a registered input does. */
 const TemplateInput = ({
     value,
     readOnly,
@@ -85,11 +84,9 @@ interface IRowOptions {
     readOnly?: boolean;
     error?: string | null;
     warnings?: string[];
-    /** A site-wide level after the menu level. */
     global?: string;
 }
 
-/** A node row built the way the presenter builds it. */
 const createRow = (options: IRowOptions = {}): SettingRowVm => {
     const owned = options.own !== undefined;
     const chain: SettingChainEntry[] = [
@@ -200,7 +197,6 @@ const setup = (vm: NodeOverridesVm | null): ISetupResult => {
 const MISSING_TEXT =
     "Article has no Entry URL set, so this node has no URL. Set one in navigation settings or override it here.";
 
-/** The closest ancestor matching the selector, which the test expects to exist. */
 const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
     const found = element.closest<HTMLElement>(selector);
     if (!found) {

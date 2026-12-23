@@ -69,7 +69,6 @@ interface IRenderOptions {
     languages?: LanguageDto[];
     canPublish?: boolean;
     create?: ReturnType<typeof vi.fn>;
-    /** The languages read fails. */
     languagesFail?: boolean;
 }
 
@@ -119,7 +118,6 @@ const renderDialog = async (options: IRenderOptions = {}) => {
             return Result.ok(options.languages ?? LANGUAGES);
         })
     } as unknown as ListLanguagesUseCase.Interface);
-    // The drawer's Detach dialog; this test never detaches.
     container.registerInstance(CheckMenuSlugUseCase, {
         execute: vi.fn()
     } as unknown as CheckMenuSlugUseCase.Interface);

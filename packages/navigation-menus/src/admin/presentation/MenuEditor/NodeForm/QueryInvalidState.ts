@@ -4,30 +4,18 @@ import type { NodePlacement } from "./abstractions.js";
 import type { QueryInvalidVm } from "./abstractions.js";
 
 export interface QueryInvalidInput {
-    /** The latest build's issues of the node (`build.vm.nodeIssues[nodeId]`). */
     buildIssues: MenuNodeIssue[];
-    /**
-     * `ListPreviewVm.signal`: the last answer's, kept while a newer request loads and after a
-     * failed request; null without a preview (no `canEdit`, or no answer yet).
-     */
     preview: QueryInvalidPreviewSignal | null;
-    /** `latestRevisionId === publishedRevisionId`. */
     publishedIsLatest: boolean;
-    /** The node's `data` and placement equal the loaded tree's. */
     dataUnchanged: boolean;
     placement: NodePlacement;
-    /** "pages" / "entries" (the registration's `itemNoun`). */
     itemNoun: string;
-    /** A preview can be loaded for the node (the list preview is visible; needs `canEdit`). */
     previewAvailable: boolean;
 }
 
-/**
- * The form's invalid query Tag and Alert: while the latest build skipped the node and
- * the preview still reports a `data` issue or a query error. Without a preview, only while the
- * published revision is the latest and the node's data is unchanged, so a saved fix or a fixed
- * unpublished draft never brings it back. In that unconfirmed case (a draft, or an edited node,
- * with a preview to load) a softer notice asks the user to load the preview; no query runs on its own.
+/*
+ * Without a preview, the last build's skip counts only while the published revision is the latest
+ * and the data is unchanged, so a fix never brings the alert back.
  */
 export class QueryInvalidState {
     private static readonly QUERY_INVALID = "queryInvalid";

@@ -5,18 +5,16 @@ import type { NavigationSettingsWarning } from "~/api/domain/settings.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 
 export interface MenuSettingsValidatorInput {
-    /** `undefined` = not sent; `null` clears the menu settings. */
+    // `undefined` = not sent; `null` clears the menu settings.
     settings?: NavigationSettingsValues | null;
     previousSettings: NavigationSettingsValues;
-    /** `undefined` = not sent; only shape-valid trees reach here. */
+    // Only shape-valid trees reach here.
     tree?: NavigationMenuNode[];
     previousTree: NavigationMenuNode[];
 }
 
 export interface MenuSettingsValidatorOutput {
-    /** Cleaned (null keys dropped); `null` passes through as "clear". */
     settings?: NavigationSettingsValues | null;
-    /** Overrides cleaned of null keys. */
     tree?: NavigationMenuNode[];
     issues: NavigationMenuValidationIssue[];
     warnings: NavigationSettingsWarning[];

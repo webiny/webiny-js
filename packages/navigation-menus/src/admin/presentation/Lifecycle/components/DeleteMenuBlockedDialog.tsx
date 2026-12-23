@@ -13,15 +13,9 @@ export interface DeleteMenuBlockedDialogProps {
     presenter: DeleteMenuPresenter.Interface;
     dialog: MenuDeleteBlockedState;
     texts: MenuDeleteDialogTextsVm;
-    /** The host's Detach of a copy line: the list's or the editor's detach presenter. */
     onDetach(menuId: string): void;
 }
 
-/**
- * An original with copies can't be deleted: each copy has its
- * language name, Detach and Delete; "Delete menu" stays off until none is
- * left.
- */
 export const DeleteMenuBlockedDialog = createReactiveComponent(
     ({ presenter, dialog, texts, onDetach }: DeleteMenuBlockedDialogProps) => {
         const deleteMenu = (

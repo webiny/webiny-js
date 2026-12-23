@@ -17,13 +17,8 @@ interface PreviousIndex {
     tombstones: NavigationMenuNode[];
 }
 
-/** Merges the sync fields the server owns into the tree of an editor save. */
 export class EditorSyncFieldsMerger {
-    /**
-     * The server owns the sync fields of an editor save. Sync fields come from the
-     * previous latest tree; the client can only clear flags; tombstones are kept at the end of the
-     * root level. Roots and detached menus (`isCopy: false`) lose every sync field and tombstone.
-     */
+    // The server owns the sync fields: the client can only clear flags.
     static merge(input: EditorSyncFieldsMergerInput): NavigationMenuNode[] {
         const previous = EditorSyncFieldsMerger.indexPrevious(input.previousTree);
         const tree = EditorSyncFieldsMerger.withoutTombstones(input.tree, previous);
@@ -71,10 +66,7 @@ export class EditorSyncFieldsMerger {
         return index;
     }
 
-    /**
-     * Drops every node whose previous version is a tombstone, with whatever the client put under it.
-     * Tombstones are owned by the server: they are added back from the previous tree.
-     */
+    // Tombstones are owned by the server: they are added back from the previous tree.
     private static withoutTombstones(
         tree: NavigationMenuNode[],
         previous: PreviousIndex
@@ -159,10 +151,6 @@ export class EditorSyncFieldsMerger {
         return { ...kept, excludedFromSync: true, children: [] };
     }
 
-    /**
-     * Tombstones for source-linked nodes the editor removed: only the topmost removed source-linked
-     * node of a removed subtree gets one. Returned in previous-tree order.
-     */
     private static removedTombstones(
         previousTree: NavigationMenuNode[],
         presentIds: Set<string>

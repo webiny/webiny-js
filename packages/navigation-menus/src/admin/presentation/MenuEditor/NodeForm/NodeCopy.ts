@@ -55,7 +55,7 @@ export class NodeCopy {
         return `${sourceLanguageLabel} changed in the last sync (was "${node.sourceTitleBefore}").`;
     }
 
-    /** Picking is an edit: no action while the editor does not accept edits. */
+    // Picking is an edit: no action while the editor does not accept edits.
     private pickActionText(): string | null {
         if (!this.input.editable) {
             return null;

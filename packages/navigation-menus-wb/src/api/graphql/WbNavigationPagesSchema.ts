@@ -16,7 +16,6 @@ interface GetPagesByEntryIdsArgs {
     language?: string | null;
 }
 
-/** The navigation menus page picker's reads (`navigationMenusWb`). */
 class WbNavigationPagesSchemaImpl implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("navigationMenusWb/WbNavigationPagesSchema");
 

@@ -2,14 +2,13 @@ import type { EditorNode } from "./EditorNode.js";
 import { MovedNodeIds } from "~/shared/MovedNodeIds.js";
 
 export interface UnsavedEdit {
-    /** Null for an edit of the menu itself (its title or settings). */
     nodeId: string | null;
     title: string;
     description: string;
 }
 
 export interface UnsavedEditsInput {
-    /** Both trees are without tombstones. */
+    // Both trees are without tombstones.
     loaded: EditorNode[];
     working: EditorNode[];
     nodeLabel: (node: EditorNode) => string;
@@ -24,7 +23,6 @@ interface IndexedNode {
     index: number;
 }
 
-/** The unsaved edits of the editor's tree, one item per changed, added or removed node. */
 export class UnsavedEdits {
     private static readonly EXTERNAL_TYPE = "external";
     private static readonly OVERRIDES_CHANGED_TEXT = "URL override changed";

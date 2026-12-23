@@ -1,10 +1,9 @@
 import type { ModelOption } from "./ModelOption.js";
 
-/** The models the `describeNodeType("cmsModel")` answer lists. */
 export class ModelListDescription {
     private constructor(readonly models: ModelOption[]) {}
 
-    /** A wrong shape fails closed: no models, and a model that does not parse is left out. */
+    // Fails closed: a wrong shape gives no models.
     static parse(data: unknown): ModelListDescription {
         if (!ModelListDescription.isRecord(data) || !Array.isArray(data.models)) {
             return new ModelListDescription([]);

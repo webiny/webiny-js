@@ -14,7 +14,6 @@ export interface IdentifierAvailable {
     kind: "available";
 }
 
-/** The value is the group's own identifier. */
 export interface IdentifierCurrent {
     kind: "current";
 }

@@ -1,7 +1,3 @@
-/**
- * How a language reads in a list or a picker: "<name> (<code>)". A language without a name reads
- * as its code. Sentences use the bare name instead.
- */
 export class LanguageOptionText {
     private constructor(private readonly text: string) {}
 

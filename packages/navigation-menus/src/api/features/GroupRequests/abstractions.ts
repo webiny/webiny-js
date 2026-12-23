@@ -8,7 +8,6 @@ export interface IGroupRequestRepository {
     get(
         groupKey: string
     ): Promise<Result<NavigationMenuGroupRequest | null, NavigationMenuPersistenceError>>;
-    /** Re-reads the stored record and applies the patch; creates the record when missing. */
     update(
         groupKey: string,
         patch: NavigationMenuGroupRequestPatch

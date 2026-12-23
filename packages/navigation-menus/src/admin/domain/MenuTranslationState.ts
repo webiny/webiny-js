@@ -35,7 +35,6 @@ export type MenuTranslationStateValue =
     | MenuTranslationProgress
     | MenuTranslationUpToDate;
 
-/** The translation column of a menu list row. */
 export class MenuTranslationState {
     private constructor(private readonly summary: MenuSummary) {}
 

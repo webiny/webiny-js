@@ -11,7 +11,6 @@ export interface NavigationMenuGroupOwner {
     everBuilt: boolean;
     slugConflict: boolean;
     handledRequestId?: string;
-    /** The request that was current when a user stopped the build. */
     stoppedRequestId?: string;
     deletionsHandledAt: Record<string, string>;
     buildErrors: Record<string, NavigationMenuBuildError>;
@@ -19,7 +18,7 @@ export interface NavigationMenuGroupOwner {
     syncErrors: Record<string, NavigationMenuBuildError>;
 }
 
-/** undefined = not updated, null = clear. */
+// undefined = not updated, null = clear.
 export interface NavigationMenuGroupOwnerPatch {
     ownerToken?: string | null;
     buildTaskId?: string | null;
@@ -28,13 +27,10 @@ export interface NavigationMenuGroupOwnerPatch {
     slugConflict?: boolean;
     handledRequestId?: string | null;
     stoppedRequestId?: string | null;
-    /** Merged into the stored map. */
+    // The maps are merged into the stored ones; a null entry removes a menu's entry.
     deletionsHandledAt?: Record<string, string>;
-    /** Merged into the stored map; null removes a menu's entry. */
     buildErrors?: Record<string, NavigationMenuBuildError | null>;
-    /** Merged into the stored map. */
     syncHandledAt?: Record<string, string>;
-    /** Merged into the stored map; null removes a menu's entry. */
     syncErrors?: Record<string, NavigationMenuBuildError | null>;
 }
 
@@ -53,7 +49,6 @@ export interface NavigationMenuGroupOwnerValues {
     syncErrors?: string | null;
 }
 
-/** The already merged form the transformer writes. */
 export interface NavigationMenuGroupOwnerStorageInput {
     groupKey?: string;
     ownerToken?: string | null;

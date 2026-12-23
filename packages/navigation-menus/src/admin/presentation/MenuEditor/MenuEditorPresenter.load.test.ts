@@ -84,7 +84,6 @@ interface ISetupOptions {
     copies?: MenuCopiesData;
     build?: MenuBuildStatus;
     canEdit?: boolean;
-    /** The languages read fails. */
     languagesFail?: boolean;
 }
 

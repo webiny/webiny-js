@@ -16,7 +16,6 @@ import { PREVIEW_FAILED_TEXT } from "./previewMessages.js";
 import { PREVIEW_LINE_PREFIX } from "./previewMessages.js";
 import { PreviewMessage } from "./previewMessages.js";
 
-/** After the last change of the value, while focused. */
 const DEBOUNCE_MS = 600;
 
 type Context = Record<string, unknown> | null;
@@ -32,9 +31,7 @@ class UrlTemplateInputPresenterImpl implements Abstraction.Interface {
 
     private focused = false;
     private menuOpen = false;
-    /** A pointer press is in progress anywhere on the page. */
     private pointerPressed = false;
-    /** Focus left during a pointer press: the visit ends once the press (and its click) is over. */
     private blurPending = false;
     private blurTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -118,7 +115,6 @@ class UrlTemplateInputPresenterImpl implements Abstraction.Interface {
         if (!sameScope) {
             this.resetPlaceholders();
         }
-        // A read-only (or inherited) row shows no preview; a later editable row starts without one.
         if (!sameScope || input.readOnly) {
             this.resetPreview();
         }

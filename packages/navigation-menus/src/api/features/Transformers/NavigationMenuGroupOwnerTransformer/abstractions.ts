@@ -6,7 +6,7 @@ import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenu
 
 export interface INavigationMenuGroupOwnerTransformer {
     fromStorage(entry: CmsEntry<NavigationMenuGroupOwnerValues>): NavigationMenuGroupOwner;
-    /** Keys that are absent or undefined are not updated; null clears the stored value. */
+    // Keys that are absent or undefined are not updated; null clears the stored value.
     toStorage(
         record: NavigationMenuGroupOwnerStorageInput
     ): Partial<NavigationMenuGroupOwnerValues>;

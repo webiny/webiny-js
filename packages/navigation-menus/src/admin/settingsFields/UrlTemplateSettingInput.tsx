@@ -13,9 +13,9 @@ import { PlaceholdersRow } from "./PlaceholdersRow.js";
 
 const UPDATING_PREVIEW_TEXT = "Updating preview…";
 
-/**
- * The URL template input. Resolve it only inside the settings screen's or the menu editor's scoped
- * container: the placeholders repository, and so the per-visit cache, is registered there.
+/*
+ * Resolve only inside the settings screen's or editor's scoped container: the placeholders
+ * repository (per-visit cache) is registered there.
  */
 export const UrlTemplateSettingInput = createReactiveComponent(function UrlTemplateSettingInput({
     settingKey,
@@ -87,11 +87,9 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
 
     const rowRef = useRef<HTMLDivElement>(null);
     const fieldRef = useRef<HTMLDivElement>(null);
-    // Where the caret goes once the inserted value is rendered; null: leave it.
     const caretRef = useRef<number | null>(null);
     // A quick button reached by keyboard has the focus: the input takes it back with the caret.
     const refocusRef = useRef(false);
-    // The caret of an insert from the full menu, set once the menu has closed.
     const menuCaretRef = useRef<number | null>(null);
 
     useLayoutEffect(() => {

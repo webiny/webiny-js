@@ -106,7 +106,6 @@ export const TestOverrideNodeType = NavigationNodeType.createImplementation({
     dependencies: []
 });
 
-/** `validate` rejects when any input is "/throw" and returns an error for "/error". */
 class TestCheckedSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "test.checked";
     public readonly label = "Test checked";
@@ -141,7 +140,6 @@ export const TestCheckedSettingsField = NavigationSettingsField.createImplementa
 
 export const previewCalls: NavigationSettingsField.PreviewInput[] = [];
 
-/** `placeholders` and `preview` echo their input; "/throw" throws a BaseError. */
 class TestPreviewSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "test.preview";
     public readonly label = "Test preview";

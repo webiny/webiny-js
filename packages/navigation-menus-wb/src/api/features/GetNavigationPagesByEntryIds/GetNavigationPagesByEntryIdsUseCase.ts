@@ -4,7 +4,7 @@ import { OptionalText } from "~/api/domain/OptionalText.js";
 import { GetNavigationPagesByEntryIdsRepository } from "./abstractions/index.js";
 import { GetNavigationPagesByEntryIdsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
-/** Bounds the one page list read a request makes. */
+// Bounds the one page list read a request makes.
 const MAX_ENTRY_IDS = 50;
 
 class GetNavigationPagesByEntryIdsUseCaseImpl implements UseCaseAbstraction.Interface {

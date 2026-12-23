@@ -22,7 +22,7 @@ const NODE_TYPE = "wbPageList";
 const FOLDER_TYPE = "wb:page";
 const FOLDER_FIELD = "folderId";
 const ORDER_FIELD = "publishedOn";
-/** The "All folders" option; a Select option cannot have an empty value. */
+// A Select option cannot have an empty value.
 const ALL_FOLDERS = "__all__";
 
 class WbPageListFormPresenterImpl implements Abstraction.Interface {
@@ -35,12 +35,11 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
     private describeError: string | null = null;
     private fields: QueryField[] = [];
     private maxLimit = 0;
-    /** Whether the described order field is sortable; `null` until described. */
     private orderAvailable: boolean | null = null;
     private folders: FolderOption[] = [];
     private foldersLoading = false;
     private foldersError: string | null = null;
-    /** Each load and `dispose` takes the next number; an older answer is dropped. */
+    // Each load and `dispose` takes the next number; an older answer is dropped.
     private describeSequence = 0;
     private folderSequence = 0;
 
@@ -145,10 +144,6 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
         return NotAvailableOption.appendTo(options, folderId ? [folderId] : []);
     }
 
-    /**
-     * The prop errors on their fields, with the editor's own wording where it
-     * knows the cause: an unavailable row, an order or a limit the description no longer allows.
-     */
     private formErrors(): WbPageListErrors {
         const where = this.form.whereErrors(this.fields);
         return {

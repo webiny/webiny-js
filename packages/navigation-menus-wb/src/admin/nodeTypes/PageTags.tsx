@@ -8,7 +8,6 @@ export interface PageTagsProps {
     languageLabel: NodeDataFormProps["languageLabel"];
 }
 
-/** "Draft" for a page without a published revision; the page's language when not the menu's. */
 export const PageTags = ({ page, languageLabel }: PageTagsProps) => {
     const mismatchedLanguage = page.languageMismatch ? languageLabel(page.language) : null;
 

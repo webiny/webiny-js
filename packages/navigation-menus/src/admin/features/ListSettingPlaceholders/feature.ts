@@ -3,10 +3,7 @@ import { ListSettingPlaceholdersUseCase as UseCaseAbstraction } from "./abstract
 import { ListSettingPlaceholdersUseCase } from "./ListSettingPlaceholdersUseCase.js";
 import { ListSettingPlaceholdersGateway } from "./ListSettingPlaceholdersGateway.js";
 
-/**
- * The repository (and its cache) is registered `.inSingletonScope()` by the screens that use the use case,
- * so each screen visit owns one cache.
- */
+// Each screen registers the repository `.inSingletonScope()`, so each visit owns one cache.
 export const ListSettingPlaceholdersFeature = createFeature({
     name: "NavigationMenus/ListSettingPlaceholders",
     register(container) {

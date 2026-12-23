@@ -5,15 +5,11 @@ import { PageListQuerySchema } from "./PageListQuerySchema.js";
 export interface PageListWherePathsRewrite {
     where: PageListWhere;
     language: string;
-    /** Codes of the enabled languages. */
     codes: string[];
-    /** Code of the default language. Mapping into it removes a leading language code. */
     defaultCode?: string;
 }
 
-/** The `path` and `path_startsWith` conditions of a page list `where`, including AND / OR. */
 export class PageListWherePaths {
-    /** True when `path` or `path_startsWith` is used anywhere in the where. */
     static has(where: PageListWhere): boolean {
         if (where.path !== undefined || where.path_startsWith !== undefined) {
             return true;
@@ -22,7 +18,6 @@ export class PageListWherePaths {
         return children.some(child => PageListWherePaths.has(child));
     }
 
-    /** The where with every path moved into the given language. */
     static rewrite(input: PageListWherePathsRewrite): PageListWhere {
         return PageListWherePaths.rewriteNode(input.where, input);
     }

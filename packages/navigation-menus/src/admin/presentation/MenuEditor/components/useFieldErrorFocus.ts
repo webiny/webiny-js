@@ -5,7 +5,6 @@ import { useLayoutEffect } from "react";
 import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { FieldErrorFocus } from "./FieldErrorFocus.js";
 
-// The DOM changes after which an open request is tried again: a field rendered or enabled.
 const FOCUS_RETRY_OPTIONS: MutationObserverInit = {
     childList: true,
     subtree: true,
@@ -15,17 +14,10 @@ const FOCUS_RETRY_OPTIONS: MutationObserverInit = {
 
 export interface UseFieldErrorFocusParams {
     presenter: MenuEditorPresenter.Interface;
-    /** The node form's fields. */
     fields: RefObject<HTMLDivElement | null>;
-    /** The node the form shows. */
     nodeId: string | null;
 }
 
-/**
- * The DOM side of `presenter.nodeFormFocus`: the first wrapper with an issue, in DOM order, takes
- * the focus of an open request, again on each DOM change until it does. A click or a focus change
- * anywhere after the first try ends the request.
- */
 export const useFieldErrorFocus = ({
     presenter,
     fields,

@@ -1,6 +1,5 @@
 import { Sha256Hash } from "./Sha256Hash.js";
 
-/** The storage id of a watch record: `w-` plus 32 hex characters of SHA-256 of the kind and key. */
 export class WatchRecordId {
     private constructor(private readonly id: string) {}
 

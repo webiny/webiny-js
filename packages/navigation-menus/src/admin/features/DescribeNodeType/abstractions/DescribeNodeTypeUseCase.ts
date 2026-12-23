@@ -3,7 +3,7 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
 
-/**
+/*
  * An app error such as `NavigationMenusCms/Model/NotFound` arrives as a `DomainError` with the
  * API's code: read it with `error.is(code)`.
  */

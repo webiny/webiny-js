@@ -74,7 +74,6 @@ const WeightField = NavigationMenuNodeExtension.createImplementation({
 
 interface FingerprintOptions {
     withExtra: boolean;
-    /** Registers the extra settings fields and node fields in the opposite order. */
     reversed?: boolean;
 }
 
@@ -173,13 +172,10 @@ describe("BuildFingerprint", () => {
     });
 });
 
-/** Contribution version per model; a changed version stands for a changed CMS model. */
 const modelVersions: Record<string, string> = {};
 
-/** Node ids of every `fingerprint` call of the `testList` type below. */
 const modelListCalls: string[][] = [];
 
-/** `testList` whose contributions are keyed per model: `{ [data.model]: version }`. */
 class ModelListType implements NavigationNodeType.Interface {
     public readonly type = "testList";
     public readonly label = "Test list";
@@ -280,7 +276,6 @@ describe("BuildFingerprint across menus", () => {
             "testList:article": "v1",
             "testList:author": "v1"
         });
-        // Every registered type, the built-in ones included.
         expect(Object.keys(current.nodeTypes)).toEqual(
             expect.arrayContaining(["testExtra", "testLink", "testList"])
         );

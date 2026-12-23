@@ -3,10 +3,9 @@ import { ListFolderOptionsUseCase as UseCaseAbstraction } from "./abstractions/i
 import { ListFolderOptionsUseCase } from "./ListFolderOptionsUseCase.js";
 import { ListFolderOptionsGateway } from "./ListFolderOptionsGateway.js";
 
-/**
- * The repository (the cache) is not registered here: `MenuEditorPresenterFeature` registers it in
- * the editor's child container, so the cache lasts one editor visit. Resolve the use case through
- * that container only.
+/*
+ * The repository (cache) is registered by `MenuEditorPresenterFeature` in the editor's child
+ * container, so it lasts one visit. Resolve the use case only there.
  */
 export const ListFolderOptionsFeature = createFeature({
     name: "NavigationMenus/ListFolderOptions",
