@@ -3,7 +3,6 @@ import { Avatar } from "@webiny/admin-ui";
 import { TextareaPrimitive } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { useAutoGrow } from "./useAutoGrow.js";
-import { avatarColor } from "./avatar.js";
 import { initials } from "./avatar.js";
 import type { CollabUser } from "~/admin/types.js";
 
@@ -187,11 +186,9 @@ export const MentionTextarea = ({
                         >
                             <Avatar
                                 size="sm"
+                                variant="light"
                                 fallback={
-                                    <Avatar.Fallback
-                                        className="text-neutral-light"
-                                        style={{ backgroundColor: avatarColor(user.displayName) }}
-                                    >
+                                    <Avatar.Fallback delayMs={0}>
                                         {initials(user.displayName)}
                                     </Avatar.Fallback>
                                 }

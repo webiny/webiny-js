@@ -9,7 +9,6 @@ import { ReactComponent as MoreHorizIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import type { CommentsPresenter } from "../abstractions.js";
-import { avatarColor } from "./avatar.js";
 import { initials } from "./avatar.js";
 import { AutoTextarea } from "./AutoTextarea.js";
 import type { CollabMessage } from "~/admin/types.js";
@@ -112,11 +111,9 @@ export const Message = ({
         <div className={rootClassName}>
             <Avatar
                 size="sm"
+                variant="light"
                 fallback={
-                    <Avatar.Fallback
-                        className="text-neutral-light"
-                        style={{ backgroundColor: avatarColor(message.createdBy.displayName) }}
-                    >
+                    <Avatar.Fallback delayMs={0}>
                         {initials(message.createdBy.displayName)}
                     </Avatar.Fallback>
                 }
