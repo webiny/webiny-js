@@ -15,7 +15,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 - No code reads all content across models. Lists read link records only.
 - Times are stored in UTC.
 - Use cases return `Result`; GraphQL resolvers call one use case and hold no logic.
-- New abstractions need approval. `ReleaseTargetHandler` is approved (D97); there are no others.
+- New abstractions need approval. Approved so far: `ReleaseTargetHandler` (D97), `ReleaseRunScope` and four events (D99). `ReleaseStep` follows D100–D106.
 
 ## Packages
 
@@ -100,9 +100,45 @@ interface IReleaseTargetHandler {
 - Cloning, deleting and adding many items run in a background task.
 - Filter options for models and users come from `GetUniqueFieldValuesUseCase` on the link model.
 
+### `ReleaseStep` (new abstraction, chosen by the owner in D100–D106)
+
+Defined in the main package. "Release Content" is its first implementation; projects add others by registering one. The main package collects them like the target handlers.
+
+```ts
+type ReleaseStepResult =
+    | { type: "done" }
+    /** Not finished; call again with this state after the delay. */
+    | { type: "wait"; seconds: number; state?: Record<string, unknown> }
+    | { type: "failed"; decision: "continue" | "stop" | "revert"; message: string };
+
+interface IReleaseStep {
+    readonly id: string;
+    readonly label: string;
+    readonly description?: string;
+    /** After this long without finishing, the step has failed. */
+    readonly timeLimitInMinutes: number;
+    execute(context: ReleaseStepContext): Promise<ReleaseStepResult>;
+    undo?(context: ReleaseStepContext): Promise<ReleaseStepResult>;
+}
+
+interface ReleaseStepContext {
+    release: { id: string; name: string };
+    runId: string;
+    /** State from the last "wait", or null on the first call. */
+    state: Record<string, unknown> | null;
+    /** The items, in batches, with target, action and result so far. */
+    items(): AsyncIterable<ReleaseStepItem[]>;
+    isCloseToTimeout(): boolean;
+}
+```
+
+- A step can be called twice for the same work after a crash, so it must cope with a repeat.
+- A thrown error counts as failed with "stop".
+- The time limit is required, because a hung build would otherwise keep the release Running and its items locked forever.
+
 ### Runs
 
-- One background task handles run, retry, undo and automatic revert. It checks the time limit between items and continues in a new iteration.
+- One background task handles run, retry, undo and automatic revert. It goes through the steps in order and saves which step it is in. It checks the time limit between items and continues in a new iteration.
 - For each item it saves the live state, applies the change, reads the live state again and saves the result.
 - It runs without authorization, inside `IdentityContext.withIdentity` of the marking user.
 - An `AsyncLocalStorage` scope with the release id marks the run's own changes, like `ScheduledPublishRun` in workflows. The scope lives in the main package, and the providers' guards read it. Guards ignore these changes for that release only, so undoing release A still resets the check of release B. For a redirect it withdraws the item from release B instead, because turning a redirect on or off is an update.
@@ -141,6 +177,7 @@ Namespace `contentReleases`, following the existing `data` / `error` / `meta` re
 | `getTargetsReleaseState(targets)` | Batched state for the editors, list columns and schedule dialog |
 | `getUndoPreview(id)`, `getRetryPreview(id)` | Items changed since the run |
 | `getSettings` | Global settings |
+| `getAvailableSteps` | Steps that can be added to a release |
 
 | Mutations | Permission |
 | --- | --- |
@@ -174,8 +211,8 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 | --- | --- | --- |
 | 1. Foundation | Main package, license flag, permissions, models, settings, conditional-write guards, `getMany` | Flag off hides the API; two parallel claims on one target give one winner; an orphaned claim is taken over |
 | 2. Marking (CMS entries) | `content-releases-cms` with its target handler, mark, withdraw, replace, eligible list, guards on updates and schedules | Rules of spec sections 2 and 3 pass for entries |
-| 3. Releases | Create, edit, items, clone, delete, readiness check | Rules of spec sections 4 and 5 pass; GraphQL API is stable for the admin |
-| 4. Runs | "Run now", both failure modes, retry, undo, recovery with the watchdog, publishing without checks for restores | The run and undo rules of spec sections 6 and 7 pass, including a task killed between two items |
+| 3. Releases | Create, edit, items, step list, clone, delete, readiness check | Rules of spec sections 4 and 5 pass; GraphQL API is stable for the admin |
+| 4. Runs | Steps with "Release Content" as the first one, "Run now", both failure modes, retry, undo, recovery with the watchdog, publishing without checks for restores | The run and undo rules of spec sections 6 and 7 pass, including a task killed between two items |
 | 5. Scheduling | Schedule, cancel, early check, final check, license expiry | A scheduled release runs, and a failing one returns to Draft |
 | 6. Pages and redirects | `content-releases-wb` with the other two target handlers and their guards | The tests of phases 2–5 pass for all three types |
 | 7. Notifications | Six events, in-app and by email | Each event reaches the right people with the right link |

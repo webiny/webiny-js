@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23). No code is written before the implementation plan is approved too.
+Status: **approved** (2026-12-23), except the release steps (section 6, D100–D107), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D96) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D107) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -97,6 +97,7 @@ When validation or approval is missing, the action is disabled without a reason 
 | Early check | 15 minutes, 30 minutes (default), 1 hour or 4 hours before the run time. |
 | Notify | Users to notify. Default: the current user. |
 | If items fail | "Keep what succeeded" (default) or "Revert everything". See section 6. |
+| Steps | An ordered list of what the run does. A new release starts with "Release Content". See section 6. |
 
 ### Items
 
@@ -110,7 +111,7 @@ When validation or approval is missing, the action is disabled without a reason 
 
 | Change | Effect |
 | --- | --- |
-| Items added, removed, withdrawn or replaced; run time or early check changed | Schedule cancelled, back to Draft. The run time is kept. The check must pass before rescheduling. |
+| Items added, removed, withdrawn or replaced; run time, early check or steps changed | Schedule cancelled, back to Draft. The run time is kept. The check must pass before rescheduling. |
 | Name, recipients or "If items fail" changed | None. |
 | Something outside the release changed (revision or entry deleted, approval taken back, target published or unpublished outside the release) | Stays Scheduled. The check resets to "not checked". |
 
@@ -127,6 +128,7 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 | Finding | Severity |
 | --- | --- |
 | Revision deleted, or whole entry, page or redirect deleted | Error |
+| A step is no longer available | Error |
 | Validation fails | Error |
 | Revision edited after it was marked, when the automatic withdrawal did not happen | Error |
 | Workflow approval missing, where a workflow is bound | Error |
@@ -135,6 +137,7 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 | Revision replaced | Info |
 
 - For unpublish items the check only looks at whether the target exists (error if not) and is live (warning if not).
+- Without "Release Content" in the step list, the check looks only at whether the items and steps exist.
 - Errors block "Schedule" and "Run now". Warnings do not.
 - The check runs after every change to the release, on "Check release", before scheduling, as the early check and as the final check.
 - Changes from outside the release reset the result to "not checked".
@@ -149,7 +152,29 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 - **Cancel schedule** (5d): returns the release to Draft with its items and run time.
 - The confirmations show counts per action and type, and the warnings.
 
-### The run
+### Steps
+
+A run goes through the release's steps in order. "Release Content" is the built-in step: it publishes and unpublishes the items. Projects and packages can make further steps available, for example "Build frontend" or "Clear cache".
+
+- The release manager adds, removes and orders the steps per release. There is no order in code. At least one step is required.
+- Every step receives the items of the release. A step can work on them without changing their state, for example clear their cache.
+- "Release Content" can be removed. Nothing is published or unpublished then, the release shows its items without an action, and it may have no items at all.
+- A step can wait for outside work, such as a frontend build. It is asked again until it has finished or its own time limit has passed.
+- The release stays Running, and its items locked, until the last step has finished. Only then does it get its final status.
+- Every step has its own result in the run history.
+
+When a step fails, its code decides what happens, separately for each failure:
+
+| Decision | Effect | Release ends as |
+| --- | --- | --- |
+| Continue | The next step runs. The failure is shown as a warning. | Not affected |
+| Stop | No further steps run. The content stays live. | Partially released |
+| Revert | The content is put back, and the steps that ran are undone. | Draft |
+
+- If a step stops or reverts before "Release Content" has run, nothing was published, and the release returns to Draft.
+- "If items fail" applies only to "Release Content".
+
+### "Release Content"
 
 - Order: CMS entries, then WB pages, then WB redirects. Within each type, publishes run before unpublishes.
 - Items run without permission checks and are attributed to their publishing user. Workflow approval is still enforced for publish items.
@@ -186,6 +211,8 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 - Undo restores what is live, not the draft state. A revision that has been published stays locked, so editing it later creates a new revision.
 - The confirmation (5b) lists the items that changed after the run. Undo overwrites those changes.
 - During a retry or undo, the release keeps its status and shows progress. Neither starts while one of its targets is in another Running release.
+- A step can define its own undo. After the content is put back, the undo of every step that ran is called, in the order of the step list. "Build frontend", for example, builds again with the old content.
+- A release that ran without "Release Content" can be undone only if one of its steps defines an undo.
 - After the undo the release becomes Reverted.
 - If some items fail to restore, the release is still Reverted, with an "N failed" tag, a result per item and "Retry undo". "Retry undo" stays available until every item is restored or dismissed, even after the undo window. An item whose previous revision was deleted can only be dismissed.
 
@@ -244,7 +271,7 @@ Changing a default does not affect existing releases.
 
 Two private CMS models, plus one record for the global settings. All times are stored in UTC.
 
-**Release**: name, status, run time, early-check lead time, recipients, "if items fail" setting, check result and time, run history (per run: time range, counts, failed items with their errors), undo record (who, when, counts), creator.
+**Release**: name, status, run time, early-check lead time, recipients, "if items fail" setting, steps in order, check result and time, run history (per run and step: time range, result, counts, failed items with their errors), undo record (who, when, counts), creator.
 
 **Link record**:
 
@@ -293,6 +320,9 @@ Changes the design needs to match this spec:
 18. **Progress** for a running retry, undo and automatic revert, like 4e.
 19. **"6 hours"** must not be fixed text, since the undo window is configurable.
 20. **Retry** needs a confirmation dialog that lists items changed since the run, like 5b. **Retry undo** needs a way to dismiss items that cannot be restored.
+
+21. **Steps**: a list in the release settings (4a, 4d) to add, remove and order steps. The Schedule and Run now dialogs name them.
+22. **Progress and history per step** (4e, 4b): which step is running, waiting or failed, next to the item results. Items without an action when "Release Content" is not in the list.
 
 ### Questions for the designer
 
