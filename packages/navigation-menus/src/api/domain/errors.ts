@@ -198,7 +198,6 @@ export class NavigationSettingsStaleError extends BaseError {
 }
 
 export interface NavigationMenuChangedLatest {
-    latestRevisionId: string;
     savedOn: string;
     systemStamp: string | null;
     savedBy: string | null;
