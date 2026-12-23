@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), except the release steps (section 6, D100–D110), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
+Status: **approved** (2026-12-23), except the release steps (section 6, D100–D111), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D110) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D111) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -172,6 +172,7 @@ When a step fails, its code decides what happens, separately for each failure:
 | Revert | The content is put back, and the steps that ran are undone. | Draft |
 
 - A step runs as the user who started or scheduled the release.
+- During a retry, "stop" always ends as Partially released, and "revert" ends as Reverted. A retry never returns the release to Draft.
 - "If items fail" applies only to "Release Content".
 
 ### "Release Content"
@@ -189,12 +190,16 @@ When a step fails, its code decides what happens, separately for each failure:
 
 - The run continues with the remaining items, and then with the next steps. Each step sees which items failed and can decide to do nothing.
 - A run with failed items ends as **Partially released**. This status is provisional and may change before implementation.
-- **Retry** needs "Manage releases" and is available within the undo window. The release manager chooses between two ways:
-  - **Continue from the failure:** the failed step runs again, then all steps after it.
+
+### Retry
+
+- Available on every Partially released release, whatever "If items fail" says, within the undo window. Needs "Manage releases".
+- The release manager chooses between two ways:
+  - **Continue from the failure:** the first step that stopped or has failed items runs again, then all steps after it.
   - **Run all steps again:** the run starts over with the first step.
 - A step that already ran is told its earlier result and decides what to do. "Release Content" handles only the failed items, at the same revisions and as the same publishing users, and never changes items that already succeeded. "Clear cache" simply runs again.
 - A retry adds a run to the history. It asks for confirmation and lists the items changed since the run, like undo.
-- When every item and step has succeeded, the release becomes Released. A retry does not extend the undo window.
+- When no item is failed and no step has stopped, the release becomes Released. Failures with "continue" do not count. A retry does not extend the undo window.
 
 ### If items fail: "Revert everything"
 
@@ -206,7 +211,7 @@ When a step fails, its code decides what happens, separately for each failure:
 
 ## 7. Undo
 
-- Available on Released and Partially released releases within the undo window, counted from the end of the run. A retry belongs to the run it repeats. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry" have no time limit. The deadline is fixed when the release runs, so later changes to the setting do not affect it.
+- Available on Released and Partially released releases within the undo window, counted from the end of the run. A retry belongs to the run it repeats. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry" have no time limit. The length of the window is fixed when the run starts, so later changes to the setting do not affect it.
 - Restores the state from before that run. A run started again after an automatic revert has its own starting state and deadline:
   - a published item returns to its previous live revision, or goes offline if there was none;
   - an unpublished item gets its previous live revision published again;
@@ -216,6 +221,7 @@ When a step fails, its code decides what happens, separately for each failure:
 - The confirmation (5b) lists the items that changed after the run. Undo overwrites those changes.
 - During a retry or undo, the release keeps its status and shows progress. Neither starts while one of its targets is in another Running release.
 - A step can define its own undo. After the content is put back, the undo of every step that ran is called, in the order of the step list saved with the run. "Build frontend", for example, builds again with the old content.
+- A step that is no longer available counts as a failed undo. A retry that needs it is refused.
 - If the undo of a step fails, the remaining undos still run. "Retry undo" covers it, and it can be dismissed. After an automatic revert, the release still returns to Draft if the content was restored.
 - A release that ran without "Release Content" can be undone only if one of its steps defines an undo.
 - After the undo the release becomes Reverted.
@@ -230,7 +236,7 @@ When a step fails, its code decides what happens, separately for each failure:
 | Running | No | None |
 | Released | No | Undo (within the window), Clone |
 | Partially released | No | Retry and Undo (within the window), Clone |
-| Reverted | No | Clone, Retry undo (if items failed to restore) |
+| Reverted | No | Clone, Retry undo (if items or step undos failed) |
 
 Finished releases cannot be deleted.
 

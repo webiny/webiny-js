@@ -130,7 +130,7 @@ interface ReleaseStepContext {
     runId: string;
     /** State from the last call; in `undo`, first the state from "done". Null when there is none. */
     state: Record<string, unknown> | null;
-    /** Result and state of this step in the run being retried; null on a first run. The step decides what to repeat. */
+    /** Result and state of this step in the run being retried; null on a first run, or when the step did not run before. The step decides what to repeat. */
     previous: { result: ReleaseStepResult["type"]; state: Record<string, unknown> | null } | null;
     /** The items, in batches, with target, action and result so far. */
     items(): AsyncIterable<ReleaseStepItem[]>;
@@ -149,8 +149,8 @@ interface ReleaseStepContext {
 ### Runs
 
 - One background task handles run, retry, undo and automatic revert. It goes through the steps in order and saves which step it is in. It checks the time limit between items and continues in a new iteration.
-- For each item it saves the live state, applies the change, reads the live state again and saves the result.
-- It runs without authorization, inside `IdentityContext.withIdentity` of the marking user.
+- For each item it saves the live state, applies the change, reads the live state again and saves the result. A retry keeps the live state already saved by the run it repeats. Undo uses each step's latest state across the run and its retries.
+- Everything runs without authorization, inside `IdentityContext.withIdentity`: items in the name of their marking user, steps in the name of the user who started or scheduled the run, or started the retry or undo.
 - An `AsyncLocalStorage` scope with the release id marks the run's own changes, like `ScheduledPublishRun` in workflows. The scope lives in the main package, and the providers' guards read it. Guards ignore these changes for that release only, so undoing release A still resets the check of release B. For a redirect it withdraws the item from release B instead, because turning a redirect on or off is an update.
 - **Recovery:** background tasks on AWS have no recovery. Each iteration therefore arms a one-time "watchdog" schedule, with the attempt number in its target id, because the scheduler deletes a job after it ran. If it fires while the release is busy and has made no progress, the task starts again, and gives up after 3 attempts. On standalone, tasks also recover themselves, so the runner checks that it still holds the lock before each item.
 - **Checks:** after an edit, only the changed items are checked again, in the request. Full checks run in a background task, because a request ends after 30 seconds and a release has no item limit. "Run now" and "Schedule" show the check as in progress, and the task itself continues with the run or the scheduling when it passes. If the run time has become too close by then, scheduling fails with that reason. A check result is saved only if the release has not changed since the check began.
