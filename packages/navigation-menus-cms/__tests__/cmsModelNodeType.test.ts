@@ -272,21 +272,6 @@ describe("cmsModel node type", () => {
         expect(modelReads).toBe(0);
     });
 
-    it("should convert from a cmsEntryList node", () => {
-        const nodeType = getNodeType();
-        const list: NavigationNodeType.Node = {
-            id: "l",
-            type: "cmsEntryList",
-            data: { modelId: "article", limit: 5 },
-            extensions: {},
-            children: []
-        };
-
-        expect(nodeType.convertFrom?.(list)).toEqual({ modelId: "article" });
-        expect(nodeType.convertFrom?.(createNode("n", "article"))).toBeNull();
-        expect(nodeType.convertFrom?.({ ...list, data: { modelId: 5 } })).toBeNull();
-    });
-
     describe("caller identity", () => {
         const nodeTypeFor = async (permissions: SecurityPermission[]) => {
             const limitedContext = await useHandler({ permissions }).handler();

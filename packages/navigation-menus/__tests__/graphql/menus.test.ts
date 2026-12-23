@@ -608,48 +608,6 @@ describe("Navigation menus GraphQL: revisions written by sync", () => {
         ]);
     });
 
-    it("falls back to systemSavedOn for the latest revision only when no system write is stored", async () => {
-        syncStateReads.fail = false;
-        const { menuId, second } = await createTwoRevisions("sync-fallback");
-        const syncStates = await syncStatesOf();
-        await syncStates.update(menuId, { systemSavedOn: second.menu.savedOn });
-
-        expect(await bySyncOf(menuId)).toEqual([
-            [2, true],
-            [1, false]
-        ]);
-
-        // A rollback publish copies the latest `savedOn` onto the older revision.
-        const published = await run(PUBLISH_MENU, {
-            revisionId: second.menu.id,
-            token: second.token
-        });
-        const publishedResult: WrittenRevision = published.data.navigationMenus.publishMenu.data;
-        const rolledBack = await run(PUBLISH_MENU, {
-            revisionId: `${menuId}#0001`,
-            token: publishedResult.token
-        });
-        expect(rolledBack.data.navigationMenus.publishMenu.error).toBeNull();
-        const revisions = await listRevisions(menuId);
-        expect(revisions[1].savedOn).toBe(revisions[0].savedOn);
-        expect(revisions[0].savedOn).toBe(second.menu.savedOn);
-
-        expect(await bySyncOf(menuId)).toEqual([
-            [2, true],
-            [1, false]
-        ]);
-
-        // A stored system write of another revision turns the fallback off.
-        await syncStates.update(menuId, {
-            systemWrite: { revisionId: `${menuId}#0009`, savedOn: second.menu.savedOn }
-        });
-
-        expect(await bySyncOf(menuId)).toEqual([
-            [2, false],
-            [1, false]
-        ]);
-    });
-
     it("marks no revision of a menu without a sync state", async () => {
         syncStateReads.fail = false;
         const { menuId } = await createTwoRevisions("sync-none");

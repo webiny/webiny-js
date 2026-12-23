@@ -13,10 +13,7 @@ export type PublishMenuOrigin = "editor" | "system";
 export interface PublishMenuInput {
     /** `<menuId>#<version>`. */
     revisionId: string;
-    /** Required for the "editor" origin; ignored for "system". */
     token?: MenuEditToken;
-    /** Defaults to "editor". */
-    origin?: PublishMenuOrigin;
 }
 
 type IPublishMenuError =

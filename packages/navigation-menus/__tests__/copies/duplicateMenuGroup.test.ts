@@ -17,7 +17,6 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { DuplicateMenuGroupUseCase } from "~/api/features/DuplicateMenuGroup/abstractions.js";
 import { RetryMenuGroupDuplicateUseCase } from "~/api/features/RetryMenuGroupDuplicate/abstractions.js";
-import { GetMenuGroupDuplicateStatusUseCase } from "~/api/features/GetMenuGroupDuplicateStatus/abstractions.js";
 import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions/index.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
@@ -139,7 +138,6 @@ const setup = async () => {
         root,
         duplicate: container.resolve(DuplicateMenuGroupUseCase),
         retry: container.resolve(RetryMenuGroupDuplicateUseCase),
-        status: container.resolve(GetMenuGroupDuplicateStatusUseCase),
         list: container.resolve(ListMenusUseCase),
         getMenu: container.resolve(GetMenuUseCase),
         deleteMenu: container.resolve(DeleteMenuUseCase),
@@ -366,26 +364,5 @@ describe("RetryMenuGroupDuplicateUseCase", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(ctx.tasks.triggered).toHaveLength(0);
-    });
-});
-
-describe("GetMenuGroupDuplicateStatusUseCase", () => {
-    it("reports running and the counts of the new and the old group", async () => {
-        const ctx = await setup();
-        const group = (
-            await ctx.duplicate.execute({
-                menuId: ctx.root.menuId,
-                slug: "main-two",
-                title: "Main two"
-            })
-        ).value!;
-
-        ctx.taskStatus.active.set("task-1", true);
-        const running = await ctx.status.execute(group.groupId);
-        expect(running.value).toEqual({ duplicating: true, running: true, created: 1, total: 2 });
-
-        ctx.taskStatus.active.set("task-1", false);
-        const idle = await ctx.status.execute(group.groupId);
-        expect(idle.value).toEqual({ duplicating: true, running: false, created: 1, total: 2 });
     });
 });

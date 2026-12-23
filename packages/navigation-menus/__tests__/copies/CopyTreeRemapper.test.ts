@@ -42,7 +42,7 @@ describe("CopyTreeRemapper", () => {
 
         const mapped: MappedNodeData = new Map([["s1", { data: { page: "de-1" } }]]);
         const { tree, changed } = CopyTreeRemapper.remap(input, mapped);
-        const result = MenuTree.find(tree, "c1")!;
+        const result = MenuTree.flatten(tree).find(node => node.id === "c1")!;
         expect(changed).toBe(true);
         expect(result.data).toEqual({ page: "de-1" });
         expect(result.targetTitle).toBeUndefined();
@@ -128,6 +128,8 @@ describe("CopyTreeRemapper", () => {
         ];
         const mapped: MappedNodeData = new Map([["s1", { data: { page: "de-1" } }]]);
         const { tree } = CopyTreeRemapper.remap(buildInput(copyTree), mapped);
-        expect(MenuTree.find(tree, "c1")!.data).toEqual({ page: "de-1" });
+        expect(MenuTree.flatten(tree).find(node => node.id === "c1")!.data).toEqual({
+            page: "de-1"
+        });
     });
 });

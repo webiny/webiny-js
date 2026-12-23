@@ -7,6 +7,7 @@ import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js
 import { tokenOf } from "~tests/helpers/menus.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { SystemPublishMenuUseCase } from "~/api/features/SystemPublishMenu/abstractions.js";
 import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions/index.js";
 import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions/index.js";
@@ -52,20 +53,14 @@ describe("menu lifecycle build triggers", () => {
 
     it("starts no build for a system-origin publish", async () => {
         const { container, menu, tasks } = await setup();
-        const result = await container.resolve(PublishMenuUseCase).execute({
-            revisionId: menu.id,
-            origin: "system"
-        });
+        const result = await container.resolve(SystemPublishMenuUseCase).execute(menu.id);
         expect(result.isOk()).toBe(true);
         expect(tasks.triggered).toHaveLength(0);
     });
 
     it("starts one build for the group when a menu is unpublished", async () => {
         const { container, menu, tasks } = await setup();
-        await container.resolve(PublishMenuUseCase).execute({
-            revisionId: menu.id,
-            origin: "system"
-        });
+        await container.resolve(SystemPublishMenuUseCase).execute(menu.id);
         const result = await container.resolve(UnpublishMenuUseCase).execute({
             menuId: menu.menuId,
             token: await tokenOf(container, menu.menuId)
@@ -163,10 +158,9 @@ describe("menu lifecycle build triggers", () => {
                               .resolve(CreateMenuCopyUseCase)
                               .execute({ menuId: menu.menuId, language: "de", syncMode })
                       ).value!.menu;
-            const published = await container.resolve(PublishMenuUseCase).execute({
-                revisionId: target.id,
-                origin: "system"
-            });
+            const published = await container
+                .resolve(SystemPublishMenuUseCase)
+                .execute(target.id);
             expect(published.isOk()).toBe(true);
             const updated = await container.resolve(UpdateMenuUseCase).execute({
                 menuId: target.menuId,

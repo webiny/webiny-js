@@ -8,7 +8,7 @@ export type NodeVisitor = (
     parent: NavigationMenuNode | null
 ) => void;
 
-/** Reads over a menu tree: walking, flattening, finding and comparing its nodes. */
+/** Reads over a menu tree: walking, flattening and comparing its nodes. */
 export class MenuTree {
     static walk(tree: NavigationMenuNode[], visit: NodeVisitor): void {
         MenuTree.walkLevel(tree, 1, null, visit);
@@ -33,10 +33,6 @@ export class MenuTree {
             result.push(node, ...children);
         }
         return result;
-    }
-
-    static find(tree: NavigationMenuNode[], id: string): NavigationMenuNode | undefined {
-        return MenuTree.flatten(tree).find(node => node.id === id);
     }
 
     static changedNodeIds(before: NavigationMenuNode[], after: NavigationMenuNode[]): string[] {

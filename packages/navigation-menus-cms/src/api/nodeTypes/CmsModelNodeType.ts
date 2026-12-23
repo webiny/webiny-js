@@ -154,14 +154,6 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
             ];
         });
     }
-
-    public convertFrom(node: NavigationNodeType.Node): Record<string, unknown> | null {
-        const modelId = node.data.modelId;
-        if (node.type !== "cmsEntryList" || typeof modelId !== "string") {
-            return null;
-        }
-        return { modelId };
-    }
 }
 
 export const CmsModelNodeType = NavigationNodeType.createImplementation({

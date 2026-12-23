@@ -267,14 +267,6 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
 
         return issues;
     }
-
-    public convertFrom(node: NavigationNodeType.Node): Record<string, unknown> | null {
-        const modelId = node.data.modelId;
-        if (node.type !== "cmsModel" || typeof modelId !== "string") {
-            return null;
-        }
-        return { modelId };
-    }
 }
 
 export const CmsEntryListNodeType = NavigationNodeType.createImplementation({

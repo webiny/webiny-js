@@ -36,22 +36,10 @@ class ListMenuRevisionsUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const state = statesResult.value.find(item => item.menuId === menuId);
         const systemWrites = state?.systemWrites ?? {};
-        /*
-         * States written before `systemWrites` existed know only the last system write, which
-         * can match the latest revision only: a rollback publish copies its `savedOn` onto an
-         * older one.
-         */
-        const fallback = Object.keys(systemWrites).length === 0;
-        const versions = result.value.map(revision => revision.version);
-        const latestVersion = Math.max(...versions);
-
         const items = result.value.map((revision): NavigationMenuRevisionItem => {
-            let bySync =
+            const bySync =
                 Object.hasOwn(systemWrites, revision.id) &&
                 systemWrites[revision.id] === revision.savedOn;
-            if (fallback && revision.version === latestVersion) {
-                bySync = !!state?.systemSavedOn && state.systemSavedOn === revision.savedOn;
-            }
             // Field by field: a stored menu's nodes and settings must not reach GraphQL.
             return {
                 id: revision.id,

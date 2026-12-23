@@ -59,7 +59,6 @@ import { DetachMenuCopyFeature } from "./features/DetachMenuCopy/feature.js";
 import { DuplicateMenuGroupFeature } from "./features/DuplicateMenuGroup/feature.js";
 import { DuplicateGroupTaskFeature } from "./features/DuplicateGroupTask/feature.js";
 import { RetryMenuGroupDuplicateFeature } from "./features/RetryMenuGroupDuplicate/feature.js";
-import { GetMenuGroupDuplicateStatusFeature } from "./features/GetMenuGroupDuplicateStatus/feature.js";
 import { CheckMenuSlugFeature } from "./features/CheckMenuSlug/feature.js";
 import { RestoreMenuNodesFeature } from "./features/RestoreMenuNodes/feature.js";
 import { ChangeMenuSlugFeature } from "./features/ChangeMenuSlug/feature.js";
@@ -183,7 +182,6 @@ export const NavigationMenusFeature = createFeature({
         DuplicateMenuGroupFeature.register(container);
         DuplicateGroupTaskFeature.register(container);
         RetryMenuGroupDuplicateFeature.register(container);
-        GetMenuGroupDuplicateStatusFeature.register(container);
         CheckMenuSlugFeature.register(container);
         RestoreMenuNodesFeature.register(container);
         GetNavigationSettingsFeature.register(container);

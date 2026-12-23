@@ -111,7 +111,6 @@ export interface INavigationNodeType {
     describe?(input: Record<string, unknown>): Promise<Record<string, unknown>>;
     /** Receives only nodes whose data passed `dataSchema`. */
     validate?(nodes: NavigationMenuNode[]): Promise<NavigationNodeDataIssue[]>;
-    convertFrom?(node: NavigationMenuNode): Record<string, unknown> | null;
     /**
      * Parts this type adds to the build fingerprint, such as a hash of the models its nodes use;
      * called once per build with all nodes of this type.

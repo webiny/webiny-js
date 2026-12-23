@@ -36,7 +36,7 @@ const merge = (
     });
 
 const get = (tree: NavigationMenuNode[], id: string): NavigationMenuNode => {
-    const found = MenuTree.find(tree, id);
+    const found = MenuTree.flatten(tree).find(node => node.id === id);
     if (!found) {
         throw new Error(`Node "${id}" not found.`);
     }
