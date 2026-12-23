@@ -484,7 +484,7 @@ Without "Release Content", texts about content are left out.
 
 **History** (in the panel, newest first, one `Accordion` item per run): kind and trigger, who, start and end, outcome. Inside, per step: state, time range, error, for "Release Content" the counts and the first 100 failed items ("and N more"), then an automatic revert. The undo record of the release is the top entry.
 
-**Undo** (5b): when the run ended, "Undo is available until <time>" only with a deadline, "N items go back to their state before the run. Failed and skipped items are left alone.", "The undo of these steps runs too, if they have one: …", and the changed items: "Undo overwrites these changes". Shows the first 100 and "and N more". Buttons: Cancel · Undo release.
+**Undo** (5b): when the run ended, "Undo is available until <time>" only with a deadline, "N items go back to their state before the run. Failed and skipped items are left alone.", "The undo of these steps runs too, if they have one: …", and the changed items: "Undo overwrites these changes". Changed means published, unpublished, switched or deleted since; an edited redirect path is not listed, because undo keeps it. Shows the first 100 and "and N more". Buttons: Cancel · Undo release.
 
 **Retry** (design change 20): a choice between "Continue from "<step>"" (default; `from: "failure"`) and "Run all steps again" (`from: "start"`), with the note "Items that already succeeded are not changed." and the changed items. Buttons: Cancel · Retry.
 

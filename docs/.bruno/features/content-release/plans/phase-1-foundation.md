@@ -125,7 +125,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
 
 **Interfaces:**
 - Consumes: `shared/constants.ts`.
-- Produces: every class in contracts.md "Domain classes" except `cloneInto`, `cloneOf` (phase 3) and `ReleaseAccess` (task 7); the types of "Runs, undo and scheduling" as declarations; the `ReleaseTargetHandler` token.
+- Produces: every class in contracts.md "Domain classes" except `cloneInto`, `cloneOf` (phase 3) and `ReleaseAccess` (task 7); the types of "Runs, undo and scheduling" and `ReleaseStepResult` as declarations; the `ReleaseTargetHandler` token.
 
 - [ ] **Step 1: Write the failing tests** (no storage, fixed `now`)
   - `TargetKey`: `{ type: "cmsEntry", targetId: "abc" }` → `"cmsEntry:abc"`
@@ -161,7 +161,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
   - `ReleaseSettings`
     - "defaults": 360, 30, `[]`, `"keep"`
     - "rejects a window below 1 minute, an unknown early check and 101 recipients"
-  - `FilterFacet`: "round-trips an id and a label with quotes and a pipe"; "parse returns null for other text"
+  - `FilterFacet`: "round-trips an id and a label with quotes and a pipe"; "parse returns null for other text"; "a long label is shortened so that the text has at most 255 characters", also with 300 quotes, which double in JSON; the id is never shortened
   - `ReleaseTargetHandlers`: "fails for a type without a handler": `ContentReleases/Target/NotSupported`; "fromSchedule returns the first match, or null"
 - [ ] **Step 2: Run them** one file at a time. Expected: FAIL.
 - [ ] **Step 3: Implement.**
@@ -188,10 +188,11 @@ Copy from `api-workflows/src/features/review/shared/ReviewRepository.ts` (`get`,
   - "get fails with NotFound": `ContentReleases/Release/NotFound`, `ContentReleases/Link/NotFound`
   - "save stores the check with its severity": `link.withCheck(check)` → `checkSeverity` and findings read back
   - "delete of a missing link succeeds"; "a deleted record is really gone, not in the bin": `getMany` returns `[]` (delete with `{ permanently: true, force: true }`)
+  - "saving changes neither the entity nor its objects, and reads back clean users": `creator` and `scheduledBy` have exactly `id`, `type` and `displayName` after reading, and the objects that were saved got no `_id`; `scheduledBy` null stays null
   - "writing publishes no CMS entry events": a recording `EntryAfterCreateEventHandler` sees nothing
   - "a storage error does not reach the message": failing `UpdateEntryUseCase` decorator with message `"secret"` → error code `ContentReleases/Release/PersistenceError`, message without `"secret"`
 - [ ] **Step 2: Run** each file with `yarn test`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `create` passes `id` and `createdOn`, so the stored creation time equals the entity's.
+- [ ] **Step 3: Implement.** `create` passes `id` and `createdOn`, so the stored creation time equals the entity's. Headless CMS writes a generated `_id` into object values in place (see the comment in `api-scheduler/src/features/ScheduleAction/ScheduleActionUseCase.ts`), so the mapper passes copies of `creator` and `scheduledBy` and reads back only `id`, `type` and `displayName`.
 - [ ] **Step 4: Run** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): store releases and link records`
 
@@ -238,7 +239,7 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
 - [ ] **Step 4: Run them** with `yarn test`, then `yarn test:sql` for the claim, lock and marker files: these are the guarantee the feature rests on. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add claims, locks, item index, check tokens and markers`
 
-`yarn test:sql` needs the SQL presets of `api-core` and `api-headless-cms`. If the CMS preset does not load for this package, record it and rely on the api-core run in task 2; do not add a workaround.
+`yarn test:sql` needs the SQL presets of `api-core` and `api-headless-cms`. `activity-log` uses the same two with `sql` in its `ci.config.json`, so they must load here too.
 
 ### Task 7: Permissions, settings and the GraphQL gate
 

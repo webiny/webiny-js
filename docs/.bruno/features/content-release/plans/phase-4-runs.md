@@ -23,7 +23,7 @@
 - Run and watchdog handlers are registered without the license, like the models.
 - Projects import `ReleaseStep` from `webiny/api/content-releases`, never from `@webiny/*` (D112).
 
-**Blocked until the owner approves** (contracts.md, "Needs approval"): `RestorePublishRun` (task 1), `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (task 5). Nothing else in this phase waits for an approval.
+**Blocked until the owner approves** (contracts.md, "Needs approval"): `RestorePublishRun` (task 1), `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (task 5), and `ReleaseStep` with its public export (needed since phase 3; tasks 6 and 13). Nothing else in this phase waits for an approval.
 
 ## Review Focus
 
@@ -124,7 +124,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
   - `startUndo`: "lists the undo of each step that ran, also of one that failed, and not of one that did not run or has none"
   - Retry undo and dismiss: "unresolvedUndoCount": 3 failed links and 1 failed step undo, one link dismissed → 3; "dismissing the same id twice counts once"; "a retry undo keeps what was dismissed"; "a retry undo resets only failed, not dismissed step undos"
   - `refuseOperation`: "takes back what the start added": for each of the three starts the release equals the one before it, apart from `operationReport` `{ type, skipped: [], error }`; "the next start clears the report"
-  - `ReleaseLink`: "beginChange clears the undo outcome and any run of an earlier attempt"; "finishChange stores outcome, error and warning, and takes targetSavedOn from the result state"; "finish keeps run and outcome"
+  - `ReleaseLink`: "prepareForRun stores the check and clears run, runOutcome and undoOutcome; withCheck keeps them"; "beginChange clears the undo outcome and any run of an earlier attempt"; "finishChange stores outcome, error and warning, and takes targetSavedOn from the result state"; "finish keeps run and outcome"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.** Step states that were cleared stay `null`; nothing else is removed from an entry.
 - [ ] **Step 4: Run them**, and the phase 1 domain tests. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add runs, retry and undo to the domain`
@@ -226,7 +226,7 @@ One iteration of the run task:
 
 A thrown error is logged and rethrown without releasing the lock: the watchdog, or the runtime on standalone, continues.
 
-The final check follows contracts.md ("Final check inside a run"). It can take several iterations for a large release, without a cursor in the input: a link whose `check.checkedOn` is not older than the operation's `startedOn` is done, and the counts are added up from the links at the end. The token is reset only when the stored check began before the operation. The item counts are compared and corrected as in `contentReleasesCheckRelease`.
+The final check follows contracts.md ("Final check inside a run"). It can take several iterations for a large release, without a cursor in the input: a link whose `check.checkedOn` is not older than the operation's `startedOn` and whose `run` is null is done; every other link is saved with `prepareForRun`, one write for the check and the cleared results; and the counts are added up from the links at the end. The token is reset only when the stored check began before the operation. The item counts are compared and corrected as in `contentReleasesCheckRelease`.
 
 **Failed check:** `rejectRun` with a report of kind `finalCheck`, save, delete the key, release the lock, publish the event. When the task gives up during the check, it does the same with `check: null` and `error` `{ code: "ContentReleases/Step/Failed", message: "The final check could not be completed." }`. Phases 7 and 9 show this message, because there is no count.
 
@@ -247,6 +247,8 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
     - "warnings do not stop it"; "a step that is not registered stops it"
     - "a target that another release's undo is changing stops it": marker of `op-x` → finding `changingElsewhere` on that item; "without Release Content markers are not read"
     - "450 items over three iterations are each checked once"
+    - "clears the results of an earlier run": a Draft after an automatic revert → after the final check `run`, `runOutcome` and `undoOutcome` are null, `runOutcome` is not counted, and a step before Release Content sees `outcome: null`; also without Release Content
+    - "a final check that fails or is killed halfway can be repeated": some links cleared, some not → the content is unchanged, and the next run clears the rest
     - "a final check that gives up": `check` null, the message above, one event
     - "an outside change during the check does not stop the run; the check then shows notChecked"
     - "the release counts as Running before its first item is checked": an update of a marked draft inside the fake `check` → `ContentReleases/Target/Locked`
@@ -370,6 +372,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "a failed step undo does not stop the next one, and the release still returns to Draft"; "an undo gets the state from done, then its own"; "runs as the user who started the run"; "an undo can wait"; "a removed step counts as a failed undo"
   - "a reverted redirect can run again": no `editedAfterMarking` in the next check
   - "after the revert a new check runs"; "the next run starts over with its own previous states and deadline"
+  - **"run 1 reverts, another revision is published, run 2 fails at item 1, item 2 is left alone"**: `restore` is not called for item 2, its live revision stays, `undoOutcome` `"unchanged"`
   - "**a task killed while reverting continues to revert**": no step and no `apply` is called again; "**a task killed during a step undo continues with that undo**", with its saved state
   - "killed between restoring a redirect and saving it: the next check has no editedAfterMarking" (fake redirect): the resumed task calls `restore` no second time, and the link has the time of the switch
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
@@ -391,7 +394,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 - Nothing changed yet (no link has a result of this operation, no step of a retry has started) and something is blocked → remove the own markers, `refuseOperation` with the code `ContentReleases/Target/Busy`, end. The release then shows it in `operationReport.error`.
 - Otherwise the operation was interrupted longer than its markers lasted. The blocked items fail with `ContentReleases/Target/Busy` and the rest continues; "Retry undo" or another retry covers them. Waiting instead could let two interrupted operations wait for each other.
 
-**Preview:** `total` is the number of items the undo would change. An item has changed when its live state differs from `resultState`. One `getLiveState` per handler.
+**Preview:** `total` is the number of items the undo would change. An item has changed when `exists`, `isLive` or `liveRevisionId` differs from `resultState`; `savedOn` does not count (contracts.md, "Types"). One `getLiveState` per handler.
 
 - [ ] **Step 1: Write the failing tests**
   - "undoes a Released and a Partially released release": every changed item back, `"reverted"`, `undo.counts`, `startedBy` is the manager while each item is attributed to its publishing user; the status stays `"released"` and `activeOperation` shows progress until the end
@@ -406,7 +409,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "a failed item gives Reverted with one unresolved": outcome `"failed"`, its error stored
   - Retry undo: "handles only failed, not dismissed items and steps"; "works after the deadline"; "ends with nothing unresolved when all succeed"; "a deleted previous revision keeps failing and can be dismissed"
   - Dismiss: "an unknown, foreign or restored item, and a step without a failed undo, are refused": `ContentReleases/Release/ValidationError`; "is one write for 100 items"; "after dismissing all, retry undo is refused"
-  - Preview: "lists the first 100 changed items and counts all": 120 changed of 150; "reads nothing per item"; "an item deleted since is listed"
+  - Preview: "lists the first 100 changed items and counts all": 120 changed of 150; "reads nothing per item"; "an item deleted since is listed"; "a redirect whose path was edited since is not listed, one that was switched is"
   - "all need Manage releases"; "none can start while another operation is active": `Busy`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -431,7 +434,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "from the failure": Release Content with 1 failed item, then step B → only that item is applied again, B runs again with `previous` set to its earlier result and state, `"released"`, the steps before are `"notRun"`
   - "from the start": a step before Release Content runs again and is told its earlier result; items that succeeded are not applied again, also when someone changed them since
   - "a step that stopped is where the retry starts, although no item failed"
-  - "uses the same revision and publishing user"; "an item someone published in the meantime is not published again and counts as succeeded"
+  - "uses the same revision and publishing user"; "the results of the run are still there when the retry starts"; "an item someone published in the meantime is not published again and counts as succeeded"
   - "**undo after a retry restores the state before the first run**", for an item that succeeded in the retry
   - One case per row of the retry column of "How a run ends"; "stop before Release Content does not give Draft"
   - "is offered on every Partially released release within the window, whatever If items fail says"; "is refused after the deadline and for a Released release": `InvalidStatus`

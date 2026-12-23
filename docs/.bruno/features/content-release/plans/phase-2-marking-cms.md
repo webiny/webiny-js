@@ -237,7 +237,7 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
   - "pages with a cursor": 5 records, `limit` 2
   - "needs View or Manage releases"; "Mark content eligible alone is refused"
   - "never calls the target handler except for the content path": all counts 0
-  - Filters: "returns each model and user once with its name"; "a renamed user appears once"; "ignores records in releases"
+  - Filters: "returns each model and user once with its name"; "a renamed user appears once"; "a user with a name of 300 characters is listed, shortened" (matters on OpenSearch); "ignores records in releases"
   - Target state: "returns a state for every target in the order asked, null for unmarked ones"; "includes release name, status and run time, also for a user who cannot view releases"; "includes the publishing user's id and name and the marked time"; "the action is null in a release without Release Content"; "canViewRelease follows the permission"; "refuses an anonymous identity"; "100 targets take one claims read, one links read and one releases read"; "101 targets are refused": `ContentReleases/Release/ValidationError`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.

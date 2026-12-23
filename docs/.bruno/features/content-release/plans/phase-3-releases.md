@@ -46,7 +46,8 @@ Scheduling, cancelling and the scheduler jobs (phase 5): here a release becomes 
 
 **Interfaces:**
 - Consumes: phase 1 domain, repositories and settings; `ReleaseReturnedToDraftEvent` (phase 2).
-- Produces: the four use cases; `ReleaseView`; `ReleaseStep`, `ReleaseSteps`, `GetAvailableStepsUseCase`.
+- Waits for the owner's approval of `ReleaseStep` (contracts.md, "Needs approval").
+- Produces: the four use cases; `ReleaseView`; `ReleaseStep` (re-exports `ReleaseStepResult` of phase 1), `ReleaseSteps`, `GetAvailableStepsUseCase`.
 
 Decisions:
 - Defaults come from the settings record. No default recipients there means the current user (spec section 4, "Notify").

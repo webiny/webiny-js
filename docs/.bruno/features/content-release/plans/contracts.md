@@ -6,9 +6,9 @@ Sources: [spec.md](../spec.md), [plan.md](../plan.md), [decisions.md](../decisio
 
 ## Approved abstractions
 
-Public tokens besides use cases and repositories: `ReleaseTargetHandler` (D97, D98), `ReleaseStep` (D100–D106), `ReleaseRunScope`, and the handlers of the four events `ReleaseItemWithdrawn`, `ReleaseItemReplaced`, `EligibilityRemoved` and `ReleaseReturnedToDraft` (D99). Projects get only `ReleaseStep` and its types, through `webiny/api/content-releases` (D112, see "Changes to other packages used later").
+Public tokens besides use cases and repositories: `ReleaseTargetHandler` (D97, D98), `ReleaseRunScope`, and the handlers of the four events `ReleaseItemWithdrawn`, `ReleaseItemReplaced`, `EligibilityRemoved` and `ReleaseReturnedToDraft` (D99). Projects get only `ReleaseStep` and its types (approval below), through `webiny/api/content-releases` (D112, see "Changes to other packages used later").
 
-**Needs approval** before phases 4 and 5: the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (see "Events"). Phase 7 sends the other three of its six notifications from them. Also `RestorePublishRun` in `api-workflows` (see "Changes to other packages used later"): plan.md describes it, but no decision approves it by name. Before phase 8: the names of the admin extension points in `app-website-builder` and `app-scheduler` (same section); plan.md asks for the slots only.
+**Needs approval** before phase 3: `ReleaseStep` and its public export. The owner has decided how steps work (D100–D112), but has not confirmed the abstraction itself. Before phases 4 and 5: the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (see "Events"). Phase 7 sends the other three of its six notifications from them. Also `RestorePublishRun` in `api-workflows` (see "Changes to other packages used later"): plan.md describes it, but no decision approves it by name. Before phase 8: the names of the admin extension points in `app-website-builder` and `app-scheduler` (same section); plan.md asks for the slots only.
 
 **Internal tokens**, not exported from any documented entry: `ReleaseContentStep`, the engine classes and `OperationWatchdog` (phase 4), `ReleaseJobs` (phase 5), all named `"ContentReleases/<Name>"`, and `"NotificationsIntegrations/ReleaseNotifier"` (phase 7). They exist because the container only builds registered classes.
 
@@ -64,6 +64,9 @@ type ReleaseOnFailure = "keep" | "revert";
 type ReleaseEarlyCheckMinutes = 15 | 30 | 60 | 240;
 type ReleaseCheckStatus = "passed" | "failed" | "notChecked";
 type ReleaseFindingSeverity = "error" | "warning" | "info";
+type ReleaseFindingCode =
+    | "deleted" | "invalid" | "editedAfterMarking" | "notApproved" | "rollback" | "alreadyPublished" | "alreadyUnpublished"
+    | "replaced" | "changingElsewhere" | "stepUnavailable";                // table below
 type ReleaseItemOutcome = "succeeded" | "skipped" | "failed";          // written from phase 4
 type ReleaseUndoOutcome = "restored" | "unchanged" | "failed";           // written from phase 4
 type ReleaseOperationType =
@@ -95,7 +98,7 @@ type ReleaseOperationType =
 | `TASK_START_DELAY_SECONDS`, `TASK_CONTINUE_MIN_SECONDS` | `2`, `2`: see "Background tasks" |
 | `MAX_RECIPIENTS` | `100`, per release and in the global settings |
 
-Finding codes, used as `ReleaseFinding.code`:
+`ReleaseFindingCode`, used as `ReleaseFinding.code`:
 
 | Code | Severity | Reported by |
 | --- | --- | --- |
@@ -190,6 +193,7 @@ class ReleaseLink {
     addTo(releaseId: string): Result<ReleaseLink, ReleaseLinkNotEligibleError>;
     removeFromRelease(): ReleaseLink;               // status "eligible"; clears releaseId, check, isReplaced, run, runOutcome and undoOutcome
     withCheck(check: ItemCheck): ReleaseLink;
+    prepareForRun(check: ItemCheck): ReleaseLink;   // phase 4, final check only: withCheck, and clears run, runOutcome and undoOutcome
     withSavedOn(savedOn: string): ReleaseLink;      // used by the run after its own change
     cloneInto(p: { id: string; releaseId: string; savedOn: string | null }): ReleaseLink; // phase 3; status "inRelease"; clears check, isReplaced, run, runOutcome and undoOutcome
 }
@@ -272,7 +276,7 @@ class ReleaseAccess {                                                   // wraps
 
 **Item counts.** The release stores how many items it publishes and unpublishes, so the release list shows both without a request per row (D112). Whoever changes the items under the release lock saves the counts with the release: `ApplyItemChange` (a replacement can move one item from one count to the other), and the add and clone tasks. Every full check and final check counts the links it sees per action and corrects the stored counts. They are kept without "Release Content" too, so adding the step again brings them back.
 
-`FilterFacet` exists because `GetUniqueFieldValuesUseCase` returns the values of one field, and the filters need an id with its name. It is stored as JSON text in the two facet fields.
+`FilterFacet` exists because `GetUniqueFieldValuesUseCase` returns the values of one field, and the filters need an id with its name. It is stored as JSON text in the two facet fields. `FilterFacet.of` shortens the label, ending in "…", until the JSON text has at most 255 characters: on OpenSearch unique values come from the `.keyword` field, which leaves out longer texts (`api-opensearch/src/indexConfiguration/base.ts`, `ignore_above: 256`), so the model or user would be missing in the filter. The full name stays in `modelName` and `publishingUserName`.
 
 ## Permissions (phase 1)
 
@@ -509,7 +513,7 @@ interface MarkingPreview {
 }
 interface LinkWithPath { link: ReleaseLink; contentPath: string }
 interface AvailableStep { id: string; label: string; description: string | null }
-interface ChangePreview { total: number; changed: LinkWithPath[]; changedCount: number }   // total: items the operation will change; changedCount: those of them changed since the run; changed: the first 100
+interface ChangePreview { total: number; changed: LinkWithPath[]; changedCount: number }   // total: items the operation will change; changedCount: those of them changed since the run, compared as described under "Types"; changed: the first 100
 interface ReleaseUser { id: string; displayName: string }
 interface LinkFacets { models: { id: string; label: string }[]; users: { id: string; label: string }[] }
 interface ListEligibleParams {
@@ -572,7 +576,7 @@ Types and signatures are fixed here so the later plans can be written side by si
 
 ### Release steps
 
-`ReleaseStep` and its types are exactly those in plan.md ("`ReleaseStep`"). Token `"ContentReleases/ReleaseStep"`, in `api/features/steps/ReleaseStep/abstractions.ts` (phase 3). `ReleaseStepItem` is not defined there:
+`ReleaseStep` and its types are exactly those in plan.md ("`ReleaseStep`"). `ReleaseStepResult` is declared in `api/domain/types.ts` in phase 1, because `ReleaseRunStep` uses it; `ReleaseStep/abstractions.ts` re-exports it. Token `"ContentReleases/ReleaseStep"`, in `api/features/steps/ReleaseStep/abstractions.ts` (phase 3). `ReleaseStepItem` is not defined there:
 
 ```ts
 interface ReleaseStepItem {
@@ -711,6 +715,8 @@ interface ReleaseFailureReport {
 }
 ```
 
+**Comparing live states.** "Changed since the run" (the previews) and "back in its previous state" (undo and revert) never look at `savedOn`. The previews compare `exists`, `isLive` and `liveRevisionId`, undo and revert only the last two. A redirect whose path was edited after the run is therefore not listed as changed: undo writes only `isEnabled` and keeps the new path.
+
 `ReleaseOperation.input` holds the first task input. For run, retry, undo and retry undo it also holds `startedBy: PublishingUser`, and for a run `trigger` and `undoWindowMinutes`. `beginRun`, `startRetry` and `startUndo` read them from there; the task ignores them.
 
 The run history keeps at most 100 failed items per step, because it is one JSON field of one record; `counts.failed` is exact, and the link records hold every item's error of the latest run.
@@ -752,7 +758,7 @@ All `start…` methods also set `activeOperation` and clear `operationReport`; a
 The run task holds the release lock (see "Lock, markers, watchdog and limits"), and the release is also busy through its active operation, so nothing else can change it or its links. The task does the final check itself and does not start `contentReleasesCheckRelease`, which would find the release busy.
 
 1. After `startRun` it resets the token to T and saves `ReadinessCheck.started(T)`.
-2. It checks the items in passes with `CheckItemsUseCase`, adds `changingElsewhere` from the markers and the unavailable steps, and saves `link.withCheck(…)` itself. The lock and the active operation keep every link of the release unchanged between reading and saving.
+2. It checks the items in passes with `CheckItemsUseCase`, adds `changingElsewhere` from the markers and the unavailable steps, and saves `link.prepareForRun(…)` itself. This clears the results of an earlier run that ended as Draft; otherwise an item that the new run never reaches would keep them, and a revert would put back a state from before the earlier run. Only the final check does this. A retry has none, and needs the results. If the check fails or crashes halfway, nothing is lost: the earlier run has already put its content back, and its results stay in `runs`. The lock and the active operation keep every link of the release unchanged between reading and saving.
 3. It saves `ReadinessCheck.completed(T, result, now)`. An error or an unavailable step → `rejectRun` and `ReleaseFinalCheckFailedEvent`; otherwise `beginRun`.
 4. An outside event during the check changes the token. The stored result then shows as "not checked", and the run continues: each item is verified again right before it is changed.
 
