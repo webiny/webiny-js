@@ -114,7 +114,7 @@ const createFakeApi = (postgres: PostgresOutputs, storages: TenantStorageOutput[
         fileManagerBucketId: "fm-bucket",
         // Every `<Infra.TenantStorage.AuroraPostgres>`, as `AddTenantStorages` puts it in the output.
         storages,
-        // As the core deploy puts it in its output with `<Infra.AuroraPostgres />`.
+        // As the core deploy puts it in its output with `<Infra.Core.AuroraPostgres />`.
         serviceManifests: [
             { name: "core", manifest: { eventBus: { arn: "event-bus-arn", name: "event-bus" } } }
         ]
@@ -339,7 +339,8 @@ describe("the schema setup on deploy", () => {
         const invocation = fake.one(aws.lambda.Invocation, "schema-setup");
         expect(invocation.config.functionName).toBe(schemaSetup.functions.schemaSetup.output.name);
         expect(invocation.config.triggers).toEqual({ deploy: "deploy-1" });
-        expect(invocation.opts.dependsOn).toEqual([schemaSetup.secretPolicy.output]);
+        expect(schemaSetup.secretPolicy).toBeDefined();
+        expect(invocation.opts.dependsOn).toEqual([schemaSetup.secretPolicy?.output]);
 
         const input = JSON.parse(await resolve(invocation.config.input as pulumi.Output<string>));
         expect(input).toEqual({
@@ -591,7 +592,7 @@ const createProjectConfig = (postgresParams: Record<string, unknown> | undefined
 
 /*
  * The api app's functions with the web function on, as `createApiPulumiApp` adds them for the given
- * project config: the Postgres env and the schema setup only with `<Infra.AuroraPostgres />`.
+ * project config: the Postgres env and the schema setup only with `<Infra.Core.AuroraPostgres />`.
  */
 const addApiModulesWithWebFunction = (
     fake: ReturnType<typeof createFakeApi>,
@@ -680,11 +681,11 @@ describe("the web function's Postgres pool size", () => {
         restoreHostingType();
     });
 
-    /* The project config of a `webiny.config.tsx` with `<Infra.AuroraPostgres />`. */
+    /* The project config of a `webiny.config.tsx` with `<Infra.Core.AuroraPostgres />`. */
     const withAuroraPostgres = async () =>
         toProjectConfig(await renderAwsConfig(React.createElement(AuroraPostgres)));
 
-    it("is 16 by default with <Infra.AuroraPostgres />, the requests one environment serves", async () => {
+    it("is 16 by default with <Infra.Core.AuroraPostgres />, the requests one environment serves", async () => {
         const fake = createFakeApi(WITH_PROXY);
         addApiModulesWithWebFunction(fake, await withAuroraPostgres());
 
@@ -720,7 +721,7 @@ describe("the web function's Postgres pool size", () => {
         }
     });
 
-    it("is not set on any function without <Infra.AuroraPostgres />", async () => {
+    it("is not set on any function without <Infra.Core.AuroraPostgres />", async () => {
         const fake = createFakeApi(NO_POSTGRES);
         addApiModulesWithWebFunction(fake, createProjectConfig(undefined));
 
@@ -761,7 +762,7 @@ describe("the RDS certificates the API functions verify the database with", () =
         }
     });
 
-    it("are not set on any function without <Infra.AuroraPostgres />", async () => {
+    it("are not set on any function without <Infra.Core.AuroraPostgres />", async () => {
         const fake = createFakeApi(NO_POSTGRES);
         addApiModulesWithWebFunction(fake, createProjectConfig(undefined));
 

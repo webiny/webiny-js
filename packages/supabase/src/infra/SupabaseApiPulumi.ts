@@ -22,14 +22,14 @@ const addEnv = (fn: LambdaFunction, variables: Record<string, pulumi.Input<strin
 };
 
 /**
- * Connects the api app to the project's Supabase databases: `<Infra.Supabase />`'s (`database`, the
- * default storage) and each `<Infra.TenantStorage.Supabase>`'s (`storages`), in any mix with
- * DynamoDB, Aurora and other providers' storages. The api app adds the API's functions and the
- * schema-setup function with no Supabase env; this runs after its program, before any resource is
- * created, and:
+ * Connects the api app to the project's Supabase databases: `<Infra.Core.Supabase />`'s
+ * (`database`, the default storage) and each `<Infra.TenantStorage.Supabase>`'s (`storages`), in
+ * any mix with DynamoDB, Aurora and other providers' storages. The api app adds the API's functions
+ * and the schema-setup function with no Supabase env; this runs after its program, before any
+ * resource is created, and:
  *
  * - creates two secrets per database with its roles' passwords (`createSupabaseSecrets`);
- * - with `<Infra.Supabase />`, gives every API function the transaction pooler as its app role
+ * - with `<Infra.Core.Supabase />`, gives every API function the transaction pooler as its app role
  *   (`SupabaseConfig.toLambdaEnv`): `graphql`, `graphql-stream`, `background-task` and
  *   `schema-setup` here, and the file-download and web functions through `graphql`'s env, which
  *   they copy; and the schema setup the session pooler as its migrator role (`toSchemaSetupEnv`);
@@ -116,7 +116,7 @@ export const addSupabaseToApi = (
     return { secrets, setupRole, setupSecretPolicy };
 };
 
-/** The api app's Pulumi part of `<Infra.Supabase />` and `<Infra.TenantStorage.Supabase>`. */
+/** The api app's Pulumi part of `<Infra.Core.Supabase />` and `<Infra.TenantStorage.Supabase>`. */
 export class SupabaseApiPulumiImpl implements ApiPulumi.Interface {
     constructor(private getProjectConfigService: GetProjectConfigService.Interface) {}
 

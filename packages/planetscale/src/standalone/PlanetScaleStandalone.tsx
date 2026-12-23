@@ -7,8 +7,9 @@ import { PlanetScaleConfig } from "~/infra/PlanetScaleConfig.js";
 import { PlanetScaleStandaloneHooks } from "./PlanetScaleStandaloneHooks.js";
 
 /**
- * `<Infra.PlanetScale />` in a standalone project (`webiny-standalone watch`, `serve`, `build`): the
- * same params and the same two roles as on AWS, as a plain Postgres connection the server opens.
+ * `<Infra.Core.PlanetScale />` in a standalone project (`webiny-standalone watch`, `serve`,
+ * `build`): the same params and the same two roles as on AWS, as a plain Postgres connection the
+ * server opens.
  *
  * - The server's requests go through the branch's PgBouncer (6432) as `<appRole>.<branch id>`.
  * - The schema setup the server runs at start goes to the database directly (5432) as

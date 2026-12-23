@@ -477,7 +477,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
             ]);
         });
 
-        it("protects each cluster in production as <Infra.AuroraPostgres /> does", async () => {
+        it("protects each cluster in production as <Infra.Core.AuroraPostgres /> does", async () => {
             const fake = await addStorages(
                 <TenantStorageAuroraPostgres id="pg-eu" label="Postgres EU" />,
                 true

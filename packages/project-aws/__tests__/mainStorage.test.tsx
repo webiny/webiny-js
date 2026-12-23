@@ -34,7 +34,7 @@ import { toProjectConfig } from "./renderAwsConfig.js";
 const Supabase = () => (
     <ExternalPostgres
         storageFamily="Supabase Postgres"
-        component="<Infra.Supabase />"
+        component="<Infra.Core.Supabase />"
         poolSize={8}
     />
 );
@@ -63,7 +63,7 @@ const DEPLOYED_DYNAMO_DB_OPENSEARCH = {
 const DEPLOYED_SUPABASE = {
     databaseSetup: "pg",
     defaultStorageFamily: "Supabase Postgres",
-    defaultStorageComponent: "<Infra.Supabase />"
+    defaultStorageComponent: "<Infra.Core.Supabase />"
 };
 
 describe("the main storage of an AWS project", () => {
@@ -223,14 +223,14 @@ describe("the main storage of an AWS project", () => {
         it("asks a deployed Postgres project for its own line back, not for DynamoDB", async () => {
             const result = await deployCore(null, DEPLOYED_SUPABASE);
 
-            expect(result.message).toContain("(add <Infra.Supabase />)");
+            expect(result.message).toContain("(add <Infra.Core.Supabase />)");
             expect(result.message).not.toContain("<Infra.Core.DynamoDb />");
             expect(result.ranPulumi).toBe(false);
         });
 
         it.each([
-            ["<Infra.AuroraPostgres />", <AuroraPostgres key="aurora" />],
-            ["<Infra.Supabase />", <Supabase key="supabase" />],
+            ["<Infra.Core.AuroraPostgres />", <AuroraPostgres key="aurora" />],
+            ["<Infra.Core.Supabase />", <Supabase key="supabase" />],
             [
                 "Acme Postgres",
                 <ExternalPostgres key="acme" storageFamily="Acme Postgres" poolSize={8} />
@@ -296,7 +296,7 @@ describe("the main storage of an AWS project", () => {
             const result = await deployCore(<Supabase />, DEPLOYED_DYNAMO_DB_OPENSEARCH);
 
             expect(result.message).toContain(
-                "(remove <Infra.Supabase /> and add <Infra.Core.DynamoDb /> and <Infra.Core.OpenSearch enabled />)"
+                "(remove <Infra.Core.Supabase /> and add <Infra.Core.DynamoDb /> and <Infra.Core.OpenSearch enabled />)"
             );
             expect(result.ranPulumi).toBe(false);
         });

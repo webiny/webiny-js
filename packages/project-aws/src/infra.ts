@@ -69,10 +69,9 @@ export const Infra = {
     // Kept top-level for backward compatibility (prefer Infra.Crypto.Encryption going forward).
     Encryption,
     Vpc,
-    AuroraPostgres,
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * any other database component (`Infra.Core.DynamoDb`, say) is the default storage, root's.
+     * the main storage, root's, is a component of `Core` (`Infra.Core.DynamoDb`, say).
      */
     TenantStorage: {
         AuroraPostgres: TenantStorageAuroraPostgres
@@ -129,8 +128,10 @@ export const Infra = {
         AfterDeploy: CoreAfterDeploy,
         Pulumi: CorePulumi,
         StackOutputValue: CoreStackOutputValue,
-        // The project's main storage, unless it runs on Postgres.
+        // The project's main storage: exactly one of these.
         DynamoDb,
+        // An Aurora cluster Webiny creates.
+        AuroraPostgres,
         // Adds to `Infra.Core.DynamoDb`; no storage of its own.
         OpenSearch,
         S3Bucket

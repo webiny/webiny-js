@@ -19,13 +19,13 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  * An extra storage tenants can be placed on, in a PlanetScale Postgres branch: a branch of its own,
  * or a schema of its own in a branch another storage uses (`schema`, default `webiny`). Only
  * tenants whose `settings.storage` names its `id` run on it; root and every other tenant stay on the
- * default storage, whichever it is: DynamoDB, DynamoDB + OpenSearch, `<Infra.AuroraPostgres />` or
- * `<Infra.PlanetScale />` on AWS; SQLite, Postgres, PGlite or `<Infra.PlanetScale />` in a
- * standalone project. Webiny creates no database and needs no VPC for it. The same component, with
- * the same params, in AWS and standalone projects.
+ * default storage, whichever it is: DynamoDB, DynamoDB + OpenSearch,
+ * `<Infra.Core.AuroraPostgres />` or `<Infra.Core.PlanetScale />` on AWS; SQLite, Postgres, PGlite
+ * or `<Infra.Core.PlanetScale />` in a standalone project. Webiny creates no database and needs no
+ * VPC for it. The same component, with the same params, in AWS and standalone projects.
  *
- * It connects as `<Infra.PlanetScale />` does, with a role pair of its own: the API through the
- * branch's PgBouncer (6432) as `<appRole>.<branchId>`, the schema setup directly (5432) as
+ * It connects as `<Infra.Core.PlanetScale />` does, with a role pair of its own: the API through
+ * the branch's PgBouncer (6432) as `<appRole>.<branchId>`, the schema setup directly (5432) as
  * `<migratorRole>.<branchId>`, both in `schema`. The deploy stores the two passwords in two secrets
  * of the storage's own; pass them from env vars without the `WEBINY_` prefix. A standalone server
  * runs the storage's schema setup when it starts. Set the roles and the

@@ -21,17 +21,18 @@ import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv
 /**
  * Live tests against a real PlanetScale Postgres branch. Not part of the normal suite: they run only
  * when `WEBINY_TEST_PLANETSCALE` is set (e.g. `1`), with the branch in the variables a project's
- * `<Infra.PlanetScale />` is configured from:
+ * `<Infra.Core.PlanetScale />` is configured from:
  *
  *   PLANETSCALE_HOST, PLANETSCALE_BRANCH_ID, PLANETSCALE_APP_PASSWORD, PLANETSCALE_MIGRATOR_PASSWORD
  *   and optionally PLANETSCALE_SCHEMA, PLANETSCALE_APP_ROLE, PLANETSCALE_MIGRATOR_ROLE
  *   (defaults `webiny`, `webiny_app`, `webiny_migrator`, set up with `planetscale-roles.sql`).
  *
- * The process env gets the settings `<Infra.PlanetScale />` deploys (`PlanetScaleConfig.toLambdaEnv`
- * and the schema-setup function's `toSchemaSetupEnv`, with the passwords in place of the secrets),
- * and nothing is injected: the handler opens its connections as a deployed function does. The API
- * connects through the branch's PgBouncer (6432) as the app role, the schema setup to the database
- * directly (5432) as the migrator, both over TLS verified against Node.js's own roots.
+ * The process env gets the settings `<Infra.Core.PlanetScale />` deploys
+ * (`PlanetScaleConfig.toLambdaEnv` and the schema-setup function's `toSchemaSetupEnv`, with the
+ * passwords in place of the secrets), and nothing is injected: the handler opens its connections as
+ * a deployed function does. The API connects through the branch's PgBouncer (6432) as the app role,
+ * the schema setup to the database directly (5432) as the migrator, both over TLS verified against
+ * Node.js's own roots.
  *
  * The schema must hold no tables when it starts: point `PLANETSCALE_SCHEMA` at one of its own (e.g.
  * `webiny_live`, with its own role pair), never at an environment's. It drops what it created when it
@@ -124,7 +125,9 @@ const report = (step: string, value: unknown) => {
     }
 };
 
-/* The Postgres modules `<Infra.PlanetScale />` adds with `<HeadlessCmsPg />` and `<AcoPg />`. */
+/*
+ * The Postgres modules `<Infra.Core.PlanetScale />` adds with `<HeadlessCmsPg />` and `<AcoPg />`.
+ */
 const postgresModules = [
     createRegisterExtensionPlugin(ctx => {
         HeadlessCmsPgExtension.register(ctx.container);
@@ -253,7 +256,7 @@ const dropSchemaObjects = async (knex: Knex) => {
 };
 
 describe.skipIf(!settings)(
-    "PlanetScale: the Lambda handler with <Infra.PlanetScale />'s env",
+    "PlanetScale: the Lambda handler with <Infra.Core.PlanetScale />'s env",
     () => {
         const s = settings as LiveSettings;
         const originalEnv: Env = {};

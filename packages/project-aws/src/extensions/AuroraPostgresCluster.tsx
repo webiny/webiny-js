@@ -13,9 +13,9 @@ import { CorePulumi } from "~/pulumi/extensions/CorePulumi.js";
 const p = createPathResolver(import.meta.dirname, "Postgres");
 
 /**
- * The internal `AuroraPostgresCluster` that `<Infra.AuroraPostgres />` renders: the API runs on an
- * Aurora PostgreSQL Serverless v2 database the core app creates (`AddCorePostgres`), which reads
- * these params through `PostgresDatabaseConfig.fromExtension`.
+ * The internal `AuroraPostgresCluster` that `<Infra.Core.AuroraPostgres />` renders: the API runs
+ * on an Aurora PostgreSQL Serverless v2 database the core app creates (`AddCorePostgres`), which
+ * reads these params through `PostgresDatabaseConfig.fromExtension`.
  */
 export const AuroraPostgresCluster = defineExtension({
     type: "Infra/AuroraPostgresCluster",

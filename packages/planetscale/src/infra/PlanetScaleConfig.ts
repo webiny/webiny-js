@@ -16,10 +16,11 @@ import type { IProjectConfigModel } from "@webiny/project/abstractions/models/in
 import type { TenantStorageEntry } from "@webiny/project-aws/pulumi/apps/api/ApiTenantStorages.js";
 
 /**
- * A PlanetScale Postgres branch Webiny runs on (the default storage's, `<Infra.PlanetScale />`, or
- * an extra storage's, `<Infra.TenantStorage.PlanetScale>`), with its defaults filled in, and how the
- * API functions connect to it. The two passwords only go into the Secrets Manager secrets the api
- * app creates (`createPlanetScaleSecrets`); the functions get the secrets' ARNs.
+ * A PlanetScale Postgres branch Webiny runs on (the default storage's,
+ * `<Infra.Core.PlanetScale />`, or an extra storage's, `<Infra.TenantStorage.PlanetScale>`), with
+ * its defaults filled in, and how the API functions connect to it. The two passwords only go into
+ * the Secrets Manager secrets the api app creates (`createPlanetScaleSecrets`); the functions get
+ * the secrets' ARNs.
  */
 export class PlanetScaleConfig {
     private constructor(
@@ -36,7 +37,7 @@ export class PlanetScaleConfig {
         public readonly poolSize: number
     ) {}
 
-    /** The project's `<Infra.PlanetScale />`, or `undefined` when it has none. */
+    /** The project's `<Infra.Core.PlanetScale />`, or `undefined` when it has none. */
     static fromProjectConfig(projectConfig: IProjectConfigModel): PlanetScaleConfig | undefined {
         const [extension] = projectConfig.extensionsByType(PLANETSCALE_EXTENSION_TYPE);
         if (!extension) {

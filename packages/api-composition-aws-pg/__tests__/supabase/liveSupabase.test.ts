@@ -26,7 +26,7 @@ import {
     storageProbe
 } from "../tenantStorages/pgTenantStorage.js";
 
-/* The Postgres modules `<Infra.Supabase />` adds with `<HeadlessCmsPg />` and `<AcoPg />`. */
+/* The Postgres modules `<Infra.Core.Supabase />` adds with `<HeadlessCmsPg />` and `<AcoPg />`. */
 const postgresModules = [
     createRegisterExtensionPlugin(ctx => {
         HeadlessCmsPgExtension.register(ctx.container);
@@ -416,14 +416,14 @@ describe.skipIf(!settings)("Supabase: the Lambda handler on Supabase's poolers",
 });
 
 /**
- * The same handler with the settings `<Infra.Supabase />` deploys, and nothing injected: it runs
- * only when `WEBINY_TEST_SUPABASE_COMPONENT` is set, and then reads every connection setting from
- * the process env, as a deployed function does. The wrapper sets that env to the package's
+ * The same handler with the settings `<Infra.Core.Supabase />` deploys, and nothing injected: it
+ * runs only when `WEBINY_TEST_SUPABASE_COMPONENT` is set, and then reads every connection setting
+ * from the process env, as a deployed function does. The wrapper sets that env to the package's
  * (`SupabaseConfig.toLambdaEnv` plus the schema-setup function's `toSchemaSetupEnv`), with the CA at
  * its local path instead of `/var/task`.
  */
 describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
-    "Supabase: the handler with <Infra.Supabase />'s env",
+    "Supabase: the handler with <Infra.Core.Supabase />'s env",
     () => {
         afterEach(() => {
             ServiceDiscovery.clear();
@@ -565,7 +565,7 @@ describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
             });
             expect(model.createContentModel.error).toBeNull();
             const created = await send("/cms/manage", CREATE_NOTE, {
-                data: { values: { title: "Through Infra.Supabase" } }
+                data: { values: { title: "Through Infra.Core.Supabase" } }
             });
             expect(created.createNote.error).toBeNull();
             const published = await send("/cms/manage", PUBLISH_NOTE, {
@@ -587,7 +587,7 @@ describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
             expect(statements.filter(sql => DDL.test(sql))).toEqual([]);
             expect(
                 read.listNotes.data.map((note: { values: { title: string } }) => note.values.title)
-            ).toEqual(["Through Infra.Supabase"]);
+            ).toEqual(["Through Infra.Core.Supabase"]);
         }, 600_000);
     }
 );

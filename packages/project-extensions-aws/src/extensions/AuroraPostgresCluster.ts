@@ -31,8 +31,8 @@ const capacitySchema = (min: number, minMessage?: string) =>
         });
 
 /*
- * The settings of `<Infra.AuroraPostgres />`, which projects set. `<Infra.TenantStorage.AuroraPostgres>`
- * takes the same ones for its cluster.
+ * The settings of `<Infra.Core.AuroraPostgres />`, which projects set.
+ * `<Infra.TenantStorage.AuroraPostgres>` takes the same ones for its cluster.
  */
 export const auroraPostgresShape = {
     minCapacity: capacitySchema(0)
@@ -109,7 +109,7 @@ export type AuroraPostgresClusterParams = z.infer<typeof auroraPostgresClusterPa
 
 /**
  * Internal: the Aurora PostgreSQL Serverless v2 cluster the core app creates, and what the API
- * needs to run on it. Projects use `<Infra.AuroraPostgres />`, which renders this. Not in any
+ * needs to run on it. Projects use `<Infra.Core.AuroraPostgres />`, which renders this. Not in any
  * namespace; exported because `@webiny/project-aws` registers its implementation, which renders
  * the database setup, the deploy checks and the core Pulumi module, and reads its params
  * (`PostgresDatabaseConfig.fromExtension`).
@@ -120,6 +120,6 @@ export const AuroraPostgresCluster = defineExtension({
     description: "The Aurora PostgreSQL Serverless v2 cluster the core app creates (internal).",
     paramsSchema: auroraPostgresClusterParamsSchema,
     render: () => {
-        throw new Error(`"Infra.AuroraPostgres" requires the "@webiny/project-aws" package.`);
+        throw new Error(`"Infra.Core.AuroraPostgres" requires the "@webiny/project-aws" package.`);
     }
 });

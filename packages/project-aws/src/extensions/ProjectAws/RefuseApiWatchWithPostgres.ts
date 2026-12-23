@@ -6,9 +6,10 @@ import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabas
 
 /**
  * Watching the API on AWS replaces the deployed functions with forwarders and runs every request
- * on the developer's machine, with the deployed function's env. With `<Infra.AuroraPostgres />`
- * that env points at Aurora in the VPC's private subnets, which the machine can't reach, so every
- * request would time out. Watch is refused before anything is built or replaced.
+ * on the developer's machine, with the deployed function's env. With
+ * `<Infra.Core.AuroraPostgres />` that env points at Aurora in the VPC's private subnets, which the
+ * machine can't reach, so every request would time out. Watch is refused before anything is built
+ * or replaced.
  *
  * An external Postgres database may well be reachable: its provider's extension decides.
  *
@@ -38,7 +39,7 @@ export class RefuseApiWatchWithPostgresImpl implements ApiBeforeWatch.Interface 
                 "subnets, which your machine can't reach. To try your changes, deploy them",
                 "instead by running: %s."
             ].join(" "),
-            "<Infra.AuroraPostgres />",
+            "<Infra.Core.AuroraPostgres />",
             cmd
         );
     }

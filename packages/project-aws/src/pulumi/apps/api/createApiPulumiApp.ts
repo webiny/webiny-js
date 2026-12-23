@@ -219,7 +219,7 @@ export const createApiPulumiApp = () => {
             const graphqlEnv = {
                 COGNITO_REGION: getEnvVariableAwsRegion(),
                 COGNITO_USER_POOL_ID: core.cognitoUserPoolId,
-                // The core's DynamoDB tables: none with `<Infra.AuroraPostgres />`.
+                // The core's DynamoDB tables: none with `<Infra.Core.AuroraPostgres />`.
                 ...dynamoDbEnv,
                 OPENSEARCH_ENDPOINT: core.opensearchDomainEndpoint,
 
@@ -235,7 +235,7 @@ export const createApiPulumiApp = () => {
                 // TODO: move to okta plugin
                 OKTA_ISSUER: process.env["OKTA_ISSUER"],
 
-                // With `<Infra.AuroraPostgres />`: the database the API runs on. The
+                // With `<Infra.Core.AuroraPostgres />`: the database the API runs on. The
                 // background-task, fm-download and schema-setup functions copy this function's env.
                 ...(usesCoreCluster ? getPostgresLambdaEnvFromCore(core) : {}),
 
@@ -312,11 +312,11 @@ export const createApiPulumiApp = () => {
             const backgroundTask = app.addModule(ApiBackgroundTask);
             const scheduler = app.addModule(ApiScheduler);
 
-            // With `<Infra.AuroraPostgres />`, every deploy sets the database up and stores the
-            // service manifests: the core's (from its stack output), then the api's own: `api` and
-            // `scheduler` (see below) and any an extension adds with `addServiceManifest`. With extra
-            // storages, it sets every storage up too; on a DynamoDB default the manifests stay in
-            // DynamoDB.
+            // With `<Infra.Core.AuroraPostgres />`, every deploy sets the database up and stores
+            // the service manifests: the core's (from its stack output), then the api's own: `api`
+            // and `scheduler` (see below) and any an extension adds with `addServiceManifest`. With
+            // extra storages, it sets every storage up too; on a DynamoDB default the manifests
+            // stay in DynamoDB.
             const schemaSetup =
                 usesPostgres || hasTenantStorages
                     ? app.addModule(ApiSchemaSetup, {
@@ -366,7 +366,7 @@ export const createApiPulumiApp = () => {
                 schedulerLambdaInvokeRole: scheduler.invokeRole.output.arn
             });
 
-            // The core's DynamoDB tables: none with `<Infra.AuroraPostgres />`.
+            // The core's DynamoDB tables: none with `<Infra.Core.AuroraPostgres />`.
             addDynamoDbOutputs(app, core, usesPostgres);
 
             if (schemaSetup) {

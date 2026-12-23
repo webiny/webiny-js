@@ -17,7 +17,7 @@ import type { TenantStorageEntry } from "@webiny/project-aws/pulumi/apps/api/Api
 import { LAMBDA_SUPABASE_CA } from "./supabaseCa.js";
 
 /**
- * A Supabase database Webiny runs on (the default storage's, `<Infra.Supabase />`, or an extra
+ * A Supabase database Webiny runs on (the default storage's, `<Infra.Core.Supabase />`, or an extra
  * storage's, `<Infra.TenantStorage.Supabase>`), with its defaults filled in, and how the API
  * functions connect to it. The two passwords only go into the Secrets Manager secrets the api app
  * creates (`createSupabaseSecrets`); the functions get the secrets' ARNs.
@@ -37,7 +37,7 @@ export class SupabaseConfig {
         public readonly poolSize: number
     ) {}
 
-    /** The project's `<Infra.Supabase />`, or `undefined` when it has none. */
+    /** The project's `<Infra.Core.Supabase />`, or `undefined` when it has none. */
     static fromProjectConfig(projectConfig: IProjectConfigModel): SupabaseConfig | undefined {
         const [extension] = projectConfig.extensionsByType(SUPABASE_EXTENSION_TYPE);
         if (!extension) {

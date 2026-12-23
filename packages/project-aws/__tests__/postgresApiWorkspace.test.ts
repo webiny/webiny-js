@@ -30,8 +30,9 @@ describe("the api workspace's entry", () => {
         path.join(workspaceOf(appName), "graphql/src", file);
 
     /*
-     * The project's database setup (what `<Infra.Core.DynamoDb />` and `<Infra.AuroraPostgres />` render),
-     * its `<Infra.TenantStorage.AuroraPostgres>`s and its `<Infra.Core.OpenSearch>`.
+     * The project's database setup (what `<Infra.Core.DynamoDb />` and
+     * `<Infra.Core.AuroraPostgres />` render), its `<Infra.TenantStorage.AuroraPostgres>`s and its
+     * `<Infra.Core.OpenSearch>`.
      */
     const useConfig = (
         setupName: string | undefined,
@@ -77,7 +78,7 @@ describe("the api workspace's entry", () => {
         fs.rmSync(tmp, { recursive: true, force: true });
     });
 
-    describe("with <Infra.AuroraPostgres />", () => {
+    describe("with <Infra.Core.AuroraPostgres />", () => {
         beforeEach(() => {
             useConfig("pg");
             container.registerDecorator(ApplyTenantStoragesApiEntry);

@@ -8,8 +8,9 @@ import { SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
 import { SupabaseStandaloneHooks } from "./SupabaseStandaloneHooks.js";
 
 /**
- * `<Infra.Supabase />` in a standalone project (`webiny-standalone watch`, `serve`, `build`): the
- * same params and the same two roles as on AWS, as a plain Postgres connection the server opens.
+ * `<Infra.Core.Supabase />` in a standalone project (`webiny-standalone watch`, `serve`, `build`):
+ * the same params and the same two roles as on AWS, as a plain Postgres connection the server
+ * opens.
  *
  * - The server's requests go through the transaction pooler (6543) as `<appRole>.<ref>`, with TLS
  *   verified against Supabase's root CA, this package's copy of it.

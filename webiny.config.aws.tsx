@@ -29,7 +29,7 @@ export const AwsExtensions = () => {
                   PLANETSCALE_MIGRATOR_PASSWORD (its roles set up once with
                   @webiny/planetscale/infra/planetscale-roles.sql) */}
             {process.env.WEBINY_DB === "planetscale" ? (
-                <Infra.PlanetScale
+                <Infra.Core.PlanetScale
                     host={process.env.PLANETSCALE_HOST || ""}
                     branchId={process.env.PLANETSCALE_BRANCH_ID || ""}
                     appPassword={process.env.PLANETSCALE_APP_PASSWORD || ""}

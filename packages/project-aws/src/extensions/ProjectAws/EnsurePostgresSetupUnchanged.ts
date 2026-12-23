@@ -11,11 +11,11 @@ const POSTGRES = DefaultStorage.POSTGRES_SETUP;
  * lives in a different database. Compares the database setup the core was deployed with (its stack
  * output) with the one the project config now asks for. A first deploy has nothing to compare.
  *
- * Rendered by `ProjectAws`, not by `<Infra.AuroraPostgres />`, so it also runs when
- * `<Infra.AuroraPostgres />` is removed from a project that was deployed with it.
+ * Rendered by `ProjectAws`, not by `<Infra.Core.AuroraPostgres />`, so it also runs when
+ * `<Infra.Core.AuroraPostgres />` is removed from a project that was deployed with it.
  *
  * Its hint names the Postgres component involved: the one the core was deployed with (its
- * `defaultStorageComponent` output; `<Infra.AuroraPostgres />` on a core deployed before that
+ * `defaultStorageComponent` output; `<Infra.Core.AuroraPostgres />` on a core deployed before that
  * output existed), or the one the config now adds.
  *
  * A Postgres core whose config declares no storage at all is refused here too, so the hint names its

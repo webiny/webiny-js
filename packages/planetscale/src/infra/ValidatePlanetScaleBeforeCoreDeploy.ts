@@ -12,8 +12,9 @@ import { PlanetScaleDatabases } from "./PlanetScaleDatabases.js";
 const CONFIG_FILE = "webiny.config.tsx";
 
 /*
- * `<Infra.Supabase />`'s type, by name: this package doesn't depend on `@webiny/supabase`. Reading a
- * type the config doesn't have gives an empty list, whether its definition is loaded or not.
+ * `<Infra.Core.Supabase />`'s type, by name: this package doesn't depend on `@webiny/supabase`.
+ * Reading a type the config doesn't have gives an empty list, whether its definition is loaded or
+ * not.
  */
 const SUPABASE_EXTENSION_TYPE = "Infra/Supabase";
 
@@ -29,15 +30,16 @@ const refuse = (message: string, reason: string, other: string) => {
 
 /**
  * Stops `deploy core` (and, through `ValidatePlanetScaleBeforeApiDeploy`, `deploy api` on its own)
- * when the project's PlanetScale databases (`<Infra.PlanetScale />` and each
+ * when the project's PlanetScale databases (`<Infra.Core.PlanetScale />` and each
  * `<Infra.TenantStorage.PlanetScale>`) are combined with settings they can't run with:
  *
- * - `<Infra.PlanetScale />` with `<Infra.AuroraPostgres />` or `<Infra.Supabase />`: the API runs on
- *   one default database. Both external providers render the one `ExternalPostgres`, so without
- *   this the later one would win and both would connect the same functions;
- * - `<Infra.PlanetScale />` with OpenSearch, or with blue-green deployments (which bring the Sync
- *   System): both are DynamoDB-only. A PlanetScale tenant storage is fine next to them: only the
- *   default storage runs on DynamoDB + OpenSearch;
+ * - `<Infra.Core.PlanetScale />` with `<Infra.Core.AuroraPostgres />` or `<Infra.Core.Supabase />`:
+ *   the API runs on one default database. Both external providers render the one
+ *   `ExternalPostgres`, so without this the later one would win and both would connect the same
+ *   functions;
+ * - `<Infra.Core.PlanetScale />` with OpenSearch, or with blue-green deployments (which bring the
+ *   Sync System): both are DynamoDB-only. A PlanetScale tenant storage is fine next to them: only
+ *   the default storage runs on DynamoDB + OpenSearch;
  * - two of them in the same branch and schema, or one role pair in two schemas
  *   (`PlanetScaleDatabases.assertApart`).
  *
@@ -66,7 +68,7 @@ export class ValidatePlanetScaleBeforeCoreDeployImpl implements CoreBeforeDeploy
             throw refuse(
                 "Cannot deploy PlanetScale and Aurora Postgres together.",
                 "The API runs on one default database: PlanetScale or an Aurora cluster. Use <Infra.TenantStorage.PlanetScale> for a PlanetScale database next to an Aurora default.",
-                "<Infra.AuroraPostgres />"
+                "<Infra.Core.AuroraPostgres />"
             );
         }
 
@@ -74,7 +76,7 @@ export class ValidatePlanetScaleBeforeCoreDeployImpl implements CoreBeforeDeploy
             throw refuse(
                 "Cannot deploy PlanetScale and Supabase together.",
                 "The API runs on one default database: PlanetScale or Supabase. Use <Infra.TenantStorage.PlanetScale> or <Infra.TenantStorage.Supabase> for the other provider's databases.",
-                "<Infra.Supabase />"
+                "<Infra.Core.Supabase />"
             );
         }
 

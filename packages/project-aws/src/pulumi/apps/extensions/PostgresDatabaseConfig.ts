@@ -12,8 +12,8 @@ export type PostgresConfig = AuroraPostgresConfig | ExternalPostgresConfig;
 
 /**
  * The Postgres database the API runs on, with its defaults filled in: the Aurora cluster
- * `<Infra.AuroraPostgres />` renders (`AuroraPostgresConfig`), or a database the project connects
- * to but Webiny doesn't create (`ExternalPostgresConfig`).
+ * `<Infra.Core.AuroraPostgres />` renders (`AuroraPostgresConfig`), or a database the project
+ * connects to but Webiny doesn't create (`ExternalPostgresConfig`).
  *
  * Both implement this class's shape (`implements`, not `extends`): this class creates them, so
  * extending it would make each file import the other.
@@ -47,7 +47,7 @@ export abstract class PostgresDatabaseConfig {
 
     /**
      * The database the project's extensions render, or `undefined` when the project doesn't use
-     * Postgres on AWS. `<Infra.AuroraPostgres />` wins over an `ExternalPostgres`.
+     * Postgres on AWS. `<Infra.Core.AuroraPostgres />` wins over an `ExternalPostgres`.
      */
     public static fromExtension(projectConfig: IProjectConfigModel): PostgresConfig | undefined {
         const [auroraExtension] = projectConfig.extensionsByType(AuroraPostgresCluster);

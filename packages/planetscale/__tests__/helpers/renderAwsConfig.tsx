@@ -13,7 +13,7 @@ import projectAwsDefinitions from "@webiny/project-aws/extensions/ProjectAws/def
 import awsExtensionDefinitions from "@webiny/project-aws/extensions/definitions.js";
 import planetScaleDefinitions from "~/definitions.js";
 
-// This package's `src`, where `<Infra.PlanetScale />` points its `<ExtensionDefinitions>`.
+// This package's `src`, where `<Infra.Core.PlanetScale />` points its `<ExtensionDefinitions>`.
 const PLANETSCALE_SRC = path.join(import.meta.dirname, "..", "..", "src");
 // Registering the implementations makes the specs of `@webiny/project-extensions-aws` render the
 // components of `@webiny/project-aws`, as `ProjectAws` does.

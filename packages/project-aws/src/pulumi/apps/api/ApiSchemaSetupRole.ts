@@ -78,8 +78,9 @@ export const addSchemaSetupSecrets = (
         setup.config.role(role.output.arn);
 
         // What the API role may read of the api app's own: the Aurora clusters' secrets
-        // (`<Infra.AuroraPostgres />`, each `<Infra.TenantStorage.AuroraPostgres>`), whose databases
-        // the setup sets up too, and the tenant storages' one, which has every storage's connection.
+        // (`<Infra.Core.AuroraPostgres />`, each `<Infra.TenantStorage.AuroraPostgres>`), whose
+        // databases the setup sets up too, and the tenant storages' one, which has every storage's
+        // connection.
         if (schemaSetup.secretPolicy) {
             const clusterSecretPolicy = app.addResource(aws.iam.RolePolicy, {
                 name: `${params.name}-schema-setup-cluster-secrets`,

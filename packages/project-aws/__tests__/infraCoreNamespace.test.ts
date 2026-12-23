@@ -17,11 +17,11 @@ describe("Infra.Core namespace", () => {
         expect(Infra.OpenSearch).toBe(Infra.Core.OpenSearch);
     });
 
-    it("has Infra.AuroraPostgres at the top level only, and no RdsProxy or AWS Infra.Postgres", () => {
-        expect(Infra.AuroraPostgres).toBeDefined();
+    it("has Infra.Core.AuroraPostgres under Core only, and no RdsProxy or AWS Infra.Postgres", () => {
+        expect(Infra.Core.AuroraPostgres).toBeDefined();
+        expect(Infra).not.toHaveProperty("AuroraPostgres");
         expect(Infra).not.toHaveProperty("Postgres");
         expect(Infra).not.toHaveProperty("RdsProxy");
         expect(Infra.Core).not.toHaveProperty("RdsProxy");
-        expect(Infra.Core).not.toHaveProperty("AuroraPostgres");
     });
 });

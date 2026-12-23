@@ -8,7 +8,7 @@
     ".": "./index.js",
     "./*": "./*"
   },
-  "description": "Run the Webiny API on a Supabase Postgres database: <Infra.Supabase />.",
+  "description": "Run the Webiny API on a Supabase Postgres database: <Infra.Core.Supabase />.",
   "author": "Webiny Ltd.",
   "repository": {
     "type": "git",

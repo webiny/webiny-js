@@ -53,7 +53,7 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  * - in a standalone project, `PlanetScaleStandalone`: `<Infra.Postgres>` with PgBouncer's
  *   connection, the schema setup's own, and the same refusal as the AWS deploy check before the
  *   server is watched or built;
- * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.AuroraPostgres />` does.
+ * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.Core.AuroraPostgres />` does.
  * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
  *   param names the `planetscale` connection type, and an API extension registers it with
  *   Webiny's PgBouncer error handler, so its connections ask only PlanetScale's handlers.

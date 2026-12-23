@@ -25,10 +25,11 @@ export type TenantStorageAuroraPostgresParams = z.infer<
 /**
  * An extra storage tenants can be placed on: an Aurora PostgreSQL Serverless v2 cluster of its own,
  * which the core app creates (with its secret and, with `rdsProxy`, an RDS Proxy) in the project's
- * VPC, with the same production protections as `<Infra.AuroraPostgres />`. It can't point at an
- * existing cluster. Only tenants whose `settings.storage` names its `id` run on it; root and every
- * other tenant stay on the default storage (DynamoDB, DynamoDB + OpenSearch, or the cluster of
- * `<Infra.AuroraPostgres />`). Needs a VPC: `<Infra.Vpc enabled />` (production has one by default).
+ * VPC, with the same production protections as `<Infra.Core.AuroraPostgres />`. It can't point at
+ * an existing cluster. Only tenants whose `settings.storage` names its `id` run on it; root and
+ * every other tenant stay on the default storage (DynamoDB, DynamoDB + OpenSearch, or the cluster
+ * of `<Infra.Core.AuroraPostgres />`). Needs a VPC: `<Infra.Vpc enabled />` (production has one by
+ * default).
  *
  * Renders `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage,
  * so a DynamoDB default keeps its own CMS. Everything else (the clusters, the API's connections, its

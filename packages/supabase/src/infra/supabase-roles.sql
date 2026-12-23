@@ -1,4 +1,4 @@
--- The one-time setup of a Supabase database for <Infra.Supabase /> or an <Infra.TenantStorage.Supabase>.
+-- The one-time setup of a Supabase database for <Infra.Core.Supabase /> or an <Infra.TenantStorage.Supabase>.
 --
 -- Run it once per storage, as `postgres`, in the Dashboard's SQL editor, before the first deploy.
 -- Set the five values at the top first:

@@ -104,12 +104,6 @@ export const Infra = {
 
     // AWS.
     Vpc,
-    // Postgres on AWS: an Aurora cluster Webiny creates. Standalone connects with `Infra.Postgres`.
-    AuroraPostgres,
-    // Postgres in a Supabase project, through its shared pooler: AWS (no VPC) and standalone.
-    Supabase,
-    // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC) and standalone.
-    PlanetScale,
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
     OpenSearch,
@@ -135,7 +129,7 @@ export const Infra = {
 
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * any other database component (`Infra.Core.DynamoDb`, say) is the default storage, root's.
+     * the main storage, root's, is a component of its own (`Infra.Core.DynamoDb`, say).
      */
     TenantStorage: {
         // AWS.
@@ -186,8 +180,17 @@ export const Infra = {
         AfterDeploy: CoreAfterDeploy,
         Pulumi: CorePulumi,
         StackOutputValue: CoreStackOutputValue,
-        // The project's main storage, unless it runs on Postgres.
+        /*
+         * The project's main storage: exactly one. A standalone project can also pick one of the
+         * top-level `Infra.Sqlite`, `Infra.Postgres` and `Infra.Pglite`.
+         */
         DynamoDb,
+        // Postgres on AWS: an Aurora cluster Webiny creates.
+        AuroraPostgres,
+        // Postgres in a Supabase project, through its shared pooler: AWS (no VPC) and standalone.
+        Supabase,
+        // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC) and standalone.
+        PlanetScale,
         // Adds to `Infra.Core.DynamoDb`; no storage of its own.
         OpenSearch,
         S3Bucket

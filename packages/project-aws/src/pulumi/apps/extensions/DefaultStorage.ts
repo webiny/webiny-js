@@ -17,7 +17,7 @@ export type DefaultStorageOutputs = {
 /**
  * The deploy's default storage: the database setup it runs on (`ddb`, `ddb+os`, `pg`), its family
  * as a person reads it (e.g. `Aurora Postgres`), and the component a project config adds it with,
- * when it has one (e.g. `<Infra.AuroraPostgres />`).
+ * when it has one (e.g. `<Infra.Core.AuroraPostgres />`).
  */
 export class DefaultStorage {
     /** The database setup `<Infra.Core.DynamoDb />` declares. */
@@ -38,7 +38,7 @@ export class DefaultStorage {
     public static readonly AURORA_POSTGRES = "Aurora Postgres";
 
     /** How a project config adds the core's Aurora cluster. */
-    public static readonly AURORA_POSTGRES_COMPONENT = "<Infra.AuroraPostgres />";
+    public static readonly AURORA_POSTGRES_COMPONENT = "<Infra.Core.AuroraPostgres />";
 
     /** The family of each database setup Webiny ships. */
     public static readonly DEFAULT_FAMILIES: Readonly<Record<string, string>> = {
@@ -84,7 +84,7 @@ export class DefaultStorage {
      * The default storage the config declares, or `undefined` when it declares none: an external
      * Postgres database, with the name and component it gives itself (`ExternalPostgres`, which also
      * sets `pg`), or else its database setup (`DatabaseSetup`: `ddb` with `<Infra.Core.DynamoDb />`,
-     * `pg` with `<Infra.AuroraPostgres />`).
+     * `pg` with `<Infra.Core.AuroraPostgres />`).
      *
      * `ddb+os` is worked out here, from `<Infra.Core.DynamoDb />` and
      * `<Infra.Core.OpenSearch enabled />`, so it doesn't depend on which of the two comes first.

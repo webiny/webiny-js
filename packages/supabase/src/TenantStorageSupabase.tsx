@@ -19,12 +19,12 @@ import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
  * An extra storage tenants can be placed on, in a Supabase database: a project of its own, or a
  * schema of its own in a project another storage uses (`schema`, default `webiny`). Only tenants
  * whose `settings.storage` names its `id` run on it; root and every other tenant stay on the default
- * storage, whichever it is: DynamoDB, DynamoDB + OpenSearch, `<Infra.AuroraPostgres />` or
- * `<Infra.Supabase />` on AWS; SQLite, Postgres, PGlite or `<Infra.Supabase />` in a standalone
- * project. Webiny creates no database and needs no VPC for it. The same component, with the same
- * params, in AWS and standalone projects.
+ * storage, whichever it is: DynamoDB, DynamoDB + OpenSearch, `<Infra.Core.AuroraPostgres />` or
+ * `<Infra.Core.Supabase />` on AWS; SQLite, Postgres, PGlite or `<Infra.Core.Supabase />` in a
+ * standalone project. Webiny creates no database and needs no VPC for it. The same component, with
+ * the same params, in AWS and standalone projects.
  *
- * It connects as `<Infra.Supabase />` does, with a role pair of its own: the API through the
+ * It connects as `<Infra.Core.Supabase />` does, with a role pair of its own: the API through the
  * transaction pooler as `<appRole>.<projectRef>`, the schema setup through the session pooler as
  * `<migratorRole>.<projectRef>`, both in `schema`. The deploy stores the two passwords in two
  * secrets of the storage's own; pass them from env vars without the `WEBINY_` prefix. A standalone

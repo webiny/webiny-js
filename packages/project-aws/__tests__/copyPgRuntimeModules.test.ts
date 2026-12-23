@@ -142,7 +142,7 @@ describe("copyPgRuntimeModules", () => {
         await expect(
             copyPgRuntimeModules({ resolveFrom: graphql, buildDir: path.join(graphql, "build") })
         ).rejects.toThrow(
-            "(<Infra.AuroraPostgres /> or <Infra.TenantStorage.AuroraPostgres>) needs @webiny/api-composition-aws-pg"
+            "(<Infra.Core.AuroraPostgres /> or <Infra.TenantStorage.AuroraPostgres>) needs @webiny/api-composition-aws-pg"
         );
     });
 

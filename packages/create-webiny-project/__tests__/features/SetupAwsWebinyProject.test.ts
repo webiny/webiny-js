@@ -19,7 +19,8 @@ import type { CliParams } from "~/types.js";
 // The Postgres handlers the project's api entry imports. Only `pg` projects install them.
 const PG_HANDLER_PACKAGE = "@webiny/api-composition-aws-pg";
 
-// The CMS storage and the folder catalog come with `<Infra.AuroraPostgres />`, through `webiny`.
+// The CMS storage and the folder catalog come with `<Infra.Core.AuroraPostgres />`, through
+// `webiny`.
 const PG_MODULE_PACKAGES = ["@webiny/api-aco-pg", "@webiny/api-headless-cms-pg"];
 
 const createCliParams = (projectName: string, templateOptions: object): CliParams => ({
@@ -67,10 +68,10 @@ describe("SetupAwsWebinyProject", () => {
         const config = readConfig();
         expect(config).toContain(`<Infra.Aws.DefaultRegion name={"eu-central-1"} />`);
         expect(config).toContain("<Infra.Vpc enabled={true} />");
-        expect(config).toContain("<Infra.AuroraPostgres />");
+        expect(config).toContain("<Infra.Core.AuroraPostgres />");
         // The RDS Proxy is a commented option.
-        expect(config).toContain("{/* <Infra.AuroraPostgres rdsProxy /> */}");
-        // `<Infra.AuroraPostgres />` brings the CMS storage and the folder catalog itself.
+        expect(config).toContain("{/* <Infra.Core.AuroraPostgres rdsProxy /> */}");
+        // `<Infra.Core.AuroraPostgres />` brings the CMS storage and the folder catalog itself.
         expect(config).not.toContain("HeadlessCmsPg");
         expect(config).not.toContain("AcoPg");
         expect(config).not.toContain("Infra.Postgres");
@@ -103,7 +104,7 @@ describe("SetupAwsWebinyProject", () => {
 
         const config = readConfig();
         expect(config).toContain(`<Infra.Aws.DefaultRegion name={"eu-west-1"} />`);
-        expect(config).toContain("<Infra.Supabase");
+        expect(config).toContain("<Infra.Core.Supabase");
         // Every setting comes from a variable the next steps name, none of them `WEBINY_*`.
         for (const [name] of SUPABASE_ENV_VARS) {
             expect(config).toContain(`process.env.${name}`);
@@ -121,7 +122,7 @@ describe("SetupAwsWebinyProject", () => {
 
         const dependencies = readDependencies();
         expect(dependencies[PG_HANDLER_PACKAGE]).toBe("latest");
-        // `<Infra.Supabase />` comes with `webiny`, which brings `@webiny/supabase`.
+        // `<Infra.Core.Supabase />` comes with `webiny`, which brings `@webiny/supabase`.
         expect(dependencies["@webiny/supabase"]).toBeUndefined();
         for (const name of PG_MODULE_PACKAGES) {
             expect(dependencies[name]).toBeUndefined();
@@ -157,7 +158,7 @@ describe("SetupAwsWebinyProject", () => {
 
         const config = readConfig();
         expect(config).toContain(`<Infra.Aws.DefaultRegion name={"eu-central-1"} />`);
-        expect(config).toContain("<Infra.PlanetScale");
+        expect(config).toContain("<Infra.Core.PlanetScale");
         // Every setting comes from a variable the next steps name, none of them `WEBINY_*`.
         for (const [name] of PLANETSCALE_ENV_VARS) {
             expect(config).toContain(`process.env.${name}`);
@@ -179,7 +180,7 @@ describe("SetupAwsWebinyProject", () => {
 
         const dependencies = readDependencies();
         expect(dependencies[PG_HANDLER_PACKAGE]).toBe("latest");
-        // `<Infra.PlanetScale />` comes with `webiny`, which brings `@webiny/planetscale`.
+        // `<Infra.Core.PlanetScale />` comes with `webiny`, which brings `@webiny/planetscale`.
         expect(dependencies["@webiny/planetscale"]).toBeUndefined();
         for (const name of PG_MODULE_PACKAGES) {
             expect(dependencies[name]).toBeUndefined();

@@ -7,7 +7,7 @@ description: >
   add, change, retire or remove a tenant storage, place tenants on separate databases, connect Webiny to
   PlanetScale or Supabase, declare several storages at once, set up their database roles and
   passwords, or turn on the Tenant Manager's storage picker (perTenantStorage). Also relevant for
-  Infra.Core.DynamoDb, Infra.PlanetScale, Infra.Supabase, Infra.AuroraPostgres,
+  Infra.Core.DynamoDb, Infra.Core.PlanetScale, Infra.Core.Supabase, Infra.Core.AuroraPostgres,
   Infra.TenantStorage.PlanetScale,
   Infra.TenantStorage.Supabase, Infra.TenantStorage.AuroraPostgres, planetscale-roles.sql,
   supabase-roles.sql, multi-tenant data isolation, and errors like "declares no main storage",
@@ -28,16 +28,16 @@ A project has exactly one **default storage** (also called its main storage), th
 | ---------- | ----------------------------------------------------------------- | --------------------- |
 | AWS        | `<Infra.Core.DynamoDb />`                                         | DynamoDB              |
 | AWS        | `<Infra.Core.DynamoDb />` and `<Infra.Core.OpenSearch enabled />` | DynamoDB + OpenSearch |
-| AWS        | `<Infra.AuroraPostgres />`                                        | Aurora Postgres       |
-| Both       | `<Infra.PlanetScale>`                                             | PlanetScale Postgres  |
-| Both       | `<Infra.Supabase>`                                                | Supabase Postgres     |
+| AWS        | `<Infra.Core.AuroraPostgres />`                                   | Aurora Postgres       |
+| Both       | `<Infra.Core.PlanetScale>`                                        | PlanetScale Postgres  |
+| Both       | `<Infra.Core.Supabase>`                                           | Supabase Postgres     |
 | Standalone | `<Infra.Sqlite>`, `<Infra.Postgres>` or `<Infra.Pglite>`          | that database         |
 
 **Always declare exactly one of these databases.** There is no implied default: a core deploy whose config declares none is refused before Pulumi runs, on a first deploy too. OpenSearch isn't a storage of its own: it adds to DynamoDB, so a project with OpenSearch has both lines, in any order. `<Infra.Core.DynamoDb />` takes no props; `<Infra.Core.DynamoDb.Pitr />` only sets its backups and doesn't declare it.
 
 **DynamoDB and DynamoDB + OpenSearch are two presets, chosen once, at the first deploy.** They store data differently, so OpenSearch can't be added to a deployed project or removed from it, and `enabled={false}` counts as removing it. A core deploy or an API deploy that changes it is refused before Pulumi runs. To switch, destroy the project and deploy it again from scratch.
 
-`<Infra.Core.DynamoDb />` can't be combined with a Postgres default storage. `<Infra.AuroraPostgres />`, `<Infra.PlanetScale>` and `<Infra.Supabase>` can't be combined with OpenSearch or blue-green deployments, which only work with DynamoDB.
+`<Infra.Core.DynamoDb />` can't be combined with a Postgres default storage. `<Infra.Core.AuroraPostgres />`, `<Infra.Core.PlanetScale>` and `<Infra.Core.Supabase>` can't be combined with OpenSearch or blue-green deployments, which only work with DynamoDB.
 
 ## Extra tenant storages
 
@@ -55,7 +55,7 @@ All are `multiple`: declare as many as you need, of any kinds, next to any defau
 | -------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `<Infra.TenantStorage.PlanetScale>`    | Both       | `host`, `branchId`, and the props both providers share (below)                                                                    |
 | `<Infra.TenantStorage.Supabase>`       | Both       | `poolerHost`, `projectRef`, and the props both providers share (below)                                                            |
-| `<Infra.TenantStorage.AuroraPostgres>` | AWS        | `minCapacity`, `maxCapacity`, `readers`, `rdsProxy` (as `<Infra.AuroraPostgres />`)                                               |
+| `<Infra.TenantStorage.AuroraPostgres>` | AWS        | `minCapacity`, `maxCapacity`, `readers`, `rdsProxy` (as `<Infra.Core.AuroraPostgres />`)                                          |
 | `<Infra.TenantStorage.Postgres>`       | Standalone | `host`, `port`, `user`, `password`, `database`, `ssl`, … (as `<Infra.Postgres>`)                                                  |
 | `<Infra.TenantStorage.Pglite>`         | Standalone | `dataDir` (default `./.webiny/pglite-<id>`), `port` (a free one when omitted). Local work only: a deployed build never starts it. |
 
@@ -133,24 +133,24 @@ PLANETSCALE_S1_MIGRATOR_PASSWORD=
 />
 ```
 
-| Prop                              | Provider    | Required | Value                                                                                                                             |
-| --------------------------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `host`                            | PlanetScale | yes      | The branch's host, with no protocol or port                                                                                       |
-| `branchId`                        | PlanetScale | yes      | The part after the dot in `postgres.<branch id>`                                                                                  |
-| `poolerHost`                      | Supabase    | yes      | The shared pooler's host, e.g. `aws-0-eu-west-1.pooler.supabase.com`                                                              |
-| `projectRef`                      | Supabase    | yes      | The project's reference: the `<ref>` in `<ref>.supabase.co`                                                                       |
-| `appPassword`, `migratorPassword` | both        | yes      | The two roles' passwords from step 2                                                                                              |
-| `schema`                          | both        | no       | Default `webiny`                                                                                                                  |
-| `appRole`, `migratorRole`         | both        | no       | Defaults `webiny_app`, `webiny_migrator`. The role's name, without `.<branch id>` or `.<ref>`                                     |
-| `database`                        | both        | no       | Default `postgres`                                                                                                                |
-| `poolSize`                        | both        | no       | Only on `<Infra.PlanetScale>` and `<Infra.Supabase>` (default 8). A tenant storage doesn't take it: it uses the default storage's |
+| Prop                              | Provider    | Required | Value                                                                                                                                       |
+| --------------------------------- | ----------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host`                            | PlanetScale | yes      | The branch's host, with no protocol or port                                                                                                 |
+| `branchId`                        | PlanetScale | yes      | The part after the dot in `postgres.<branch id>`                                                                                            |
+| `poolerHost`                      | Supabase    | yes      | The shared pooler's host, e.g. `aws-0-eu-west-1.pooler.supabase.com`                                                                        |
+| `projectRef`                      | Supabase    | yes      | The project's reference: the `<ref>` in `<ref>.supabase.co`                                                                                 |
+| `appPassword`, `migratorPassword` | both        | yes      | The two roles' passwords from step 2                                                                                                        |
+| `schema`                          | both        | no       | Default `webiny`                                                                                                                            |
+| `appRole`, `migratorRole`         | both        | no       | Defaults `webiny_app`, `webiny_migrator`. The role's name, without `.<branch id>` or `.<ref>`                                               |
+| `database`                        | both        | no       | Default `postgres`                                                                                                                          |
+| `poolSize`                        | both        | no       | Only on `<Infra.Core.PlanetScale>` and `<Infra.Core.Supabase>` (default 8). A tenant storage doesn't take it: it uses the default storage's |
 
 - **Storages may share a PlanetScale branch or a Supabase project**, each in its own schema with its own role pair. The deploy refuses two storages in the same schema, or one role used for two schemas: tenants' data would mix. The defaults fit only one storage per branch or project, so always set `schema`, `appRole` and `migratorRole` on a tenant storage.
 - **Storages that share a database share its connection limits.** On Supabase's smallest compute, one project realistically holds the default storage and one or two tenant storages. For more, use a larger compute or more projects.
 - For a separate database per storage, give each its own `host` and `branchId` (or `poolerHost` and `projectRef`), and run step 2 in each.
-- To make one the **default storage** instead, use `<Infra.PlanetScale>` or `<Infra.Supabase>` with the same props and no `id` or `label`.
+- To make one the **default storage** instead, use `<Infra.Core.PlanetScale>` or `<Infra.Core.Supabase>` with the same props and no `id` or `label`.
 - They need no VPC, and they bring the Postgres CMS and folder storage themselves: don't add `<HeadlessCmsPg />` or `<AcoPg />` for them.
-- In a standalone project, don't render `<Infra.Postgres>` next to `<Infra.PlanetScale>` or `<Infra.Supabase>`: both set the server's one Postgres connection.
+- In a standalone project, don't render `<Infra.Postgres>` next to `<Infra.Core.PlanetScale>` or `<Infra.Core.Supabase>`: both set the server's one Postgres connection.
 
 ### 6. Deploy
 
@@ -266,7 +266,7 @@ import { AcoPg } from "@webiny/api-aco-pg/project";
 
 - Each `<Infra.TenantStorage.AuroraPostgres>` provisions a **new** Aurora Serverless v2 cluster (secret, optional RDS Proxy) in the project's VPC. It can't point at an existing cluster.
 - It needs a VPC (`<Infra.Vpc enabled />`; production has one by default). The API Lambdas run in it, and with a DynamoDB default a DynamoDB gateway endpoint keeps that traffic off the NAT.
-- The cluster gets the same production protections as `<Infra.AuroraPostgres />`: Pulumi `protect`, `deletionProtection`, retained backups with a final snapshot, and the secret's recovery window.
+- The cluster gets the same production protections as `<Infra.Core.AuroraPostgres />`: Pulumi `protect`, `deletionProtection`, retained backups with a final snapshot, and the secret's recovery window.
 - The API bundle carries both families: the default composition plus the Postgres storages. A deploy with no declared storage builds exactly as before.
 - With `<Infra.TenantStorage.AuroraPostgres>`, the component also renders `<HeadlessCmsPg />` and `<AcoPg />`. They register only for tenants on a Postgres storage, so a DynamoDB default keeps its own CMS.
 - The two passwords of each PlanetScale and Supabase storage are stored in two Secrets Manager secrets the deploy creates.
@@ -311,7 +311,7 @@ Skipping step 1 is refused. On AWS, `EnsureStoragesNotRemoved` (a `CoreBeforeDep
 
 ```
 Import:           import { Infra, Project } from "webiny/extensions";
-Default storage:  <Infra.Core.DynamoDb /> (AWS), <Infra.PlanetScale>, <Infra.Supabase> or <Infra.AuroraPostgres />
+Default storage:  <Infra.Core.DynamoDb /> (AWS), <Infra.Core.PlanetScale>, <Infra.Core.Supabase> or <Infra.Core.AuroraPostgres />
                   With OpenSearch: <Infra.Core.DynamoDb /> and <Infra.Core.OpenSearch enabled />
 Extra storages:   <Infra.TenantStorage.PlanetScale | Supabase | AuroraPostgres | Postgres | Pglite>
 Roles SQL:        node_modules/@webiny/planetscale/infra/planetscale-roles.sql

@@ -21,11 +21,12 @@ const refuse = (message: string, reason: string, other: string) => {
 };
 
 /**
- * Stops `deploy core` when the project's Supabase databases (`<Infra.Supabase />` and each
+ * Stops `deploy core` when the project's Supabase databases (`<Infra.Core.Supabase />` and each
  * `<Infra.TenantStorage.Supabase>`) are combined with settings they can't run with:
  *
- * - `<Infra.Supabase />` with `<Infra.AuroraPostgres />`: the API runs on one default database;
- * - `<Infra.Supabase />` with OpenSearch, or with blue-green deployments (which bring the Sync
+ * - `<Infra.Core.Supabase />` with `<Infra.Core.AuroraPostgres />`: the API runs on one default
+ *   database;
+ * - `<Infra.Core.Supabase />` with OpenSearch, or with blue-green deployments (which bring the Sync
  *   System): both are DynamoDB-only. A Supabase tenant storage is fine next to them: only the
  *   default storage runs on DynamoDB + OpenSearch;
  * - two of them in the same project and schema, or one role pair in two schemas
@@ -56,7 +57,7 @@ export class ValidateSupabaseBeforeCoreDeployImpl implements CoreBeforeDeploy.In
             throw refuse(
                 "Cannot deploy Supabase and Aurora Postgres together.",
                 "The API runs on one default database: Supabase or an Aurora cluster. Use <Infra.TenantStorage.Supabase> for a Supabase database next to an Aurora default.",
-                "<Infra.AuroraPostgres />"
+                "<Infra.Core.AuroraPostgres />"
             );
         }
 

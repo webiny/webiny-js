@@ -47,7 +47,7 @@ const POSTGRES_LAMBDA_ENV_NAMES: Array<keyof PostgresLambdaEnv> = [
  * certificates of the Lambda runtime. No password: the functions read it from the secret.
  *
  * Throws when the core stack has no Postgres database, which is the case until `deploy core` runs
- * with `<Infra.AuroraPostgres />`.
+ * with `<Infra.Core.AuroraPostgres />`.
  */
 export const getPostgresLambdaEnv = (pg: PostgresOutputs): PostgresLambdaEnv => {
     const missing = (["pgWriterHost", "pgDatabase", "pgUser", "pgSecretArn"] as const).filter(
@@ -56,7 +56,7 @@ export const getPostgresLambdaEnv = (pg: PostgresOutputs): PostgresLambdaEnv => 
     if (missing.length) {
         throw new Error(
             `The core app has no Postgres database (missing outputs: ${missing.join(", ")}). ` +
-                "Deploy the core app with `<Infra.AuroraPostgres />` first: `yarn webiny deploy core`."
+                "Deploy the core app with `<Infra.Core.AuroraPostgres />` first: `yarn webiny deploy core`."
         );
     }
 
@@ -138,9 +138,9 @@ export const getSchemaSetupServiceManifests = (
 
 export interface ApiSchemaSetupParams {
     /*
-     * The core stack's Postgres outputs, with `<Infra.AuroraPostgres />` (a Postgres default storage).
-     * None with an external database: its provider's extension gives the functions their connection
-     * and the API role the right to read its password.
+     * The core stack's Postgres outputs, with `<Infra.Core.AuroraPostgres />` (a Postgres default
+     * storage). None with an external database: its provider's extension gives the functions their
+     * connection and the API role the right to read its password.
      */
     postgres?: pulumi.Output<PostgresOutputs>;
     /*
@@ -166,8 +166,8 @@ export type ApiSchemaSetup = PulumiAppModule<typeof ApiSchemaSetup>;
 
 /**
  * The API's Postgres storages, at deploy time: the default storage's cluster
- * (`<Infra.AuroraPostgres />`) and each `<Infra.TenantStorage.AuroraPostgres>`'s, or an external
- * default database.
+ * (`<Infra.Core.AuroraPostgres />`) and each `<Infra.TenantStorage.AuroraPostgres>`'s, or an
+ * external default database.
  * - lets the API role read the database passwords from the clusters' secrets, and the extra storages'
  *   connections from theirs (nothing with only an external default database, whose provider's
  *   extension grants its own);

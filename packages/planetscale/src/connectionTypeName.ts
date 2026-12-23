@@ -1,5 +1,5 @@
 /*
- * No imports: the project config (`<Infra.PlanetScale />`) and the API's runtime both read it.
+ * No imports: the project config (`<Infra.Core.PlanetScale />`) and the API's runtime both read it.
  */
 
 /**

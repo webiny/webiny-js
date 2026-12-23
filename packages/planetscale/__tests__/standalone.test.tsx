@@ -27,9 +27,9 @@ import { ValidatePlanetScaleBeforeApiBuildImpl } from "~/standalone/ValidatePlan
 import { useHostingType } from "./helpers/renderAwsConfig.js";
 
 /**
- * `<Infra.PlanetScale />` in a standalone project: the same component and params as on AWS, as a
- * plain Postgres connection the server opens. Requests go through the branch's PgBouncer (6432) as
- * `webiny_app.<branch id>`, the schema setup at start to the database directly (5432) as
+ * `<Infra.Core.PlanetScale />` in a standalone project: the same component and params as on AWS, as
+ * a plain Postgres connection the server opens. Requests go through the branch's PgBouncer (6432)
+ * as `webiny_app.<branch id>`, the schema setup at start to the database directly (5432) as
  * `webiny_migrator.<branch id>`, both with TLS verified against Node.js's own roots: no CA.
  */
 
@@ -155,7 +155,7 @@ const AWS_STEP_TYPES = [
  */
 const CMS_MODULE_TYPES = ["Project/HeadlessCmsPg", "Project/AcoPg"];
 
-describe("<Infra.PlanetScale /> in a standalone project", () => {
+describe("<Infra.Core.PlanetScale /> in a standalone project", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -392,7 +392,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
                 new ValidatePlanetScaleBeforeApiWatchImpl(getProjectConfigService),
                 new ValidatePlanetScaleBeforeApiBuildImpl(getProjectConfigService)
             ];
-            return Promise.all(hooks.map(hook => hook.execute({} as never)));
+            return Promise.all(hooks.map(hook => hook.execute()));
         };
 
         it("accepts a default and a storage in schemas of their own, with role pairs of their own", async () => {
@@ -415,7 +415,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
                     </>
                 )
             ).rejects.toThrow(
-                '<Infra.PlanetScale /> and <Infra.TenantStorage.PlanetScale> "s1" both use the schema "webiny"'
+                '<Infra.Core.PlanetScale /> and <Infra.TenantStorage.PlanetScale> "s1" both use the schema "webiny"'
             );
         });
 
@@ -434,8 +434,9 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
             ).rejects.toThrow('both use the role "webiny_app"');
         });
 
-        it("refuses <Infra.PlanetScale /> next to <Infra.Supabase />, whose <Infra.Postgres> it would silently replace", async () => {
-            // `<Infra.Supabase />` by its type: this package doesn't depend on @webiny/supabase.
+        it("refuses <Infra.Core.PlanetScale /> next to <Infra.Core.Supabase />, whose <Infra.Postgres> it would silently replace", async () => {
+            // `<Infra.Core.Supabase />` by its type: this package doesn't depend on
+            // @webiny/supabase.
             const config = await renderStandaloneConfig(<PlanetScale {...PARAMS} />);
             const projectConfig = toStandaloneProjectConfig(config);
             const withSupabase = Object.assign(Object.create(projectConfig), {
@@ -452,7 +453,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
                 new ValidatePlanetScaleBeforeApiWatchImpl(getProjectConfigService),
                 new ValidatePlanetScaleBeforeApiBuildImpl(getProjectConfigService)
             ]) {
-                await expect(hook.execute({} as never)).rejects.toThrow(
+                await expect(hook.execute()).rejects.toThrow(
                     "The server runs on one default database: PlanetScale or Supabase."
                 );
             }
@@ -476,11 +477,11 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
                 [
                     new ValidatePlanetScaleBeforeApiWatchImpl(getProjectConfigService),
                     new ValidatePlanetScaleBeforeApiBuildImpl(getProjectConfigService)
-                ].map(hook => hook.execute({} as never))
+                ].map(hook => hook.execute())
             );
         };
 
-        it("accepts a Supabase tenant storage next to <Infra.PlanetScale /> and its storages", async () => {
+        it("accepts a Supabase tenant storage next to <Infra.Core.PlanetScale /> and its storages", async () => {
             await expect(
                 checkWithSupabase(
                     <>
@@ -492,7 +493,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
             ).resolves.toBeDefined();
         });
 
-        it("accepts a PlanetScale tenant storage next to <Infra.Supabase />", async () => {
+        it("accepts a PlanetScale tenant storage next to <Infra.Core.Supabase />", async () => {
             await expect(
                 checkWithSupabase(<TenantStoragePlanetScale {...S1_PARAMS} />, [
                     "Infra/Supabase",

@@ -10,7 +10,7 @@ const asArray = (value: unknown) => (Array.isArray(value) ? value : value ? [val
 const fileNames = (config: Record<string, any>, type: string) =>
     asArray(config[type]).map((hook: { src: string }) => hook.src.split("/").pop());
 
-describe("<Infra.AuroraPostgres /> in an AWS project", () => {
+describe("<Infra.Core.AuroraPostgres /> in an AWS project", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {

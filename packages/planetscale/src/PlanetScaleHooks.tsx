@@ -10,9 +10,9 @@ import {
 const infra = createPathResolver(import.meta.dirname, "infra");
 
 /**
- * The package's deploy steps. `<Infra.PlanetScale />` and each `<Infra.TenantStorage.PlanetScale>`
- * render them; each step reads all of the config's PlanetScale databases itself, and the project
- * SDK registers a step that several components name once.
+ * The package's deploy steps. `<Infra.Core.PlanetScale />` and each
+ * `<Infra.TenantStorage.PlanetScale>` render them; each step reads all of the config's PlanetScale
+ * databases itself, and the project SDK registers a step that several components name once.
  *
  * - `infra/ValidatePlanetScaleBeforeCoreDeploy`: refuses settings PlanetScale can't run with;
  * - `infra/ValidatePlanetScaleBeforeApiDeploy`: the same checks, for `deploy api` on its own;

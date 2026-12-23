@@ -28,8 +28,8 @@ import { ValidateSupabaseBeforeApiBuildImpl } from "~/standalone/ValidateSupabas
 import { useHostingType } from "./helpers/renderAwsConfig.js";
 
 /**
- * `<Infra.Supabase />` in a standalone project: the same component and params as on AWS, as a plain
- * Postgres connection the server opens. Requests go through the transaction pooler (6543) as
+ * `<Infra.Core.Supabase />` in a standalone project: the same component and params as on AWS, as a
+ * plain Postgres connection the server opens. Requests go through the transaction pooler (6543) as
  * `webiny_app.<ref>`, the schema setup at start through the session pooler (5432) as
  * `webiny_migrator.<ref>`, both with TLS verified against the package's copy of Supabase's root CA.
  */
@@ -130,7 +130,7 @@ const STANDALONE_HOOK_FILES = [
     "standalone/ValidateSupabaseBeforeApiWatch.js"
 ];
 
-describe("<Infra.Supabase /> in a standalone project", () => {
+describe("<Infra.Core.Supabase /> in a standalone project", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -358,7 +358,7 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
                 new ValidateSupabaseBeforeApiWatchImpl(getProjectConfigService),
                 new ValidateSupabaseBeforeApiBuildImpl(getProjectConfigService)
             ];
-            return Promise.all(hooks.map(hook => hook.execute({} as never)));
+            return Promise.all(hooks.map(hook => hook.execute()));
         };
 
         it("accepts a default and a storage in schemas of their own, with role pairs of their own", async () => {
@@ -381,7 +381,7 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
                     </>
                 )
             ).rejects.toThrow(
-                '<Infra.Supabase /> and <Infra.TenantStorage.Supabase> "s1" both use the schema "webiny"'
+                '<Infra.Core.Supabase /> and <Infra.TenantStorage.Supabase> "s1" both use the schema "webiny"'
             );
         });
 

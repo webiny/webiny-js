@@ -552,7 +552,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
             };
 
             const result = await failure(() => refuse(<Supabase {...DEFAULT_PARAMS} />));
-            expect(result.message).toContain("<Infra.Core.DynamoDb /> and <Infra.Supabase />");
+            expect(result.message).toContain("<Infra.Core.DynamoDb /> and <Infra.Core.Supabase />");
 
             await refuse(<TenantStorageSupabase {...S1_PARAMS} />);
         });
@@ -572,7 +572,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.Supabase /> and ${COMPONENT} "s1" both use the schema "webiny" of the Supabase project "${REF}".`
+                `<Infra.Core.Supabase /> and ${COMPONENT} "s1" both use the schema "webiny" of the Supabase project "${REF}".`
             );
         });
 
@@ -587,7 +587,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.Supabase /> and ${COMPONENT} "s1" both use the role "webiny_app" of the Supabase project "${REF}", for different schemas.`
+                `<Infra.Core.Supabase /> and ${COMPONENT} "s1" both use the role "webiny_app" of the Supabase project "${REF}", for different schemas.`
             );
         });
 

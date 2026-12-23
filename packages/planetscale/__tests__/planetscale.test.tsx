@@ -3,7 +3,7 @@ import path from "path";
 import fs from "fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as aws from "@pulumi/aws";
-import type * as pulumi from "@pulumi/pulumi";
+import * as pulumi from "@pulumi/pulumi";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import type {
     GetProductionEnvironments,
@@ -41,10 +41,10 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/rend
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 /**
- * `<Infra.PlanetScale />`: the API runs on a PlanetScale Postgres branch. The functions use its
- * PgBouncer (6432) as `webiny_app.<branch id>`, the schema setup the database directly (5432) as
- * `webiny_migrator.<branch id>`, both over TLS verified against Node.js's own roots. Webiny creates
- * no database, no RDS Proxy and needs no VPC, and ships no CA.
+ * `<Infra.Core.PlanetScale />`: the API runs on a PlanetScale Postgres branch. The functions use
+ * its PgBouncer (6432) as `webiny_app.<branch id>`, the schema setup the database directly (5432)
+ * as `webiny_migrator.<branch id>`, both over TLS verified against Node.js's own roots. Webiny
+ * creates no database, no RDS Proxy and needs no VPC, and ships no CA.
  */
 
 const HOST = "aws-eu-central-1-2.pg.psdb.cloud";
@@ -64,7 +64,7 @@ const PARAMS = {
 
 const PLANETSCALE = PlanetScaleConfig.fromParams(PARAMS);
 
-/* The external database `<Infra.PlanetScale />` renders, as the api app reads it. */
+/* The external database `<Infra.Core.PlanetScale />` renders, as the api app reads it. */
 const EXTERNAL_POSTGRES = new ExternalPostgresConfig({
     storageFamily: "PlanetScale Postgres",
     poolSize: 8
@@ -122,7 +122,7 @@ const failure = async (check: () => unknown) => {
     throw new Error("Expected the check to fail, and it passed.");
 };
 
-/* Renders `<Infra.PlanetScale />` as an AWS project's config. */
+/* Renders `<Infra.Core.PlanetScale />` as an AWS project's config. */
 const renderPlanetScale = async (params: Record<string, unknown> = PARAMS) => {
     const restore = useHostingType("aws");
     try {
@@ -132,7 +132,7 @@ const renderPlanetScale = async (params: Record<string, unknown> = PARAMS) => {
     }
 };
 
-/* The api app with the external database, and `<Infra.PlanetScale />`'s Pulumi part on top. */
+/* The api app with the external database, and `<Infra.Core.PlanetScale />`'s Pulumi part on top. */
 const createPlanetScaleApi = (
     planetScale = PLANETSCALE,
     options: { isProduction?: boolean } = {}
@@ -148,7 +148,7 @@ const createPlanetScaleApi = (
     return api;
 };
 
-describe("<Infra.PlanetScale /> in an AWS project's config", () => {
+describe("<Infra.Core.PlanetScale /> in an AWS project's config", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -166,7 +166,7 @@ describe("<Infra.PlanetScale /> in an AWS project's config", () => {
         expect(config[PLANETSCALE_EXTENSION_TYPE]).toEqual(PARAMS);
         expect(config["Infra/ExternalPostgres"]).toEqual({
             storageFamily: "PlanetScale Postgres",
-            component: "<Infra.PlanetScale />",
+            component: "<Infra.Core.PlanetScale />",
             poolSize: 8
         });
         expect(config["Infra/AuroraPostgresCluster"]).toBeUndefined();
@@ -318,7 +318,7 @@ describe("<Infra.PlanetScale /> in an AWS project's config", () => {
     });
 });
 
-describe("deploy core with <Infra.PlanetScale />", () => {
+describe("deploy core with <Infra.Core.PlanetScale />", () => {
     const PLANETSCALE_EXTENSION: [unknown, ExtensionParams] = [PLANETSCALE_EXTENSION_TYPE, PARAMS];
 
     const validate = (extensions: Array<[unknown, ExtensionParams]>) => {
@@ -353,20 +353,20 @@ describe("deploy core with <Infra.PlanetScale />", () => {
         expect(added).toEqual([]);
     });
 
-    it("stops with <Infra.AuroraPostgres /> as well", async () => {
+    it("stops with <Infra.Core.AuroraPostgres /> as well", async () => {
         const result = await failure(() =>
             validate([PLANETSCALE_EXTENSION, [AuroraPostgresCluster, {}]])
         );
         expect(result.reason).toBe("Cannot deploy PlanetScale and Aurora Postgres together.");
     });
 
-    it("stops with <Infra.Supabase /> as well: both would be the one default database", async () => {
+    it("stops with <Infra.Core.Supabase /> as well: both would be the one default database", async () => {
         const result = await failure(() =>
             validate([PLANETSCALE_EXTENSION, ["Infra/Supabase", { projectRef: "abc" }]])
         );
         expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
-        expect(result.message).toContain("<Infra.Supabase />");
-        expect(result.message).toContain("<Infra.PlanetScale />");
+        expect(result.message).toContain("<Infra.Core.Supabase />");
+        expect(result.message).toContain("<Infra.Core.PlanetScale />");
         // The other provider's databases may still be tenant storages.
         expect(result.message).toContain("<Infra.TenantStorage.Supabase>");
     });
@@ -414,7 +414,7 @@ describe("deploy core with <Infra.PlanetScale />", () => {
                 ])
             );
             expect(result.message).toBe(
-                `<Infra.PlanetScale /> and <Infra.TenantStorage.PlanetScale> "s1" both use the schema "webiny" of the PlanetScale branch "${BRANCH}". Their tenants' data would mix: give each storage a schema of its own (\`schema\`), with a role pair of its own.`
+                `<Infra.Core.PlanetScale /> and <Infra.TenantStorage.PlanetScale> "s1" both use the schema "webiny" of the PlanetScale branch "${BRANCH}". Their tenants' data would mix: give each storage a schema of its own (\`schema\`), with a role pair of its own.`
             );
         });
 
@@ -441,18 +441,22 @@ describe("deploy core with <Infra.PlanetScale />", () => {
     });
 });
 
-describe("a core deploy that changes the default storage to or from <Infra.PlanetScale />", () => {
+describe("a core deploy that changes the default storage to or from <Infra.Core.PlanetScale />", () => {
     const SUPABASE: Array<[unknown, ExtensionParams]> = [
         [DatabaseSetup, { setupName: "pg" }],
         [
             ExternalPostgres,
-            { storageFamily: "Supabase Postgres", component: "<Infra.Supabase />", poolSize: 8 }
+            {
+                storageFamily: "Supabase Postgres",
+                component: "<Infra.Core.Supabase />",
+                poolSize: 8
+            }
         ]
     ];
     const AURORA: Array<[unknown, ExtensionParams]> = [[DatabaseSetup, { setupName: "pg" }]];
     const DDB: Array<[unknown, ExtensionParams]> = [];
 
-    /* What `<Infra.PlanetScale />` renders, as the core deploy reads it. */
+    /* What `<Infra.Core.PlanetScale />` renders, as the core deploy reads it. */
     const planetScaleConfig = async () => toProjectConfig(await renderPlanetScale());
 
     const outputOf = (config: IProjectConfigModel) =>
@@ -486,7 +490,7 @@ describe("a core deploy that changes the default storage to or from <Infra.Plane
         expect(outputOf(await planetScaleConfig())).toEqual({
             databaseSetup: "pg",
             defaultStorageFamily: "PlanetScale Postgres",
-            defaultStorageComponent: "<Infra.PlanetScale />"
+            defaultStorageComponent: "<Infra.Core.PlanetScale />"
         });
     });
 
@@ -519,13 +523,13 @@ describe("a core deploy that changes the default storage to or from <Infra.Plane
     it("refuses its removal, which would switch the API to DynamoDB, and says to add it back", async () => {
         const message = await refusal(outputOf(await planetScaleConfig()), projectConfigWith(DDB));
         expect(message).toContain("can't switch between DynamoDB and Postgres");
-        expect(message).toContain("add <Infra.PlanetScale />");
+        expect(message).toContain("add <Infra.Core.PlanetScale />");
     });
 });
 
 const PLAIN_LAMBDAS = ["background-task", "fm-download", "graphql", "graphql-stream"];
 
-describe("the API's functions on <Infra.PlanetScale />", () => {
+describe("the API's functions on <Infra.Core.PlanetScale />", () => {
     let restoreRegion: string | undefined;
 
     beforeAll(() => {
@@ -585,7 +589,7 @@ describe("the API's functions on <Infra.PlanetScale />", () => {
             );
             const secretString = version.raw.secretString as pulumi.Output<string>;
             // Encrypted in the Pulumi state.
-            expect(await secretString.isSecret, name).toBe(true);
+            expect(await pulumi.isSecret(secretString), name).toBe(true);
             return JSON.parse(await resolve(secretString));
         };
 
@@ -747,7 +751,7 @@ describe("the API's functions on <Infra.PlanetScale />", () => {
         expect(unwanted).toEqual([]);
     });
 
-    it("are connected by the package's ApiPulumi only when the project has <Infra.PlanetScale />", async () => {
+    it("are connected by the package's ApiPulumi only when the project has <Infra.Core.PlanetScale />", async () => {
         const run = async (extensions: Array<[unknown, ExtensionParams]>) => {
             const api = createApiApp(EXTERNAL_POSTGRES);
             const handler = new PlanetScaleApiPulumiImpl(getProjectConfigService(extensions));

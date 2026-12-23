@@ -760,7 +760,9 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
             };
 
             const result = await failure(() => refuse(<PlanetScale {...DEFAULT_PARAMS} />));
-            expect(result.message).toContain("<Infra.Core.DynamoDb /> and <Infra.PlanetScale />");
+            expect(result.message).toContain(
+                "<Infra.Core.DynamoDb /> and <Infra.Core.PlanetScale />"
+            );
 
             await refuse(<TenantStoragePlanetScale {...S1_PARAMS} />);
         });
@@ -780,7 +782,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.PlanetScale /> and ${COMPONENT} "s1" both use the schema "webiny" of the PlanetScale branch "${BRANCH}".`
+                `<Infra.Core.PlanetScale /> and ${COMPONENT} "s1" both use the schema "webiny" of the PlanetScale branch "${BRANCH}".`
             );
         });
 
@@ -816,7 +818,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.PlanetScale /> and ${COMPONENT} "s1" both use the role "webiny_app" of the PlanetScale branch "${BRANCH}", for different schemas.`
+                `<Infra.Core.PlanetScale /> and ${COMPONENT} "s1" both use the role "webiny_app" of the PlanetScale branch "${BRANCH}", for different schemas.`
             );
         });
 
@@ -956,8 +958,8 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 );
                 expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
                 expect(result.message).toContain("The API runs on one default database");
-                expect(result.message).toContain("<Infra.Supabase />");
-                expect(result.message).toContain("<Infra.PlanetScale />");
+                expect(result.message).toContain("<Infra.Core.Supabase />");
+                expect(result.message).toContain("<Infra.Core.PlanetScale />");
             }
         });
 

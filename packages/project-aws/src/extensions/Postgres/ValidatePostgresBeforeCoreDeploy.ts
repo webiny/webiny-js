@@ -12,7 +12,8 @@ import { getBgDeploymentsConfigFromExtension } from "~/pulumi/apps/extensions/ge
 const CONFIG_FILE = "webiny.config.tsx";
 
 /**
- * Stops `deploy core` when `<Infra.AuroraPostgres />` is combined with settings it can't run with:
+ * Stops `deploy core` when `<Infra.Core.AuroraPostgres />` is combined with settings it can't run
+ * with:
  *
  * - no VPC: the database sits in private subnets, and the functions reach Secrets Manager through
  *   the VPC's NAT gateway. Production environments get a VPC by default, so this only asks for
@@ -38,7 +39,7 @@ export class ValidatePostgresBeforeCoreDeployImpl implements CoreBeforeDeploy.In
         assertPostgresNetwork({
             projectConfig,
             isProduction,
-            component: "<Infra.AuroraPostgres />"
+            component: "<Infra.Core.AuroraPostgres />"
         });
 
         if (getOsConfigFromExtension(projectConfig)) {
@@ -50,7 +51,7 @@ export class ValidatePostgresBeforeCoreDeployImpl implements CoreBeforeDeploy.In
                     "Remove %s, or remove %s, from your %s config file."
                 ].join("\n"),
                 "<Infra.Core.OpenSearch enabled />",
-                "<Infra.AuroraPostgres />",
+                "<Infra.Core.AuroraPostgres />",
                 CONFIG_FILE
             );
         }
@@ -65,7 +66,7 @@ export class ValidatePostgresBeforeCoreDeployImpl implements CoreBeforeDeploy.In
                     "Remove %s, or remove %s, from your %s config file."
                 ].join("\n"),
                 "<Infra.BlueGreenDeployments enabled />",
-                "<Infra.AuroraPostgres />",
+                "<Infra.Core.AuroraPostgres />",
                 CONFIG_FILE
             );
         }
