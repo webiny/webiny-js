@@ -142,7 +142,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
     - "is not checked when the token differs", "… when no token is stored", "… when the check has not completed", "… with 0 items"
     - "fails with an error, passes with warnings only"
     - "withItemChange moves one item": counts `{ errors: 1, warnings: 0 }`, previous `error` → next `ok` gives `errors: 0`; previous null adds; next null removes; the new token is stored
-    - "is in progress only for the current token"
+    - "is in progress only for the current token, and only until 15 minutes after its last progress"; "withProgress extends it"; "a stopped check is not checked and not in progress"
   - `ContentRelease`
     - "create trims the name and rejects an empty one": `"   "` → `ContentReleases/Release/ValidationError`
     - "accepts only 15, 30, 60 and 240 minutes"; "accepts a run time in the past on a Draft"; "rejects a run time that is not a date"
@@ -182,7 +182,7 @@ Copy from `api-workflows/src/features/review/shared/ReviewRepository.ts` (`get`,
   - "stores and reads back every field" for both records
   - "getMany keeps the order of the ids and leaves out missing ones"; "getMany with no ids makes no call"
   - "get fails with NotFound": `ContentReleases/Release/NotFound`, `ContentReleases/Link/NotFound`
-  - "saveCheck changes only the check fields": save a new title through `save`, then `saveCheck` from an older instance; the title stays, `checkSeverity` is set
+  - "save stores the check with its severity": `link.withCheck(check)` → `checkSeverity` and findings read back
   - "delete of a missing link succeeds"; "a deleted record is really gone, not in the bin": `getMany` returns `[]` (delete with `{ permanently: true, force: true }`)
   - "writing publishes no CMS entry events": a recording `EntryAfterCreateEventHandler` sees nothing
   - "a storage error does not reach the message": failing `UpdateEntryUseCase` decorator with message `"secret"` → error code `ContentReleases/Release/PersistenceError`, message without `"secret"`
@@ -222,7 +222,7 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
   - Check tokens
     - "reset returns a new token every time"
     - "replace fails when the token changed": read T1, `reset`, `replace(id, T1)` → `null`
-  - Operation keys: "start is visible to getMany with its type and id"; "finish of another operation keeps the key"; "an expired key is absent"
+  - Operation keys: "start is visible to getMany with its type and id"; "start writes only if absent": another operation gets `false` and the key stays, the same operation gets `true`; "finish of another operation keeps the key"; "an expired key is absent"
   - Target markers
     - "place writes free targets and returns the others": `op-1` holds A; `place([A, B], "op-2")` → `[A]`; `getMany` gives A → `op-1`, B → `op-2`
     - "placing a target twice with the same operation succeeds"; "two operations placing one target in parallel give one owner"
@@ -260,7 +260,7 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
     - "returns the defaults when nothing was saved": 360, 30, `[]`, `"keep"`
     - "turns the undo window off and back on": save `null`, read `null`; save `120`, read `120`
     - "a partial update keeps the other values"
-    - "view may read but not update"; "without permissions neither works"
+    - "reading and updating need Manage releases": view and eligibility alone → `ContentReleases/Release/NotAuthorized` for both
     - "rejects 45 minutes for the early check": `ContentReleases/Settings/ValidationError`
   - GraphQL
     - "without the license there is no contentReleases query, mutation or type": introspection has no type starting with `ContentRelease` and no `contentReleases` field on `Query` and `Mutation`
@@ -275,5 +275,5 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
 ## Done when
 
 - [ ] Flag off hides the API (task 7); two parallel claims give one winner and an orphaned claim is taken over (task 6).
-- [ ] `yarn test packages/content-releases` and `yarn test:os packages/content-releases` pass with no skipped tests.
+- [ ] `yarn test`, `yarn test:os` and `yarn test:sql` pass for `packages/content-releases` with no skipped tests.
 - [ ] `yarn check -p @webiny/content-releases` passes, and `ai-context/core-features-reference.md` mentions `KeyValueStore.getMany`, the `consistent` option and the new package.

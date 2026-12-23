@@ -41,7 +41,7 @@ Building releases, the readiness check run and the check after a change (phase 3
 - Create `src/api/features/marking/events/`: one event class with its handler abstraction per file, for the four events in contracts.md (copy `api-workflows/src/features/review/CancelReview/events.ts`)
 - Test: `__tests__/api/runScope/ReleaseRunScope.test.ts`
 
-**Interfaces:** Produces: `ReleaseRunScope`, the four events. Both are under "Abstractions needing approval"; do not start before that is settled.
+**Interfaces:** Produces: `ReleaseRunScope`, the four events (approved, D99).
 
 - [ ] **Step 1: Write the failing tests**
   - "is active inside run, for that release only": inside `run("a", …)`, `isActiveFor("a")` is true and `isActiveFor("b")` is false; outside both are false
@@ -54,19 +54,20 @@ Building releases, the readiness check run and the check after a change (phase 3
 
 **Files** (in `packages/content-releases`):
 - Create `src/api/features/marking/MarkEligible/`, `GetMarkingPreview/`
+- Create `src/api/features/check/ApplyItemChange/` with the kinds `replace` and `delete`: reset the token, write in the order of contracts.md rule 3, save the release with `withItemsChanged`. Phase 3 adds the item check and the other kinds
 - Create `__tests__/api/__helpers/FakeTargetHandler.ts`: a `ReleaseTargetHandler` for type `cmsEntry` whose answers a test sets, and which counts calls per method
 - Test: `__tests__/api/marking/markEligible.test.ts`, `getMarkingPreview.test.ts`
 
 **Interfaces:**
 - Consumes: phase 1 repositories, `ReleaseAccess`, `ReleaseTargetHandlers`.
-- Produces: `MarkEligibleUseCase`, `GetMarkingPreviewUseCase`.
+- Produces: `MarkEligibleUseCase`, `GetMarkingPreviewUseCase`, `ApplyItemChangeUseCase`.
 
 Order of `MarkEligible`:
 
 1. `ensureCanMark`, then `handler.describe(ref)`, then `handler.getOwnSchedules([ref])`; any schedule → `ReleaseTargetHasScheduleError`.
-2. Read the claim. **No claim:** generate the link id, `claim`; when it is lost, fail with `ReleaseLinkBusyError`. Save the record, `confirm` the claim; when that fails, delete the record and fail with `ReleaseLinkBusyError`.
-3. **Claim found:** take the link's lock, read the link. Missing or finished → `takeOver` and continue as in 2. Open → replace.
-4. **Replace:** when the link is in a release, take its lock and read the release. Running → `ReleaseTargetLockedError`; busy (contracts.md, rule 7) → `ReleaseBusyError`. Save the link, reset the check token, and save the release with `withItemsChanged`. Publish `ReleaseItemReplacedEvent`, and `ReleaseReturnedToDraftEvent` when it was Scheduled.
+2. Read the claim. **No claim:** generate the link id, **take the lock of that new link**, `claim`; when it is lost, fail with `ReleaseLinkBusyError`. Save the record, `confirm` the claim; when that fails, delete the record and fail with `ReleaseLinkBusyError`. Only then release the lock. Another marker that finds this claim needs the same lock, so it cannot take an unfinished marking for an orphan.
+3. **Claim found:** take the lock of the claimed link, read the link. Missing or finished → take the new link's lock too, `takeOver` instead of `claim`, and continue as in 2, holding both. Open → replace.
+4. **Replace:** when the link is in a release, take its lock and read the release. Running → `ReleaseTargetLockedError`; busy (contracts.md, rule 7) → `ReleaseBusyError`. `ApplyItemChange` does the writes. Publish `ReleaseItemReplacedEvent`, and `ReleaseReturnedToDraftEvent` when it was Scheduled.
 5. The same revision with the same action and the same `savedOn` changes nothing and publishes nothing: `replaced` is false.
 
 If anything fails after a won claim and before the record is saved, release the claim.
@@ -76,7 +77,10 @@ If anything fails after a won claim and before the record is saved, release the 
   - "needs the Mark content eligible permission": only `contentReleases.manage` → `ContentReleases/Release/NotAuthorized`, `describe` not called
   - "passes on the handler's refusal", one case each: `Target/NotAuthorized`, `Target/NotSupported`, `Target/NotReady` with `reason` `"invalid"` and `"notApproved"`
   - "refuses a target with its own schedule": `ContentReleases/Target/HasSchedule`, no record and no claim remain
-  - "ten parallel marks of one target leave one record": exactly one succeeds, the others fail with `ContentReleases/Link/Busy`; the link list has 1 record
+  - "ten parallel marks of one target leave one record": the link list has 1 record and the claim names it; at least one call succeeds, every success returns that record's id (a late call finds the same revision marked and changes nothing), and every failure is `ContentReleases/Link/Busy`
+  - "a claim whose record is not saved yet is not taken over": a link repository decorator pauses the first `create`; a second mark meanwhile → `ContentReleases/Link/Busy`; after the first finishes there is 1 record and its claim
+  - "after a crash between claim and save the target can be marked again once the lock has expired"
+  - "a crash after the token change leaves the release not checked": the link's `save` fails during a replacement → new token, stored check not current
   - "takes over a claim without a record", "takes over the claim of a finished record": the finished record is still there
   - "replaces the revision on the same record": same id, new revision, action, user and title; `replaced` true
   - "reports a changed action": unpublish of the live revision replaced by a new draft → `actionChanged` true, `action` `"publish"`
@@ -86,7 +90,7 @@ If anything fails after a won claim and before the record is saved, release the 
   - "is refused while the release is busy": `ContentReleases/Release/Busy`
   - "marking the same revision again does nothing": `replaced` false, no event
   - "releases every lock, also after a failure": the next call succeeds
-  - Preview: "is allowed and names the action"; "is not allowed, with the code as reason" for each refusal above; "shows what it replaces, with the release name only for users who can view releases"
+  - Preview: "is allowed and names the action"; "is not allowed, with the code as reason" for each refusal above; "shows what it replaces, with the release name, also for a user who cannot view releases"
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement.** `GetMarkingPreview` reuses `describe`, `getOwnSchedules` and the claim, and writes nothing.
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -133,7 +137,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 | Use case | Applies when |
 | --- | --- |
 | `GuardTargetUpdate` | the link is open, `isMarkedRevision(ref.revisionId)`, the release is Running (operation key or record), and the run scope is not active for it. Checked with and without the license. |
-| `WithdrawUpdatedTarget` | licensed, open link, marked revision, and the run scope is not active for the link's own release. Same writes and events as Withdraw, `automatic` true, no rights check. |
+| `WithdrawUpdatedTarget` | licensed, open link, marked revision, and the run scope is not active for the link's own release. Same `ApplyItemChange` and events as Withdraw, `automatic` true, no rights check. |
 | `ResetTargetsCheck` | licensed; claims of all targets in one `getMany`, links in one, then one token reset per distinct release, in parallel, except the release whose run scope is active. |
 | Schedule refusal | the handler maps the namespace to a target with an open link, for both actions and any revision. Without the license only when the release is Running. |
 
@@ -234,7 +238,7 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
   - "needs View or Manage releases"; "Mark content eligible alone is refused"
   - "never calls the target handler except for the content path": all counts 0
   - Filters: "returns each model and user once with its name"; "a renamed user appears once"; "ignores records in releases"
-  - Target state: "returns a state for every target in the order asked, null for unmarked ones"; "includes release name, status and run time"; "canViewRelease follows the permission"; "refuses an anonymous identity"; "100 targets take one claims read, one links read and one releases read"; "101 targets are refused": `ContentReleases/Release/ValidationError`
+  - Target state: "returns a state for every target in the order asked, null for unmarked ones"; "includes release name, status and run time, also for a user who cannot view releases"; "canViewRelease follows the permission"; "refuses an anonymous identity"; "100 targets take one claims read, one links read and one releases read"; "101 targets are refused": `ContentReleases/Release/ValidationError`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Measure.** `eligibleList.test.ts` runs only with `CONTENT_RELEASES_PERF=1` (`describe.skipIf`): it creates 10,000 link records, 500 of them eligible, and prints the time of the first page, a filtered page and the filters. Run it with `yarn test`. The local DynamoDB emulator is not AWS, so also run it against a deployed project before phase 9. Write the numbers here. **If a page takes over 3 seconds, stop and report**; the master plan names this as risk 1 and has no fallback.
@@ -260,9 +264,9 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
 ## Known limits
 
 - Marking and scheduling the same target in the same moment can both succeed: scheduled actions are entries, and finding those of any revision needs a list, which OpenSearch fills with a delay. The release then runs, and the leftover schedule runs too. The check has no finding for this.
-- CMS reads on DynamoDB are eventually consistent, so a lock does not guarantee that a write of another process milliseconds earlier is visible in a release or link record. Claims, tokens, locks, operation keys and markers are not affected (contracts.md, "Consistent reads").
+- CMS reads on DynamoDB are eventually consistent, so a lock does not guarantee that a write of another process milliseconds earlier is visible in a release or link record. One effect: a marker can read a link that was saved moments ago as missing, take over its claim and leave two open records, the older one without a claim. The locks make this need two calls within the replication delay of DynamoDB, right after one another. Claims, tokens, locks, operation keys and markers are not affected (contracts.md, "Consistent reads").
 
 ## Done when
 
-- [ ] The rules of spec sections 2 and 3 that concern the API pass for entries, on both storage presets, with no skipped tests except the performance one.
+- [ ] The rules of spec sections 2 and 3 that concern the API pass for entries, on all three storage presets, with no skipped tests except the performance one.
 - [ ] `yarn check -p` passes for both packages; the measured list times are written in task 7.

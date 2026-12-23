@@ -4,23 +4,17 @@ The single source of names for the phase plans. A phase plan refers to a name he
 
 Sources: [spec.md](../spec.md), [plan.md](../plan.md), [decisions.md](../decisions.md). "Phase" says which phase creates the item. Everything marked phase 1–3 exists before phase 4 starts.
 
-## Abstractions needing approval
+## Approved abstractions
 
-`ReleaseTargetHandler` is approved (D97, D98). These are public and are not use cases or repositories:
+Public tokens besides use cases and repositories: `ReleaseTargetHandler` (D97, D98), `ReleaseRunScope`, and the handlers of the four events `ReleaseItemWithdrawn`, `ReleaseItemReplaced`, `EligibilityRemoved` and `ReleaseReturnedToDraft` (D99).
 
-| Abstraction | Reason |
-| --- | --- |
-| `ReleaseRunScope` | plan.md requires a scope that the providers' guards read; they can only reach it through a token. |
-| `ReleaseItemWithdrawnEventHandler`, `ReleaseItemReplacedEventHandler`, `EligibilityRemovedEventHandler` | Phase 7 sends three of its six notifications from them. |
-| `ReleaseReturnedToDraftEventHandler` | Phase 5 cancels the scheduler jobs from it, so phases 2 and 3 need not know the scheduler. |
-
-If the events are refused, the same use cases call one internal use case per effect instead.
+**Needs approval** before phases 4 and 5: the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (see "Events"). Phase 7 sends the other three of its six notifications from them.
 
 ## Rules every task follows
 
 1. **Lock first, then read.** `GetEntriesByIds` and `GetRevisionById` on DynamoDB go through a DataLoader that lives as long as the container (`api-headless-cms-ddb/src/operations/entry/dataLoader/getRevisionById.ts`), so a second read of the same record in one request or task iteration can return the first answer. Read a release or link record only after its lock is held. The id needed for the lock comes from the arguments or the claim.
-2. **What takes the release lock:** run, retry, undo, schedule, cancel schedule, changes to the release's own settings, starting or saving a full check, clone, delete, and adding, removing, replacing or withdrawing items. Reads, check resets and the global settings do not. **Lock order:** link, then release. Acquiring never waits; a busy lock fails with `ContentReleases/Release/Busy` or `ContentReleases/Link/Busy`. Release in `finally`, in reverse order.
-3. **Write order.** Adding to a release: item index, link record, release. Leaving a release: link record, item index, release. Deleting a link: link record, item index, claim.
+2. **What takes the release lock:** run, retry, undo, schedule, cancel schedule, changes to the release's own settings, starting or saving a full check, clone, delete, and adding, removing, replacing or withdrawing items. Reads, check resets and the global settings do not. **Lock order:** link, then release. **Exception:** a background task that adds, removes or clones many items holds its release's lock and then takes one link lock at a time. Both orders are safe together because acquiring never waits, so nothing can deadlock. A busy lock fails with `ContentReleases/Release/Busy` or `ContentReleases/Link/Busy`. Release in `finally`, in reverse order.
+3. **Write order.** The check token of the release changes **before the first write**, so a crash in between leaves the check "not checked", never "passed". Then: adding to a release: item index, link record, release. Leaving a release: link record, item index, release. Deleting a link: link record, item index, claim, release.
 4. Private models need no `withoutAuthorization`: access control allows every identity on them (`activity-log/src/api/features/activityRecords/AppendActivityRecord/AppendActivityRecordRepository.ts`).
 5. Release and link records are single-revision entries: stored revision is always `createIdentifier({ id, version: 1 })`, as in `api-workflows/src/features/review/shared/ReviewRepository.ts`.
 6. Publish events only after all writes succeeded and the locks are released.
@@ -79,6 +73,10 @@ type ReleaseOperationType =
 | `DEFAULT_EARLY_CHECK_MINUTES` | `30` |
 | `REQUEST_LOCK_TTL_MS` | `60_000` |
 | `TASK_LOCK_TTL_MS` | `300_000` |
+| `CHECK_STALLED_AFTER_MS` | `900_000` |
+| `CHECK_PASS_SIZE` | `200` |
+| `TASK_BUSY_WAIT_SECONDS` | `30` |
+| `TASK_MAX_ITERATIONS` | `500` |
 | `OPERATION_KEY_TTL_MS` | `300_000` |
 | `TARGET_MARKER_TTL_MS` | `300_000` |
 
@@ -177,8 +175,10 @@ class ReadinessCheck {
     static empty(token: string, now: Date): ReadinessCheck;             // completed, all counts 0
     static started(token: string, now: Date): ReadinessCheck;
     static completed(token: string, counts: CheckCounts, now: Date): ReadinessCheck;
+    static stopped(token: string, now: Date): ReadinessCheck;           // could not run or failed: "notChecked", not in progress
+    withProgress(now: Date): ReadinessCheck;                            // after each saved pass
     isCurrent(currentToken: string | null): boolean;                    // completed and token equal
-    isInProgress(currentToken: string | null): boolean;                 // started, not completed, token equal
+    isInProgress(currentToken: string | null, now: Date): boolean;      // started, token equal, last progress under CHECK_STALLED_AFTER_MS ago
     status(currentToken: string | null, itemCount: number): ReleaseCheckStatus; // 0 items: "notChecked"
     withItemChange(previous: ItemCheck | null, next: ItemCheck | null, token: string, now: Date): ReadinessCheck;
 }
@@ -258,7 +258,7 @@ All use `builder.private({ …, lifecycleEvents: false })`, so writes publish no
 | `creator` | object `{ id, type, displayName }` (`createdBy` is reserved) |
 | `check`, `activeOperation`, `operationReport`, `runs`, `undo`, `failureReport` | json |
 
-`runs`, `undo`, `undoDeadline` and `failureReport` are stored as null or `[]` until phase 4 defines their content.
+`runs`, `undo`, `undoDeadline` and `failureReport` are null or `[]` until phase 4 writes them (see "Runs, undo and scheduling").
 
 **`wbyContentReleaseLink`**
 
@@ -365,8 +365,7 @@ interface IReleaseLinkRepository {
     listFacets(where: LinkFacetWhere): Promise<Result<LinkFacets, ReleasePersistenceError>>;       // phase 2
     countBy(releaseId: string, field: "actionAndType" | "checkSeverity" | "runOutcome"): Promise<Result<Map<string, number>, ReleasePersistenceError>>; // phase 3
     create(link: ReleaseLink): Promise<Result<void, ReleasePersistenceError>>;
-    save(link: ReleaseLink): Promise<Result<void, ReleaseLinkNotFoundError | ReleasePersistenceError>>;
-    saveCheck(id: string, check: ItemCheck): Promise<Result<void, ReleaseLinkNotFoundError | ReleasePersistenceError>>; // writes check fields only
+    save(link: ReleaseLink): Promise<Result<void, ReleaseLinkNotFoundError | ReleasePersistenceError>>; // writes the whole record, see below
     delete(id: string): Promise<Result<void, ReleasePersistenceError>>;                            // missing is ok
 }
 interface IReleaseSettingsRepository { get(): …<ReleaseSettings>; save(s: ReleaseSettings): …<ReleaseSettings> }
@@ -395,7 +394,7 @@ interface ICheckTokenRepository {
     delete(releaseId: string): Promise<Result<void, ReleasePersistenceError>>;
 }
 interface IReleaseOperationRepository {
-    start(releaseId: string, op: Pick<ReleaseOperation, "id" | "type">): Promise<Result<void, ReleasePersistenceError>>; // under the release lock
+    start(releaseId: string, op: Pick<ReleaseOperation, "id" | "type">): Promise<Result<boolean, ReleasePersistenceError>>; // written only if absent; false: another operation; true again for its own
     getMany(releaseIds: string[]): Promise<Result<Map<string, Pick<ReleaseOperation, "id" | "type">>, ReleasePersistenceError>>;
     finish(releaseId: string, op: Pick<ReleaseOperation, "id" | "type">): Promise<Result<void, ReleasePersistenceError>>; // not this one: ok
 }
@@ -405,8 +404,10 @@ interface ITargetMarkerRepository {
     getMany(keys: TargetKey[]): Promise<Result<Map<string, string>, ReleasePersistenceError>>;     // targetKey -> operationId
     remove(keys: TargetKey[], operationId: string): Promise<Result<void, ReleasePersistenceError>>; // not ours: ok
 }   // one write per target, so only in background tasks. `place` accepts a marker it already owns.
-interface Page<T> { items: T[]; cursor: string | null; hasMoreItems: boolean }   // CmsEntryMeta has no total count
+interface Page<T> { items: T[]; cursor: string | null; hasMoreItems: boolean; totalCount: number } // from CmsEntryMeta; Postgres may cap it
 ```
+
+**No partial writes.** `UpdateEntryUseCase` reads the entry, merges the input and stores the whole record without a condition, so a save with old data undoes someone else's change. Every write to a release, or to a link that is in one, therefore needs that release's lock; a link in no release needs its own lock.
 
 ## Use cases
 
@@ -414,7 +415,7 @@ Token names `"ContentReleases/<Name>"`. "Right" is checked by the use case. "Int
 
 | Use case | `execute` | Right | Phase |
 | --- | --- | --- | --- |
-| `GetReleaseSettingsUseCase` | `() → ReleaseSettings` | view | 1 |
+| `GetReleaseSettingsUseCase` | `() → ReleaseSettings` | manage | 1 |
 | `UpdateReleaseSettingsUseCase` | `(input: Partial<ReleaseSettingsDto>) → ReleaseSettings` | manage | 1 |
 | `MarkEligibleUseCase` | `(ref: ReleaseTargetRef) → MarkEligibleResult` | eligibility + target | 2 |
 | `GetMarkingPreviewUseCase` | `(ref: ReleaseTargetRef) → MarkingPreview` | eligibility | 2 |
@@ -437,7 +438,7 @@ Token names `"ContentReleases/<Name>"`. "Right" is checked by the use case. "Int
 | `CloneReleaseUseCase` | `(id) → ReleaseView` of the new Draft | manage | 3 |
 | `CheckReleaseUseCase` | `(id) → ReleaseView`, starts a full check | manage | 3 |
 | `CheckItemsUseCase` | `(links: ReleaseLink[]) → Map<string, ItemCheck>`, stores nothing | internal | 3 |
-| `ApplyItemChangeUseCase` | `(p: ItemChange) → ContentRelease`, needs the release lock, saves the release | internal | 3 |
+| `ApplyItemChangeUseCase` | `(p: ItemChange) → ContentRelease`, needs the release and link locks; does all writes of rule 3 and saves the release | internal | 2, extended in 3 |
 | `StartFullCheckUseCase` | `(release: ContentRelease) → ContentRelease`, needs the release lock, saves the release | internal | 3 |
 
 All return `Promise<Result<…, …Error>>`.
@@ -447,7 +448,7 @@ interface MarkEligibleResult { link: ReleaseLink; replaced: boolean; actionChang
 interface MarkingPreview {
     canMark: boolean; reason: string | null;                     // an error code from the table below
     action: ReleaseAction | null;
-    replaces: { revisionNumber: number | null; action: ReleaseAction; releaseName: string | null } | null;
+    replaces: { revisionNumber: number | null; action: ReleaseAction; releaseName: string | null } | null; // name: null when in no release
 }
 interface LinkWithPath { link: ReleaseLink; contentPath: string }
 interface LinkFacets { models: { id: string; label: string }[]; users: { id: string; label: string }[] }
@@ -464,8 +465,15 @@ interface ReleaseView { release: ContentRelease; checkStatus: ReleaseCheckStatus
 interface ListReleasesParams { where: { search?: string; statuses?: ReleaseStatus[] }; sort: "createdOn_DESC" | "createdOn_ASC" | "name_ASC" | "name_DESC" | "runAt_ASC" | "runAt_DESC"; limit: number; after: string | null }
 interface ListReleaseItemsParams { releaseId: string; where: { search?: string; type?: ReleaseTargetType; action?: ReleaseAction; checkSeverity?: ReleaseFindingSeverity | "ok"; runOutcome?: ReleaseItemOutcome }; limit: number; after: string | null }
 interface ReleaseItemCounts { byActionAndType: Record<string, number>; byCheckSeverity: Record<string, number>; byRunOutcome: Record<string, number> }
-interface ItemChange { release: ContentRelease; previous: ReleaseLink | null; next: ReleaseLink | null }
+type ItemChange = { release: ContentRelease } & (
+    | { kind: "add"; link: ReleaseLink }                              // phase 3
+    | { kind: "replace"; previous: ReleaseLink; link: ReleaseLink }
+    | { kind: "remove"; previous: ReleaseLink; link: ReleaseLink }    // phase 3; link is eligible again
+    | { kind: "delete"; previous: ReleaseLink }                       // withdrawn; also releases the claim
+);
 ```
+
+The release name is shown to every user who can see the state of the content (D49, D60). Only the link to the release needs "View releases"; that is what `canViewRelease` is for.
 
 ## Run scope (phase 2)
 
@@ -486,7 +494,133 @@ Guards ignore a change only when the scope is active for the release that holds 
 | `EligibilityRemovedEvent` / `ContentReleases/Link/EligibilityRemoved` | `{ link: ReleaseLink; actor }` | 2 |
 | `ReleaseReturnedToDraftEvent` / `ContentReleases/Release/ReturnedToDraft` | `{ release: ContentRelease }`, only when it was Scheduled | 2 |
 
-Phases 4 and 5 add their own events for failed checks and failed runs, and list them for approval in their plans.
+| `ReleaseEarlyCheckFailedEvent` / `ContentReleases/Release/EarlyCheckFailed` (**needs approval**) | `{ release: ContentRelease; counts: CheckCounts }` | 5 |
+| `ReleaseFinalCheckFailedEvent` / `ContentReleases/Release/FinalCheckFailed` (**needs approval**) | `{ release: ContentRelease; report: ReleaseFailureReport }` | 4 |
+| `ReleaseRunFailedEvent` / `ContentReleases/Release/RunFailed` (**needs approval**) | `{ release: ContentRelease; run: ReleaseRun \| null; reason: "failedItems" \| "reverted" \| "license" }`; `run` is null for `"license"` | 4, 5 |
+
+## Runs, undo and scheduling (phases 4 and 5)
+
+Types and signatures are fixed here so the later plans can be written side by side. Phases 1–3 store the fields but do not use them.
+
+### Release steps
+
+Placeholder. A run consists of ordered steps; the built-in one is "Release Content" (D100–D102). The step contract is being settled with the owner and is not designed here. What is already open for it: `ReleaseRun.steps` is a list, the results of the built-in step sit in its own entry, and `finishRun` gets the outcome from its caller instead of deriving it from the items alone. Until the contract exists, a run has exactly one step entry with the id `releaseContent`.
+
+### Types
+
+```ts
+interface ReleaseRun {
+    id: string;                                   // the operation id
+    kind: "run" | "retry"; retryOf: string | null;
+    trigger: "manual" | "schedule"; startedBy: PublishingUser | null;   // null: scheduler
+    startedOn: string; finishedOn: string | null;
+    undoWindowMinutes: number | null;             // the setting at the start; null: no limit
+    outcome: "running" | "succeeded" | "partial" | "reverted" | "revertFailed";
+    steps: ReleaseRunStep[];
+}
+interface ReleaseRunStep {                        // provisional, see "Release steps"
+    id: string; title: string; startedOn: string | null; finishedOn: string | null;
+    status: "pending" | "running" | "succeeded" | "failed"; error: ReleaseItemError | null;
+    content: ReleaseContentResult | null;         // only for "releaseContent"
+}
+interface ReleaseContentResult {
+    counts: { succeeded: number; skipped: number; failed: number };
+    failedItems: { linkId: string; title: string; targetType: ReleaseTargetType; error: ReleaseItemError }[]; // first 100
+}
+interface ReleaseItemError { code: string; message: string }
+interface ReleaseItemRun {                        // ReleaseLink.run
+    runId: string;
+    previousState: ReleaseLiveState;              // saved before the change; a retry keeps the first one
+    outcome: ReleaseItemOutcome | null;           // null: started, result not saved yet
+    error: ReleaseItemError | null; warning: ReleaseItemError | null;   // warning: live, but an error was reported
+    resultState: ReleaseLiveState | null; finishedOn: string | null;
+    undo: { outcome: "restored" | "unchanged" | "failed"; error: ReleaseItemError | null; finishedOn: string } | null;
+}
+interface ReleaseUndo {
+    operationId: string; startedBy: PublishingUser; startedOn: string; finishedOn: string | null;
+    counts: { restored: number; unchanged: number; failed: number };
+    dismissedLinkIds: string[];                   // one write per dismissal, whatever the number of items
+}
+interface ReleaseFailureReport {
+    kind: "finalCheck" | "autoRevert" | "license" | "scheduling"; createdOn: string;
+    runId: string | null; counts: CheckCounts | null; error: ReleaseItemError | null;
+}
+interface FinishedContentCounts { succeeded: number; skipped: number; failed: number }
+```
+
+The run history keeps at most 100 failed items per step, because it is one JSON field of one record; `counts.failed` is exact, and the link records hold every item's error of the latest run.
+
+### Transitions on `ContentRelease`
+
+Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses every status not listed.
+
+| Method | From → to | Notes |
+| --- | --- | --- |
+| `schedule(p: { currentToken: string; now: Date })` | draft → scheduled | `ReleaseNotReadyError` with `data.reason` `"checkNotPassed"`, `"empty"` or `"runTimeTooClose"` (under 65 seconds ahead, `SCHEDULE_MIN_FUTURE_SECONDS`) |
+| `cancelSchedule()` | scheduled → draft | keeps items and run time |
+| `startRun(p: { operation: ReleaseOperation })` | draft, scheduled → running | `ReleaseNotReadyError` `"empty"`; clears `failureReport` |
+| `rejectRun(p: { report: ReleaseFailureReport })` | running → draft | final check failed or no license; nothing is added to `runs` |
+| `beginRun(p: { run: ReleaseRun })` | running | after the final check passed: appends the run |
+| `finishRun(p: { runId: string; counts: FinishedContentCounts; complete: boolean; now: Date })` | running → released, partiallyReleased | `complete` false → partiallyReleased; sets `undoDeadline` |
+| `finishRevert(p: { runId: string; unrestored: number; report: ReleaseFailureReport; now: Date })` | running → draft, or reverted when `unrestored > 0` | "Revert everything" |
+| `startRetry(p: { operation; now })`, `startUndo(p: { operation; now })` | partiallyReleased; released, partiallyReleased | within `undoDeadline`; the status stays |
+| `finishRetry(p: { run: ReleaseRun; now })` | partiallyReleased → released when nothing failed | appends the run; `undoDeadline` unchanged |
+| `finishUndo(p: { undo: ReleaseUndo; now })` | released, partiallyReleased → reverted | also ends a retry undo |
+| `startRetryUndo(p: { operation })` | reverted with unresolved items | no deadline |
+| `dismissUndoFailures(p: { linkIds: string[] })` | reverted | |
+| `unresolvedUndoCount: number` | – | `undo.counts.failed` minus dismissed |
+
+All `start…` methods also set `activeOperation`; all `finish…` and `rejectRun` clear it. `undoDeadline` is the end of the run plus the window stored at its start, so a later settings change and the length of the run do not shorten it.
+
+`ReleaseLink` gains `beginChange(p: { runId; previousState })`, `finishChange(p: { outcome; error; warning; resultState; now })` (also sets `targetSavedOn` from `resultState.savedOn`), `finish()` (status `finished`) and `withUndoResult(undo)`. A run that ends in released, partiallyReleased or reverted finishes its links and releases their claims.
+
+### Final check inside a run
+
+The run task holds the release lock from before the final check until the run ends, so it does not start `contentReleasesCheckRelease`, which would wait for that lock.
+
+1. After `startRun` it resets the token to T and saves `ReadinessCheck.started(T)`.
+2. It checks the items in passes with `CheckItemsUseCase`, adds `changingElsewhere` from the markers, and saves `link.withCheck(…)` itself. It holds the lock, so no link of the release can change between reading and saving.
+3. It saves `ReadinessCheck.completed(T, counts, now)`. Errors → `rejectRun` and `ReleaseFinalCheckFailedEvent`; otherwise `beginRun`.
+4. An outside event during the check changes the token. The stored result then shows as "not checked", and the run continues: each item is verified again right before it is changed.
+
+### Scheduler jobs
+
+| Namespace | `targetId` | Fires |
+| --- | --- | --- |
+| `ContentRelease/Run` | `<releaseId>` | at `runAt` |
+| `ContentRelease/EarlyCheck` | `<releaseId>` | `earlyCheckMinutes` before `runAt` |
+| `ContentRelease/Watchdog` | `<releaseId>:<operationId>:<attempt>` | after each iteration's expected end |
+
+Action type `publish` for all. `ReleaseReturnedToDraftEvent` cancels the first two. A job that fires for a release that is not Scheduled, or whose `runAt` is later than now, does nothing.
+
+### GraphQL
+
+| Operation | `data` | Phase |
+| --- | --- | --- |
+| `runRelease(id)`, `retryFailed(id)`, `undoRelease(id)`, `retryUndo(id)` | `ContentRelease`, with the active operation | 4 |
+| `dismissUndoFailures(id, linkIds)` | `ContentRelease` | 4 |
+| `getRetryPreview(id)`, `getUndoPreview(id)` | `ContentReleaseChangePreview` | 4 |
+| `scheduleRelease(id)`, `cancelSchedule(id)` | `ContentRelease` | 5 |
+
+```graphql
+type ContentReleaseItemError { code: String!  message: String! }
+type ContentReleaseItemRun { runId: ID!  outcome: String  error: ContentReleaseItemError  warning: ContentReleaseItemError  finishedOn: DateTime  undoOutcome: String  undoError: ContentReleaseItemError  undoDismissed: Boolean! }
+type ContentReleaseRunCounts { succeeded: Int!  skipped: Int!  failed: Int! }
+type ContentReleaseFailedItem { linkId: ID!  title: String!  type: String!  error: ContentReleaseItemError! }
+type ContentReleaseRunStep { id: ID!  title: String!  status: String!  startedOn: DateTime  finishedOn: DateTime  error: ContentReleaseItemError  counts: ContentReleaseRunCounts  failedItems: [ContentReleaseFailedItem!]! }
+type ContentReleaseRun { id: ID!  kind: String!  retryOf: ID  trigger: String!  startedBy: ContentReleasesUser  startedOn: DateTime!  finishedOn: DateTime  outcome: String!  steps: [ContentReleaseRunStep!]! }
+type ContentReleaseUndo { startedBy: ContentReleasesUser!  startedOn: DateTime!  finishedOn: DateTime  restored: Int!  unchanged: Int!  failed: Int!  unresolved: Int! }
+type ContentReleaseFailureReport { kind: String!  createdOn: DateTime!  runId: ID  errors: Int  warnings: Int  error: ContentReleaseItemError }
+type ContentReleaseChangePreview { total: Int!  changed: [ContentReleaseItem!]!  changedCount: Int! }   # first 100 changed items
+
+extend type ContentReleaseItem { run: ContentReleaseItemRun }
+extend type ContentRelease {
+    runs: [ContentReleaseRun!]!  undo: ContentReleaseUndo  failureReport: ContentReleaseFailureReport
+    undoDeadline: DateTime  canUndo: Boolean!  canRetry: Boolean!  canRetryUndo: Boolean!
+}
+```
+
+Progress of a run, retry or undo is `activeOperation { type done total }`, polled through `getRelease`. The fields are written into the types directly; `extend` only marks the phase.
 
 ## Error codes
 
@@ -499,6 +633,7 @@ Classes extend `BaseError`, one per file in `api/domain/errors/`. `ReleasePersis
 | `ReleaseValidationError` | `ContentReleases/Release/ValidationError` |
 | `ReleaseNotEditableError` | `ContentReleases/Release/NotEditable` |
 | `ReleaseStatusError` | `ContentReleases/Release/InvalidStatus` |
+| `ReleaseNotReadyError` | `ContentReleases/Release/NotReady` (phase 4) |
 | `ReleaseBusyError` | `ContentReleases/Release/Busy` |
 | `ReleasePersistenceError` | `ContentReleases/Release/PersistenceError` |
 | `ReleaseLinkNotFoundError` | `ContentReleases/Link/NotFound` |
@@ -519,12 +654,17 @@ Classes extend `BaseError`, one per file in `api/domain/errors/`. `ReleasePersis
 
 | Task id | Input |
 | --- | --- |
-| `contentReleasesCheckRelease` | `{ releaseId, token, cursor: string \| null, counts: CheckCounts, seen: number, attempt: number }` |
+| `contentReleasesCheckRelease` | `{ releaseId, token, cursor: string \| null, results: CheckPassResult[], counts: CheckCounts, seen: number, attempt: number, then: CheckFollowUp \| null }` |
 | `contentReleasesAddItems` | `{ releaseId, operationId, linkIds: string[], skipped: SkippedItem[] }` |
 | `contentReleasesDeleteRelease` | `{ releaseId, operationId }` |
 | `contentReleasesCloneRelease` | `{ sourceId, releaseId, operationId, cursor: string \| null, skipped: SkippedItem[] }` |
 
-All are `isPrivate = true`, `databaseLogs = false`. The last three set `activeOperation` before they are triggered and are safe to start again with the same `operationId`, which is what the phase 4 watchdog does. A check is not an active operation. Phases 4 and 5 add an optional input field to the check task that says what to do when the check passes (run or schedule).
+```ts
+interface CheckPassResult { linkId: string; revisionId: string | null; check: ItemCheckDto }
+type CheckFollowUp = { type: "schedule"; requestedBy: PublishingUser } | { type: "earlyCheck" };   // phase 5; null before
+```
+
+All are `isPrivate = true`, `databaseLogs = false`, `maxIterations = TASK_MAX_ITERATIONS` (the default of 50 is too low, `background-tasks/src/api/decorators/TaskDefinitionDefaultsDecorator.ts`). A busy lock means `continue(input, { seconds: TASK_BUSY_WAIT_SECONDS })`: a crashed owner's lock lasts 300 seconds, so about 10 iterations. The last three set `activeOperation` before they are triggered and are safe to start again with the same `operationId`, which is what the phase 4 watchdog does. A check is not an active operation.
 
 ## GraphQL
 
@@ -532,7 +672,7 @@ All are `isPrivate = true`, `databaseLogs = false`. The last three set `activeOp
 
 ```graphql
 type ContentReleasesError { code: String  message: String  data: JSON }
-type ContentReleasesListMeta { cursor: String  hasMoreItems: Boolean! }
+type ContentReleasesListMeta { cursor: String  hasMoreItems: Boolean!  totalCount: Int! }
 type ContentReleasesUser { id: ID!  displayName: String! }
 type ContentReleasesFacet { id: ID!  label: String! }
 
@@ -591,6 +731,6 @@ Run from the repo root. `yarn test` takes one path that contains `packages/`; a 
 | SQL | `yarn test:sql packages/<package>/__tests__/<file>.test.ts` |
 
 - Check the summary for `skipped`: a storage test without a matching preset skips and still exits 0 (`AGENTS.md`).
-- `ci.config.json` of the new packages: `"storageOps": ["ddb", "ddb-os,ddb"]`, as `api-workflows`.
+- `ci.config.json` of the new packages: `"storageOps": ["ddb", "ddb-os,ddb", "sql"]`, as `activity-log`.
 - One test command at a time. Type check: `yarn check -p @webiny/<package>`.
 - "Commit" in a plan means: run the pre-commit list in `CLAUDE.md` ("Before Commit"), then commit with a Conventional Commit message. Never push.

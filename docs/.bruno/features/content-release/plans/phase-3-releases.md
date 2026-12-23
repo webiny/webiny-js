@@ -66,9 +66,9 @@ Decisions:
 ### Task 2: Readiness check
 
 **Files:**
-- Create `src/api/features/check/CheckItems/`, `ApplyItemChange/`, `StartFullCheck/`, `CheckRelease/`
+- Create `src/api/features/check/CheckItems/`, `StartFullCheck/`, `CheckRelease/`; extend `ApplyItemChange/` from phase 2
 - Create `src/api/features/tasks/CheckReleaseTask.ts` and `feature.ts` (copy the structure of `activity-log/src/api/features/purgeActivity/PurgeActivityRecordsTask.ts`)
-- Modify `UpdateRelease` (start a full check when `resetsCheck` and there are items), and `MarkEligible`, `Withdraw` and `WithdrawUpdatedTarget` from phase 2: they call `ApplyItemChange` instead of resetting the token themselves
+- Modify `UpdateRelease` (start a full check when `resetsCheck` and there are items)
 - Create `__tests__/api/__helpers/RecordingTaskService.ts` and `FakeTaskController.ts` (copy from `packages/activity-log/__tests__/api/`)
 - Test: `__tests__/api/check/checkItems.test.ts`, `applyItemChange.test.ts`, `checkReleaseTask.test.ts`; extend `markEligible.test.ts` and `withdraw.test.ts`
 
@@ -79,13 +79,24 @@ Decisions:
 
 `ApplyItemChange` runs under the release lock:
 
-1. Read the current token T0. `itemCount` changes by +1 (no `previous`), −1 (no `next`) or 0.
-2. The stored check is not current for T0: save the release and call `StartFullCheck`.
-3. Otherwise check `next` alone, `saveCheck` it, and `replace(releaseId, T0)`. `null` means something outside changed meanwhile: `StartFullCheck`. Else save the release with `withItemsChanged({ itemCount, check: check.withItemChange(previous?.check, next?.check, T1, now) })`.
+1. Read the token T0 and note whether the stored check is current for it. Write T1 with `replace(releaseId, T0)`; `null` means an outside change came first: `reset`, and treat the stored check as not current. All this happens before the first write.
+2. When the stored check was current and the item stays in the release, check that item alone. A failed check call counts as "not current".
+3. Write in the order of contracts.md rule 3, the link together with its new check. `itemCount` changes by +1, −1 or 0.
+4. Stored check was current: save the release with `check.withItemChange(previous?.check, link?.check, T1, now)`, then read the token once more; if it is no longer T1, call `StartFullCheck`. Otherwise save the release and call `StartFullCheck`.
 
-`StartFullCheck` resets the token, saves `ReadinessCheck.started(token)`, and triggers the task. `TaskService` is an optional dependency, because event handlers resolve this class while an entry is saved (see `ActivityPurgeScheduler.ts`); without it, or when the trigger fails, the check stays "not checked" and the error is logged. A release without items starts no task and gets an empty check.
+`StartFullCheck` resets the token, saves `ReadinessCheck.started(token)`, and triggers the task. `TaskService` is an optional dependency, because event handlers resolve this class while an entry is saved (see `ActivityPurgeScheduler.ts`); without it, or when the trigger fails, it saves `ReadinessCheck.stopped` and logs the error, so the screen does not show a check in progress. The task is triggered with `delay: 2`, which gives DynamoDB time to show the change that caused the check. A release without items starts no task and gets an empty check.
 
-The task takes 50 link ids per step from the item index, loads the links, ignores those whose `releaseId` differs, checks them, saves each result, and continues with a cursor when time runs out. At the end it takes the release lock (busy: `continue(input, { seconds: 5 })`), reads the release, and saves `ReadinessCheck.completed` only if the token is still its own. If it saw fewer links than `itemCount`, it starts over after 2 seconds, at most 3 times, then accepts what it saw, corrects `itemCount` and logs a warning. This covers the delayed DynamoDB index and an earlier crash between two writes.
+One iteration of the task saves the results of the previous pass and checks the next one:
+
+1. **Save**, when `input.results` is not empty: take the release lock (busy: wait, see contracts.md). Read the token; if it is not the task's own, stop. Load the links of the results. Skip a link that is missing, is in another release or has another `revisionId`; save the others with `link.withCheck(…)`. Save the release with `withProgress(now)`. Release the lock.
+2. **Check:** take the next `CHECK_PASS_SIZE` ids from the item index, load the links, drop those of another release, call `CheckItems`, and `continue` with the results, counts and cursor in the input.
+3. **Finish**, after the last pass was saved, under the same lock: save `ReadinessCheck.completed`.
+
+Why this is safe: a link in a release changes only under that release's lock and after its token changed. An unchanged token under the lock therefore means that no link has changed since the task started. The save happens in a later iteration than the check on purpose: each iteration has its own container, so the links are read again from storage and not from the DataLoader that the check filled.
+
+`itemCount` is compared with the number of links seen. More seen: correct it at once. Fewer: start over after 2 seconds, at most 3 times, then accept what was seen, correct `itemCount` and log a warning. This covers the delayed DynamoDB index, a stale release record during quick changes, and a crash between two writes.
+
+When the task fails, is aborted or reaches its maximum iterations (`onError`, `onAbort`, `onMaxIterations`), it saves `ReadinessCheck.stopped` if the token is still its own and the lock is free. If it cannot, `isInProgress` ends by itself after 15 minutes without progress.
 
 - [ ] **Step 1: Write the failing tests**
   - `CheckItems`: "returns a result for every link, ok without findings"; "adds an info finding to a replaced item"; "an error and a warning give severity error with both findings"; "a failing handler fails the call"; "calls each handler once for 200 items"
@@ -94,15 +105,18 @@ The task takes 50 link ids per step from the item index, loads the links, ignore
     - "adds, replaces and removes an item's counts": errors 0 → 1 → 0
     - "starts a full check when the stored check was not current"
     - "starts a full check when an outside change arrives during the item check": the fake handler resets the token inside `check` → status `"notChecked"`, one task triggered
+    - "changes the token before the first write": record the order of writes for all four kinds
+    - "a crash after any single write leaves the check notChecked": fail each write in turn; a Scheduled release never has `checkStatus` `"passed"` afterwards
     - "removing the last item gives notChecked"
     - "returns a Scheduled release to Draft with one ReleaseReturnedToDraftEvent"
   - Task
-    - "checks 120 items in three steps and stores the counts"
-    - "stops near the timeout and continues with the cursor and the counts so far"
+    - "checks 450 items in three passes and stores the counts"
+    - "saves a pass in the next iteration, not in its own": after the first `continue` no link has a check
+    - "a link that changes while it is checked keeps the change": inside the fake handler's `check`, one link is replaced and one withdrawn → the replacement keeps its revision, title and user, the withdrawn record stays deleted, no old result is stored
     - "does not save a result when the token changed": the release still has the newer check
-    - "an item withdrawn meanwhile is skipped and does not come back": `saveCheck` on the deleted record is ignored
-    - "waits for a busy release": returns `continue` after 5 seconds with the same counts
-    - "starts over when items are missing, then corrects the count after 3 attempts"
+    - "waits for a busy release": returns `continue` after 30 seconds with the same input; "finishes after a crashed owner's lock expired, within its maximum iterations"
+    - "starts over when items are missing, then corrects the count after 3 attempts"; "corrects a count that is too low at once"
+    - "a failed trigger, a task error and the maximum iterations leave the check stopped": `checkInProgress` false; "a check without progress for 15 minutes is no longer in progress"
   - `CheckRelease`: "needs Manage releases"; "is in progress until the task finishes"; "passes with warnings, fails with one error"; "is refused for a finished release": `ContentReleases/Release/InvalidStatus`; "an empty release stays notChecked and starts no task"
   - "an entry update that withdraws an item works without a TaskService"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
@@ -119,7 +133,7 @@ The task takes 50 link ids per step from the item index, loads the links, ignore
 - Consumes: `ApplyItemChangeUseCase`.
 - Produces: `AddItemsUseCase` (one item here, several in task 4), `RemoveItemUseCase`.
 
-Locks: link, then release. Write order: contracts.md, rule 3.
+Locks: link, then release. `ApplyItemChange` does the writes.
 
 - [ ] **Step 1: Write the failing tests**
   - "an added item leaves the eligible list and is in the release": link `"inRelease"`, `itemCount` 1, listed in the index, its check is stored
@@ -149,9 +163,9 @@ Locks: link, then release. Write order: contracts.md, rule 3.
 
 Shared shape of the operation tasks (also task 5):
 
-1. The use case takes the release lock, reads, calls `startOperation`, writes the operation key, saves, releases the lock, triggers the task. If the trigger fails, or there is no `TaskService`, it takes the operation back and returns the error.
-2. Each iteration takes the release lock with `TASK_LOCK_TTL_MS`; busy → `continue(input, { seconds: 5 })`. It reads the release and stops as done when `activeOperation.id` is not its `operationId`, after removing its own operation key.
-3. Per item it renews the lock, takes the link's lock (busy: up to 3 tries, then `skipped` with `"busy"`), changes the item, and releases the link's lock. A failed renewal ends the iteration.
+1. The use case takes the release lock, reads, calls `startOperation`, writes the operation key (`false` → `ReleaseBusyError`), resets the check token, saves, releases the lock, triggers the task. If the trigger fails, or there is no `TaskService`, it takes the operation back and returns the error.
+2. Each iteration takes the release lock with `TASK_LOCK_TTL_MS`; busy → wait as contracts.md says. It reads the release and stops as done when `activeOperation.id` is not its `operationId`, after removing its own operation key.
+3. Per item it renews the lock, takes the link's lock (release before link: the exception in contracts.md rule 2; busy: up to 3 tries, then `skipped` with `"busy"`), changes the item, and releases the link's lock. A failed renewal ends the iteration.
 4. At the end: `finishOperation(operationId, report)`, save, delete the operation key, then release the lock.
 
 `AddItems` with two or more ids returns a Scheduled release to Draft when it starts, does not check items one by one, and calls `StartFullCheck` once at the end. Items that are no longer eligible are skipped and reported, not an error.
@@ -187,7 +201,7 @@ Shared shape of the operation tasks (also task 5):
 Decisions:
 - The operation is stored on the new release; the source is only read.
 - The clone has the same name, run time, early check, recipients and "If items fail", and `clonedFromId`. The creator is the current user. A run time in the past is kept (spec section 4: it only has to be in the future to schedule).
-- Steps of 50 items: read the links, `getOwnSchedules` and `getLiveState` once per handler, the claims with one `getMany`. Then per item: claim or take over, create the link, index it.
+- Steps of 50 items: read the links, `getOwnSchedules` and `getLiveState` once per handler, the claims with one `getMany`. Then per item, as in `MarkEligible`: lock the new link, claim or take over (with the claimed link's lock), index and create the link, confirm, release the locks. A lost claim or a failed confirm deletes the record and reports the item as `"alreadyEligible"` or `"inOtherRelease"`.
 - `targetSavedOn` of a cloned item comes from the live state, not from the old record. The clone pins the content as it is now; otherwise every redirect that was switched since would report `editedAfterMarking`. It stays null for deleted content, which the check reports as `deleted`.
 - A claim that already belongs to a link of this new release means an earlier attempt did it: count it as done.
 - At the end one full check starts.
@@ -201,6 +215,7 @@ Decisions:
   - "an item of deleted content is cloned and the check reports deleted"
   - "a redirect switched since the run has no editedAfterMarking finding" (fake handler of type `wbRedirect`)
   - "running the task again after it stopped halfway creates no second record"
+  - "marking the same target during the clone gives one open record"
   - "120 items take three schedule lookups"
   - "needs Manage releases"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
@@ -216,7 +231,7 @@ Decisions:
 
 **Interfaces:** Produces: `ListReleaseItemsUseCase` and all phase 3 operations of contracts.md. The admin phases build on this schema: a later change needs contracts.md changed first.
 
-CMS lists return no total, so the counts come from `GetUniqueFieldValuesUseCase`, whose values carry a count (`CmsEntryUniqueValue`): three calls in parallel with `where: { latest: true, values: { releaseId } }`, for `actionAndType`, `checkSeverity` and `runOutcome`.
+`totalCount` of a list covers one filter per call. The counts per group therefore come from `GetUniqueFieldValuesUseCase`, whose values carry a count (`CmsEntryUniqueValue`): three calls in parallel with `where: { latest: true, values: { releaseId } }`, for `actionAndType`, `checkSeverity` and `runOutcome`.
 
 - [ ] **Step 1: Write the failing tests**
   - "lists only the items of the release"; one test per filter: search, type, action, check severity, run outcome; "pages with a cursor"
@@ -233,6 +248,6 @@ CMS lists return no total, so the counts come from `GetUniqueFieldValuesUseCase`
 
 ## Done when
 
-- [ ] The rules of spec sections 4 and 5 pass on both storage presets, with no skipped tests. The rules about scheduling and running that those sections mention are tested in phases 4 and 5.
+- [ ] The rules of spec sections 4 and 5 pass on all three storage presets, with no skipped tests. The rules about scheduling and running that those sections mention are tested in phases 4 and 5.
 - [ ] The GraphQL schema matches contracts.md, field by field.
 - [ ] `yarn check -p` passes for both packages.
