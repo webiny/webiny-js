@@ -150,3 +150,4 @@ Decisions made after an independent review of spec.md against the code.
   - Recipients are also notified when a step stopped or reverted the run.
   - A release needs items only when "Release Content" is in its list (narrows D91).
   - The dialog for marking live content says the release will unpublish it "if the release publishes content", because the item may be meant only for other steps.
+- D109: Retry lets the release manager choose: continue from where the run failed, or run all steps again. Each step decides what to do when it has already run; it is told its earlier result. "Release Content" never changes items that already succeeded and handles only the failed ones. "Clear cache" simply runs again.

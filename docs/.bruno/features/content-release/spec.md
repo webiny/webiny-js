@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), except the release steps (section 6, D100–D108), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
+Status: **approved** (2026-12-23), except the release steps (section 6, D100–D109), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D108) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D109) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -189,8 +189,12 @@ When a step fails, its code decides what happens, separately for each failure:
 
 - The run continues with the remaining items.
 - A run with failed items ends as **Partially released**. This status is provisional and may change before implementation.
-- **Retry N failed** needs "Manage releases" and is available within the undo window. It reruns only the failed items, at the same revisions and as the same publishing users, and adds a run to the history. It asks for confirmation and lists the items changed since the run, like undo.
-- When every failed item has succeeded, the release becomes Released. A retry does not extend the undo window.
+- **Retry** needs "Manage releases" and is available within the undo window. The release manager chooses between two ways:
+  - **Continue from the failure:** the failed step runs again, then all steps after it.
+  - **Run all steps again:** the run starts over with the first step.
+- A step that already ran is told its earlier result and decides what to do. "Release Content" handles only the failed items, at the same revisions and as the same publishing users, and never changes items that already succeeded. "Clear cache" simply runs again.
+- A retry adds a run to the history. It asks for confirmation and lists the items changed since the run, like undo.
+- When every item and step has succeeded, the release becomes Released. A retry does not extend the undo window.
 
 ### If items fail: "Revert everything"
 
@@ -202,7 +206,7 @@ When a step fails, its code decides what happens, separately for each failure:
 
 ## 7. Undo
 
-- Available on Released and Partially released releases within the undo window, counted from the end of the run. A retry belongs to the run it repeats. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry failed" have no time limit. The deadline is fixed when the release runs, so later changes to the setting do not affect it.
+- Available on Released and Partially released releases within the undo window, counted from the end of the run. A retry belongs to the run it repeats. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry" have no time limit. The deadline is fixed when the release runs, so later changes to the setting do not affect it.
 - Restores the state from before that run. A run started again after an automatic revert has its own starting state and deadline:
   - a published item returns to its previous live revision, or goes offline if there was none;
   - an unpublished item gets its previous live revision published again;
@@ -225,7 +229,7 @@ When a step fails, its code decides what happens, separately for each failure:
 | Scheduled | Yes (see section 4) | Check, Run now, Cancel schedule, Add content |
 | Running | No | None |
 | Released | No | Undo (within the window), Clone |
-| Partially released | No | Retry failed and Undo (within the window), Clone |
+| Partially released | No | Retry and Undo (within the window), Clone |
 | Reverted | No | Clone, Retry undo (if items failed to restore) |
 
 Finished releases cannot be deleted.
@@ -320,7 +324,7 @@ Changes the design needs to match this spec:
 17. **Blocked marking**: a message when the target has its own schedule, and the matching state in the individual scheduling dialog when the target is eligible.
 18. **Progress** for a running retry, undo and automatic revert, like 4e.
 19. **"6 hours"** must not be fixed text, since the undo window is configurable.
-20. **Retry** needs a confirmation dialog that lists items changed since the run, like 5b. **Retry undo** needs a way to dismiss items that cannot be restored.
+20. **Retry** needs a confirmation dialog that offers the two ways to retry and lists items changed since the run, like 5b. The button is "Retry", because steps can fail too. **Retry undo** needs a way to dismiss items that cannot be restored.
 
 21. **Steps**: a list in the release settings (4a, 4d) to add, remove and order steps. The Schedule and Run now dialogs name them.
 22. **Progress and history per step** (4e, 4b): which step is running, waiting or failed, next to the item results. Items without an action when "Release Content" is not in the list.

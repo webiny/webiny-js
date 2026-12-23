@@ -130,6 +130,8 @@ interface ReleaseStepContext {
     runId: string;
     /** State from the last call; in `undo`, first the state from "done". Null when there is none. */
     state: Record<string, unknown> | null;
+    /** Result and state of this step in the run being retried; null on a first run. The step decides what to repeat. */
+    previous: { result: ReleaseStepResult["type"]; state: Record<string, unknown> | null } | null;
     /** The items, in batches, with target, action and result so far. */
     items(): AsyncIterable<ReleaseStepItem[]>;
     isCloseToTimeout(): boolean;
@@ -194,7 +196,7 @@ Namespace `contentReleases`, following the existing `data` / `error` / `meta` re
 | `createRelease`, `updateRelease`, `deleteRelease`, `cloneRelease` | Manage releases |
 | `addItems(releaseId, linkIds)`, `removeItem(releaseId, linkId)` | Manage releases |
 | `checkRelease`, `scheduleRelease`, `cancelSchedule`, `runRelease` | Manage releases |
-| `retryFailed`, `undoRelease`, `retryUndo`, `dismissUndoFailures` | Manage releases |
+| `retryRelease(id, from: "failure" \| "start")`, `undoRelease`, `retryUndo`, `dismissUndoFailures` | Manage releases |
 | `updateSettings` | Manage releases |
 
 Progress is shown by polling `getRelease` every few seconds while a run is active.
