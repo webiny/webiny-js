@@ -22,6 +22,7 @@ import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigati
 import { SegmentItemList } from "~/admin/presentation/Settings/SegmentItemList.js";
 import type { SegmentFilter } from "~/admin/presentation/Settings/SegmentFilter.js";
 import { SettingSegmentsLoader } from "~/admin/presentation/Settings/SettingSegmentsLoader.js";
+import { LanguageLabel } from "~/admin/domain/LanguageLabel.js";
 import { SettingsLevelText } from "~/admin/presentation/Settings/SettingsLevelText.js";
 import { SettingsSections } from "~/admin/presentation/Settings/SettingsSections.js";
 import type { SettingsScope } from "~/admin/presentation/Settings/SettingsScope.js";
@@ -525,7 +526,7 @@ class NavigationSettingsPresenterImpl implements Abstraction.Interface {
     }
 
     private languageName(code: string): string {
-        return this.languages?.find(language => language.code === code)?.name ?? code;
+        return LanguageLabel.from(code, this.languages).toString();
     }
 
     private scopeLabel(id: string): string {

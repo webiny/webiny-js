@@ -8,15 +8,10 @@ import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/feature
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
 import { ListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/ListQueryDescription.js";
-import { KeptRowsReport } from "@webiny/navigation-menus/admin/presentation/ListQuery/KeptRowsReport.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
-import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
-import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
-import { ListLimit } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListLimit.js";
-import { ListQueryErrorText } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryErrorText.js";
 import { NotAvailableOption } from "@webiny/navigation-menus/admin/presentation/ListQuery/NotAvailableOption.js";
+import { ListFormState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormState.js";
 import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
-import { ListFormData } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormData.js";
 import { ROOT_FOLDER_ID } from "~/admin/domain/ROOT_FOLDER_ID.js";
 import { WbPageListStoredSort } from "~/admin/domain/WbPageListStoredSort.js";
 import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
@@ -31,18 +26,11 @@ const ORDER_FIELD = "publishedOn";
 const ALL_FOLDERS = "__all__";
 
 class WbPageListFormPresenterImpl implements Abstraction.Interface {
-    private readonly query = new ListQueryState({
+    readonly form = new ListFormState({
         extractFolder: true,
         matchFixed: "all",
-        onRawCommit: () => this.writeQuery()
+        loaded: () => !this.loading && !this.foldersLoading
     });
-    private data: Record<string, unknown> = {};
-    private errors: Record<string, string> = {};
-    private onChange: (data: Record<string, unknown>) => void = () => undefined;
-    private readonly report = new KeptRowsReport(
-        this.query,
-        () => !this.loading && !this.foldersLoading
-    );
     private loading = false;
     private describeError: string | null = null;
     private fields: QueryField[] = [];
@@ -52,9 +40,6 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
     private folders: FolderOption[] = [];
     private foldersLoading = false;
     private foldersError: string | null = null;
-    private limitText = "";
-    /** The `limit` passed to `init`, for the "maximum changed" sentence. */
-    private initLimit: unknown = undefined;
     /** Each load and `dispose` takes the next number; an older answer is dropped. */
     private describeSequence = 0;
     private folderSequence = 0;
@@ -65,11 +50,6 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
     ) {
         makeAutoObservable<
             WbPageListFormPresenterImpl,
-            | "query"
-            | "data"
-            | "errors"
-            | "onChange"
-            | "report"
             | "loading"
             | "describeError"
             | "fields"
@@ -78,31 +58,13 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
             | "folders"
             | "foldersLoading"
             | "foldersError"
-            | "limitText"
-            | "initLimit"
             | "describeSequence"
             | "folderSequence"
             | "describeNodeType"
             | "listFolderOptions"
         >(this, {
             vm: computed,
-            /*
-             * Not actions: the query's own edit ends first, so its kept rows are reported before
-             * the write, as when the view edited the query itself.
-             */
-            setMode: false,
-            addRow: false,
-            removeRow: false,
-            setRowField: false,
-            setRowOperator: false,
-            setRowValue: false,
-            setRawText: false,
-            commitRaw: false,
-            query: false,
-            data: observableRef,
-            errors: observableRef,
-            onChange: false,
-            report: false,
+            form: false,
             loading: true,
             describeError: true,
             fields: observableRef,
@@ -111,8 +73,6 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
             folders: observableRef,
             foldersLoading: true,
             foldersError: true,
-            limitText: true,
-            initLimit: false,
             describeSequence: false,
             folderSequence: false,
             describeNodeType: false,
@@ -121,7 +81,8 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
     }
 
     get vm(): WbPageListFormVm {
-        const stored = this.query.extra ? this.query.extra[FOLDER_FIELD] : undefined;
+        const { extra } = this.form.query;
+        const stored = extra ? extra[FOLDER_FIELD] : undefined;
         const folderId = typeof stored === "string" ? stored : null;
         const errors = this.formErrors();
         return {
@@ -136,69 +97,25 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
             folderOptions: this.folderOptions(folderId),
             folderValue: folderId ?? ALL_FOLDERS,
             folderError: errors.folder ?? this.foldersError,
-            query: this.query,
-            sort: WbPageListStoredSort.from(this.data).sort,
-            limitText: this.limitText,
+            sort: WbPageListStoredSort.from(this.form.data).sort,
             errors
         };
     }
 
     init(input: ListFormInput): void {
-        this.initLimit = input.data.limit;
-        this.limitText = ListLimit.toText(input.data.limit);
-        this.follow(input);
+        this.form.init(input);
         void this.loadFields();
         void this.loadFolders();
-        this.report.start(input);
+        this.form.keepRows(input);
     }
 
     update(input: ListFormInput): void {
-        this.limitText = ListLimit.followText(this.limitText, input.data.limit);
-        this.follow(input);
-        this.report.follow(input);
-    }
-
-    setMode(mode: ListQueryMode): void {
-        this.query.setMode(mode);
-        this.writeQuery();
-    }
-
-    addRow(): void {
-        this.query.addRow();
-    }
-
-    removeRow(key: string): void {
-        this.query.removeRow(key);
-        this.writeQuery();
-    }
-
-    setRowField(key: string, fieldId: string): void {
-        this.query.setField(key, fieldId);
-        this.writeQuery();
-    }
-
-    setRowOperator(key: string, operator: string): void {
-        this.query.setOperator(key, operator);
-        this.writeQuery();
-    }
-
-    setRowValue(key: string, input: unknown): void {
-        this.query.setValue(key, input);
-        this.writeQuery();
-    }
-
-    setRawText(text: string): void {
-        this.query.setRawText(text);
-    }
-
-    commitRaw(): void {
-        this.query.commitRaw();
-        this.writeQuery();
+        this.form.update(input);
     }
 
     setFolder(folderId: string | null): void {
-        this.query.setExtra(folderId ? { [FOLDER_FIELD]: folderId } : null);
-        this.writeQuery();
+        this.form.query.setExtra(folderId ? { [FOLDER_FIELD]: folderId } : null);
+        this.form.writeQuery();
     }
 
     selectFolder(value: string): void {
@@ -209,33 +126,15 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
         if (!WbPageListStoredSort.isSort(sort)) {
             return;
         }
-        this.write({ ...this.data, sort: [sort] });
-    }
-
-    setLimit(text: string): void {
-        this.limitText = text;
-        const next = ListFormData.withLimitText(this.data, text);
-        if (next) {
-            this.write(next);
-        }
+        this.form.write({ ...this.form.data, sort: [sort] });
     }
 
     dispose(): void {
-        this.query.dispose();
-        this.report.stop();
+        this.form.dispose();
         this.describeSequence += 1;
         this.folderSequence += 1;
         this.loading = false;
         this.foldersLoading = false;
-    }
-
-    /** Writes the query's `where`; nothing when it is unchanged. */
-    private writeQuery(): void {
-        const where = this.query.written().where;
-        const next = ListFormData.withWhere(this.data, where);
-        if (next) {
-            this.write(next);
-        }
     }
 
     private folderOptions(folderId: string | null): SelectOptionDto[] {
@@ -250,44 +149,27 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
         return NotAvailableOption.appendTo(options, folderId ? [folderId] : []);
     }
 
-    private follow(input: ListFormInput): void {
-        this.data = input.data;
-        this.errors = input.errors;
-        this.onChange = input.onChange;
-        this.query.sync(input.data.where);
-    }
-
-    private write(data: Record<string, unknown>): void {
-        this.data = data;
-        this.onChange(data);
-    }
-
     /**
      * The prop errors on their fields, with the editor's own wording where it
      * knows the cause: an unavailable row, an order or a limit the description no longer allows.
      */
     private formErrors(): WbPageListErrors {
-        const mapped = this.query.errorsFor(this.errors);
+        const where = this.form.whereErrors(this.fields);
         return {
-            conditions: ListQueryErrorText.conditions(mapped, this.query.rows, this.fields),
-            folder: mapped.extra,
+            conditions: where.conditions,
+            folder: where.extra,
             sort: this.sortError(),
-            limit: ListLimit.error({
-                limit: this.data.limit,
-                maxLimit: this.maxLimit,
-                initLimit: this.initLimit,
-                errors: this.errors
-            }),
-            raw: ListQueryErrorText.rawWhere(this.errors)
+            limit: this.form.limitError(this.maxLimit),
+            raw: where.raw
         };
     }
 
     private sortError(): string | null {
-        const sort = WbPageListStoredSort.from(this.data).sort;
+        const sort = WbPageListStoredSort.from(this.form.data).sort;
         if (this.orderAvailable === false || (this.orderAvailable && sort === null)) {
             return ORDER_UNAVAILABLE_TEXT;
         }
-        return this.errors["sort.0"] ?? this.errors.sort ?? null;
+        return this.form.sortError();
     }
 
     private async loadFields(): Promise<void> {
@@ -316,7 +198,7 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
             this.fields = fields;
             this.maxLimit = description.maxLimit;
             this.orderAvailable = order?.sortable === true;
-            this.query.setFields(fields);
+            this.form.query.setFields(fields);
         });
     }
 

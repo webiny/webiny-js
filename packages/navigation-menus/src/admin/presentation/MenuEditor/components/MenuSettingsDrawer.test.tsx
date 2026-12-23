@@ -404,7 +404,7 @@ describe("MenuSettingsDrawer", () => {
             name: "Duplicate as new menu"
         });
         expect(link.disabled).toBe(true);
-        expect(screen.getByText("Save your changes first.")).toBeTruthy();
+        expect(screen.getByText("Save or discard your changes first.")).toBeTruthy();
         fireEvent.click(link);
         expect(presenter.duplicate.vm.open).toBe(false);
     });

@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { SelectOptionDto } from "@webiny/admin-ui";
-import type { ConditionMatch } from "@webiny/navigation-menus/admin/domain/listQuery/QueryRow.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
 import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/ConditionErrors.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
-import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
-import type { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
+import type { ListFormState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormState.js";
 
 export type CmsEntryListSortDirection = "ASC" | "DESC";
 
@@ -46,8 +44,6 @@ export interface CmsEntryListFormVm {
      * answer.
      */
     described: boolean;
-    /** Read-only for the view: edits go through the presenter's commands. */
-    query: ListQueryState;
     /** The stored sort field; `null` when the stored sort cannot be read. */
     sortField: string | null;
     sortDirection: CmsEntryListSortDirection;
@@ -55,37 +51,22 @@ export interface CmsEntryListFormVm {
     sortOptions: SelectOptionDto[];
     /** The order words of the sort field's type; "Ascending" / "Descending" for an unlisted field. */
     orderOptions: SelectOptionDto[];
-    limitText: string;
     errors: CmsEntryListErrors;
 }
 
 export interface ICmsEntryListFormPresenter {
+    // The data, `where` rows and limit, with their commands.
+    readonly form: ListFormState;
     vm: CmsEntryListFormVm;
     /** Reads the stored data and loads the model's fields and folders; called on mount. */
     init(input: ListFormInput): void;
     /**
-     * Follows new props: data (`query.sync(data.where)`), errors and `onChange`. A new `modelId`
+     * Follows new props: data (`form.query.sync(data.where)`), errors and `onChange`. A new `modelId`
      * (the lead form's `ListModelChange`) resets the rows and describes that model.
      */
     update(input: ListFormInput): void;
-    /**
-     * The query edits below write the query's `where` when it changed, except `addRow` (an empty
-     * row writes nothing) and `setRawText` (the text is written on its own once typing pauses).
-     */
-    setMode(mode: ListQueryMode): void;
-    setMatch(match: ConditionMatch): void;
-    addRow(): void;
-    removeRow(key: string): void;
-    setRowField(key: string, fieldId: string): void;
-    setRowOperator(key: string, operator: string): void;
-    setRowValue(key: string, input: unknown): void;
-    setRawText(text: string): void;
-    /** Applies the raw text on blur; invalid text keeps the stored `where`. */
-    commitRaw(): void;
     setSortField(fieldId: string): void;
     setSortDirection(direction: CmsEntryListSortDirection): void;
-    /** An empty, non-integer or below-one text removes `limit`. */
-    setLimit(text: string): void;
     dispose(): void;
 }
 

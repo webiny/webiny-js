@@ -21,8 +21,8 @@ const ORDER_ITEMS = [
 export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly, onKeep, kept, showUnfinished, saveAttempt } = props;
     const { presenter } = useFeature(WbPageListFormPresenterFeature);
-    const { vm } = presenter;
-    const { query } = vm;
+    const { vm, form } = presenter;
+    const { query } = form;
 
     useEffect(() => {
         presenter.init({ data, errors, onChange, onKeep, kept, showUnfinished, saveAttempt });
@@ -61,7 +61,7 @@ export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps)
                 mode={query.mode}
                 conditionsDisabled={!query.representable}
                 readOnly={readOnly}
-                onChange={mode => presenter.setMode(mode)}
+                onChange={mode => form.setMode(mode)}
             />
             <WbPageListWhere presenter={presenter} readOnly={readOnly} />
             <div data-node-field={"sort"}>
@@ -77,11 +77,11 @@ export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps)
             </div>
             <div data-node-field={"limit"}>
                 <ListLimitField
-                    value={vm.limitText}
+                    value={form.limitText}
                     maxLimit={vm.maxLimit}
                     error={vm.errors.limit}
                     readOnly={readOnly}
-                    onChange={text => presenter.setLimit(text)}
+                    onChange={text => form.setLimit(text)}
                 />
             </div>
         </div>

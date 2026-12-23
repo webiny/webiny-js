@@ -6,6 +6,7 @@ import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import { UnpublishMenuGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { MENU_EDIT_TOKEN_SELECTION } from "~/admin/features/GetMenu/menuEditTokenSelection.js";
 
 const UNPUBLISH_MENU = /* GraphQL */ `
     mutation UnpublishMenu($menuId: ID!, $token: NavigationMenuEditTokenInput!) {
@@ -16,10 +17,7 @@ const UNPUBLISH_MENU = /* GraphQL */ `
                         ${MENU_REVISION_SELECTION}
                     }
                     token {
-                        systemStamp
-                        savedOn
-                        latestRevisionId
-                        publishedRevisionId
+                        ${MENU_EDIT_TOKEN_SELECTION}
                     }
                     syncModeChanged
                 }

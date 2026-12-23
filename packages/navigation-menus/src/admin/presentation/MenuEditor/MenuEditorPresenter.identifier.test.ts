@@ -499,7 +499,9 @@ describe("MenuEditorPresenter identifier", () => {
         const open = vi.spyOn(editor.duplicate, "open");
         editor.setTitle("Header");
 
-        expect(presenter.vm.identifier.duplicateDisabledReason).toBe("Save your changes first.");
+        expect(presenter.vm.identifier.duplicateDisabledReason).toBe(
+            "Save or discard your changes first."
+        );
         presenter.openDuplicate();
 
         expect(open).not.toHaveBeenCalled();
@@ -522,7 +524,7 @@ describe("MenuEditorPresenter identifier", () => {
         const open = vi.spyOn(editor.duplicate, "open");
 
         expect(presenter.vm.identifier.duplicateDisabledReason).toBe(
-            "Open the latest revision to duplicate."
+            "Open the latest revision to use this."
         );
         presenter.openDuplicate();
         editor.openDuplicate();

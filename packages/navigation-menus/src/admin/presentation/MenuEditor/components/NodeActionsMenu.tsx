@@ -8,6 +8,7 @@ import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg"
 import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import type { MoveDirection } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { ItemWithReason } from "./ItemWithReason.js";
+import { MARK_REVIEWED_TEXT } from "./markReviewedText.js";
 
 export interface NodeActionsMenuProps {
     presenter: MenuEditorPresenter.Interface;
@@ -33,7 +34,6 @@ const COPY_ID_TEXT = "Copy node id";
 const ID_COPIED_TEXT = "Node id copied";
 const ID_NOT_COPIED_TEXT = "Couldn't copy the node id.";
 const MARK_TRANSLATED_TEXT = "Mark as translated";
-const MARK_REVIEWED_TEXT = "Mark as reviewed";
 
 export const NodeActionsMenu = createReactiveComponent(
     ({ presenter, nodeId, placement = "row" }: NodeActionsMenuProps) => {

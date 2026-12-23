@@ -192,13 +192,13 @@ describe("WbPageListFormPresenter", () => {
             const answer = deferred<DescribeResult>();
             const { presenter } = setup({ describe: () => answer.promise });
             open(presenter, { where: { title_startsWith: "Team" } });
-            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.form.query.rows[0].unavailable).toBeNull();
             expect(presenter.vm.errors.conditions.rows).toEqual({});
 
             answer.resolve(Result.ok(description()));
             await flush();
 
-            const row = presenter.vm.query.rows[0];
+            const row = presenter.form.query.rows[0];
             expect(row.unavailable).toBe("operator");
             expect(presenter.vm.errors.conditions.rows[row.key]).toBe(
                 'The condition "Title starts with" is no longer allowed.'
@@ -215,7 +215,7 @@ describe("WbPageListFormPresenter", () => {
             expect(presenter.vm.loading).toBe(false);
             expect(presenter.vm.describeError).toBe("No access.");
             expect(presenter.vm.fields).toEqual([]);
-            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.form.query.rows[0].unavailable).toBeNull();
             expect(presenter.vm.errors.conditions.rows).toEqual({});
         });
 
@@ -299,9 +299,9 @@ describe("WbPageListFormPresenter", () => {
             const form = open(presenter, { where });
             await flush();
 
-            expect(presenter.vm.query.mode).toBe("raw");
-            expect(presenter.vm.query.representable).toBe(false);
-            expect(presenter.vm.query.written().where).toEqual(where);
+            expect(presenter.form.query.mode).toBe("raw");
+            expect(presenter.form.query.representable).toBe(false);
+            expect(presenter.form.query.written().where).toEqual(where);
             expect(form.onChange).not.toHaveBeenCalled();
         });
 
@@ -310,19 +310,19 @@ describe("WbPageListFormPresenter", () => {
             open(presenter, { where: { title_contains: "a" } });
             await flush();
 
-            presenter.vm.query.setMatch("any");
-            expect(presenter.vm.query.match).toBe("all");
+            presenter.form.query.setMatch("any");
+            expect(presenter.form.query.match).toBe("all");
         });
 
         it("keeps an unfilled row through an edit of another row and the adopted save", async () => {
             const { presenter } = setup();
             const form = open(presenter, { where: { title_contains: "a" } });
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
 
             query.addRow();
             const [first, second] = query.rows;
-            presenter.setRowValue(first.key, "b");
+            presenter.form.setRowValue(first.key, "b");
 
             expect(form.data.where).toEqual({ title_contains: "b" });
             expect(query.rows.map(row => row.key)).toEqual([first.key, second.key]);
@@ -334,9 +334,9 @@ describe("WbPageListFormPresenter", () => {
             const form = open(presenter, { where: { title_contains: "a" } });
             await flush();
 
-            presenter.addRow();
-            const added = presenter.vm.query.rows[1];
-            presenter.setRowField(added.key, "title");
+            presenter.form.addRow();
+            const added = presenter.form.query.rows[1];
+            presenter.form.setRowField(added.key, "title");
 
             expect(form.onChange).not.toHaveBeenCalled();
         });
@@ -346,13 +346,13 @@ describe("WbPageListFormPresenter", () => {
             const where = { AND: [{ title_contains: "a" }, { folderId: "company" }] };
             open(presenter, { where });
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
 
             query.setMode("raw");
             expect(JSON.parse(query.rawText)).toEqual(where);
 
-            presenter.setRawText(JSON.stringify({ path: "/x", folderId: "products" }));
-            presenter.commitRaw();
+            presenter.form.setRawText(JSON.stringify({ path: "/x", folderId: "products" }));
+            presenter.form.commitRaw();
             query.setMode("conditions");
 
             expect(query.mode).toBe("conditions");
@@ -370,7 +370,7 @@ describe("WbPageListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, { where: { title_contains: "a" } });
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
             vi.useFakeTimers();
 
             query.setMode("raw");
@@ -419,10 +419,10 @@ describe("WbPageListFormPresenter", () => {
                 where: { AND: [{ title_contains: "a" }, { folderId: "root" }] }
             });
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
             expect(presenter.vm.folderId).toBe("root");
 
-            presenter.setRowValue(query.rows[0].key, "b");
+            presenter.form.setRowValue(query.rows[0].key, "b");
 
             expect(form.data.where).toEqual({
                 AND: [{ title_contains: "b" }, { folderId: "root" }]
@@ -456,18 +456,18 @@ describe("WbPageListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, { limit: 10 });
             await flush();
-            expect(presenter.vm.limitText).toBe("10");
+            expect(presenter.form.limitText).toBe("10");
 
-            presenter.setLimit("25");
+            presenter.form.setLimit("25");
             expect(form.data.limit).toBe(25);
 
-            presenter.setLimit("");
+            presenter.form.setLimit("");
             expect("limit" in form.data).toBe(false);
-            expect(presenter.vm.limitText).toBe("");
+            expect(presenter.form.limitText).toBe("");
 
-            presenter.setLimit("2.5");
+            presenter.form.setLimit("2.5");
             expect("limit" in form.data).toBe(false);
-            expect(presenter.vm.limitText).toBe("2.5");
+            expect(presenter.form.limitText).toBe("2.5");
         });
 
         it("follows a limit changed from outside", async () => {
@@ -493,7 +493,7 @@ describe("WbPageListFormPresenter", () => {
                 saveAttempt: 0
             });
 
-            expect(presenter.vm.limitText).toBe("30");
+            expect(presenter.form.limitText).toBe("30");
         });
     });
 
@@ -512,7 +512,7 @@ describe("WbPageListFormPresenter", () => {
                 }
             );
             await flush();
-            const [path, title] = presenter.vm.query.rows;
+            const [path, title] = presenter.form.query.rows;
             const errors = presenter.vm.errors;
 
             expect(errors.conditions.rows[title.key]).toBe("Too long.");
@@ -555,7 +555,7 @@ describe("WbPageListFormPresenter", () => {
                 });
                 open(presenter, { where: company }, { where: "Not allowed." });
                 await flush();
-                const [path, title] = presenter.vm.query.rows;
+                const [path, title] = presenter.form.query.rows;
 
                 expect(presenter.vm.errors.conditions.rows[title.key]).toBe(
                     'The condition "Title contains" is no longer allowed.'
@@ -596,10 +596,10 @@ describe("WbPageListFormPresenter", () => {
                     "Use 100 or less. The maximum changed after this rule was saved."
                 );
 
-                presenter.setLimit("300");
+                presenter.form.setLimit("300");
                 expect(presenter.vm.errors.limit).toBe("Use 100 or less.");
 
-                presenter.setLimit("50");
+                presenter.form.setLimit("50");
                 expect(presenter.vm.errors.limit).toBe("Too big.");
             });
         });
@@ -629,7 +629,7 @@ describe("WbPageListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, {});
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             form.onKeep.mockClear();
             query.addRow();
             expect(form.onKeep).not.toHaveBeenCalled();
@@ -641,7 +641,7 @@ describe("WbPageListFormPresenter", () => {
                 state: [{ index: 0, row: expect.objectContaining({ key, fieldId: "title" }) }]
             });
 
-            presenter.setRowValue(key, "a");
+            presenter.form.setRowValue(key, "a");
             expect(lastKept(form)).toBeNull();
         });
 
@@ -656,7 +656,7 @@ describe("WbPageListFormPresenter", () => {
             });
             const form = open(presenter, {});
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             query.addRow();
             const key = query.rows[0].key;
             query.setField(key, "title");
@@ -675,7 +675,7 @@ describe("WbPageListFormPresenter", () => {
             open(presenter, { where: { path: "/a" } }, {}, { rows: "x" });
             await flush();
 
-            expect(presenter.vm.query.rows).toHaveLength(1);
+            expect(presenter.form.query.rows).toHaveLength(1);
         });
 
         it("keeps nothing before the fields and folders load", async () => {
@@ -696,12 +696,12 @@ describe("WbPageListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, {});
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             query.addRow();
             query.setField(query.rows[0].key, "title");
             const calls = form.onKeep.mock.calls.length;
 
-            presenter.setLimit("20");
+            presenter.form.setLimit("20");
             presenter.setSort("publishedOn_ASC");
 
             expect(form.onKeep).toHaveBeenCalledTimes(calls);
@@ -711,8 +711,8 @@ describe("WbPageListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, {});
             await flush();
-            presenter.vm.query.addRow();
-            presenter.vm.query.setField(presenter.vm.query.rows[0].key, "title");
+            presenter.form.query.addRow();
+            presenter.form.query.setField(presenter.form.query.rows[0].key, "title");
             const calls = form.onKeep.mock.calls.length;
 
             presenter.dispose();
@@ -725,10 +725,10 @@ describe("WbPageListFormPresenter", () => {
             const form = open(presenter, { where: { path: "/a" } }, {}, [keptRow(0)]);
             await flush();
 
-            const rows = presenter.vm.query.rows;
+            const rows = presenter.form.query.rows;
             expect(rows.map(row => row.key)[0]).toBe("kept-row");
             expect(rows[1].fieldId).toBe("path");
-            expect(presenter.vm.query.unfinished).toEqual(["kept-row"]);
+            expect(presenter.form.query.unfinished).toEqual(["kept-row"]);
             expect(presenter.vm.errors.conditions.rows).toEqual({});
             expect(lastKept(form)).toEqual({
                 unfinished: ["where"],
@@ -741,8 +741,8 @@ describe("WbPageListFormPresenter", () => {
             open(presenter, { where: { path: "/a" } }, {}, [keptRow(9)], true);
             await flush();
 
-            expect(presenter.vm.query.rows.map(row => row.key)).toEqual([
-                presenter.vm.query.rows[0].key,
+            expect(presenter.form.query.rows.map(row => row.key)).toEqual([
+                presenter.form.query.rows[0].key,
                 "kept-row"
             ]);
             expect(presenter.vm.errors.conditions.rows).toEqual({ "kept-row": "Enter a value." });
@@ -767,10 +767,10 @@ describe("WbPageListFormPresenter", () => {
                 where: { AND: [{ folderId: "company" }, { path: "/a" }] }
             });
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             query.addRow();
             const key = query.rows[1].key;
-            presenter.setRowField(key, "title");
+            presenter.form.setRowField(key, "title");
             query.addRow();
 
             form.save();
@@ -792,13 +792,13 @@ describe("WbPageListFormPresenter", () => {
             const form = open(presenter, {});
             await flush();
 
-            presenter.addRow();
+            presenter.form.addRow();
             expect(form.onChange).not.toHaveBeenCalled();
-            const [row] = presenter.vm.query.rows;
-            presenter.setRowField(row.key, "title");
-            presenter.setRowOperator(row.key, "contains");
-            presenter.setRowValue(row.key, "a");
-            presenter.removeRow(row.key);
+            const [row] = presenter.form.query.rows;
+            presenter.form.setRowField(row.key, "title");
+            presenter.form.setRowOperator(row.key, "contains");
+            presenter.form.setRowValue(row.key, "a");
+            presenter.form.removeRow(row.key);
             await flush();
 
             expect(form.onChange.mock.calls.map(([data]) => data.where)).toEqual([
@@ -814,10 +814,10 @@ describe("WbPageListFormPresenter", () => {
             const form = open(presenter, { where: { title_contains: "a" } });
             await flush();
 
-            presenter.setMode("raw");
-            presenter.setRawText(JSON.stringify({ path: "/x" }));
+            presenter.form.setMode("raw");
+            presenter.form.setRawText(JSON.stringify({ path: "/x" }));
             expect(form.onChange).not.toHaveBeenCalled();
-            presenter.commitRaw();
+            presenter.form.commitRaw();
 
             expect(form.onChange).toHaveBeenCalledTimes(1);
             expect(form.data.where).toEqual({ path: "/x" });
@@ -828,14 +828,14 @@ describe("WbPageListFormPresenter", () => {
             const calls: string[] = [];
             const form = open(presenter, {});
             await flush();
-            presenter.addRow();
-            const [row] = presenter.vm.query.rows;
-            presenter.setRowField(row.key, "title");
-            presenter.setRowOperator(row.key, "contains");
+            presenter.form.addRow();
+            const [row] = presenter.form.query.rows;
+            presenter.form.setRowField(row.key, "title");
+            presenter.form.setRowOperator(row.key, "contains");
             form.onKeep.mockImplementation(() => calls.push("keep"));
             form.onChange.mockImplementation(() => calls.push("change"));
 
-            presenter.setRowValue(row.key, "a");
+            presenter.form.setRowValue(row.key, "a");
 
             expect(calls).toEqual(["keep", "change"]);
         });
