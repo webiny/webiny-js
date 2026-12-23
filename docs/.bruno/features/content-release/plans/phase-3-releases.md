@@ -231,11 +231,12 @@ Decisions:
 
 **Interfaces:** Produces: `ListReleaseItemsUseCase` and all phase 3 operations of contracts.md. The admin phases build on this schema: a later change needs contracts.md changed first.
 
-`totalCount` of a list covers one filter per call. The counts per group therefore come from `GetUniqueFieldValuesUseCase`, whose values carry a count (`CmsEntryUniqueValue`): three calls in parallel with `where: { latest: true, values: { releaseId } }`, for `actionAndType`, `checkSeverity` and `runOutcome`.
+`totalCount` of a list covers one filter per call. The counts per group therefore come from `GetUniqueFieldValuesUseCase`, whose values carry a count (`CmsEntryUniqueValue`): four calls in parallel with `where: { latest: true, values: { releaseId } }`, for `actionAndType`, `checkSeverity`, `runOutcome` and `undoOutcome`.
 
 - [ ] **Step 1: Write the failing tests**
-  - "lists only the items of the release"; one test per filter: search, type, action, check severity, run outcome; "pages with a cursor"
+  - "lists only the items of the release"; one test per filter: search, type, action, check severity, run outcome, undo outcome (seed links with stored outcomes); "pages with a cursor"
   - "counts cover the whole release, not the page or the filter": 3 publish and 2 unpublish entries, `limit` 1 → `{ "publish:cmsEntry": 3, "unpublish:cmsEntry": 2 }`
+  - "counts the undo outcomes": 1 failed and 2 restored → `{ "failed": 1, "restored": 2 }`; "items without an outcome are not counted"
   - "an item whose check was reset still shows its last findings, while the release says notChecked"
   - "a content path comes from the handler"
   - GraphQL, with real entries: "create, mark, add, check, fix and remove": an entry made invalid through storage gives `check.status` `"failed"` with finding `invalid`; after removing it `"notChecked"` or `"passed"` as the remaining items decide

@@ -58,6 +58,7 @@ type ReleaseEarlyCheckMinutes = 15 | 30 | 60 | 240;
 type ReleaseCheckStatus = "passed" | "failed" | "notChecked";
 type ReleaseFindingSeverity = "error" | "warning" | "info";
 type ReleaseItemOutcome = "succeeded" | "skipped" | "failed";          // written from phase 4
+type ReleaseUndoOutcome = "restored" | "unchanged" | "failed";           // written from phase 4
 type ReleaseOperationType =
     "run" | "retry" | "undo" | "retryUndo" | "revert" | "clone" | "delete" | "addItems";
 ```
@@ -212,7 +213,6 @@ interface SkippedItem { title: string; targetType: ReleaseTargetType; reason: "a
 class ReleaseSettings {
     static defaults(): ReleaseSettings; static fromStored(dto: ReleaseSettingsDto): ReleaseSettings;
     update(input: Partial<ReleaseSettingsDto>): Result<ReleaseSettings, ReleaseSettingsValidationError>;
-    undoDeadline(ranOn: Date): Date | null;                             // null when the window is off
     toDto(): ReleaseSettingsDto;
 }
 interface ReleaseSettingsDto {
@@ -271,7 +271,7 @@ All use `builder.private({ …, lifecycleEvents: false })`, so writes publish no
 | `markedOn`, `targetSavedOn` | datetime |
 | `action`, `actionAndType` (`"publish:cmsEntry"`), `status`, `releaseId` | text |
 | `isReplaced` | boolean |
-| `checkSeverity` (`"ok"`, `"error"`, …; null when unchecked), `runOutcome` | text |
+| `checkSeverity` (`"ok"`, `"error"`, …; null when unchecked), `runOutcome`, `undoOutcome` (`"restored"`, `"unchanged"`, `"failed"`; null before an undo) | text |
 | `check`, `run` | json |
 
 **`wbyContentReleaseSettings`**: `undoWindowMinutes` (number), `undoWindowOff` (boolean), `earlyCheckMinutes` (number), `recipientIds` (text list), `onFailure` (text).
@@ -363,7 +363,7 @@ interface IReleaseLinkRepository {
     getMany(ids: string[]): Promise<Result<ReleaseLink[], ReleasePersistenceError>>;               // order of ids; missing left out
     list(p: ListLinksParams): Promise<Result<Page<ReleaseLink>, ReleasePersistenceError>>;         // phase 2
     listFacets(where: LinkFacetWhere): Promise<Result<LinkFacets, ReleasePersistenceError>>;       // phase 2
-    countBy(releaseId: string, field: "actionAndType" | "checkSeverity" | "runOutcome"): Promise<Result<Map<string, number>, ReleasePersistenceError>>; // phase 3
+    countBy(releaseId: string, field: "actionAndType" | "checkSeverity" | "runOutcome" | "undoOutcome"): Promise<Result<Map<string, number>, ReleasePersistenceError>>; // phase 3
     create(link: ReleaseLink): Promise<Result<void, ReleasePersistenceError>>;
     save(link: ReleaseLink): Promise<Result<void, ReleaseLinkNotFoundError | ReleasePersistenceError>>; // writes the whole record, see below
     delete(id: string): Promise<Result<void, ReleasePersistenceError>>;                            // missing is ok
@@ -463,8 +463,8 @@ interface TargetReleaseState {
 }
 interface ReleaseView { release: ContentRelease; checkStatus: ReleaseCheckStatus; checkInProgress: boolean }
 interface ListReleasesParams { where: { search?: string; statuses?: ReleaseStatus[] }; sort: "createdOn_DESC" | "createdOn_ASC" | "name_ASC" | "name_DESC" | "runAt_ASC" | "runAt_DESC"; limit: number; after: string | null }
-interface ListReleaseItemsParams { releaseId: string; where: { search?: string; type?: ReleaseTargetType; action?: ReleaseAction; checkSeverity?: ReleaseFindingSeverity | "ok"; runOutcome?: ReleaseItemOutcome }; limit: number; after: string | null }
-interface ReleaseItemCounts { byActionAndType: Record<string, number>; byCheckSeverity: Record<string, number>; byRunOutcome: Record<string, number> }
+interface ListReleaseItemsParams { releaseId: string; where: { search?: string; type?: ReleaseTargetType; action?: ReleaseAction; checkSeverity?: ReleaseFindingSeverity | "ok"; runOutcome?: ReleaseItemOutcome; undoOutcome?: ReleaseUndoOutcome }; limit: number; after: string | null }
+interface ReleaseItemCounts { byActionAndType: Record<string, number>; byCheckSeverity: Record<string, number>; byRunOutcome: Record<string, number>; byUndoOutcome: Record<string, number> }
 type ItemChange = { release: ContentRelease } & (
     | { kind: "add"; link: ReleaseLink }                              // phase 3
     | { kind: "replace"; previous: ReleaseLink; link: ReleaseLink }
@@ -534,11 +534,12 @@ interface ReleaseItemRun {                        // ReleaseLink.run
     outcome: ReleaseItemOutcome | null;           // null: started, result not saved yet
     error: ReleaseItemError | null; warning: ReleaseItemError | null;   // warning: live, but an error was reported
     resultState: ReleaseLiveState | null; finishedOn: string | null;
-    undo: { outcome: "restored" | "unchanged" | "failed"; error: ReleaseItemError | null; finishedOn: string } | null;
+    undo: { outcome: ReleaseUndoOutcome; error: ReleaseItemError | null; finishedOn: string } | null;
 }
 interface ReleaseUndo {
-    operationId: string; startedBy: PublishingUser; startedOn: string; finishedOn: string | null;
-    counts: { restored: number; unchanged: number; failed: number };
+    operationId: string; startedOn: string; finishedOn: string | null;
+    startedBy: PublishingUser | null;             // null: automatic revert of a scheduled run
+    counts: { restored: number; unchanged: number; failed: number };  // failed: every link whose undo outcome is still "failed", dismissed ones included
     dismissedLinkIds: string[];                   // one write per dismissal, whatever the number of items
 }
 interface ReleaseFailureReport {
@@ -556,30 +557,31 @@ Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses ever
 
 | Method | From → to | Notes |
 | --- | --- | --- |
-| `schedule(p: { currentToken: string; now: Date })` | draft → scheduled | `ReleaseNotReadyError` with `data.reason` `"checkNotPassed"`, `"empty"` or `"runTimeTooClose"` (under 65 seconds ahead, `SCHEDULE_MIN_FUTURE_SECONDS`) |
+| `schedule(p: { currentToken: string; now: Date })` | draft → scheduled | `ReleaseNotReadyError` with `data.reason` `"checkNotPassed"`, `"empty"` or `"runTimeTooClose"` (under 65 seconds ahead, `SCHEDULE_MIN_FUTURE_SECONDS`); clears `failureReport` |
+| `recordSchedulingFailure(p: { report: ReleaseFailureReport })` | draft | kind `"scheduling"`: the check failed or the run time became too close while the check ran. Replaces the previous report |
 | `cancelSchedule()` | scheduled → draft | keeps items and run time |
 | `startRun(p: { operation: ReleaseOperation })` | draft, scheduled → running | `ReleaseNotReadyError` `"empty"`; clears `failureReport` |
 | `rejectRun(p: { report: ReleaseFailureReport })` | running → draft | final check failed or no license; nothing is added to `runs` |
 | `beginRun(p: { run: ReleaseRun })` | running | after the final check passed: appends the run |
 | `finishRun(p: { runId: string; counts: FinishedContentCounts; complete: boolean; now: Date })` | running → released, partiallyReleased | `complete` false → partiallyReleased; sets `undoDeadline` |
-| `finishRevert(p: { runId: string; unrestored: number; report: ReleaseFailureReport; now: Date })` | running → draft, or reverted when `unrestored > 0` | "Revert everything" |
+| `finishRevert(p: { runId: string; undo: ReleaseUndo; report: ReleaseFailureReport; now: Date })` | running → draft, or reverted when `undo.counts.failed > 0` | "Revert everything". `undo` is stored only when it ends as reverted, for "Retry undo" |
 | `startRetry(p: { operation; now })`, `startUndo(p: { operation; now })` | partiallyReleased; released, partiallyReleased | within `undoDeadline`; the status stays |
 | `finishRetry(p: { run: ReleaseRun; now })` | partiallyReleased → released when nothing failed | appends the run; `undoDeadline` unchanged |
 | `finishUndo(p: { undo: ReleaseUndo; now })` | released, partiallyReleased → reverted | also ends a retry undo |
 | `startRetryUndo(p: { operation })` | reverted with unresolved items | no deadline |
-| `dismissUndoFailures(p: { linkIds: string[] })` | reverted | |
-| `unresolvedUndoCount: number` | – | `undo.counts.failed` minus dismissed |
+| `dismissUndoFailures(p: { linkIds: string[] })` | reverted | ignores repeated and already dismissed ids. The use case first loads the links and refuses with `ReleaseValidationError` when one is not in this release or its `undoOutcome` is not `"failed"` |
+| `unresolvedUndoCount: number` | – | `undo.counts.failed` minus `dismissedLinkIds.length`. A retry undo skips dismissed links and counts `failed` again over all links, so both numbers cover the same links |
 
-All `start…` methods also set `activeOperation`; all `finish…` and `rejectRun` clear it. `undoDeadline` is the end of the run plus the window stored at its start, so a later settings change and the length of the run do not shorten it.
+All `start…` methods also set `activeOperation`; all `finish…` and `rejectRun` clear it. `undoDeadline` is the end of the run plus the window stored at its start, so a later settings change and the length of the run do not shorten it (D105). It is computed from `run.undoWindowMinutes`; null stays null.
 
-`ReleaseLink` gains `beginChange(p: { runId; previousState })`, `finishChange(p: { outcome; error; warning; resultState; now })` (also sets `targetSavedOn` from `resultState.savedOn`), `finish()` (status `finished`) and `withUndoResult(undo)`. A run that ends in released, partiallyReleased or reverted finishes its links and releases their claims.
+`ReleaseLink` gains `beginChange(p: { runId; previousState })`, `finishChange(p: { outcome; error; warning; resultState; now })` (also sets `targetSavedOn` from `resultState.savedOn`), `finish()` (status `finished`) and `withUndoResult(undo)`, which also sets the `undoOutcome` field. `beginChange` clears it. A run that ends in released, partiallyReleased or reverted finishes its links and releases their claims.
 
 ### Final check inside a run
 
-The run task holds the release lock from before the final check until the run ends, so it does not start `contentReleasesCheckRelease`, which would wait for that lock.
+The run task takes the release lock at the start of each iteration and releases it at the end. In the gap the release is still busy through its active operation, so nothing else can change it or its links. The task does the final check itself and does not start `contentReleasesCheckRelease`, which would find the release busy.
 
 1. After `startRun` it resets the token to T and saves `ReadinessCheck.started(T)`.
-2. It checks the items in passes with `CheckItemsUseCase`, adds `changingElsewhere` from the markers, and saves `link.withCheck(…)` itself. It holds the lock, so no link of the release can change between reading and saving.
+2. It checks the items in passes with `CheckItemsUseCase`, adds `changingElsewhere` from the markers, and saves `link.withCheck(…)` itself. The lock and the active operation keep every link of the release unchanged between reading and saving.
 3. It saves `ReadinessCheck.completed(T, counts, now)`. Errors → `rejectRun` and `ReleaseFinalCheckFailedEvent`; otherwise `beginRun`.
 4. An outside event during the check changes the token. The stored result then shows as "not checked", and the run continues: each item is verified again right before it is changed.
 
@@ -591,7 +593,7 @@ The run task holds the release lock from before the final check until the run en
 | `ContentRelease/EarlyCheck` | `<releaseId>` | `earlyCheckMinutes` before `runAt` |
 | `ContentRelease/Watchdog` | `<releaseId>:<operationId>:<attempt>` | after each iteration's expected end |
 
-Action type `publish` for all. `ReleaseReturnedToDraftEvent` cancels the first two. A job that fires for a release that is not Scheduled, or whose `runAt` is later than now, does nothing.
+Action type `publish` for all. `ReleaseReturnedToDraftEvent` cancels the first two. The first two do nothing when the release is not Scheduled, or when they fire too early for its current settings: the run job before `runAt`, the early check before `runAt` minus `earlyCheckMinutes`. The watchdog does nothing when its operation is no longer the active one.
 
 ### GraphQL
 
@@ -609,7 +611,7 @@ type ContentReleaseRunCounts { succeeded: Int!  skipped: Int!  failed: Int! }
 type ContentReleaseFailedItem { linkId: ID!  title: String!  type: String!  error: ContentReleaseItemError! }
 type ContentReleaseRunStep { id: ID!  title: String!  status: String!  startedOn: DateTime  finishedOn: DateTime  error: ContentReleaseItemError  counts: ContentReleaseRunCounts  failedItems: [ContentReleaseFailedItem!]! }
 type ContentReleaseRun { id: ID!  kind: String!  retryOf: ID  trigger: String!  startedBy: ContentReleasesUser  startedOn: DateTime!  finishedOn: DateTime  outcome: String!  steps: [ContentReleaseRunStep!]! }
-type ContentReleaseUndo { startedBy: ContentReleasesUser!  startedOn: DateTime!  finishedOn: DateTime  restored: Int!  unchanged: Int!  failed: Int!  unresolved: Int! }
+type ContentReleaseUndo { startedBy: ContentReleasesUser  startedOn: DateTime!  finishedOn: DateTime  restored: Int!  unchanged: Int!  failed: Int!  unresolved: Int! }
 type ContentReleaseFailureReport { kind: String!  createdOn: DateTime!  runId: ID  errors: Int  warnings: Int  error: ContentReleaseItemError }
 type ContentReleaseChangePreview { total: Int!  changed: [ContentReleaseItem!]!  changedCount: Int! }   # first 100 changed items
 

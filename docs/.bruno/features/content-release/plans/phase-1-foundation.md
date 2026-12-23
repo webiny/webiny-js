@@ -155,7 +155,6 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
     - "allows one operation at a time": second `startOperation` → `ContentReleases/Release/Busy`; `isBusy(sameId)` is false; `finishOperation` with another id changes nothing
   - `ReleaseSettings`
     - "defaults": 360, 30, `[]`, `"keep"`
-    - "undoDeadline is 6 hours after the run by default", "is null when the window is off"
     - "rejects a window below 1 minute and an unknown early check"
   - `FilterFacet`: "round-trips an id and a label with quotes and a pipe"; "parse returns null for other text"
   - `ReleaseTargetHandlers`: "fails for a type without a handler": `ContentReleases/Target/NotSupported`; "fromSchedule returns the first match, or null"
