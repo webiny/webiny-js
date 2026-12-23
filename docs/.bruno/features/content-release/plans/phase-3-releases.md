@@ -50,7 +50,7 @@ Scheduling, cancelling and the scheduler jobs (phase 5): here a release becomes 
 
 Decisions:
 - Defaults come from the settings record. No default recipients there means the current user (spec section 4, "Notify").
-- `ReleaseContentStep` is registered now, with its id, label "Release Content", description and `timeLimitInMinutes: null`. Its `execute` throws until phase 4; nothing calls it in this phase.
+- `ReleaseContentStep` is registered now, with its own internal token, its id, label "Release Content", description and `timeLimitInMinutes: 0` (ignored for this id). Its `execute` throws until phase 4; nothing calls it in this phase.
 - Create and update refuse a step id that is not registered, with `ReleaseStepNotAvailableError`. On update this applies only to steps that are new in the list: a release that already holds a step whose package was removed can still be renamed or reordered, and the check reports the step.
 - `create` first stores a check token, then the release with `ReadinessCheck.empty(token)`.
 - `UpdateRelease` takes the release lock for every change, also for the name alone, because a run saves the same record. It reads, applies `updateSettings`, resets the token when `resetsCheck`, saves, and publishes `ReleaseReturnedToDraftEvent` when `returnedToDraft`. Restarting the check is added in task 2.
@@ -62,7 +62,7 @@ Decisions:
   - "rejects an empty name", "accepts a run time in the past"
   - Update of a Scheduled release: name, recipients and onFailure keep `"scheduled"` and the check token; run time, early check and steps give `"draft"`, a new token, the event, and the new run time
   - Steps: "a new release starts with Release Content"; "adds, removes and reorders steps"; "Release Content can be removed, also when the release has items": the items stay; "an empty list and a repeated step are refused": `ContentReleases/Release/ValidationError`; "an unknown step is refused": `ContentReleases/Step/NotAvailable`; "a step whose package was removed can stay, be moved and be removed, but not be added again"
-  - `getAvailableSteps`: "lists Release Content and every registered step with label and description"; "two steps with one id are listed once"; "a step cannot replace Release Content"; "needs Manage releases"
+  - `getAvailableSteps`: "lists Release Content and every registered step with label and description"; "two steps with one id are listed once"; "a step cannot replace Release Content": three fakes with the id `releaseContent`, one registered before the main extension, one after it, and one with `registerInstance` → the list has one entry, the built-in one; "needs Manage releases"
   - "a finished and a Running release cannot be edited": `ContentReleases/Release/NotEditable`
   - "a locked release is refused": `ContentReleases/Release/Busy`; "so is one with an active operation"
   - "needs Manage releases" for create and update; "View releases can read"

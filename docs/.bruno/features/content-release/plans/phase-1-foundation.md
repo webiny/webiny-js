@@ -228,7 +228,7 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
   - Target markers
     - "place writes free targets and returns the others": `op-1` holds A; `place([A, B], "op-2")` → `[A]`; `getMany` gives A → `op-1`, B → `op-2`
     - "placing a target twice with the same operation succeeds"; "two operations placing one target in parallel give one owner"
-    - "renew returns the targets it no longer holds"; "remove leaves another operation's marker"; "an expired marker can be placed by another operation"
+    - "renew extends the lifetime by the given time and returns the targets it no longer holds"; "remove leaves another operation's marker"; "an expired marker can be placed by another operation"
   - "every repository reads consistently": a `KeyValueStore` decorator records the options; each `getMany` had `consistent: true`
   - "an undo and a starting run never both pass": claim and item index in place, then 20 rounds of `Promise.all` over steps 1 and 2 of both columns in contracts.md → in every round at least one side sees the other
 - [ ] **Step 2: Run them** with `yarn test`. Expected: FAIL.
