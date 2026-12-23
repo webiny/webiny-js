@@ -106,6 +106,7 @@ const removeHome = async (ctx: Context) => {
 describe("Sync now and restore from source", () => {
     beforeEach(() => {
         resetBuildNodeTypeCalls();
+        validatorHook.beforeNext = null;
         testPageTranslations["page-1"] = { de: "page-1-de" };
     });
 
