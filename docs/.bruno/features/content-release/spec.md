@@ -2,7 +2,7 @@
 
 Status: **approved** (2026-12-23). No code is written before the implementation plan is approved too.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D95) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D96) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -128,6 +128,7 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 | --- | --- |
 | Revision deleted, or whole entry, page or redirect deleted | Error |
 | Validation fails | Error |
+| Revision edited after it was marked, when the automatic withdrawal did not happen | Error |
 | Workflow approval missing, where a workflow is bound | Error |
 | Pinned revision is older than the live one, so publishing rolls back | Warning |
 | Already published, or already unpublished: the item will be skipped | Warning |

@@ -11,7 +11,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 ## Global constraints
 
 - Existing admin-ui and app-admin components only.
-- No storage or network calls inside loops, except the run itself, which must change items one at a time.
+- No storage or network calls inside loops, except in background tasks that must change records one at a time (runs, clones, deletes and large adds).
 - No code reads all content across models. Lists read link records only.
 - Times are stored in UTC.
 - Use cases return `Result`; GraphQL resolvers call one use case and hold no logic.
@@ -76,9 +76,14 @@ interface IReleaseTargetHandler {
   - `KeyValueStore` holds one **claim** per open target. Its value is the link record id.
   - Each release has a `KeyValueStore` collection with its link record ids.
   - Records are then loaded by id, in batches.
-- **One open link per target:** the claim is written only if none exists.
-- **One operation per release:** run, retry, undo, and adding, removing or withdrawing items all take the release's lock with a conditional write. This also decides between a withdrawal and a starting run.
-- **Repair:** a claim whose link record is missing or finished, or a lock whose holder has stopped, is taken over by the next operation that meets it. A crash cannot block a target forever.
+- **One open link per target:** the claim is written only if none exists. After saving the link record, marking confirms that it still holds the claim, and deletes the record if not. A claim whose record is missing or finished can be taken over.
+- **One operation per release:** run, retry, undo, and adding, removing or withdrawing items take the release's lock with a conditional write.
+  - The lock has an owner token and an expiry that the owner renews, like `KeyValueTaskClaim`. The expiry is longer than the slowest single item.
+  - A busy lock means the operation is refused, not queued. This decides between a withdrawal and a starting run.
+  - The active operation is stored on the release. After an expired lock is taken over, only that unfinished operation may continue.
+- **The link record decides** which release an item belongs to. The collection is written before the record when adding, and after it when removing. Collection entries whose record disagrees are ignored.
+- **Edited after marking:** the link record stores when the marked revision was last saved. The check, and the run right before each item, report an error if that time has changed. This catches edits that the automatic withdrawal missed, for example because the lock was busy.
+- Cloning, deleting and adding many items run in a background task.
 - Filter options for models and users come from `GetUniqueFieldValuesUseCase` on the link model.
 
 ### Runs
@@ -86,9 +91,9 @@ interface IReleaseTargetHandler {
 - One background task handles run, retry, undo and automatic revert. It checks the time limit between items and continues in a new iteration.
 - For each item it saves the live state, applies the change, reads the live state again and saves the result.
 - It runs without authorization, inside `IdentityContext.withIdentity` of the marking user.
-- An `AsyncLocalStorage` scope with the release id marks the run's own changes, like `ScheduledPublishRun` in workflows. All guards ignore changes made inside it.
+- An `AsyncLocalStorage` scope with the release id marks the run's own changes, like `ScheduledPublishRun` in workflows. Guards ignore these changes for that release only, so undoing release A still resets the check of release B.
 - **Recovery:** background tasks on AWS have no recovery. Each iteration therefore arms a one-time "watchdog" schedule, with the attempt number in its target id, because the scheduler deletes a job after it ran. If it fires while the release is busy and has made no progress, the task starts again, and gives up after 3 attempts. On standalone, tasks also recover themselves, so the runner checks that it still holds the lock before each item.
-- **Checks:** after an edit, only the changed items are checked again, in the request. Full checks run in a background task, because a request ends after 30 seconds and a release has no item limit. "Run now" and "Schedule" show the check as in progress.
+- **Checks:** after an edit, only the changed items are checked again, in the request. Full checks run in a background task, because a request ends after 30 seconds and a release has no item limit. "Run now" and "Schedule" show the check as in progress, and the task itself continues with the run or the scheduling when it passes. If the run time has become too close by then, scheduling fails with that reason. A check result is saved only if the release has not changed since the check began.
 
 ### Scheduling
 
@@ -105,7 +110,7 @@ interface IReleaseTargetHandler {
 | After update | Record withdrawn, for the marked revision or redirect. |
 | After publish, republish, unpublish, create as published, delete, trash; review changed | Check result reset to "not checked". |
 
-Changes made by the run itself are ignored in all three rows.
+A run's own changes are ignored in all three rows, for its own release.
 
 **Without a license**, the guards and the schedule refusal let everything through, so content is never stuck behind a hidden feature. Only a release that is already Running keeps its protection. Models and run handlers stay registered. `api-workflows` registers nothing without its own license, so its review lookups and restore scope are optional dependencies.
 
@@ -153,7 +158,7 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
-| 1. Foundation | Package, license flag, permissions, models, settings, conditional-write guards | Flag off hides the API; two parallel claims on one target give one winner; an orphaned claim is taken over |
+| 1. Foundation | Package, license flag, permissions, models, settings, conditional-write guards, `getMany` | Flag off hides the API; two parallel claims on one target give one winner; an orphaned claim is taken over |
 | 2. Marking (CMS entries) | CMS target handler, mark, withdraw, replace, eligible list, guards on updates and schedules | Rules of spec sections 2 and 3 pass for entries |
 | 3. Releases | Create, edit, items, clone, delete, readiness check | Rules of spec sections 4 and 5 pass; GraphQL API is stable for the admin |
 | 4. Runs | "Run now", both failure modes, retry, undo, recovery with the watchdog, publishing without checks for restores | The run and undo rules of spec sections 6 and 7 pass, including a task killed between two items |
