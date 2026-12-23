@@ -1,7 +1,7 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
-import type { SharedReads } from "./SharedReads.js";
+import type { SharedReads } from "~/shared/SharedReads.js";
 import type { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 
 /** The resolved settings of a menu's nodes: the menu's cascade plus each node's overrides. */

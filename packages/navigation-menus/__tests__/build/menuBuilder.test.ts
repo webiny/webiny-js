@@ -15,7 +15,7 @@ import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import type { TestListItem } from "~tests/helpers/buildNodeTypes.js";
 import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
-import { SharedReads } from "~/api/domain/SharedReads.js";
+import { SharedReads } from "~/shared/SharedReads.js";
 import { MenuBuilder } from "~/api/features/MenuBuilder/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";

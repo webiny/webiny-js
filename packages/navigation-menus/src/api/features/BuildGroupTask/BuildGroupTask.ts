@@ -20,7 +20,7 @@ import { GroupWatches } from "~/api/features/GroupWatches/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
-import { SharedReads } from "~/api/domain/SharedReads.js";
+import { SharedReads } from "~/shared/SharedReads.js";
 import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import { MenuTreesWatchIds } from "~/api/domain/MenuTreesWatchIds.js";
 import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";

@@ -12,7 +12,7 @@ import type { NavigationResolvedSettings } from "@webiny/navigation-menus/api/co
 import type { NavigationSettingsLevel } from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
 import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions/index.js";
-import { SharedReads } from "@webiny/navigation-menus/api/domain/SharedReads.js";
+import { SharedReads } from "@webiny/navigation-menus/shared/SharedReads.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
