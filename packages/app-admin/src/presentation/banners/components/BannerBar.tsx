@@ -4,6 +4,7 @@ import { Button } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
+import { useAdminUi } from "@webiny/admin-ui";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 import { createReactiveComponent } from "~/presentation/createReactiveComponent.js";
 import { BannersPresenterFeature } from "../feature.js";
@@ -24,11 +25,16 @@ const TEXT_CLASS_NAMES: Record<BannersPresenter.Banner["variant"], string> = {
     error: "text-neutral-light"
 };
 
+const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
+const MARKDOWN_EMPHASIS = /[*_`]/g;
+
+// The tooltip is a plain `title`, so it gets the message without markdown syntax.
 function fullText(banner: BannersPresenter.Banner): string {
+    const message = banner.message.replace(MARKDOWN_LINK, "$1").replace(MARKDOWN_EMPHASIS, "");
     if (!banner.title) {
-        return banner.message;
+        return message;
     }
-    return `${banner.title} ${banner.message}`;
+    return `${banner.title} ${message}`;
 }
 
 /**
@@ -40,6 +46,7 @@ function fullText(banner: BannersPresenter.Banner): string {
  */
 export const BannerBar = createReactiveComponent(() => {
     const { presenter } = useFeature(BannersPresenterFeature);
+    const { compileMarkdown } = useAdminUi();
     const { banner } = presenter.vm;
 
     if (!banner) {
@@ -84,11 +91,14 @@ export const BannerBar = createReactiveComponent(() => {
             <span />
             <Text
                 size={"sm"}
-                className={cn("truncate text-center", TEXT_CLASS_NAMES[banner.variant])}
+                className={cn(
+                    "truncate text-center [&_a]:underline",
+                    TEXT_CLASS_NAMES[banner.variant]
+                )}
                 title={fullText(banner)}
             >
                 {banner.title ? <strong>{`${banner.title} `}</strong> : null}
-                {banner.message}
+                {compileMarkdown(banner.message)}
             </Text>
             <div className={"flex items-center justify-self-end gap-xs"}>
                 {action}
