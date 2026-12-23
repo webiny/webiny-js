@@ -46,7 +46,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - Test: `__tests__/api/domain/scheduleTransitions.test.ts`
 
 **Interfaces:**
-- Produces: `schedule`, `recordSchedulingFailure`, `cancelSchedule`, exactly as in contracts.md, "Transitions on `ContentRelease`".
+- Produces: `schedule`, `recordSchedulingFailure`, `cancelSchedule`, `clearOperationReport`, exactly as in contracts.md, "Transitions on `ContentRelease`".
 
 - [ ] **Step 1: Write the failing tests** (now is `2026-12-03T14:00:00.000Z`)
   - "a Draft with a passed check becomes Scheduled": status `"scheduled"`, `scheduledBy` is the given user, `operationReport` null, `failureReport` and `runAt` unchanged
@@ -55,7 +55,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
   - "the run time must be 65 seconds ahead": now + 64 s, a time in the past and no run time → `"runTimeTooClose"`; now + 65 s → ok
   - "only a Draft can be scheduled": the other five statuses → `ContentReleases/Release/InvalidStatus`
   - `cancelSchedule`: "returns to Draft and keeps items, run time, check and failure report"; `scheduledBy` null; the other five statuses → `InvalidStatus`
-  - `recordSchedulingFailure`: "stores an operation report of type `schedule`, keeps the failure report and stays Draft"; every other status → `InvalidStatus`
+  - `recordSchedulingFailure`: "stores an operation report of type `schedule`, keeps the failure report and stays Draft"; "keeps the skipped items of the stored report"; every other status → `InvalidStatus`
 - [ ] **Step 2: Run them** with `yarn test packages/content-releases/__tests__/api/domain/scheduleTransitions.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the schedule transitions`
@@ -126,7 +126,7 @@ Decisions:
 - Consumes: `ReleaseJobs`, the transitions of task 1, `StartFullCheckUseCase`, which gets its second argument here.
 - Produces: `ScheduleReleaseUseCase`, `CancelScheduleUseCase`, `HandleCheckFollowUpUseCase`.
 
-**`ScheduleRelease`**, under the release lock: right, busy check, status Draft, then refuse at once what a check cannot repair (`"empty"`, `"runTimeTooClose"`; wrong counts after a crash are corrected by "Check release"), then `StartFullCheck(release, { type: "schedule", requestedBy })`. A stored failed check does not refuse: the new check decides. The answer is still a Draft with `checkInProgress` true. If the task could not be started, the use case saves a scheduling failure and returns the release with it.
+**`ScheduleRelease`**, under the release lock: right, busy check, status Draft, then refuse at once what a check cannot repair (`"empty"`, `"runTimeTooClose"`; wrong counts after a crash are corrected by "Check release"), then `StartFullCheck(release.clearOperationReport(), { type: "schedule", requestedBy })`, so the message of an earlier attempt disappears. A stored failed check does not refuse: the new check decides. The answer is still a Draft with `checkInProgress` true. If the task could not be started, the use case saves a scheduling failure and returns the release with it.
 
 **The check task** calls `HandleCheckFollowUp` after it has saved the completed check, under the same lock:
 
@@ -148,12 +148,14 @@ Decisions:
     - "a release without Release Content and without items can be scheduled"
     - "the run time becomes too close during the check": run time 70 seconds ahead, the check takes 10 → Draft, `operationReport.error.code` `ContentReleases/Release/NotReady`, no jobs
     - "a change during the check is reported": reset the token between two passes → Draft with the "changed" message in `operationReport`, no jobs
+    - "items added while the check runs: the skipped ones and the scheduling message are both in operationReport"
     - "two clicks schedule once and leave no operation report": the first task finishes after the second
     - "a failing scheduler leaves a Draft with a message and no job": `operationReport.error.code` `Scheduler/Service/Error`
     - "a crash after the jobs were created leaves a Draft": fail the save → release Draft; executing the run job starts nothing
     - "a task that cannot start is reported"; "so is a task error, an abort and the maximum iterations"
     - "only a Draft": the other five statuses → `InvalidStatus`; "a locked release" → `ContentReleases/Release/Busy`; "needs Manage releases"
     - "a successful schedule clears a scheduling message and keeps the failure report"
+    - "a second attempt removes the message of the first at once, and keeps the failure report"
   - Cancel: "returns to Draft with items, run time and failure report, and removes both jobs"; "a Draft and a Running release are refused": `InvalidStatus`; "needs Manage releases"
   - Changes to a Scheduled release (table; jobs through the real use cases of phases 2 and 3)
     - item added, removed, withdrawn, replaced; run time, early check, steps changed → `"draft"`, run time kept (or as given), no jobs left

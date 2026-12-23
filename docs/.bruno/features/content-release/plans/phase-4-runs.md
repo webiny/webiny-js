@@ -368,7 +368,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 **Giving up:** every item that the run changed and that has no result, and the current and all later step undos, count as failed, without further calls. Items the run did not change are `unchanged`, as in step 2.
 
 - [ ] **Step 1: Write the failing tests**
-  - "Revert everything stops at the first failed item and puts the others back": items 1 and 2 succeed, 3 fails, 4 waits → 4 never touched, 2 then 1 restored; status `"draft"`, report `autoRevert` with the run id and item 3 with its error in `items`, links `"inRelease"` with claims, run outcome `"reverted"`, one event with reason `"reverted"` and none with `"failedItems"`
+  - "Revert everything stops at the first failed item and puts the others back": items 1 and 2 succeed, 3 fails, 4 waits → 4 never touched, 2 then 1 restored; status `"draft"`, report `autoRevert` with the run id and no items; the run entry has item 3 with its error in `failedItems`, links `"inRelease"` with claims, run outcome `"reverted"`, one event with reason `"reverted"` and none with `"failedItems"`
   - "a failing item is tried three times": fails twice, then works → `"succeeded"`, no revert; three failures → `apply` count 3
   - "a published item returns to its previous revision, or goes offline"; "an unpublished one is published again"; "skipped and unchanged failed items are left alone": `undoOutcome` `"unchanged"`
   - "an item that could not be restored makes the release Reverted": `revertFailed`, `undo.counts.failed` 1, links finished, claims free

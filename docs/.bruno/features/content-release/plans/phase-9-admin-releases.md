@@ -237,7 +237,7 @@ The first matching reason disables an action:
   - `ReleaseActivityTag`: one test per row; "an automatic revert during a run and during a retry reads Reverting…"; "a run, an add and a finished undo have none"
   - `ReleaseStatusLine`: one test per text; "a Draft with only a scheduling message has no Last run failed"; "a Scheduled release with a failure report does not show it"; "names no fixed number of hours"
   - `ItemCounts`: `{ "publish:cmsEntry": 12, "unpublish:wbPage": 1, "publish:wbRedirect": 2 }` → `["Publish: 12 entries", "Turn on: 2 redirects", "Unpublish: 1 page"]`, `total` 15; `{ "cmsEntry": 5 }` → `["5 entries"]`
-  - `RunProgress`: "null without an active operation"; "the current step is Running, a step with waitingUntil is Waiting until <time>, later ones are Pending"; "an automatic revert has the title Putting content back" (`run.undo` unfinished)
+  - `RunProgress`: "null without an active operation"; "the current step is Running, a step with waitingUntil is Waiting until <time>, later ones are Pending"; "an automatic revert has the title Putting content back" (`run.undo` unfinished, or for a retry the `undo` of the release)
   - `RetryStart`: "is the first step that stopped or has failed items"; "a step that failed with continue is not it"
   - `ReleaseErrorText`: `ContentReleases/Release/NotReady` with `"checkNotPassed"`, `"empty"`, `"runTimeTooClose"` → three texts; any other code → the API's message
 - [ ] **Step 2: Run them** one file at a time: `yarn test packages/content-releases/__tests__/admin/domain/<Class>.test.ts`. Expected: FAIL. **Step 3: Implement.**
@@ -476,17 +476,17 @@ Summary: the lines of `ItemCounts`; the steps by name in order; "If items fail: 
 | Partially released, a step stopped | warning: "<step> stopped the release: <message>. The content stays live." |
 | A step failed with "continue" | warning line: "<step> failed: <message>. The release went on." |
 | Reverted | info: "Undone <time> by <user>." With unresolved failures, warning: "N could not be restored." |
-| Draft, report `finalCheck` | danger: "Last run on <time> failed: final check. Nothing was published." with the error count |
+| Draft, report `finalCheck` | danger: "Last run on <time> failed: final check. Nothing was published." with the error count, unavailable steps included |
 | Draft, report `finalCheck` without a check result (`errors` null) | danger: "Last run on <time> failed: final check. <message> Nothing was published.", no count |
-| Draft, report `autoRevert` | danger: "Last run on <time> failed at <step>. Everything was reverted, so this release is a Draft again." The step is "Release Content" when items failed; when another step decided it, its message follows |
+| Draft, report `autoRevert` | danger: "Last run on <time> failed at <step>. Everything was reverted, so this release is a Draft again." The step is `stepId`; the message of `error` follows when there is one |
 | Draft, report `step` | danger: "Last run on <time> failed at <step>: <message>. Nothing was published." |
 | Draft, report `license` | danger: "The release did not run on <time>, because there is no valid license." |
 | Any status, `operationReport.error` | danger, closable: "The undo did not start: <message>", "The retry did not start: <message>"; for the type `schedule` "The release could not be scheduled: <message>" |
 
 **Failure report** (4g, D115, D117). `<time>` is its `createdOn`; the label of the step comes from the run `runId`. It shows only while the release is a Draft, and above a scheduling message when there are both.
 
-- "View report", for every kind except `license`, opens `FailureReportDrawer`: for `finalCheck` the unavailable steps and `items`, or the message when there are none; else the steps of the run with state, time range and error, then `items`. Items show title, type and error, and "and N more" from `itemCount`. Successful items are not listed, because they are not stored per run.
-- "Dismiss", only with "Manage releases", calls `DismissFailureReport` with the report's `createdOn` and applies the answer. It asks nothing. A refusal shows the server's message and keeps the alert.
+- "View report", for every kind except `license`, opens `FailureReportDrawer`: for `finalCheck` the unavailable steps and `items`, or the message when there are none; else the steps of the run `runId` with state, time range and error, then the `failedItems` of its "Release Content" step. Items show title, type and error, and "and N more" from `itemCount` or that step's `counts.failed`. Successful items are not listed, because they are not stored per run.
+- "Dismiss", only with "Manage releases", calls `DismissFailureReport` with the report's `createdOn` and applies the answer. It asks nothing. A refusal shows the server's message and reads the release again, so a run or schedule started meanwhile appears.
 
 Without "Release Content", texts about content are left out.
 
@@ -500,7 +500,7 @@ Without "Release Content", texts about content are left out.
 
 - [ ] **Step 1: Write the failing tests**
   - Progress: "shows the final check, not the results of the run before"; "shows a waiting step with its time"; "a running undo keeps the Released tag, adds Undoing… and shows the progress"; "the info alert says that everything is locked"; "an automatic revert has its own title"
-  - Alerts: one test per row; "the report is hidden while the release is Scheduled and shown again after cancelling"; "it disappears when the next run starts"; "a scheduling message does not replace it"; "Dismiss sends the id and `createdOn`, and removes the alert here and Last run failed in the list"; "a View user has View report but no Dismiss"; "a missing license has no View report"; "a step failure with continue does not hide that the release is Released"
+  - Alerts: one test per row; "the report is hidden while the release is Scheduled and shown again after cancelling"; "it disappears when the next run starts"; "a scheduling message does not replace it"; "Dismiss sends the id and `createdOn`, and removes the alert here and Last run failed in the list"; "a dismissal refused because a run has started shows the message, and the page then shows the run"; "a View user has View report but no Dismiss"; "a missing license has no View report"; "a step failure with continue does not hide that the release is Released"
   - Drawer: "shows the steps of the run and its failed items"; "shows 100 of 120 check errors and 'and 20 more'"; "names an unavailable step"; "a final check that could not be completed shows its message"
   - History: "groups steps per run, newest first"; "shows 100 of 130 failed items and 'and 30 more'"; "names the user who scheduled a scheduled run"
   - Undo: "lists the changed items and says that they are overwritten"; "with the window off it shows no deadline"; "an undo refused because a target is in a Running release shows the message", once as the answer of the mutation and once as `operationReport.error`: `ContentReleases/Target/Busy`

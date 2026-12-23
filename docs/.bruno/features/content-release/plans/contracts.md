@@ -238,7 +238,8 @@ class ContentRelease {
     withCheck(check: ReadinessCheck): ContentRelease;
     startOperation(op: ReleaseOperation): Result<ContentRelease, ReleaseBusyError>;   // clears operationReport
     withOperationProgress(operationId: string, p: { done: number; now: Date; stepId?: string | null; waitingUntil?: string | null }): ContentRelease;   // sets progressOn; a missing field stays
-    finishOperation(operationId: string, report: ReleaseOperationReport | null): ContentRelease;
+    finishOperation(operationId: string, report: ReleaseOperationReport | null): ContentRelease;   // null keeps the stored report: startOperation cleared it, so it can only be a scheduling failure from meanwhile
+    clearOperationReport(): ContentRelease;                             // phase 5, when "Schedule" starts its check
 }
 interface ItemActionCounts { publish: number; unpublish: number }          // by the action stored on the links
 interface ReleaseSettingsInput {
@@ -716,8 +717,9 @@ interface ReleaseFailureReport {
     kind: "finalCheck" | "autoRevert" | "license" | "step"; createdOn: string; stepId: string | null;
     runId: string | null; check: CheckResult | null; error: ReleaseItemError | null;
     // finalCheck: `check` when the check found errors, else null with `error`, for example when it could not be completed
-    items: ReleaseContentResult["failedItems"];   // first 100. finalCheck: the items with an error, each with its first error finding; autoRevert: the failed items of the run; else []
-    itemCount: number;                            // exact
+    // stepId: the step that stopped or reverted the run ("releaseContent" when failed items did); null for finalCheck and license. error: the message of that step; null for "releaseContent"
+    items: ReleaseContentResult["failedItems"];   // finalCheck only: the first 100 items with an error, each with its first error finding. Else []: the failed items of an automatic revert are in the run runId
+    itemCount: number;                            // exact for finalCheck, else 0
 }
 ```
 
@@ -736,7 +738,7 @@ Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses ever
 | Method | From → to | Notes |
 | --- | --- | --- |
 | `schedule(p: { currentToken: string; scheduledBy: PublishingUser; now: Date })` | draft → scheduled | `ReleaseNotReadyError` with `data.reason` `"checkNotPassed"`, `"empty"` (`isEmpty()`: only with "Release Content") or `"runTimeTooClose"` (no run time, or under 65 seconds ahead, `SCHEDULE_MIN_FUTURE_SECONDS`); clears `operationReport` and keeps `failureReport` |
-| `recordSchedulingFailure(p: { error: ReleaseItemError; now: Date })` | draft | stores an `operationReport` of type `"schedule"`, without skipped items: the check failed or the run time became too close while the check ran. `failureReport` stays |
+| `recordSchedulingFailure(p: { error: ReleaseItemError; now: Date })` | draft | stores an `operationReport` of type `"schedule"` and keeps the `skipped` items of the stored report: the check failed, the release changed, or the run time became too close while the check ran. `failureReport` stays |
 | `cancelSchedule()` | scheduled → draft | keeps items, run time and `failureReport` |
 | `startRun(p: { operation: ReleaseOperation })` | draft, scheduled → running | `ReleaseNotReadyError` `"empty"`; clears `failureReport` |
 | `rejectRun(p: { report: ReleaseFailureReport })` | scheduled, running → draft | final check failed (from running) or no license (from scheduled); nothing is added to `runs` |
@@ -800,7 +802,7 @@ The watchdog does nothing when its operation is no longer the active one.
 | --- | --- | --- |
 | `runRelease(id)`, `retryRelease(id, from)`, `undoRelease(id)`, `retryUndo(id)` | `ContentRelease`, with the active operation | 4 |
 | `dismissUndoFailures(id, linkIds, stepIds)` | `ContentRelease` | 4 |
-| `dismissFailureReport(id, createdOn: DateTime!)` | `ContentRelease` | 4 |
+| `dismissFailureReport(id, createdOn: DateTime!)`; the resolver passes `createdOn.toISOString()` | `ContentRelease` | 4 |
 | `getRetryPreview(id)`, `getUndoPreview(id)` | `ContentReleaseChangePreview` | 4 |
 | `scheduleRelease(id)`, `cancelSchedule(id)` | `ContentRelease` | 5 |
 
@@ -984,7 +986,6 @@ Phase 8 creates, in `packages/content-releases`:
 - **Admin extension points** (phase 8, **need approval**; none is a DI token):
   - `app-website-builder`: `Editor.setReadOnly(source: string, isReadOnly: boolean): void`; the decoratable components `EditRedirectDialogContent` (around the form) and `EditRedirectDialogFooterStart` (left side of the footer, null by default); `canSave: boolean` on `IEditRedirectViewModel`.
   - `app-scheduler`: the decoratable hook `useScheduleDialogNotice(params: { namespace: string; targetId: string; title: string }): React.ReactElement | null`.
-- `app-admin` (phase 8): the optional `isAcceptDisabled?: boolean` on the parameters of `useDialogs().showDialog`, false by default. Screen 1h shows a disabled "Schedule", which the shared dialog cannot do today.
 - License flag: `canUseContentReleases(): boolean` on `ILicense` and `WcpContext`, `PROJECT_PACKAGE_FEATURE_NAME.CONTENT_RELEASES = "contentReleases"`, flag `contentReleases` (phase 1). The admin gates with `useFeatureFlags().isEnabled("contentReleases")` (phases 8, 9).
 - `IScheduleActionErrors` gains `inRelease: ReleaseTargetInReleaseError` by module augmentation, as `ApprovedReviewPublishRule/abstractions.ts` does (phase 2).
 - **Publishing without validation** (phase 4, for `restore` only):

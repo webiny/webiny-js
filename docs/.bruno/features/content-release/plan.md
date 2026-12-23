@@ -43,7 +43,6 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
 | `app-website-builder` | Two slots in the redirect edit dialog: around the form and on the left of the footer. One composed read-only source in the page editor. |
 | `webiny` | The public export `webiny/api/content-releases` with `ReleaseStep` and its types. |
-| `app-admin` | An optional disabled state for the accept button of `useDialogs().showDialog`, which the schedule dialog needs (1h). |
 | `app-scheduler` | A slot in the shared schedule dialog, filled by the providers with the "in a release" state. The package itself cannot depend on an extension. |
 | `notifications`, `notifications-integrations` | Six notification types and a click target per type. `notifications-integrations` sends them, in-app and by email, from the events of the main package, as it does for workflows. |
 

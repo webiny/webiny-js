@@ -93,7 +93,7 @@ interface ReleaseMessageData {
 }
 class UtcTime { static from(iso: string): UtcTime; toString(): string }   // "3 Dec 2026, 15:00 UTC"
 class EarlyCheckFailedMessage { static from(p: { release: ContentRelease; result: CheckResult; items: CheckErrorItem[] }): ReleaseMessage }
-class FinalCheckFailedMessage { static from(p: { release: ContentRelease; report: ReleaseFailureReport; items: CheckErrorItem[] }): ReleaseMessage }
+class FinalCheckFailedMessage { static from(p: { release: ContentRelease; report: ReleaseFailureReport }): ReleaseMessage }
 class RunFailedMessage { static from(p: ReleaseRunFailedEvent["payload"] & { now: Date }): ReleaseMessage }
 class ItemWithdrawnMessage { static from(p: ReleaseItemWithdrawnEvent["payload"]): ReleaseMessage }
 class ItemReplacedMessage { static from(p: ReleaseItemReplacedEvent["payload"]): ReleaseMessage }
@@ -243,11 +243,11 @@ Decisions:
 Each handler builds the message and calls the notifier. It catches everything, because `EventPublisher` calls the handlers one after another and passes on what they throw.
 
 - Five events: `release.recipientIds`, link to the release. Eligibility removed: `link.publishingUser.id`, link from `getContentPath(link.ref)`.
-- The two check events carry counts only. Their handlers read up to 10 items with `ListReleaseItemsUseCase`, `where: { checkSeverity: "error" }`, in `withoutAuthorization`. OpenSearch can miss results saved a moment ago. The email then lists fewer items, but its counts are exact. If the read fails, the email goes out without items. For a final check with `check: null` nothing is read.
+- The final check event carries its items in `report.items`; nothing is read for it. The early check event carries counts only: its handler reads up to 10 items with `ListReleaseItemsUseCase`, `where: { checkSeverity: "error" }`, in `withoutAuthorization`. OpenSearch can miss results saved a moment ago. That email then lists fewer items, but its counts are exact. If the read fails, it goes out without items.
 
 - [ ] **Step 1: Write the failing tests**
   - Handlers, with a recording notifier: one test per event → recipients, type, link and actor as above; "the user who withdrew the item is notified too when they are on the list"; "an empty Notify list does nothing"
-  - "a final check that gave up is notified too": `check` null → one notification, no item list read
+  - "a final check event reads no item list", with items and with `check` null → one notification each
   - "a failing notifier, item list or content path does not throw"
   - "a successful run, an undo and `ReleaseReturnedToDraft` send nothing"
   - Integration, with the extensions of `notifications`, `content-releases` and this package, a fake target handler and a recording mail transport

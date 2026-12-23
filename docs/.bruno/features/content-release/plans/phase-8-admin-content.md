@@ -243,12 +243,12 @@ A locked revision cannot be edited in place, so the sentence about editing would
 ### Task 3: The slot in the schedule dialog
 
 **Files:**
-- Create `packages/app-scheduler/src/presentation/scheduleDialog/useScheduleDialogNotice.ts`; modify `useScheduleDialog.tsx`, `components/FormComponent.tsx` and `src/index.tsx` (export)
-- Modify `packages/app-admin/src/components/Dialogs/DialogsContext.tsx` and `Dialog.tsx`: `isAcceptDisabled` (contracts.md, "Changes to other packages used later")
+- Create `packages/app-scheduler/src/presentation/scheduleDialog/useScheduleDialogNotice.ts`; modify `useScheduleDialog.tsx` and `src/index.tsx` (export)
+- Create `packages/app-scheduler/src/presentation/scheduleDialog/components/ScheduleNoticeDialog.tsx`, registered with `AdminConfig.Dialog` in `src/index.tsx`. It composes the admin-ui `Dialog` with a disabled `Dialog.ConfirmAction`, because the shared `showDialog` cannot disable its button
 - Create `packages/content-releases/src/admin/presentation/marking/components/ReleaseScheduleNotice.tsx`
 - Test: `packages/app-scheduler/src/presentation/scheduleDialog/useScheduleDialogNotice.test.tsx`; `packages/content-releases/__tests__/admin/presentation/ReleaseScheduleNotice.test.tsx`
 
-**Interfaces:** Produces: `useScheduleDialogNotice({ namespace, targetId, title })`, a decoratable hook like `useCanDragElement` in `app-website-builder`, which returns null by default. When it returns an element, `showDialog` shows that element above the form as in 1h: date and time disabled, "Cancel", a disabled "Schedule", and no request for a current schedule, because a marked target cannot have one. `useScheduleDialog` passes its `target.id` and `target.title`; `TargetReleaseState` has no title, and `ReleaseTarget` needs one. Providers decorate the hook for their own namespaces and pass every other call to the original.
+**Interfaces:** Produces: `useScheduleDialogNotice({ namespace, targetId, title })`, a decoratable hook like `useCanDragElement` in `app-website-builder`, which returns null by default. When it returns an element, `showDialog` opens `ScheduleNoticeDialog` with `useDialogs().openNamedDialog` instead of the form. It shows that element as in 1h: date and time disabled, "Cancel", a disabled "Schedule", and no request for a current schedule, because a marked target cannot have one. `useScheduleDialog` passes its `target.id` and `target.title`; `TargetReleaseState` has no title, and `ReleaseTarget` needs one. Providers decorate the hook for their own namespaces and pass every other call to the original.
 
 `ReleaseScheduleNotice` takes a `ReleaseTarget` and shows an info `Alert` with the texts below. It shows for every revision and both actions (`blocksScheduling`).
 
@@ -266,7 +266,7 @@ If the state is not loaded when the user clicks, the normal form opens and the A
 
 - [ ] **Step 1: Write the failing tests**
   - "without a decorator the dialog is unchanged": date field, "Schedule Publish"
-  - "a notice disables date, time and Schedule, keeps Cancel, and loads no schedule"; "`isAcceptDisabled` is off by default", for a dialog of `app-admin`
+  - "a notice disables date, time and Schedule, keeps Cancel, and loads no schedule"
   - "two decorators for different namespaces do not affect each other"; "the hook gets the title of the target"
   - "a notice that appears after the first render is used": the state arrives after mount, in a caller that is not an observer → the click shows the notice and the disabled form
   - `ReleaseScheduleNotice`: one exact string per row, for the marked revision, another revision and a redirect; the name is a link only with `canViewRelease`

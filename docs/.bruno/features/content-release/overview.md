@@ -26,7 +26,6 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 - **The start of building, and approval of the phase 1 plan**, [plans/phase-1-foundation.md](./plans/phase-1-foundation.md).
 - **Approval of abstractions:** `ReleaseStep`, before phase 3; before phases 4 and 5 the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
 - **Confirmation of the detail in D116** about default steps that are no longer available.
-- **Approval of a change to the shared admin dialog**, before phase 8: an optional `isAcceptDisabled` on `showDialog` in `app-admin`, for the disabled "Schedule" button in 1h.
 - **Approval of a fifth admin extension point**, before phase 8: a slot on the left of the redirect dialog's footer (`EditRedirectDialogFooterStart`), because the designer put the action there.
 - **Approval of four admin extension points**, before phase 8, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
 - **"Partially released"** is a provisional status name.
@@ -39,7 +38,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- The plans were brought in line with D115–D117. Those changes are still to be reviewed by a subagent that did not write them.
+- Nothing open. The plans were brought in line with D115–D117, reviewed, and the findings applied. The designer's reply to the corrections may bring further changes.
 
 ### Rules for whoever continues
 
