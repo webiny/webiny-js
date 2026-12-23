@@ -6,30 +6,28 @@ Entry point for anyone (human or agent) working on the Content Releases module.
 - [decisions.md](./decisions.md): the log of numbered decisions behind the spec. Later decisions override earlier ones.
 - [designer-brief.md](./designer-brief.md): the brief the design was based on. Historical.
 
-## Where we are (paused 2026-12-23)
+## Where we are (2026-12-23)
 
-Planning only. **No product code has been written.** Work is paused after the reviews of phases 4 to 9.
+Planning only. **No product code has been written.**
 
 | Document | State |
 | --- | --- |
-| [spec.md](./spec.md) | Approved by the owner; the release steps in section 6 were added later with the owner and have passed review |
-| [plan.md](./plan.md) | Approved by the owner; later additions have passed review |
-| [plans/contracts.md](./plans/contracts.md), phases 1 to 9 | Written and reviewed. **The last review findings are not applied yet**, see [plans/reviews/](./plans/reviews/) |
-| Phase 10 | Not written |
+| [spec.md](./spec.md), [plan.md](./plan.md) | Approved by the owner; later additions have passed review |
+| [plans/contracts.md](./plans/contracts.md), phases 1 to 9 | Written and reviewed; all findings in [plans/reviews/](./plans/reviews/) are applied and confirmed |
+| Phase 10 | Written, in review |
 
 ### Next steps
 
-1. Apply the findings in `plans/reviews/`. Start with the two blockers: marking must check folder write rights (phases 2 and 6), and scheduler jobs need the due time in their id (contracts, phase 5).
-2. Have the changes confirmed by a reviewer who did not make them.
-3. Write phase 10 (end-to-end tests, performance check, docs) and have it reviewed.
-4. Review the spec, contracts and all ten plans together once.
-5. The owner approves each phase plan before its code is written.
+1. Apply the review of phase 10 and the final check across all documents.
+2. The owner approves each phase plan before its code is written, starting with phase 1.
 
 ### Waiting for the owner
 
 - **Approval of abstractions:** `ReleaseStep`; the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
 - **Approval of four admin extension points**, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
 - **"Partially released"** is a provisional status name.
+- **Performance limits** proposed in phase 10: a release with 1,000 items runs within 15 minutes and is checked within 2.
+- **License server:** it must send the new flag, first for the CI project.
 
 ### Waiting for the designer
 
