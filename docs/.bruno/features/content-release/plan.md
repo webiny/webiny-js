@@ -23,7 +23,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 
 | Package | Contains |
 | --- | --- |
-| `@webiny/content-releases` | Releases, eligible list, check, runs, undo, scheduling, notifications, settings, permissions, the "Releases" screens, and shared UI for the providers: "Mark eligible" and "Withdraw" dialogs, release bar, Release cell |
+| `@webiny/content-releases` | Releases, eligible list, check, runs, undo, scheduling, the events that notifications are sent from, settings, permissions, the "Releases" screens, and shared UI for the providers: "Mark eligible" and "Withdraw" dialogs, release bar, Release cell |
 | `@webiny/content-releases-cms` | CMS entries: target handler, guards on entry changes, editor and list actions |
 | `@webiny/content-releases-wb` | WB pages and redirects: two target handlers, their guards, editor and list actions |
 
@@ -43,7 +43,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
 | `app-website-builder` | A slot in the redirect edit dialog. One composed read-only source in the page editor. |
 | `app-scheduler` | A slot in the shared schedule dialog, filled by the providers with the "in a release" state. The package itself cannot depend on an extension. |
-| `notifications`, `notifications-integrations` | Six notification types and a click target per type. |
+| `notifications`, `notifications-integrations` | Six notification types and a click target per type. `notifications-integrations` sends them, in-app and by email, from the events of the main package, as it does for workflows. |
 
 ## API design
 
