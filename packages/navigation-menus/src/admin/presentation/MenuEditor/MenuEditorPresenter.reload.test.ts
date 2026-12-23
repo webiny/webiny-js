@@ -305,6 +305,17 @@ describe("MenuEditorPresenter quiet reload", () => {
         expect(presenter.vm.expandedIds).toEqual(["a"]);
     });
 
+    it("reloads quietly after a build message although no build was shown", async () => {
+        await setup({ build: BUILT });
+        expect(presenter.vm.building).toBe(false);
+        getMenu.mockResolvedValueOnce(Result.ok(createDetails(REBUILT_TREE)));
+
+        await pollBuildEnd();
+
+        expect(getMenu).toHaveBeenCalledTimes(1);
+        expect(ids()).toEqual(["a", "b", "c"]);
+    });
+
     it("a quiet reload reads again only the expanded list nodes", async () => {
         const news: EditorNode = { ...node("news"), type: "testList" };
         const posts: EditorNode = { ...node("posts"), type: "testList" };

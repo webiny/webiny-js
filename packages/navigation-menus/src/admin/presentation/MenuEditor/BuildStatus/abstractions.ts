@@ -68,6 +68,11 @@ export interface BuildStatusStartInput {
 
 export interface IBuildStatusPresenter {
     vm: BuildStatusVm;
+    /**
+     * Grows by one when a read finds a build finished: one shown as building, or one only the
+     * build message told about (a sync from the copies drawer, a sync mode change).
+     */
+    readonly endedBuilds: number;
     attach(host: EditorHost): void;
     /**
      * Takes the load's status and listens for the group's build messages; while building, a

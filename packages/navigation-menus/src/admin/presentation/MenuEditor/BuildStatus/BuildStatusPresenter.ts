@@ -41,6 +41,9 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
     private sequence = 0;
     /** Removes the build message listener; set by `start`, called by `reset` and `dispose`. */
     private unsubscribe: (() => void) | null = null;
+    /** A build message came and no read has shown the finished build yet. */
+    private messageUnread = false;
+    endedBuilds = 0;
 
     constructor(
         private readonly getMenuBuildStatus: GetMenuBuildStatusUseCase.Interface,
@@ -61,6 +64,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
             | "rebuildMenu"
             | "stopMenuBuild"
             | "buildMessages"
+            | "messageUnread"
         >(this, {
             vm: computed,
             host: false,
@@ -70,6 +74,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
             timer: false,
             sequence: false,
             unsubscribe: false,
+            messageUnread: false,
             getMenuBuildStatus: false,
             rebuildMenu: false,
             stopMenuBuild: false,
@@ -166,12 +171,14 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         this.clearTimer();
         this.sequence += 1;
         this.input = input;
+        this.messageUnread = false;
         this.status = input.status;
         this.detailsOpen = false;
         this.unsubscribe?.();
         // Any tab's build of the group: read the status whether or not this tab shows it building.
         this.unsubscribe = this.buildMessages.subscribe(groupId => {
             if (groupId === this.input?.groupId) {
+                this.messageUnread = true;
                 void this.refresh();
             }
         });
@@ -213,8 +220,13 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         // A failed read keeps the last status; the fallback read goes on while it says building.
         if (result.isOk()) {
             const status = result.value;
+            const wasBuilding = this.status?.building ?? false;
             runInAction(() => {
                 this.status = status;
+                if (!status.building && (wasBuilding || this.messageUnread)) {
+                    this.messageUnread = false;
+                    this.endedBuilds += 1;
+                }
             });
         }
         this.schedule();

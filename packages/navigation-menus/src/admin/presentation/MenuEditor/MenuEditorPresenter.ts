@@ -587,12 +587,10 @@ class MenuEditorPresenterImpl
         });
         this.copyEditor.start();
         this.buildEndReaction = reaction(
-            () => this.build.vm.building,
-            (building, wasBuilding) => {
-                if (wasBuilding && !building) {
-                    void this.quietReload.run();
-                    this.copyEditor.buildEnded();
-                }
+            () => this.build.endedBuilds,
+            () => {
+                void this.quietReload.run();
+                this.copyEditor.buildEnded();
             }
         );
     }
