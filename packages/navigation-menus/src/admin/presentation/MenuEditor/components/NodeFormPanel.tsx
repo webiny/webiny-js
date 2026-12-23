@@ -41,7 +41,9 @@ export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPan
             icon={<Card.Icon icon={vm.typeIcon ?? <CategoryIcon />} label={vm.typeLabel} />}
             title={
                 <>
-                    <Heading level={4}>{title}</Heading>
+                    <Heading level={4} title={title} className={"line-clamp-2"}>
+                        {title}
+                    </Heading>
                     <Tag className={"shrink-0"} content={vm.headerTag} variant={"neutral-muted"} />
                     {vm.queryInvalid ? (
                         <Tag

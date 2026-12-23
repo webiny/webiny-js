@@ -1152,5 +1152,5 @@ Questions 148-150 were settled on 2026-12-23 without the designer, on the user's
 
 - 148: Tags of a "What changed" row go below the title and description, and wrap.
 - 149: the progress text sits 4 px below the bar.
-- 150: a long node title in the tree truncates, with the full title on hover; Tags and row actions keep their size. In the node form heading the title keeps wrapping, so it stays readable, and its Tags no longer shrink.
+- 150: a long node title in the tree truncates, with the full title on hover; Tags and row actions keep their size. In the node form heading the title takes at most two lines, with the full title on hover, and its Tags no longer shrink.
 - The two deviations from answer 147 stay: overrides-only changes are not listed, and placement reads "Show items".
