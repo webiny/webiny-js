@@ -269,5 +269,5 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
 
 ## Done when
 
-- [ ] The rules of spec sections 2 and 3 that concern the API pass for entries, on all three storage presets, with no skipped tests except the performance one.
+- [ ] The rules of spec sections 2 and 3 that concern the API pass for entries, on all four storage presets, with no skipped tests except the performance one.
 - [ ] `yarn check -p` passes for both packages; the measured list times are written in task 7.

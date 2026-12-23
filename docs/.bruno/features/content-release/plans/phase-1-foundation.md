@@ -280,5 +280,5 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
 ## Done when
 
 - [ ] Flag off hides the API (task 7); two parallel claims give one winner and an orphaned claim is taken over (task 6).
-- [ ] `yarn test`, `yarn test:os` and `yarn test:sql` pass for `packages/content-releases` with no skipped tests.
+- [ ] `yarn test`, `yarn test:os`, `yarn test:sql` and the Postgres run (contracts.md, "Tests") pass for `packages/content-releases` with no skipped tests.
 - [ ] `yarn check -p @webiny/content-releases` passes, and `ai-context/core-features-reference.md` mentions `KeyValueStore.getMany`, the `consistent` option and the new package.

@@ -260,6 +260,6 @@ interface TargetDriver {
 
 ## Done when
 
-- [ ] The tests of phases 2–5 pass for all three types on all three storage presets, with no skipped tests except those a type does not support.
+- [ ] The tests of phases 2–5 pass for all three types on all four storage presets, with no skipped tests except those a type does not support.
 - [ ] Case 4 of "Review focus" in plan.md is pinned by the trash test in task 4.
 - [ ] `yarn check -p` passes for `@webiny/content-releases-wb`, `@webiny/content-releases` and `@webiny/api-website-builder`.

@@ -267,6 +267,6 @@ Decisions:
 
 ## Done when
 
-- [ ] The rules of spec sections 4 and 5 pass on all three storage presets, with no skipped tests. The rules about scheduling and running that those sections mention are tested in phases 4 and 5.
+- [ ] The rules of spec sections 4 and 5 pass on all four storage presets, with no skipped tests. The rules about scheduling and running that those sections mention are tested in phases 4 and 5.
 - [ ] The GraphQL schema matches contracts.md, field by field.
 - [ ] `yarn check -p` passes for both packages.

@@ -548,6 +548,6 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - [ ] The run, retry and undo rules of spec sections 6 and 7 pass for entries, and with fake handlers for all three types.
 - [ ] `crash.test.ts` passes for every kill point.
 - [ ] Every test that contracts.md ("Tests") asks of this plan exists: task 3 (two), task 4 (two), task 6 (one), tasks 8 and 10 (three).
-- [ ] `yarn test`, `yarn test:os` and `yarn test:sql` pass for `packages/content-releases` and `packages/content-releases-cms`, with no skipped tests except the performance one of phase 2.
+- [ ] `yarn test`, `yarn test:os`, `yarn test:sql` and the Postgres run (contracts.md, "Tests") pass for `packages/content-releases` and `packages/content-releases-cms`, with no skipped tests except the performance one of phase 2.
 - [ ] A step written with `webiny` imports only passes the type check (task 13).
 - [ ] `yarn check -p` passes for `webiny`, `@webiny/content-releases`, `@webiny/content-releases-cms`, `@webiny/api-headless-cms` and `@webiny/api-workflows`.

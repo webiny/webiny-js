@@ -23,12 +23,12 @@
 **Blocked until:**
 
 1. The license server sends `contentReleases` for the project in the CI secret `E2E_WEBINY_PROJECT_ID` (task 1), and for one AWS test project (task 5).
-2. Somebody with an AWS account deploys two licensed projects, DynamoDB only and DynamoDB with OpenSearch (tasks 5 and 6).
+2. Somebody with an AWS account deploys three licensed projects: DynamoDB only and DynamoDB with OpenSearch (tasks 5 and 6), and Postgres (task 6 only).
 3. The designer's answers, or the confirmed defaults of phases 8 and 9, before the user guide is written (task 7).
 
 ## Review Focus
 
-1. A project is upgraded, not newly created: its OpenSearch cluster has no index for the new models. Lists must still filter and sort correctly (task 6, V1).
+1. The first record of a new model decides how OpenSearch maps its fields: a release named "2026-12-24" must not make later names fail (task 4).
 2. A step from a project fails on its first run, and the release manager retries: only that step repeats (task 3).
 3. The content user and the release manager are two people, and the manager has no access to the content: marking, running and undoing still work (task 2).
 4. The run history of a release that is run and reverted often reaches the size limit of a DynamoDB record (task 4).
@@ -37,7 +37,7 @@
 ## Decisions made here
 
 - **Three journeys, not one per rule.** The rules are covered by the tests of phases 1 to 9. A journey exists only where the risk lies between packages, processes or users.
-- **E2e never runs licensed on AWS today.** `WCP_VARIANTS` are all standalone, `AWS_VARIANTS` are unlicensed (`.github/workflows/wac/e2e/variants.ts`). The journeys therefore run in CI on standalone, and a person runs the same area against the two AWS projects (task 6). A licensed AWS variant would automate that, but costs a deployment per run. That is the owner's choice and not part of this plan.
+- **E2e never runs licensed on AWS today.** `WCP_VARIANTS` are all standalone, `AWS_VARIANTS` are unlicensed (`.github/workflows/wac/e2e/variants.ts`). The journeys therefore run in CI on standalone, and a person runs the same area against the AWS projects (task 6). A licensed AWS variant would automate that, but costs a deployment per run. That is the owner's choice and not part of this plan.
 - **Pages and redirects are marked from their lists**, not in the page editor, because its canvas loads the project's website, which no e2e variant runs.
 - **Times are not asserted in CI.** Shared runners vary too much. CI asserts counts of reads and writes instead.
 - **1,000 items is the size with limits; 10,000 is run once.** The spec has no item limit, and phase 4 asks for a measurement at 10,000.
@@ -79,7 +79,7 @@ waitForRelease(session: ApiSession, id: string, status: string, timeoutMs?: numb
 ```
 
 - Roles: the content user has `cms.*`, `wb.*` and `contentReleases.eligibility`; the release manager has only `contentReleases.manage`.
-- The step has the id `e2eStep` and the label "E2E step". `execute`: state null → `wait` 15 seconds; then, when `context.previous` is null, `failed` with `stop` and the message "Fails on the first run."; otherwise `done`. `undo` answers `done`. It imports only `webiny/api/content-releases`.
+- The step has the id `e2eStep`, the label "E2E step" and `timeLimitInMinutes` 5. `execute`: state null → `{ type: "wait", seconds: 15, state: { waited: true } }`; without a state in the answer it would wait forever. Then, when `context.previous` is null, `failed` with `stop` and the message "Fails on the first run."; otherwise `done`. `undo` answers `done`. It imports only `webiny/api/content-releases`.
 - The step is added to every project, also unlicensed ones. That checks for free that a project with a step builds and starts without the license.
 - Finished releases cannot be deleted, so they stay behind, as reviews do. Everything else is deleted.
 
@@ -94,6 +94,8 @@ waitForRelease(session: ApiSession, id: string, status: string, timeoutMs?: numb
 
 **Files:** Create `e2e/tests/contentReleases/mixedRelease.e2e.ts`.
 
+The tests of a journey build on each other, so each file has one `describe` with `serial: true` and `session: "admin"`, as `workflows/reviewLifecycle.e2e.ts`: page errors are recorded in `beforeEach` and checked in `afterEach`, and `afterAll` cleans up. The same holds for task 3.
+
 Created through the API: entry A (draft), entry B (published), page P (draft), redirect R (disabled).
 
 - [ ] **Step 1: Write the test**, one `test` per line, in this order
@@ -102,7 +104,6 @@ Created through the API: entry A (draft), entry B (published), page P (draft), r
   - "the release manager finds all four in the eligible content and builds a release": "Add to release…" with "New release" for A, "Add content" for the other three; the table shows 3 to publish and 1 to unpublish
   - "the release runs and everything changes": "Run now", confirm, status Released; through the API as admin: A published, B not published, P published, R enabled
   - "the undo puts everything back": status Reverted; A and P not published, B published at its earlier revision, R disabled
-  - "no page error was recorded" (`support/pageErrors.ts`)
 - [ ] **Step 2: Run** `yarn e2e tests/contentReleases/mixedRelease.e2e.ts` against the local project. Expected: PASS. Then change one expected end state and see it fail, so the test is known to check the content and not only the screen.
 - [ ] **Step 3: Commit** `test(e2e): release and undo mixed content`
 
@@ -114,9 +115,9 @@ Use locators only. An `agent.act` step calls the model in every run until its re
 
 Entries are marked and releases created through the API; the run time is set there too, 3 minutes ahead. The picker's own rules are tested in phase 9.
 
-- [ ] **Step 1: Write `scheduledRelease`** (`timeout: 600_000`)
+- [ ] **Step 1: Write `scheduledRelease`** (`timeout: 900_000`)
   - "editing a scheduled entry returns the release to Draft": the release is scheduled in the UI; the content user updates the entry through the API; the release is Draft, the entry is no longer in it, the run time is kept
-  - "the release runs at its time, once": the entry is marked, added and scheduled again; `waitForRelease` until `released`; the release has exactly one run, with `trigger` `"schedule"`, and the entry is published
+  - "the release runs at its new time, once": the entry is marked and added again, the run time is set 3 minutes after the **old** one, and the release is scheduled. One minute after the old time it is still Scheduled without a run, so the old job did nothing. `waitForRelease` until `released`: exactly one run, with `trigger` `"schedule"`, started at or after the new time, and the entry is published
 - [ ] **Step 2: Write `customStep`**
   - "a project's step can be added after Release Content": "Add step" offers "E2E step" with its label
   - "a step that stops leaves the content live": Partially released, the step's message is shown, the entry is published
@@ -137,9 +138,12 @@ Entries are marked and releases created through the API; the run time is set the
   - "a run, an undo, a check and a clone never list link records": 0 calls of the CMS list use case, with 300 finished links of other releases present
   - "the cost per item is constant": reads and writes for 100 and for 200 items; the difference per item is the same as for the first 100, plus at most one page read per 200 items (`CHECK_PASS_SIZE`)
   - "a check calls each handler once per 200 items"
-  - "the largest run history fits a DynamoDB record": 10 runs with 100 failed items each, every message 500 different characters, and step states of 10,000 bytes in the last run and one retry. The stored record, after the JSON fields were compressed, is smaller than 400 KB. If it is not, stop and report: the limits in contracts.md ("Step states and the 400 KB limit") must become smaller, and that is a contract change
+  - "the largest run history fits a DynamoDB record": 10 runs of 5 steps, each run with 100 failed items. Every error message is a normal sentence, like "Cannot publish entry <id>: the field <name> references <id>, which does not exist.", with its own ids, repeated with other ids up to 500 characters. Four steps of the last run have states of 10,000 bytes: a JSON list of ids. The stored record, after the JSON fields were compressed, is smaller than 400 KB. Do not use random characters: they hardly compress and exceed the limit (about 564 KB in the review; random words gave about 163 KB), and no real message looks like that. If the test fails, stop and report: the limits in contracts.md ("Step states and the 400 KB limit") must become smaller
 - [ ] **Step 2: Run them** with `yarn test`. Expected: PASS; a failure is a bug in phases 2 to 4.
-- [ ] **Step 3: Write `releaseLists.test.ts`**: 10,000 link records and 500 releases, each with one run of 10 failed items. Times of: first page and name search of `listReleases`; `listReleaseItems` with counts for a release with 1,000 items; `getTargetsReleaseState` for 50 targets. The eligible list is not measured again: phase 2, task 7, has its numbers. Like `packages/api-aco/__tests__/folderCatalog.pg.bench.test.ts`, also write the lines to the file in `CONTENT_RELEASES_PERF_OUT`, because the test output is swallowed; add this to phase 2's test too.
+- [ ] **Step 2b: Date-like texts.** Create `__tests__/api/releases/dateLikeNames.test.ts` and run it with `yarn test:os`: in an empty index, create a release "2026-12-24", then "Spring launch" → `listReleases` returns both, and the name search finds each. The same for link records with these two titles in the eligible list. The index must be the one OpenSearch creates by itself, as in production; if the test setup creates it from a configuration, delete it first
+  - Why: `date_detection` is set nowhere, so the first text that looks like a date can map the field as a date. OpenSearch then rejects "Spring launch", and one rejected record makes the whole sync throw (`api-sync-to-opensearch`, `ExecuteSync.ts`)
+  - **If it fails, the fix is in the index setup, in two parts.** (a) `packages/api-opensearch/src/indexConfiguration/common.ts`: a dynamic template for `text@*` that maps to text with a `keyword` field, whatever OpenSearch detects. Do not set `date_detection: false`: the `dates` template covers only `createdOn`, `savedOn` and `publishedOn`, so other times such as `runAt` rely on the detection. (b) The indexes of the three models must be created from this configuration before the first record (see V1); (a) alone has no effect on an index that OpenSearch creates by itself. Both touch shared packages, so report before changing them. The model cannot fix it
+- [ ] **Step 3: Write `releaseLists.test.ts`**: 10,000 link records and 500 releases, 450 of them with one run and 10 failed items: every list loads the run history of every release on DynamoDB. Times of: first page and name search of `listReleases`; `listReleaseItems` with counts for a release with 1,000 items; `getTargetsReleaseState` for 50 targets. The eligible list is measured in phase 2, task 7, not here. Like `packages/api-aco/__tests__/folderCatalog.pg.bench.test.ts`, also write the lines to the file in `CONTENT_RELEASES_PERF_OUT`, because the test output is swallowed; add this to phase 2's test too.
 - [ ] **Step 4: Run it** once with `yarn test` and once with `yarn test:os`. Write the numbers below. They only show growth; the limits apply to AWS (task 5).
 - [ ] **Step 5: Commit** `test(content-releases): pin the cost of runs and lists`
 
@@ -149,14 +153,20 @@ Entries are marked and releases created through the API; the run time is set the
 
 The script gets the API URL and an API key with full access from the environment, never as arguments. It uses only the GraphQL API, so its records are real. It prints one table and, with `--clean`, deletes what can be deleted.
 
-**Data:** one model with 1,000 entries. A run finishes its links, so the same entries are marked again: 10 rounds of mark (10 at a time), add, check and run give 9,000 finished and then 1,000 more records, and alternate between publishing and unpublishing. Plus 500 empty Draft releases.
+**Data**, all in one model:
 
-**How each number is taken:** requests: median and slowest of 20 calls, seen by the client. Operations: `startedOn` and `finishedOn` of the run and undo in `getRelease`; for a check, a clone and a large add, the time from the request until it is no longer in progress. Lambda memory: the highest "Max Memory Used" in the CloudWatch reports of the functions. Step Functions: number of history events of the run's execution.
+- 1,000 entries, marked again after every run, because a run finishes its links: 10 rounds of mark (10 calls at a time), add, check and run give 10,000 link records and alternate between publishing and unpublishing. The eligible list is measured in round 10 after marking, with 9,000 finished and 1,000 eligible records.
+- 100 entries whose publishing fails, in groups of 10: 450 releases of 10 items, 10 at a time, each ending as Partially released with 10 failed items. Another 50 empty Drafts make 500 releases. The failures come from a small extension in the two test projects only, an `EntryBeforePublishEventHandler` that throws for titles starting with "Fail"; the readiness check does not call it. Its source is `scripts/contentReleasesLoad/extension/FailPublishing.ts`; it is copied into the test projects by hand and never shipped.
+- For step 3 only: 9,000 more entries, so that one release holds 10,000.
+
+**Duration.** At the limits below, the 10 rounds alone take over 4 hours, plus marking about 24,000 items. Plan a day per project. The script prints its progress, and started again with the same run id it skips finished rounds.
+
+**How each number is taken:** requests: 20 calls after one warm-up call, seen by the client. The **median** must meet the limit; the slowest is written down too and must stay under the 30 seconds. Operations: the **slowest** of rounds 2 to 10 must meet the limit; undo, clone and the large run are single values. They come from `startedOn` and `finishedOn` of the run and undo in `getRelease`; for a check, a clone and a large add, the time from the request until it is no longer in progress. Lambda memory: the highest "Max Memory Used" in the CloudWatch reports of the functions. Step Functions: number of history events of the run's execution.
 
 | Measured on both projects | Limit | DynamoDB | with OpenSearch |
 | --- | --- | --- | --- |
-| Eligible list, first page and with a filter, 10,000 records | 3 s | from phase 2 | |
-| `listReleases`, first page and search | 3 s | | |
+| Eligible list, first page, with a filter and the filter options, on the real records of round 10 | 3 s | | |
+| `listReleases`, first page and search, 500 releases, 450 with failed items | 3 s | | |
 | `listReleaseItems` with counts, 1,000 items | 3 s | | |
 | `getRelease`, polled every 3 seconds | 1 s | | |
 | `getTargetsReleaseState`, 50 targets | 1 s | | |
@@ -188,14 +198,16 @@ The 3 seconds come from phase 2. The other limits are proposals of this plan: a 
 
 ### Task 6: Close the open points
 
-Every point that a plan or a review could not verify. "Test" is automatic, "AWS" is a person with the two projects of task 5, "Person" needs a browser or mailbox.
+**Files:** Check that `ci.config.json` of `content-releases`, `content-releases-cms` and `content-releases-wb` lists all four presets of contracts.md, "Tests".
+
+Every point that a plan or a review could not verify. "Test" is automatic, "AWS" is a person with the deployed projects, "Person" needs a browser or mailbox.
 
 | # | Point, and where it was raised | How it is checked | Who |
 | --- | --- | --- | --- |
-| V1 | An upgraded DynamoDB + OpenSearch project has no index for the new models. Code models get none at a deployment as far as the code shows, and lists hide a missing index (`DdbEsListEntries.ts`). OpenSearch then creates it with default settings (this plan) | Deploy the last release without this feature, upgrade, mark 3 entries. Compare the index mapping with that of a new project; filter by title, user and date, sort by both columns | AWS |
-| V2 | Upgraded SQL projects store the new models without a manual step (this plan) | The same on standalone, SQLite and Postgres | Person |
-| V3 | Restoring and publishing on SQL (plan.md, risk 5; phase 4) | `yarn test:sql` for the three packages, no skipped tests; journey 1 in CI | Test |
-| V4 | Trash and restore on SQL and OpenSearch (review of 6 and 8) | The trash tests of phase 6, task 4, on all three presets | Test |
+| V1 | The new models have no index at first. As far as the code shows, no private model defined in code gets one at deployment, installation or upgrade: only `ModelAfterCreateHandler.ts` (models stored in the database) and the task `elasticsearchCreateIndexes` create indexes. Otherwise OpenSearch does on the first write, as for workflow reviews and scheduled actions. New and upgraded projects are therefore equal (this plan) | Smoke test on the OpenSearch project: name the first release "2026-12-24", the second "Spring launch"; mark 3 entries; filter by title, user and date; sort by both columns. Then compare the mapping of the three indexes with `getBaseConfiguration()` and write down what differs | AWS |
+| V2 | Upgraded SQL projects store the new models without a manual step (this plan) | Create a standalone project with the last release without this feature, once with SQLite and once with Postgres; upgrade; mark, run and undo one entry | Person |
+| V3 | Restoring and publishing on SQL (plan.md, risk 5; phase 4) | `yarn test:sql`, and `WEBINY_SQL_CLIENT=pglite WEBINY_STORAGE=pg,sql yarn test` for the three packages, no skipped tests; journey 1 in CI | Test |
+| V4 | Trash and restore on SQL and OpenSearch (review of 6 and 8) | The trash tests of phase 6, task 4, on all four presets | Test |
 | V5 | About 10 history events per iteration, 2 per wait (phase 4) | Task 5 counts them | AWS |
 | V6 | Time per item and per page of links (phase 4; reviews) | Task 5 | AWS |
 | V7 | A task killed on AWS is resumed after about 20 minutes (phase 4) | A temporary step that remembers in `KeyValueStore` that it ran, then calls `process.exit(1)` once. The release must finish without help, with attempt 2 | AWS |
@@ -209,15 +221,18 @@ Every point that a plan or a review could not verify. "Test" is automatic, "AWS"
 | V15 | Two locks on one editor with real data (plan.md, risk 3) | A page and an entry under a workflow: approve, mark, withdraw. The form stays locked until both allow editing | Person |
 | V16 | The step API in the published package (phase 4) | Journey 3; `webiny.config.tsx` uses it through Verdaccio | Test |
 | V17 | The generated skills page (review of 4 and 5) | Task 8 | Test |
-| V18 | The journeys on AWS | `E2E_ADMIN_URL=… yarn e2e --tag content-releases` on both projects, with the step of task 1 | AWS |
+| V18 | The journeys on AWS | `E2E_ADMIN_URL=… yarn e2e --tag content-releases` on the DynamoDB and the OpenSearch project, with the step of task 1 | AWS |
+| V19 | Postgres on AWS, which `create-webiny-project` offers as a template (`_templates/aws/pg`) (review of 10) | Smoke test: mark an entry and a page, schedule, run, undo; one run with a step that waits | AWS |
+| V20 | A second tenant (review of 10) | In a tenant other than root: schedule a release, let it run, undo it. The root tenant has a release of the same name and an entry of the same title: both stay unchanged, and neither tenant lists the other's releases or eligible content. Once on standalone, once on AWS, because jobs and tasks must find their tenant again there | AWS, Person |
+| V21 | Going back to the version before this feature, and forward again (review of 10) | See "Rollback" in task 9: once following the procedure, once without it | AWS |
 
 **Accepted, not checked again:** the known limits of phases 2, 4, 6 and 8, for example two calls within the replication delay of DynamoDB, a lost notification after a crash, "select all" in bulk publish, and experiments. Task 7 documents those a user can notice.
 
-- [ ] **Step 1:** run the rows with "Test". **Step 2:** the rows with "Person". **Step 3:** the rows with "AWS", V1 first, because it needs a project from before the upgrade.
+- [ ] **Step 1:** add the preset, then run the rows with "Test". **Step 2:** the rows with "Person". **Step 3:** the rows with "AWS", V1 first, on the OpenSearch project before task 5 fills it.
 - [ ] **Step 4:** write result, date and commit behind each row. A failure becomes a fix with a test, or a decision of the owner. No row stays empty.
 - [ ] **Step 5: Commit** `docs(content-release): record the verification results`
 
-If V1 shows a different mapping that breaks a filter or a sort, the fix is to create the indexes of the new models on upgrade. `api-search-index-tasks` has a task for all models, `CreateIndexesTask`; whether running it once is enough was not checked.
+If V1 or the test of task 4, step 2b, shows a mapping that breaks a filter, a sort or a name, the indexes must be created before the first record. The task `elasticsearchCreateIndexes` can do that: it goes through `ListModelsUseCase`, which includes private models. It skips every index that exists, so it is too late once OpenSearch has created one; that index must then be deleted and filled again (`ReindexTask`). It would become a step of the upgrade guide **and** of new installations.
 
 ### Task 7: Documentation in `docs.webiny.com`
 
@@ -281,7 +296,11 @@ class BuildFrontendStepImpl implements ReleaseStep.Interface {
     // After a crash this can run twice. The second build has the same content, so that is harmless.
     private async start(key: BuildKey): Promise<ReleaseStep.Result> {
         try {
-            const build = await this.request("POST", "/builds");
+            const response = await this.request("POST", "/builds");
+            if (!response.ok) {
+                throw new Error(`the build service answered ${response.status}`);
+            }
+            const build = (await response.json()) as Build;
             return { type: "wait", seconds: POLL_SECONDS, state: { [key]: build.id } };
         } catch (error) {
             const message = `The build could not be started: ${this.getMessage(error)}`;
@@ -290,39 +309,53 @@ class BuildFrontendStepImpl implements ReleaseStep.Interface {
     }
 
     private async poll(buildId: string, key: BuildKey): Promise<ReleaseStep.Result> {
-        const state = { [key]: buildId };
-        let build: Build;
+        const wait: ReleaseStep.Result = {
+            type: "wait",
+            seconds: POLL_SECONDS,
+            state: { [key]: buildId }
+        };
+        let response: Response;
         try {
-            build = await this.request("GET", `/builds/${encodeURIComponent(buildId)}`);
+            response = await this.request("GET", `/builds/${encodeURIComponent(buildId)}`);
         } catch {
-            // One failed request says nothing about the build. The time limit ends this.
-            return { type: "wait", seconds: POLL_SECONDS, state };
+            // No answer says nothing about the build. The time limit ends this.
+            return wait;
         }
+        if (this.isTemporary(response.status)) {
+            return wait;
+        }
+        if (!response.ok) {
+            // A wrong token or an unknown build does not repair itself. Waiting would keep the
+            // content of the release locked until the time limit.
+            const message = `The build service answered ${response.status} for build ${buildId}.`;
+            return { type: "failed", decision: "stop", message };
+        }
+        const build = (await response.json()) as Build;
         if (build.status === "succeeded") {
-            return { type: "done", state };
+            return { type: "done", state: { [key]: buildId } };
         }
         if (build.status === "failed") {
             // "stop" keeps the content live and lets the release manager retry this step.
             return { type: "failed", decision: "stop", message: `Build ${buildId} failed.` };
         }
-        return { type: "wait", seconds: POLL_SECONDS, state };
+        return wait;
     }
 
-    private async request(method: "GET" | "POST", path: string): Promise<Build> {
+    private async request(method: "GET" | "POST", path: string): Promise<Response> {
         const url = this.buildParams.get<string>("frontendBuildUrl");
         const token = this.buildParams.get<string>("frontendBuildToken");
         if (!url || !token) {
             throw new Error("frontendBuildUrl and frontendBuildToken are not set.");
         }
-        const response = await fetch(`${url}${path}`, {
+        return fetch(`${url}${path}`, {
             method,
             headers: { authorization: `Bearer ${token}` },
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
         });
-        if (!response.ok) {
-            throw new Error(`the build service answered ${response.status}`);
-        }
-        return (await response.json()) as Build;
+    }
+
+    private isTemporary(status: number): boolean {
+        return status >= 500 || status === 408 || status === 429;
     }
 
     private getMessage(error: unknown): string {
@@ -349,7 +382,7 @@ export default ReleaseStep.createImplementation({
 - It also says that build parameters become part of the API bundle ("Build-Time Parameters" page), so the token needs only the right to start builds.
 
 - [ ] **Step 1:** replace the sample in this repository; run `yarn tsc -p extensions/releaseSteps` and `grep -rn "@webiny/" extensions/releaseSteps`. Expected: PASS, no match. Commit `docs(content-releases): complete the build step example`.
-- [ ] **Step 2:** run the sample once in a local project against a small HTTP server: build succeeds → Released; build fails → Partially released, and "Retry" starts a new build; undo → a second build is started; the server is stopped during the wait → the step keeps waiting.
+- [ ] **Step 2:** run the sample once in a local project against a small HTTP server: build succeeds → Released; build fails → Partially released, and "Retry" starts a new build; undo → a second build is started; the server is stopped during the wait, or answers 503 → the step keeps waiting; it answers 401 or 404 → the step fails at once.
 - [ ] **Step 3:** write the pages with screenshots from the finished admin. Run `yarn validate:mdx`. Expected: PASS.
 - [ ] **Step 4:** a person who did not work on the feature follows both guides once. Fix what stopped them, then commit in the docs repository.
 
@@ -374,7 +407,7 @@ export default ReleaseStep.createImplementation({
 - The models are private and defined in code, and all records are new. No existing record changes.
 - `DefaultExtensions` reaches existing projects with the packages: `webiny.config.base.tsx` is copied into the workspace on every build (`BuildProjectWorkspace.ts`).
 - The feature uses the existing scheduler, background tasks and key-value table, so it adds no infrastructure.
-- `webiny-upgrades-v6` therefore needs no code change for this feature, only its normal version bump. V1 and V2 of task 6 must confirm this; V1 can add an upgrade step.
+- `webiny-upgrades-v6` therefore needs no code change for this feature, only its normal version bump. V1 and V2 of task 6 must confirm this; V1 can add a step.
 - Roles: `contentReleases.*` is new. Users with full access have it at once, custom roles get it only when somebody adds it. The upgrade guide says so.
 
 - [ ] **Shipping rules**
@@ -392,7 +425,12 @@ export default ReleaseStep.createImplementation({
   - [ ] Tables of tasks 5 and 6 are complete.
   - [ ] `skipValidation` and `RestorePublishRun` appear in no GraphQL type or resolver: `grep -rnE "skipValidation|RestorePublishRun" packages/*/src` (plan.md, risk 2).
 - [ ] **Upgrade guide** in `docs/release-notes/<version>/upgrade-guide.mdx`, between the `custom-steps` markers, because the rest is regenerated: roles, the license, and a step for V1 if it needs one.
-- [ ] **Changelog.** `docs/release-notes/<version>/changelog.mdx` is generated from the pull requests in the version's GitHub milestone. Give every feature pull request that milestone, so they become one entry, and label internal ones `no-changelog`. The author checks the generated entry against this text and removes its `REVIEW-PENDING` line:
+- [ ] **Rollback**, also in the upgrade guide. Turning the feature off is the safe way back; returning to the old version needs preparation, because that code knows neither the jobs nor the task of a release.
+  - [ ] Procedure: turn the feature off (`contentReleases: false`) in the **new** version and deploy; wait until no release is Running and every scheduled time has passed or its schedule was cancelled before; then deploy the old version.
+  - [ ] Without it, a **Scheduled** release does not run: its job fires in the old version, finds no handler (`ExecuteScheduledActionUseCase.ts`) and only stores an error. After the next upgrade the release still says Scheduled with a time in the past; "Cancel schedule" or "Run now" must repair it.
+  - [ ] Without it, a **Running** release stops where it is. Content that was already published stays live, and nothing puts it back. If its watchdog also fired in the old version, nothing resumes it after the next upgrade, and it stays Running without an action. That follows from the plans and is checked by V21. If it is confirmed, report it: the owner decides whether the procedure is enough.
+  - [ ] In the old version nothing protects marked content. After the next upgrade the check reports what was edited or deleted meanwhile. The records themselves are kept.
+- [ ] **Changelog.** `docs/release-notes/<version>/changelog.mdx` is generated from the pull requests in the version's GitHub milestone. Give every feature pull request that milestone, so they become one entry, and label internal ones `no-changelog`. The author checks the generated entry against this text and removes its `REVIEW-PENDING` line. Every manual change also goes into `changelog.ai.txt` next to it: a rewritten entry under `## Manual Rewrites`, a removed one under `## Skipped PRs`. Otherwise the next run of the generator does not know about it:
 
   > ### Content Releases
   >
@@ -406,19 +444,21 @@ export default ReleaseStep.createImplementation({
 
 ## Contract changes needed
 
-None. Task 4 (record size) and task 5 (missed limits) can lead to some; both stop and report first.
+None open. The `pg,sql` preset is in contracts.md, "Tests", and applies from phase 1 on; task 6 only checks that all three packages have it.
+
+Task 4 (record size, date-like texts) and task 5 (missed limits) can lead to more; they stop and report first.
 
 ## Not verified
 
 - That the CI license project can get the flag, and who maintains the license server.
-- How OpenSearch creates the missing index in practice, and whether the default settings are enough (V1).
+- How OpenSearch maps the new models in practice, and whether a date-like first name breaks the index (task 4, step 2b, and V1).
 - Signing in as a created user on standalone: `e2e/README.md` says it was only read from source, while the workflows tests do it in the licensed standalone variants.
 - The example step was checked only against hand-written types that follow plan.md. The real check is task 7, step 1.
 - The limits in task 5 are estimates; nothing was measured.
 
 ## Done when
 
-- [ ] The three journeys pass in CI on all licensed variants, and on both AWS projects.
+- [ ] The three journeys pass in CI on all licensed variants, and on the DynamoDB and the OpenSearch project on AWS.
 - [ ] The table of task 5 is filled in, every limit is met or decided by the owner, and no hard limit is exceeded.
 - [ ] Every row of task 6 has a result.
 - [ ] The user guide, the step guide, the skill and the upgrade guide are published with the version that contains the feature.

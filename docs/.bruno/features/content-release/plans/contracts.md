@@ -751,7 +751,7 @@ Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses ever
 
 All `start…` methods also set `activeOperation` and clear `operationReport`; all `finish…` methods, `rejectRun` and `refuseOperation` clear `activeOperation`. `undoDeadline` is the end of the run plus the window stored at its start, so a later settings change and the length of the run do not shorten it (D105). The end of the run is the end of its last step. It is computed from `run.undoWindowMinutes`; null stays null.
 
-`ReleaseLink` gains `beginChange(p: { runId; previousState })`, `finishChange(p: { outcome; error; warning; resultState; now })` (also sets `targetSavedOn` from `resultState.savedOn`), `finish()` (status `finished`) and `withUndoResult(undo)`, which also sets the `undoOutcome` field. `beginChange` clears it. A run that ends in released, partiallyReleased or reverted finishes its links and releases their claims, also without "Release Content"; their `run` and `runOutcome` stay null then. This happens before `finishRun`, one link at a time, and can be repeated after a crash. A run that ends in draft keeps links and claims.
+`ReleaseLink` gains `beginChange(p: { runId; previousState })`, `finishChange(p: { outcome; error; warning; resultState; now })` (also sets `targetSavedOn` from `resultState.savedOn`), `finish()` (status `finished`) and `withUndoResult(undo)`, which also sets the `undoOutcome` field. `beginChange` clears it. A run that ends in released, partiallyReleased or reverted finishes its links and releases their claims, also without "Release Content"; their `run` and `runOutcome` stay null then. This happens before `finishRun`, one link at a time, and can be repeated after a crash. A run that ends in draft keeps links and claims. With `run` null, `withUndoResult` sets only `undoOutcome`.
 
 ### Final check inside a run
 
@@ -1003,9 +1003,10 @@ Run from the repo root. `yarn test` takes one path that contains `packages/`; a 
 | DynamoDB (default) | `yarn test packages/<package>/__tests__/<file>.test.ts` |
 | OpenSearch | `yarn test:os packages/<package>/__tests__/<file>.test.ts` (`WEBINY_STORAGE=ddb-os,ddb`; needs a running OpenSearch) |
 | SQL | `yarn test:sql packages/<package>/__tests__/<file>.test.ts` |
+| Postgres | `WEBINY_SQL_CLIENT=pglite WEBINY_STORAGE=pg,sql yarn test packages/<package>/__tests__/<file>.test.ts`; run it in "Done when" of each phase |
 
 - Check the summary for `skipped`: a storage test without a matching preset skips and still exits 0 (`AGENTS.md`).
-- `ci.config.json` of the new packages: `"storageOps": ["ddb", "ddb-os,ddb", "sql"]`, as `activity-log`.
+- `ci.config.json` of the new packages: `"storageOps": ["ddb", "ddb-os,ddb", "sql", "pg,sql"]`, as `api-headless-cms`. Postgres on AWS is a shipped project template.
 - One test command at a time. Type check: `yarn check -p @webiny/<package>`.
 - "Commit" in a plan means: run the pre-commit list in `CLAUDE.md` ("Before Commit"), then commit with a Conventional Commit message. Never push.
 - The phase 4 plan must include these tests of the rules above:
