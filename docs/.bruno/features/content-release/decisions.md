@@ -142,3 +142,11 @@ Decisions made after an independent review of spec.md against the code.
 - D105: The undo window counts from the end of the run, with the length that was set when the run started.
 - D106: A step can define its own undo; it is optional. After an undo or a revert has put the content back, the undo of every step that ran is called, in the order of the release's step list. A release that ran without "Release Content" can be undone only if one of its steps defines an undo.
 - D107 (follows from D100-D106, to be confirmed with the spec): a step that waits for outside work reports "not finished yet" and is asked again later, up to a time limit it sets, after which it has failed; a stop or revert before "Release Content" has run returns the release to Draft, because nothing was published; without "Release Content" the check covers only whether the items exist, and the release may have no items; a step whose package was removed is a check error.
+- D108 (from the review of the steps, to be confirmed with the spec):
+  - "Stop" ends as Draft only while "Release Content" is still ahead in the list; otherwise, and always without "Release Content", it ends as Partially released. "Stop" leaves what earlier steps did in place; "revert" also calls their undo.
+  - In an undo or revert, a failed step undo is recorded and the remaining undos still run. "Retry undo" covers failed step undos, and they can be dismissed like items. A revert ends as Draft when the content was restored, even if a step undo failed.
+  - A step can be in a release only once. An undo uses the step list saved with the run.
+  - A step runs as the user who started or scheduled the release.
+  - Recipients are also notified when a step stopped or reverted the run.
+  - A release needs items only when "Release Content" is in its list (narrows D91).
+  - The dialog for marking live content says the release will unpublish it "if the release publishes content", because the item may be meant only for other steps.

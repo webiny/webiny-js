@@ -107,7 +107,10 @@ Defined in the main package. "Release Content" is its first implementation; proj
 
 ```ts
 type ReleaseStepResult =
-    | { type: "done" }
+    /** `state` is passed to `undo`, for example the id of the build. */
+    | { type: "done"; state?: Record<string, unknown> }
+    /** More work left; call again with this state, without a delay. */
+    | { type: "continue"; state: Record<string, unknown> }
     /** Not finished; call again with this state after the delay. */
     | { type: "wait"; seconds: number; state?: Record<string, unknown> }
     | { type: "failed"; decision: "continue" | "stop" | "revert"; message: string };
@@ -116,8 +119,8 @@ interface IReleaseStep {
     readonly id: string;
     readonly label: string;
     readonly description?: string;
-    /** After this long without finishing, the step has failed. */
-    readonly timeLimitInMinutes: number;
+    /** After this long without finishing, the step has failed with "stop". Null only for "Release Content". */
+    readonly timeLimitInMinutes: number | null;
     execute(context: ReleaseStepContext): Promise<ReleaseStepResult>;
     undo?(context: ReleaseStepContext): Promise<ReleaseStepResult>;
 }
@@ -125,7 +128,7 @@ interface IReleaseStep {
 interface ReleaseStepContext {
     release: { id: string; name: string };
     runId: string;
-    /** State from the last "wait", or null on the first call. */
+    /** State from the last call; in `undo`, first the state from "done". Null when there is none. */
     state: Record<string, unknown> | null;
     /** The items, in batches, with target, action and result so far. */
     items(): AsyncIterable<ReleaseStepItem[]>;
@@ -134,7 +137,11 @@ interface ReleaseStepContext {
 ```
 
 - A step can be called twice for the same work after a crash, so it must cope with a repeat.
-- A thrown error counts as failed with "stop".
+- A thrown error, a passed time limit, and a watchdog that gives up all count as failed with "stop".
+- "Release Content" reports no decision of its own. Its outcome follows from the item results and "If items fail".
+- An item's action is null in the context when "Release Content" is not in the list.
+- **Waiting:** before a wait, the lock, the undo markers and the watchdog are extended past the end of the wait, as `InProcessBackgroundTaskHandler` does for its claim. Each poll counts as progress. Otherwise the watchdog would start a second task.
+- A task stops with an error after 50 iterations by default. The run task sets a much higher limit and a minimum wait, and fails the step if the limit is still reached.
 - The time limit is required, because a hung build would otherwise keep the release Running and its items locked forever.
 
 ### Runs
