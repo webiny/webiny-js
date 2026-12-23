@@ -4,6 +4,8 @@ export * from "./urls.js";
 export * from "./License.js";
 export * from "./NullLicense.js";
 export * from "./ProjectStatus.js";
+export * from "./WcpEnvironment.js";
+export * from "./environments.js";
 export * from "./getWcpProjectEnvironment.js";
 
 export const WCP_FEATURE_LABEL = {
