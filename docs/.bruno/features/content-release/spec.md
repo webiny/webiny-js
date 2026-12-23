@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), except the release steps (section 6, D100–D109), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
+Status: **approved** (2026-12-23), except the release steps (section 6, D100–D110), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D109) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D110) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -187,7 +187,7 @@ When a step fails, its code decides what happens, separately for each failure:
 
 ### If items fail: "Keep what succeeded"
 
-- The run continues with the remaining items.
+- The run continues with the remaining items, and then with the next steps. Each step sees which items failed and can decide to do nothing.
 - A run with failed items ends as **Partially released**. This status is provisional and may change before implementation.
 - **Retry** needs "Manage releases" and is available within the undo window. The release manager chooses between two ways:
   - **Continue from the failure:** the failed step runs again, then all steps after it.
