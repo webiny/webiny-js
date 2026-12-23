@@ -8,7 +8,7 @@
 
 **Tech Stack:** as phases 1–4. `@webiny/api-scheduler` with both transports: `api-scheduler-aws` (EventBridge) and `api-scheduler-standalone` (timers).
 
-**Spec:** [spec.md](../spec.md) section 4 ("Changes to a Scheduled release"), section 5 (when the check runs), section 6 (Schedule, Early check, Final check, Run now, Cancel schedule, missing license), section 8 (Draft and Scheduled). Decisions D3, D23, D27–D29, D55, D56, D61, D65, D68, D76, D77, D90, D91. Master plan: [plan.md](../plan.md) "Scheduling", review-focus case 2. Names: [contracts.md](./contracts.md).
+**Spec:** [spec.md](../spec.md) section 4 ("Changes to a Scheduled release"), section 5 (when the check runs), section 6 (Schedule, Early check, Final check, Run now, Cancel schedule, missing license), section 8 (Draft and Scheduled). Decisions D3, D23, D27–D29, D55, D56, D61, D65, D68, D76, D77, D90, D91, D115, D117. Master plan: [plan.md](../plan.md) "Scheduling", review-focus case 2. Names: [contracts.md](./contracts.md).
 
 ## Global Constraints
 
@@ -49,13 +49,13 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - Produces: `schedule`, `recordSchedulingFailure`, `cancelSchedule`, exactly as in contracts.md, "Transitions on `ContentRelease`".
 
 - [ ] **Step 1: Write the failing tests** (now is `2026-12-03T14:00:00.000Z`)
-  - "a Draft with a passed check becomes Scheduled": status `"scheduled"`, `scheduledBy` is the given user, `failureReport` null, `runAt` unchanged
+  - "a Draft with a passed check becomes Scheduled": status `"scheduled"`, `scheduledBy` is the given user, `operationReport` null, `failureReport` and `runAt` unchanged
   - "needs a current, passed check": failed, not checked, in progress, and passed with another token → `ContentReleases/Release/NotReady`, `data.reason` `"checkNotPassed"`; "warnings do not block"
   - "needs items only with Release Content": no items → `"empty"`; the same release without the step and with a passed check → `"scheduled"`
   - "the run time must be 65 seconds ahead": now + 64 s, a time in the past and no run time → `"runTimeTooClose"`; now + 65 s → ok
   - "only a Draft can be scheduled": the other five statuses → `ContentReleases/Release/InvalidStatus`
-  - `cancelSchedule`: "returns to Draft and keeps items, run time and check"; `scheduledBy` null; the other five statuses → `InvalidStatus`
-  - `recordSchedulingFailure`: "replaces the previous report and stays Draft"; every other status → `InvalidStatus`
+  - `cancelSchedule`: "returns to Draft and keeps items, run time, check and failure report"; `scheduledBy` null; the other five statuses → `InvalidStatus`
+  - `recordSchedulingFailure`: "stores an operation report of type `schedule`, keeps the failure report and stays Draft"; every other status → `InvalidStatus`
 - [ ] **Step 2: Run them** with `yarn test packages/content-releases/__tests__/api/domain/scheduleTransitions.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the schedule transitions`
@@ -133,9 +133,9 @@ Decisions:
 1. `release.schedule({ currentToken, scheduledBy: requestedBy, now })`. A failure goes to step 4.
 2. `ReleaseJobs.schedule(…)`. A failure goes to step 4.
 3. Save the release. The jobs come first: a job without a Scheduled release does nothing, but a Scheduled release without a job would never run.
-4. Failure: save `recordSchedulingFailure` with kind `"scheduling"`, `check` the result when the check failed and else null, `error` `{ code, message }` for every other reason.
+4. Failure: save `recordSchedulingFailure` with `error` `{ code, message }` of the reason. For a failed check that is `ContentReleases/Release/NotReady` with the number of errors, unavailable steps included: "The check found 2 errors." The errors themselves are in the check result of the release.
 
-**A check that does not complete**, with follow-up `schedule`: when the token changed, or in `onError`, `onAbort` and `onMaxIterations`, the task saves a scheduling failure with the code `ContentReleases/Release/NotReady` and the message "The release changed while it was checked. Schedule it again." or "The check could not be completed. Schedule it again." If the release is no longer a Draft, for example because a second click scheduled it, nothing is saved. A later successful schedule clears the report.
+**A check that does not complete**, with follow-up `schedule`: when the token changed, or in `onError`, `onAbort` and `onMaxIterations`, the task saves a scheduling failure with the code `ContentReleases/Release/NotReady` and the message "The release changed while it was checked. Schedule it again." or "The check could not be completed. Schedule it again." If the release is no longer a Draft, for example because a second click scheduled it, nothing is saved. A later successful schedule clears the message. A failed "Schedule" is not a failed run, so none of this touches `failureReport`.
 
 **Returning to Draft.** `CancelSchedule` saves `cancelSchedule()` and publishes `ReleaseReturnedToDraftEvent`. The handler of that event covers every way back (items, run time, early check, steps, withdrawal, replacement, cancel). It takes the release lock and reads the release. Still or again Scheduled, or lock busy: it leaves the jobs alone, and those of the old time end by themselves. Otherwise it cancels all of them. So it cannot remove the jobs of a new schedule. It never throws and only logs, because it also runs while an entry is saved.
 
@@ -143,24 +143,24 @@ Decisions:
   - Schedule
     - "starts a check and becomes Scheduled when it passes": first `"draft"` with `checkInProgress` true; after the task `"scheduled"`, both jobs exist, `scheduledBy` is the user who asked, also when the task runs as someone else
     - "warnings do not prevent it"
-    - "a failing check leaves a Draft with a report": `failureReport` `{ kind: "scheduling", check: { counts: { errors: 1, … } }, error: null }`, no jobs
+    - "a failing check leaves a Draft with a message": `operationReport` `{ type: "schedule", skipped: [], error: { code: "ContentReleases/Release/NotReady", message: "The check found 1 error." } }`, no jobs; "the report of an earlier failed run stays"
     - "is refused at once": no items → `"empty"`; no run time, and 64 seconds ahead → `"runTimeTooClose"`; no task triggered
     - "a release without Release Content and without items can be scheduled"
-    - "the run time becomes too close during the check": run time 70 seconds ahead, the check takes 10 → Draft, `error.code` `ContentReleases/Release/NotReady`, no jobs
-    - "a change during the check is reported": reset the token between two passes → Draft with the "changed" message, no jobs
-    - "two clicks schedule once and leave no report": the first task finishes after the second
-    - "a failing scheduler leaves a Draft with a report and no job": `error.code` `Scheduler/Service/Error`
+    - "the run time becomes too close during the check": run time 70 seconds ahead, the check takes 10 → Draft, `operationReport.error.code` `ContentReleases/Release/NotReady`, no jobs
+    - "a change during the check is reported": reset the token between two passes → Draft with the "changed" message in `operationReport`, no jobs
+    - "two clicks schedule once and leave no operation report": the first task finishes after the second
+    - "a failing scheduler leaves a Draft with a message and no job": `operationReport.error.code` `Scheduler/Service/Error`
     - "a crash after the jobs were created leaves a Draft": fail the save → release Draft; executing the run job starts nothing
     - "a task that cannot start is reported"; "so is a task error, an abort and the maximum iterations"
     - "only a Draft": the other five statuses → `InvalidStatus`; "a locked release" → `ContentReleases/Release/Busy`; "needs Manage releases"
-    - "a successful schedule clears the last failure report"
-  - Cancel: "returns to Draft with items and run time and removes both jobs"; "a Draft and a Running release are refused": `InvalidStatus`; "needs Manage releases"
+    - "a successful schedule clears a scheduling message and keeps the failure report"
+  - Cancel: "returns to Draft with items, run time and failure report, and removes both jobs"; "a Draft and a Running release are refused": `InvalidStatus`; "needs Manage releases"
   - Changes to a Scheduled release (table; jobs through the real use cases of phases 2 and 3)
     - item added, removed, withdrawn, replaced; run time, early check, steps changed → `"draft"`, run time kept (or as given), no jobs left
     - name, recipients, "If items fail" changed → `"scheduled"`, both jobs unchanged
     - `ResetTargetsCheck` for one of its targets → `"scheduled"`, `checkStatus` `"notChecked"`, both jobs unchanged
   - "the cancel handler keeps the jobs of a release that was scheduled again in the meantime"; "a failing scheduler does not fail the entry update that withdrew the item"
-  - GraphQL: `scheduleRelease` and `cancelSchedule` return the release; one unauthorized call each → `ContentReleases/Release/NotAuthorized`; `failureReport` has kind, counts and error
+  - GraphQL: `scheduleRelease` and `cancelSchedule` return the release; one unauthorized call each → `ContentReleases/Release/NotAuthorized`; `operationReport` has the type `"schedule"` and the error
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`, and the phase 3 check tests again. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): schedule releases and cancel schedules`

@@ -8,7 +8,7 @@
 
 **Tech Stack:** `@webiny/notifications`, `@webiny/notifications-integrations`, `SendMailUseCase` from `@webiny/api-mailer`, `ListUsersUseCase` and `PublicUrls` from `@webiny/api-core`.
 
-**Spec:** [spec.md](../spec.md) section 9, section 6 (who is notified on failures), section 3 ("Remove eligibility"), section 12 (time zones), design change 13. Decisions D30, D31, D39, D44, D63, D72, D73, D92, D98, D108. Design screens 7a and 7b; where they differ, the spec applies. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
+**Spec:** [spec.md](../spec.md) section 9, section 6 (who is notified on failures), section 3 ("Remove eligibility"), section 12 (times). Decisions D30, D31, D39, D44, D63, D72, D73, D92, D98, D108. Design screens 7a and 7b; where they differ, the spec applies. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
 
 ## Global Constraints
 

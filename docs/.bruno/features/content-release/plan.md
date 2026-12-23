@@ -41,8 +41,9 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | `api-headless-cms` | Internal `skipValidation` option on `PublishEntryUseCase` and `CreatePublishEntryDataFactory`. |
 | `api-website-builder` | The same option on `PublishPageUseCase` and its repository. |
 | `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
-| `app-website-builder` | A slot in the redirect edit dialog. One composed read-only source in the page editor. |
+| `app-website-builder` | Two slots in the redirect edit dialog: around the form and on the left of the footer. One composed read-only source in the page editor. |
 | `webiny` | The public export `webiny/api/content-releases` with `ReleaseStep` and its types. |
+| `app-admin` | An optional disabled state for the accept button of `useDialogs().showDialog`, which the schedule dialog needs (1h). |
 | `app-scheduler` | A slot in the shared schedule dialog, filled by the providers with the "in a release" state. The package itself cannot depend on an extension. |
 | `notifications`, `notifications-integrations` | Six notification types and a click target per type. `notifications-integrations` sends them, in-app and by email, from the events of the main package, as it does for workflows. |
 
@@ -188,7 +189,7 @@ Namespace `contentReleases`, following the existing `data` / `error` / `meta` re
 | `getTargetsReleaseState(targets)` | Batched state for the editors, list columns and schedule dialog |
 | `getUndoPreview(id)`, `getRetryPreview(id)` | Items changed since the run |
 | `listUsers(search, ids)` | Names for the "Notify" field; release managers may not be allowed to list users |
-| `getSettings` | Global settings |
+| `getSettings` | Global settings, with the default steps |
 | `getAvailableSteps` | Steps that can be added to a release |
 
 | Mutations | Permission |
@@ -198,8 +199,8 @@ Namespace `contentReleases`, following the existing `data` / `error` / `meta` re
 | `createRelease`, `updateRelease`, `deleteRelease`, `cloneRelease` | Manage releases |
 | `addItems(releaseId, linkIds)`, `removeItem(releaseId, linkId)` | Manage releases |
 | `checkRelease`, `scheduleRelease`, `cancelSchedule`, `runRelease` | Manage releases |
-| `retryRelease(id, from: "failure" \| "start")`, `undoRelease`, `retryUndo`, `dismissUndoFailures` | Manage releases |
-| `updateSettings` | Manage releases |
+| `retryRelease(id, from: "failure" \| "start")`, `undoRelease`, `retryUndo`, `dismissUndoFailures`, `dismissFailureReport` | Manage releases |
+| `updateSettings`, with the default steps | Manage releases |
 
 Progress is shown by polling `getRelease` every few seconds while a run is active.
 
@@ -209,12 +210,12 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 | --- | --- |
 | `/content-releases` | Release list (3) |
 | `/content-releases/eligible` | Eligible content (2) |
-| `/content-releases/:id` | Release detail (4a–4f) |
-| Decided by the designer (question 1) | Global settings |
+| `/content-releases/:id` | Release detail (4a–4i) |
+| `/content-releases/settings` | Global settings (8b), third entry under "Releases" |
 
 - The "Releases" menu goes right after Website Builder. The design places it before "Publishing workflows", but that top-level menu does not exist in the code.
 - **CMS and WB pages:** menu item, bar above the form, read-only form, row action and column all use existing extension points, as the workflows and scheduler packages do.
-- **WB redirects:** the list has extension points; the edit dialog needs the new slot.
+- **WB redirects:** the list has extension points; the edit dialog needs the two new slots.
 - The multi-select user filter is composed from the existing `MultiSelect`.
 
 ## Order of work
@@ -228,11 +229,11 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 | 5. Scheduling | Schedule, cancel, early check, final check, license expiry | A scheduled release runs, and a failing one returns to Draft |
 | 6. Pages and redirects | `content-releases-wb` with the other two target handlers and their guards | The tests of phases 2–5 pass for all three types |
 | 7. Notifications | Six events, in-app and by email | Each event reaches the right people with the right link |
-| 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content | Screens 1a–1e, 5e |
+| 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content | Screens 1a–1h, 5e |
 | 9. Admin: Releases | Lists, detail, dialogs, picker, progress, settings, role permissions, notification links | Screens 2–8 |
 | 10. Finish | End-to-end tests, performance check, docs | See the risks below |
 
-Phase 8 can start with CMS entries after phase 3, and adds pages and redirects after phase 6. Phase 9 can start after phase 5 and the first two tasks of phase 8; its notification links need phase 7. Phases 8 and 9 ship together, because the editors link to the release screen. The designer's answers are needed before phases 8 and 9.
+Phase 8 can start with CMS entries after phase 3, and adds pages and redirects after phase 6. Phase 9 can start after phase 5 and the first two tasks of phase 8; its notification links need phase 7. Phases 8 and 9 ship together, because the editors link to the release screen.
 
 API tests run with the DynamoDB and the OpenSearch storage presets, as in `api-workflows`.
 

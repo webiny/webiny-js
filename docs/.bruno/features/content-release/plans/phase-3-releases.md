@@ -41,8 +41,8 @@ Scheduling, cancelling and the scheduler jobs (phase 5): here a release becomes 
 - Create `src/api/features/releases/CreateRelease/`, `UpdateRelease/`, `GetRelease/`, `ListReleases/`
 - Create `src/api/domain/ReleaseSteps.ts`, `src/api/features/steps/ReleaseStep/` (abstraction), `src/api/features/steps/ReleaseContent/ReleaseContentStep.ts`, `src/api/features/steps/GetAvailableSteps/`
 - Create `__tests__/api/__helpers/FakeStep.ts`: a step with a given id and label
-- Modify `ContentReleaseRepository`: `list`
-- Test: `__tests__/api/releases/createRelease.test.ts`, `updateRelease.test.ts`, `listReleases.test.ts`, `__tests__/api/steps/availableSteps.test.ts`
+- Modify `ContentReleaseRepository`: `list`; `src/api/features/settings/UpdateReleaseSettings/` (the rule for unknown steps)
+- Test: `__tests__/api/releases/createRelease.test.ts`, `updateRelease.test.ts`, `listReleases.test.ts`, `__tests__/api/steps/availableSteps.test.ts`; extend `__tests__/api/settings/settings.test.ts`
 
 **Interfaces:**
 - Consumes: phase 1 domain, repositories and settings; `ReleaseReturnedToDraftEvent` (phase 2).
@@ -50,19 +50,20 @@ Scheduling, cancelling and the scheduler jobs (phase 5): here a release becomes 
 - Produces: the four use cases; `ReleaseView`; `ReleaseStep` (re-exports `ReleaseStepResult` of phase 1), `ReleaseSteps`, `GetAvailableStepsUseCase`.
 
 Decisions:
-- Defaults come from the settings record. No default recipients there means the current user (spec section 4, "Notify").
+- Defaults come from the settings record, the steps in order included (D116). No default recipients there means the current user (spec section 4, "Notify").
 - `ReleaseContentStep` is registered now, with its own internal token, its id, label "Release Content", description and `timeLimitInMinutes: 0` (ignored for this id). Its `execute` throws until phase 4; nothing calls it in this phase.
-- Create and update refuse a step id that is not registered, with `ReleaseStepNotAvailableError`. On update this applies only to steps that are new in the list: a release that already holds a step whose package was removed can still be renamed or reordered, and the check reports the step.
-- `create` first stores a check token, then the release with `ReadinessCheck.empty(token)`.
+- Create and update refuse a step id that is not registered, with `ReleaseStepNotAvailableError`. On create this applies only to steps the caller gave: a default step that is no longer available is copied, and the check reports it, so that a missing build step is noticed (D116). On update this applies only to steps that are new in the list: a release that already holds a step whose package was removed can still be renamed or reordered, and the check reports the step. `UpdateReleaseSettings` has the same rule as update for the default steps.
+- `create` first stores a check token, then the release. `ContentRelease.create` gets the token and `ReleaseSteps.findUnavailable(steps)`, from which it builds `ReadinessCheck.empty`.
 - `UpdateRelease` takes the release lock for every change, also for the name alone, because a run saves the same record. It reads, applies `updateSettings`, resets the token when `resetsCheck`, saves, and publishes `ReleaseReturnedToDraftEvent` when `returnedToDraft`. Restarting the check is added in task 2.
 
 - [ ] **Step 1: Write the failing tests**
-  - "a name is enough": status `"draft"`, early check 30, `onFailure` `"keep"`, recipients are the current user, `itemCount` 0, `checkStatus` `"notChecked"`
-  - "uses the global defaults": settings with 60, `["user-2"]`, `"revert"` → the release has them; "changing the defaults later does not change the release"
+  - "a name is enough": status `"draft"`, early check 30, `onFailure` `"keep"`, recipients are the current user, `steps` `["releaseContent"]`, `itemCount` 0, `checkStatus` `"notChecked"`
+  - "uses the global defaults": settings with 60, `["user-2"]`, `"revert"` and the steps `["build", "releaseContent"]` → the release has them, the steps in this order; "changing the defaults later does not change the release", its steps included
   - "given values win over the defaults"; "an explicitly empty recipient list stays empty"
   - "rejects an empty name", "accepts a run time in the past"
   - Update of a Scheduled release: name, recipients and onFailure keep `"scheduled"` and the check token; run time, early check and steps give `"draft"`, a new token, the event, and the new run time
-  - Steps: "a new release starts with Release Content"; "adds, removes and reorders steps"; "Release Content can be removed, also when the release has items": the items stay; "an empty list and a repeated step are refused": `ContentReleases/Release/ValidationError`; "an unknown step is refused": `ContentReleases/Step/NotAvailable`; "a step whose package was removed can stay, be moved and be removed, but not be added again"
+  - Steps: "a new release starts with the default steps"; "an unavailable default step is copied and the check reports it": it is in `unavailableStepIds`; without "Release Content" `checkStatus` is `"failed"`, with it `"notChecked"` until the release has an item, then `"failed"`; "adds, removes and reorders steps"; "Release Content can be removed, also when the release has items": the items stay; "an empty list and a repeated step are refused": `ContentReleases/Release/ValidationError`; "a given unknown step is refused": `ContentReleases/Step/NotAvailable`; "a step whose package was removed can stay, be moved and be removed, but not be added again"
+  - Global settings: "an unknown step is refused as a new default": `ContentReleases/Step/NotAvailable`; "a default step whose package was removed can stay, be moved and be removed, but not be added again"
   - `getAvailableSteps`: "lists Release Content and every registered step with label and description"; "two steps with one id are listed once"; "a step cannot replace Release Content": three fakes with the id `releaseContent`, one registered before the main extension, one after it, and one with `registerInstance` → the list has one entry, the built-in one; "needs Manage releases"
   - "a finished and a Running release cannot be edited": `ContentReleases/Release/NotEditable`
   - "a locked release is refused": `ContentReleases/Release/Busy`; "so is one with an active operation"
@@ -241,7 +242,7 @@ Decisions:
 
 **Files:**
 - Modify `ReleaseLinkRepository`: `countBy`; create `src/api/features/releases/ListReleaseItems/`
-- Modify `src/api/graphql/ContentReleasesSchema.ts`; create `ReleaseViewToGraphQLMapper.ts`, `ReleaseStepToGraphQLMapper.ts`
+- Modify `src/api/graphql/ContentReleasesSchema.ts`; `ReleaseSettingsToGraphQLMapper.ts` (`steps`); create `ReleaseViewToGraphQLMapper.ts`, `ReleaseStepToGraphQLMapper.ts`
 - Test: `__tests__/api/releases/listReleaseItems.test.ts`, `__tests__/api/graphql/releases.test.ts`, `packages/content-releases-cms/__tests__/api/graphql/releases.test.ts`
 
 **Interfaces:** Produces: `ListReleaseItemsUseCase` and all phase 3 operations of contracts.md. The admin phases build on this schema: a later change needs contracts.md changed first.
@@ -257,6 +258,7 @@ Decisions:
   - "a content path comes from the handler"
   - GraphQL, with real entries: "create, mark, add, check, fix and remove": an entry made invalid through storage gives `check.status` `"failed"` with finding `invalid`; after removing it `"notChecked"` or `"passed"` as the remaining items decide
   - "steps": create with two steps, reorder, read them back with label and `available`; `getAvailableSteps`
+  - "default steps": `updateSettings` with two step ids, `getSettings` returns them in order with label and `available`, false for one that is no longer registered
   - "every operation returns the error code of its use case": one unauthorized call per operation → `ContentReleases/Release/NotAuthorized`
   - "the release list shows publish and unpublish counts without another request" (count the storage calls for 1 and for 50 releases → equal); "without Release Content both are null and `itemCount` stays"
   - "without the license none of the operations exist"

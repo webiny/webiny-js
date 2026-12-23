@@ -8,7 +8,7 @@
 
 **Tech Stack:** as phase 3, plus `@webiny/api-scheduler` for the watchdog and `AuthenticatedIdentity` from `@webiny/api-core/features/security/IdentityContext`.
 
-**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94 and D100–D112. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
+**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94, D100–D112, D115 and D117. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
 
 ## Global Constraints
 
@@ -112,7 +112,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
 **Interfaces:** Produces: every type and transition of contracts.md "Types" and "Transitions on `ContentRelease`" except `schedule`, `cancelSchedule` and `recordSchedulingFailure` (phase 5), and the four methods on `ReleaseLink`. The type declarations and `withOperationProgress` exist since phase 1.
 
 - [ ] **Step 1: Write the failing tests** (no storage, fixed `now`)
-  - One table per transition: each listed status succeeds, every other one gives `ContentReleases/Release/InvalidStatus`. "startRun refuses an empty release": `ContentReleases/Release/NotReady`, `reason` `"empty"`; "… but not one without Release Content"
+  - One table per transition: each listed status succeeds, every other one gives `ContentReleases/Release/InvalidStatus`. "startRun refuses an empty release": `ContentReleases/Release/NotReady`, `reason` `"empty"`; "… but not one without Release Content"; "startRun clears the failure report"
   - "every start sets the active operation and every finish clears it"; "a second start is refused": `ContentReleases/Release/Busy`
   - `finishRun` and `finishRetry`: one case per cell of "How a run ends". Also: "a failure with continue does not count"; "a stopped run gives Draft only while Release Content was ahead: stop in the step before it → draft, in the step after it → partiallyReleased, without it in the list → partiallyReleased"
   - "the undo deadline is the end of the last step plus the window at the start": last step ends 10:00Z, window 360 → `16:00Z`, although `finishRun` is called at 10:07Z and the setting is now 60; "no window gives no deadline"; "a retry keeps the deadline"
@@ -124,6 +124,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
   - `startUndo`: "lists the undo of each step that ran, also of one that failed, and not of one that did not run or has none"
   - Retry undo and dismiss: "unresolvedUndoCount": 3 failed links and 1 failed step undo, one link dismissed → 3; "dismissing the same id twice counts once"; "a retry undo keeps what was dismissed"; "a retry undo resets only failed, not dismissed step undos"
   - `refuseOperation`: "takes back what the start added": for each of the three starts the release equals the one before it, apart from `operationReport` `{ type, skipped: [], error }`; "the next start clears the report"
+  - `dismissFailureReport`: "removes the report of a Draft and keeps `runs`, the check and its token"; "a report with another `createdOn` stays"; "no report is no error"; "the other five statuses" → `ContentReleases/Release/InvalidStatus`
   - `ReleaseLink`: "prepareForRun stores the check and clears run, runOutcome and undoOutcome; withCheck keeps them"; "beginChange clears the undo outcome and any run of an earlier attempt"; "finishChange stores outcome, error and warning, and takes targetSavedOn from the result state"; "finish keeps run and outcome"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.** Step states that were cleared stay `null`; nothing else is removed from an entry.
 - [ ] **Step 4: Run them**, and the phase 1 domain tests. Expected: PASS.
@@ -198,14 +199,14 @@ Decisions:
 ### Task 5: Start a run and the final check
 
 **Files:**
-- Create `src/api/features/runs/StartReleaseRun/`, `RunRelease/`
+- Create `src/api/features/runs/StartReleaseRun/`, `RunRelease/`, `DismissFailureReport/`
 - Create `src/api/features/tasks/ReleaseRunTask.ts` (definition and handler; the handler lives in `runs/engine/ReleaseRunTaskHandler.ts`), `runs/engine/FinalCheck.ts`
 - Create `src/api/features/runs/events/`: `ReleaseFinalCheckFailedEvent.ts`, `ReleaseRunFailedEvent.ts`, each with its handler abstraction
-- Test: `__tests__/api/runs/startRun.test.ts`, `finalCheck.test.ts`
+- Test: `__tests__/api/runs/startRun.test.ts`, `finalCheck.test.ts`, `dismissFailureReport.test.ts`
 
 **Interfaces:**
 - Consumes: tasks 3 and 4, `CheckItemsUseCase`, `ReleaseSteps`, `TargetMarkerRepository`.
-- Produces: `RunReleaseUseCase`, `StartReleaseRunUseCase`, task `contentReleasesRun`. The engine classes are registered under internal tokens and answer with:
+- Produces: `RunReleaseUseCase`, `StartReleaseRunUseCase`, `DismissFailureReportUseCase`, task `contentReleasesRun`. The engine classes are registered under internal tokens and answer with:
 
 ```ts
 type PhaseResult = { type: "done" } | { type: "yield"; waitSeconds: number | null } | { type: "ended" };   // ended: the operation is finished
@@ -228,7 +229,9 @@ A thrown error is logged and rethrown without releasing the lock: the watchdog, 
 
 The final check follows contracts.md ("Final check inside a run"). It can take several iterations for a large release, without a cursor in the input: a link whose `check.checkedOn` is not older than the operation's `startedOn` and whose `run` is null is done; every other link is saved with `prepareForRun`, one write for the check and the cleared results; and the counts are added up from the links at the end. The token is reset only when the stored check began before the operation. The item counts are compared and corrected as in `contentReleasesCheckRelease`.
 
-**Failed check:** `rejectRun` with a report of kind `finalCheck`, save, delete the key, release the lock, publish the event. When the task gives up during the check, it does the same with `check: null` and `error` `{ code: "ContentReleases/Step/Failed", message: "The final check could not be completed." }`. Phases 7 and 9 show this message, because there is no count.
+**Failed check:** `rejectRun` with a report of kind `finalCheck`, whose `items` are the first 100 items with an error and whose `itemCount` is their exact number, save, delete the key, release the lock, publish the event. When the task gives up during the check, it does the same with `check: null`, no items and `error` `{ code: "ContentReleases/Step/Failed", message: "The final check could not be completed." }`. Phases 7 and 9 show this message, because there is no count.
+
+**`DismissFailureReport`** takes the release lock, does the busy check, calls `dismissFailureReport` and saves. It publishes no event. A failed final check has no entry in `runs`, so its report is gone afterwards (D117).
 
 - [ ] **Step 1: Write the failing tests**
   - "runs a Draft and a Scheduled release": status `"running"`, `activeOperation` `{ type: "run", done: 0 }`, one task, one watchdog; "refuses the four other statuses": `ContentReleases/Release/InvalidStatus`
@@ -242,16 +245,18 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
   - "the first iteration sees the started run" (with `StaleReads`): triggered with a delay of 2 seconds → the run continues and the operation key stays
   - "without a license a scheduled run returns the release to Draft": report kind `"license"`, `ReleaseRunFailedEvent` with `run: null` and reason `"license"`, no `runs` entry
   - Final check
-    - "an error stops the run before anything is published": `apply` count 0, status `"draft"`, run time kept, report `finalCheck` with counts, one `ReleaseFinalCheckFailedEvent`, `runs` `[]`
+    - "an error stops the run before anything is published": `apply` count 0, status `"draft"`, run time kept, report `finalCheck` with counts and with title, type and error of the item, one `ReleaseFinalCheckFailedEvent`, `runs` `[]`
     - "a Scheduled release ends as Draft too, without ReleaseReturnedToDraftEvent"
     - "warnings do not stop it"; "a step that is not registered stops it"
     - "a target that another release's undo is changing stops it": marker of `op-x` → finding `changingElsewhere` on that item; "without Release Content markers are not read"
     - "450 items over three iterations are each checked once"
     - "clears the results of an earlier run": a Draft after an automatic revert → after the final check `run`, `runOutcome` and `undoOutcome` are null, `runOutcome` is not counted, and a step before Release Content sees `outcome: null`; also without Release Content
     - "a final check that fails or is killed halfway can be repeated": some links cleared, some not → the content is unchanged, and the next run clears the rest
-    - "a final check that gives up": `check` null, the message above, one event
+    - "120 items with errors": the report has 100 of them and `itemCount` 120; "an item with two errors is listed once"
+    - "a final check that gives up": `check` null, no items, `itemCount` 0, the message above, one event
     - "an outside change during the check does not stop the run; the check then shows notChecked"
     - "the release counts as Running before its first item is checked": an update of a marked draft inside the fake `check` → `ContentReleases/Target/Locked`
+  - Dismiss: "needs Manage releases"; "a busy release is refused": `ContentReleases/Release/Busy`; "a second user no longer sees the report"; "a dismissal from an old page leaves a newer report in place"; "a dismissed automatic revert stays in `runs`"
   - "a second task with an old attempt changes nothing"; "a task waits while another request holds the lock, then continues"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -363,7 +368,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 **Giving up:** every item that the run changed and that has no result, and the current and all later step undos, count as failed, without further calls. Items the run did not change are `unchanged`, as in step 2.
 
 - [ ] **Step 1: Write the failing tests**
-  - "Revert everything stops at the first failed item and puts the others back": items 1 and 2 succeed, 3 fails, 4 waits → 4 never touched, 2 then 1 restored; status `"draft"`, report `autoRevert` with the run id, links `"inRelease"` with claims, run outcome `"reverted"`, one event with reason `"reverted"` and none with `"failedItems"`
+  - "Revert everything stops at the first failed item and puts the others back": items 1 and 2 succeed, 3 fails, 4 waits → 4 never touched, 2 then 1 restored; status `"draft"`, report `autoRevert` with the run id and item 3 with its error in `items`, links `"inRelease"` with claims, run outcome `"reverted"`, one event with reason `"reverted"` and none with `"failedItems"`
   - "a failing item is tried three times": fails twice, then works → `"succeeded"`, no revert; three failures → `apply` count 3
   - "a published item returns to its previous revision, or goes offline"; "an unpublished one is published again"; "skipped and unchanged failed items are left alone": `undoOutcome` `"unchanged"`
   - "an item that could not be restored makes the release Reverted": `revertFailed`, `undo.counts.failed` 1, links finished, claims free
@@ -462,7 +467,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "`retryRelease` accepts only failure and start"
   - "failed undo": `undo.unresolved` 2, `canRetryUndo` true, `undoDismissed` true for the item after `dismissUndoFailures`
   - "a refused undo shows its error": `operationReport { type error { code } }`
-  - "the failure report of a Draft has kind, counts and unavailable steps"
+  - "the failure report of a Draft has kind, counts, unavailable steps, failed items and `itemCount`"; "`dismissFailureReport` returns the release without it"
   - "each operation returns the error code of its use case": one call without rights per operation
   - "without the license none of them exist"
   - With real entries and a workflow: two drafts and one live entry → run → the read API (`PublishedEntries`) has the new state → undo → the old one; a fake step before "Release Content" adds a required field to the model → the item fails with `ContentReleases/Target/NotReady`; after the entry is edited, the retry fails that item with `editedAfterMarking`

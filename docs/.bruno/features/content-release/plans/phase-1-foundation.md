@@ -16,7 +16,7 @@
 - One class per file; `domain/` has no exported functions; `index.ts` exports abstractions only; `.js` import extensions; one named import per line. Read `ai-context/code-style/*.md` first.
 - No storage or network calls inside loops.
 - Times are stored in UTC.
-- Undo window: 6 hours by default, can be off. Early check: 15 minutes, 30 minutes (default), 1 hour or 4 hours. "If items fail": "Keep what succeeded" (default) or "Revert everything".
+- Undo window: 1 hour, 6 hours (default), 24 hours or 7 days, can be off. Early check: 15 minutes, 30 minutes (default), 1 hour or 4 hours. "If items fail": "Keep what succeeded" (default) or "Revert everything". Default steps of new releases: initially only "Release Content".
 - Without the license the API rejects release operations: the GraphQL schema is not registered. Models, repositories and use cases always are.
 - Test commands: contracts.md, "Tests". The code of each task is committed as described there.
 
@@ -141,11 +141,12 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
   - `ReadinessCheck`
     - "is not checked when the token differs", "… when no token is stored", "… when the check has not completed", "… when it is empty"
     - "fails with an error, passes with warnings only"; "fails with an unavailable step and no item errors"; "passes without items when it is not empty by the release's rule"
+    - "`empty` keeps the unavailable steps": `empty(token, ["buildFrontend"], now)` → `"failed"` when "Release Content" is not in the list, `"notChecked"` when it is
     - "withItemChange moves one item": counts `{ errors: 1, warnings: 0 }`, previous `error` → next `ok` gives `errors: 0`; previous null adds; next null removes; the new token is stored
     - "is in progress only for the current token, and only until 15 minutes after its last progress"; "withProgress extends it"; "a stopped check is not checked and not in progress"
   - `ContentRelease`
     - "create trims the name and rejects an empty one": `"   "` → `ContentReleases/Release/ValidationError`
-    - "a new release has the step list `[\"releaseContent\"]`"; "keeps the order it was given"; "rejects an empty list and a repeated step": `ContentReleases/Release/ValidationError`. Whether a step is registered is not the entity's business (phase 3)
+    - "keeps the steps in the order it was given"; "rejects an empty list and a repeated step": `ContentReleases/Release/ValidationError`. Whether a step is registered is not the entity's business (phase 3)
     - "itemCount is the sum of the publish and unpublish counts"; "withItemCounts changes neither the status nor the check"; "no count goes below 0": `withItemsChanged` with `{ publish: -1, unpublish: 0 }` → 0 and 0
     - "isEmpty": 0 items with "Release Content" → true, without it → false
     - "accepts only 15, 30, 60 and 240 minutes"; "accepts a run time in the past on a Draft"; "rejects a run time that is not a date"
@@ -159,8 +160,8 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
     - "withItemsChanged returns a Scheduled release to Draft and keeps the run time"
     - "allows one operation at a time": second `startOperation` → `ContentReleases/Release/Busy`; `isBusy(sameId)` is false; `finishOperation` with another id changes nothing
   - `ReleaseSettings`
-    - "defaults": 360, 30, `[]`, `"keep"`
-    - "rejects a window below 1 minute, an unknown early check and 101 recipients"
+    - "defaults": 360, 30, `[]`, `"keep"`, `["releaseContent"]`
+    - "accepts null, 60, 360, 1440 and 10080 minutes as the window, and rejects every other value, such as 0 and 120"; "rejects an unknown early check and 101 recipients"; "rejects an empty step list and a repeated step"
   - `FilterFacet`: "round-trips an id and a label with quotes and a pipe"; "parse returns null for other text"; "a long label is shortened so that the text has at most 255 characters", also with 300 quotes, which double in JSON; the id is never shortened
   - `ReleaseTargetHandlers`: "fails for a type without a handler": `ContentReleases/Target/NotSupported`; "fromSchedule returns the first match, or null"
 - [ ] **Step 2: Run them** one file at a time. Expected: FAIL.
@@ -262,18 +263,19 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
     - `contentReleases.manage` only: manage and view ok; mark refused
     - `contentReleases.*` and `*`: all ok; none: all refused
   - Settings
-    - "returns the defaults when nothing was saved": 360, 30, `[]`, `"keep"`
-    - "turns the undo window off and back on": save `null`, read `null`; save `120`, read `120`
+    - "returns the defaults when nothing was saved": 360, 30, `[]`, `"keep"`, `["releaseContent"]`
+    - "stores the default steps and reads them back in order"
+    - "turns the undo window off and back on": save `null`, read `null`; save `1440`, read `1440`
     - "a partial update keeps the other values"
     - "reading and updating need Manage releases": view and eligibility alone → `ContentReleases/Release/NotAuthorized` for both
-    - "rejects 45 minutes for the early check": `ContentReleases/Settings/ValidationError`
+    - "rejects 45 minutes for the early check and 120 minutes for the undo window": `ContentReleases/Settings/ValidationError`
   - GraphQL
     - "without the license there is no contentReleases query, mutation or type": introspection has no type starting with `ContentRelease` and no `contentReleases` field on `Query` and `Mutation`
     - "with the license turned off in the feature flags it is absent too"
     - "models are registered without the license": `GetModelUseCase` finds `wbyContentRelease`
     - "updateSettings returns the saved settings; a validation error comes back in `error.code`"
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** Each resolver calls one use case. `undoWindowMinutes: null` in the input turns the window off; a missing field changes nothing. Storage keeps "off" in `undoWindowOff`, so an empty number field is never read as "off".
+- [ ] **Step 3: Implement.** Each resolver calls one use case. `undoWindowMinutes: null` in the input turns the window off; a missing field changes nothing. Storage keeps "off" in `undoWindowOff`, so an empty number field is never read as "off". The GraphQL type and input get `steps` in phase 3, with the step registry.
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add permissions, settings and the license gate`
 

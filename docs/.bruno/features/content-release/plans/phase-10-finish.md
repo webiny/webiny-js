@@ -24,7 +24,7 @@
 
 1. The license server sends `contentReleases` for the project in the CI secret `E2E_WEBINY_PROJECT_ID` (task 1), and for one AWS test project (task 5).
 2. Somebody with an AWS account deploys three licensed projects: DynamoDB only and DynamoDB with OpenSearch (tasks 5 and 6), and Postgres (task 6 only).
-3. The designer's answers, or the confirmed defaults of phases 8 and 9, before the user guide is written (task 7).
+3. The provisional texts of phases 8 and 9 (spec.md, "States that are not designed") are confirmed before the user guide is written (task 7).
 
 ## Review Focus
 
@@ -138,7 +138,7 @@ Entries are marked and releases created through the API; the run time is set the
   - "a run, an undo, a check and a clone never list link records": 0 calls of the CMS list use case, with 300 finished links of other releases present
   - "the cost per item is constant": reads and writes for 100 and for 200 items; the difference per item is the same as for the first 100, plus at most one page read per 200 items (`CHECK_PASS_SIZE`)
   - "a check calls each handler once per 200 items"
-  - "the largest run history fits a DynamoDB record": 10 runs of 5 steps, each run with 100 failed items. Every error message is a normal sentence, like "Cannot publish entry <id>: the field <name> references <id>, which does not exist.", with its own ids, repeated with other ids up to 500 characters. Four steps of the last run have states of 10,000 bytes: a JSON list of ids. The stored record, after the JSON fields were compressed, is smaller than 400 KB. Do not use random characters: they hardly compress and exceed the limit (about 564 KB in the review; random words gave about 163 KB), and no real message looks like that. If the test fails, stop and report: the limits in contracts.md ("Step states and the 400 KB limit") must become smaller
+  - "the largest run history fits a DynamoDB record": 10 runs of 5 steps, each run with 100 failed items, and a failure report with 100 items. Every error message is a normal sentence, like "Cannot publish entry <id>: the field <name> references <id>, which does not exist.", with its own ids, repeated with other ids up to 500 characters. Four steps of the last run have states of 10,000 bytes: a JSON list of ids. The stored record, after the JSON fields were compressed, is smaller than 400 KB. Do not use random characters: they hardly compress and exceed the limit (about 564 KB in the review; random words gave about 163 KB), and no real message looks like that. If the test fails, stop and report: the limits in contracts.md ("Step states and the 400 KB limit") must become smaller
 - [ ] **Step 2: Run them** with `yarn test`. Expected: PASS; a failure is a bug in phases 2 to 4.
 - [ ] **Step 2b: Date-like texts.** Create `__tests__/api/releases/dateLikeNames.test.ts` and run it with `yarn test:os`: in an empty index, create a release "2026-12-24", then "Spring launch" → `listReleases` returns both, and the name search finds each. The same for link records with these two titles in the eligible list. The index must be the one OpenSearch creates by itself, as in production; if the test setup creates it from a configuration, delete it first
   - Why: `date_detection` is set nowhere, so the first text that looks like a date can map the field as a date. OpenSearch then rejects "Spring launch", and one rejected record makes the whole sync throw (`api-sync-to-opensearch`, `ExecuteSync.ts`)
@@ -216,7 +216,7 @@ Every point that a plan or a review could not verify. "Test" is automatic, "AWS"
 | V10 | The early-check mail is sent twice when the platform repeats the task (review of 7 and 9) | Count the mails during V7 and V8. A duplicate is written down as a known limit | AWS |
 | V11 | A slow mail server delays saving an entry that is in a release; no timeout was found (review of 7 and 9) | An SMTP host that accepts and never answers; edit an entry in a release. If saving takes over 5 seconds, sending must move out of the request: report it | Person |
 | V12 | How mail clients show the six mails (phase 7) | Send each once to Gmail, Outlook and Apple Mail | Person |
-| V13 | Confirmation on top of the open redirect dialog; screens against 1a–1e, 5e and 2–8; rendering (reviews) | Walk through all screens with the canvas next to them, in light and dark mode, together with the designer | Person |
+| V13 | Confirmation on top of the open redirect dialog; screens against 1a–1h and 2–8; rendering (reviews) | Walk through all screens with the canvas next to them, in light and dark mode, together with the designer | Person |
 | V14 | Marking during autosave in the page editor (phase 8) | Mark immediately after typing, 10 times; the marked revision contains the text, or the item was withdrawn and says so | Person |
 | V15 | Two locks on one editor with real data (plan.md, risk 3) | A page and an entry under a workflow: approve, mark, withdraw. The form stays locked until both allow editing | Person |
 | V16 | The step API in the published package (phase 4) | Journey 3; `webiny.config.tsx` uses it through Verdaccio | Test |
@@ -243,9 +243,9 @@ If V1 or the test of task 4, step 2b, shows a mapping that breaks a filter, a so
 | Page | Must say |
 | --- | --- |
 | Glossary | The terms of spec section 1, the statuses of section 8, "a release is not a transaction" |
-| Mark content | Who can mark, why the action can be disabled, own schedules, what an edit does, withdrawing, redirects as on/off |
-| Create and run | Items, steps, check results and what blocks, schedule and early check, what returns a Scheduled release to Draft, "If items fail", the three permissions and that a license is needed |
-| Retry and undo | Both ways to retry, the undo window, that undo overwrites later changes, "Retry undo" and dismissing |
+| Mark content | Who can mark, why the action can be disabled and the reason it shows, own schedules, what an edit does, withdrawing, redirects as on/off |
+| Create and run | Items, steps, check results and what blocks, schedule and early check, what returns a Scheduled release to Draft, "If items fail", the global settings with the default steps, the three permissions and that a license is needed |
+| Retry and undo | Both ways to retry, the undo window, that undo overwrites later changes, "Retry undo" and dismissing its failures; the failure report of a Draft, how long it stays, and that dismissing it removes it for everyone |
 | Limits, at the end of the page they belong to | References are not checked; content in the trash is not restored; bulk "select all" can publish marked entries; a page experiment is not handled |
 | Release steps | The guide below |
 

@@ -64,7 +64,7 @@ Building releases, the readiness check run and the check after a change (phase 3
 
 Order of `MarkEligible`:
 
-1. `ensureCanMark`, then `handler.describe(ref)`, then `handler.getOwnSchedules([ref])`; any schedule → `ReleaseTargetHasScheduleError`.
+1. `ensureCanMark`, then `handler.describe(ref)`, then `handler.getOwnSchedules([ref])`; any schedule → `ReleaseTargetHasScheduleError` with its `actionType` in `data` (both kinds: `"publish"`).
 2. Read the claim. **No claim:** generate the link id, **take the lock of that new link**, `claim`; when it is lost, fail with `ReleaseLinkBusyError`. Save the record, `confirm` the claim; when that fails, delete the record and fail with `ReleaseLinkBusyError`. Only then release the lock. Another marker that finds this claim needs the same lock, so it cannot take an unfinished marking for an orphan.
 3. **Claim found:** take the lock of the claimed link, read the link. Missing or finished → take the new link's lock too, `takeOver` instead of `claim`, and continue as in 2, holding both. Open → replace.
 4. **Replace:** when the link is in a release, take its lock and read the release. Running → `ReleaseTargetLockedError`; busy (contracts.md, rule 7) → `ReleaseBusyError`. `ApplyItemChange` does the writes. Publish `ReleaseItemReplacedEvent`, and `ReleaseReturnedToDraftEvent` when it was Scheduled.
@@ -76,7 +76,7 @@ If anything fails after a won claim and before the record is saved, release the 
   - "creates an eligible record with the display data and the current user": `status` `"eligible"`, `publishingUser.id` is the caller
   - "needs the Mark content eligible permission": only `contentReleases.manage` → `ContentReleases/Release/NotAuthorized`, `describe` not called
   - "passes on the handler's refusal", one case each: `Target/NotAuthorized`, `Target/NotSupported`, `Target/NotReady` with `reason` `"invalid"` and `"notApproved"`
-  - "refuses a target with its own schedule": `ContentReleases/Target/HasSchedule`, no record and no claim remain
+  - "refuses a target with its own schedule": `ContentReleases/Target/HasSchedule`, `data.actionType` as scheduled, no record and no claim remain
   - "ten parallel marks of one target leave one record": the link list has 1 record and the claim names it; at least one call succeeds, every success returns that record's id (a late call finds the same revision marked and changes nothing), and every failure is `ContentReleases/Link/Busy`
   - "a claim whose record is not saved yet is not taken over": a link repository decorator pauses the first `create`; a second mark meanwhile → `ContentReleases/Link/Busy`; after the first finishes there is 1 record and its claim
   - "after a crash between claim and save the target can be marked again once the lock has expired"
@@ -90,7 +90,7 @@ If anything fails after a won claim and before the record is saved, release the 
   - "is refused while the release is busy": `ContentReleases/Release/Busy`
   - "marking the same revision again does nothing": `replaced` false, no event
   - "releases every lock, also after a failure": the next call succeeds
-  - Preview: "is allowed and names the action"; "is not allowed, with the code as reason" for each refusal above; "shows what it replaces, with the release name, also for a user who cannot view releases"
+  - Preview: "is allowed and names the action"; "is not allowed, with the code as reason" for each refusal above; "names the detail": `reasonDetail` `"invalid"`, `"notApproved"`, `"publishSchedule"`, `"unpublishSchedule"`, one case each, `"publishSchedule"` for a target with both schedules, and null for every other reason; "shows what it replaces, with the release name, also for a user who cannot view releases"
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement.** `GetMarkingPreview` reuses `describe`, `getOwnSchedules` and the claim, and writes nothing.
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
