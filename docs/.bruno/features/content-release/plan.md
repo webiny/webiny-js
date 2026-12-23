@@ -26,6 +26,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | Package | Change |
 | --- | --- |
 | `wcp`, `feature-flags`, `api-core`, `app-admin`, `project` | New license-governed flag `contentReleases`. The license server must send it too (outside this repo). |
+| `api-core` and its storage packages | A batched `getMany(keys)` on `KeyValueStore`, for release state in lists. |
 | `api-headless-cms` | Internal `skipValidation` option on `PublishEntryUseCase` and `CreatePublishEntryDataFactory`. |
 | `api-website-builder` | The same option on `PublishPageUseCase` and its repository. |
 | `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
@@ -37,7 +38,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 
 ### `ReleaseTargetHandler` (new abstraction, needs approval)
 
-One contract with three implementations: CMS entry, WB page, WB redirect. Everything that differs between the target types sits behind it, so marking, checking, running and undoing have no `if (type === …)` branches.
+One contract with three implementations: CMS entry, WB page, WB redirect. Everything that differs between the target types sits behind it, so marking, checking, running, undoing and the schedule rules have no `if (type === …)` branches. `apply` and `restore` turn thrown errors into a failed `Result`, because some publish use cases throw.
 
 ```ts
 type ReleaseTargetType = "cmsEntry" | "wbPage" | "wbRedirect";
@@ -58,6 +59,10 @@ interface IReleaseTargetHandler {
     check(items: ReleaseLink[]): Promise<Result<ReleaseFinding[], ReleaseTargetError>>;
     /** Batched. What is live now, for skipping, saving state and undo. */
     getLiveState(refs: ReleaseTargetRef[]): Promise<Result<ReleaseLiveState[], ReleaseTargetError>>;
+    /** Batched. Publish or unpublish schedules the targets already have. */
+    getOwnSchedules(refs: ReleaseTargetRef[]): Promise<Result<OwnSchedule[], ReleaseTargetError>>;
+    /** Maps a scheduler job to a target; null when the namespace belongs to another handler. */
+    fromSchedule(namespace: string, scheduledTargetId: string): ReleaseTargetRef | null;
     apply(item: ReleaseLink): Promise<Result<void, ReleaseTargetError>>;
     /** Puts back a saved live state, without validation and approval. */
     restore(ref: ReleaseTargetRef, state: ReleaseLiveState): Promise<Result<void, ReleaseTargetError>>;
@@ -67,7 +72,13 @@ interface IReleaseTargetHandler {
 ### Domain and storage
 
 - `ContentRelease` and `ReleaseLink` are entity classes that own their rules, such as allowed status changes and the undo deadline. They are stored in two private CMS models. Settings are one fixed record, copied from the workflows settings feature.
-- **One open link per target** and **one operation per release** are enforced with conditional writes in `KeyValueStore`. CMS entries have no conditional write, so checking first and writing after would leave a gap.
+- **CMS lists are for screens only.** On DynamoDB without OpenSearch, a list loads every record of the model. With OpenSearch, it can miss a record written a moment ago. Guards, checks and runs therefore never use lists:
+  - `KeyValueStore` holds one **claim** per open target. Its value is the link record id.
+  - Each release has a `KeyValueStore` collection with its link record ids.
+  - Records are then loaded by id, in batches.
+- **One open link per target:** the claim is written only if none exists.
+- **One operation per release:** run, retry, undo, and adding, removing or withdrawing items all take the release's lock with a conditional write. This also decides between a withdrawal and a starting run.
+- **Repair:** a claim whose link record is missing or finished, or a lock whose holder has stopped, is taken over by the next operation that meets it. A crash cannot block a target forever.
 - Filter options for models and users come from `GetUniqueFieldValuesUseCase` on the link model.
 
 ### Runs
@@ -75,21 +86,28 @@ interface IReleaseTargetHandler {
 - One background task handles run, retry, undo and automatic revert. It checks the time limit between items and continues in a new iteration.
 - For each item it saves the live state, applies the change, reads the live state again and saves the result.
 - It runs without authorization, inside `IdentityContext.withIdentity` of the marking user.
-- **Recovery:** Background tasks on AWS have no recovery. Each iteration therefore re-arms a one-time "watchdog" schedule. If it fires while the release is still busy and has made no progress, the task starts again, and gives up after 3 attempts.
+- An `AsyncLocalStorage` scope with the release id marks the run's own changes, like `ScheduledPublishRun` in workflows. All guards ignore changes made inside it.
+- **Recovery:** background tasks on AWS have no recovery. Each iteration therefore arms a one-time "watchdog" schedule, with the attempt number in its target id, because the scheduler deletes a job after it ran. If it fires while the release is busy and has made no progress, the task starts again, and gives up after 3 attempts. On standalone, tasks also recover themselves, so the runner checks that it still holds the lock before each item.
+- **Checks:** after an edit, only the changed items are checked again, in the request. Full checks run in a background task, because a request ends after 30 seconds and a release has no item limit. "Run now" and "Schedule" show the check as in progress.
 
 ### Scheduling
 
 - Three scheduler namespaces: `ContentRelease/Run`, `ContentRelease/EarlyCheck` and `ContentRelease/Watchdog`. One job exists per namespace, action and target, so they must be separate. They all use the action type `publish`, so the closed type list stays as it is.
 - The handlers are registered without the license check and check it when they run. Otherwise a due release on an expired license would fail silently instead of returning to Draft.
+- Release jobs are scheduled and cancelled inside `withoutAuthorization`, after the use case has checked "Manage releases". The namespace handlers refuse them when authorization is on, so the generic scheduler API cannot create release jobs.
 - A decorator on `ScheduleActionUseCase` refuses schedules for targets with an open link record.
 
 ### Guards on content changes
 
 | Event | Effect on the open link record |
 | --- | --- |
-| Before update | Refused while the release is Running, unless the run makes the change. |
+| Before update | Refused while the release is Running. |
 | After update | Record withdrawn, for the marked revision or redirect. |
-| After publish, unpublish, delete, trash; review changed | Check result reset to "not checked". |
+| After publish, republish, unpublish, create as published, delete, trash; review changed | Check result reset to "not checked". |
+
+Changes made by the run itself are ignored in all three rows.
+
+**Without a license**, the guards and the schedule refusal let everything through, so content is never stuck behind a hidden feature. Only a release that is already Running keeps its protection. Models and run handlers stay registered. `api-workflows` registers nothing without its own license, so its review lookups and restore scope are optional dependencies.
 
 ### GraphQL
 
@@ -135,24 +153,24 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
-| 1. Foundation | Package, license flag, permissions, models, settings, conditional-write guards | Flag off hides the API; two parallel claims on one target give one winner |
+| 1. Foundation | Package, license flag, permissions, models, settings, conditional-write guards | Flag off hides the API; two parallel claims on one target give one winner; an orphaned claim is taken over |
 | 2. Marking (CMS entries) | CMS target handler, mark, withdraw, replace, eligible list, guards on updates and schedules | Rules of spec sections 2 and 3 pass for entries |
 | 3. Releases | Create, edit, items, clone, delete, readiness check | Rules of spec sections 4 and 5 pass; GraphQL API is stable for the admin |
-| 4. Runs | Run, both failure modes, retry, undo, recovery, publishing without checks for restores | Spec sections 6 and 7 pass, including a task killed between two items |
+| 4. Runs | "Run now", both failure modes, retry, undo, recovery with the watchdog, publishing without checks for restores | The run and undo rules of spec sections 6 and 7 pass, including a task killed between two items |
 | 5. Scheduling | Schedule, cancel, early check, final check, license expiry | A scheduled release runs, and a failing one returns to Draft |
 | 6. Pages and redirects | The other two target handlers and their guards | The tests of phases 2–5 pass for all three types |
 | 7. Notifications | Six events, in-app and by email | Each event reaches the right people with the right link |
-| 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog | Screens 1a–1e, 5e |
+| 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content | Screens 1a–1e, 5e |
 | 9. Admin: Releases | Lists, detail, dialogs, picker, progress, settings, role permissions, notification links | Screens 2–8 |
 | 10. Finish | End-to-end tests, performance check, docs | See the risks below |
 
-Phase 8 can start after phase 3, and phase 9 after phase 5, in parallel with the API phases. The designer's answers are needed before phases 8 and 9.
+Phase 8 can start with CMS entries after phase 3, and adds pages and redirects after phase 6. Phase 9 can start after phase 5; its notification links need phase 7. The designer's answers are needed before phases 8 and 9.
 
 API tests run with the DynamoDB and the OpenSearch storage presets, as in `api-workflows`.
 
 ## Risks
 
-1. **List speed on DynamoDB without OpenSearch.** Finished link records are kept, so the link model keeps growing, and this storage may filter in memory. Phase 2 measures the eligible list with 10,000 records before building on it.
+1. **List speed on DynamoDB without OpenSearch.** Finished link records are kept, so the link model keeps growing, and this storage loads the whole model for every list. This affects only the list screens. Phase 2 measures the eligible list with 10,000 records before building on it.
 2. **Restore without validation and approval** changes shared publish code in three packages. It must stay internal: no GraphQL input may reach it.
 3. **Two locks on one editor.** Workflows and releases both make forms read-only. Neither may unlock what the other locked.
 4. **Shared packages** (scheduler dialog, notifications, redirect dialog) affect existing features, so their current tests must keep passing.
