@@ -4,10 +4,12 @@ import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { EmptyState } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
+import { SegmentedControlPrimitive } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import type { CommentsPresenter } from "../abstractions.js";
+import type { CommentsView } from "../abstractions.js";
 import { ThreadList } from "./ThreadList.js";
 import { CollapsibleSection } from "./CollapsibleSection.js";
 import { Composer } from "./Composer.js";
@@ -57,7 +59,11 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
     const openThreads = vm.threads.filter(matchesFilter);
     const outdatedThreads = vm.outdatedThreads.filter(matchesFilter);
     const resolvedThreads = vm.resolvedThreads.filter(matchesFilter);
-    const total = openThreads.length + outdatedThreads.length + resolvedThreads.length;
+    const openCount = openThreads.length + outdatedThreads.length;
+    const views = [
+        { value: "open", label: `Open · ${openCount}` },
+        { value: "resolved", label: `Resolved · ${resolvedThreads.length}` }
+    ];
 
     return (
         <aside className="flex h-full flex-col bg-neutral-base font-sans text-neutral-primary">
@@ -74,20 +80,18 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
                         onClick={() => presenter.clearFieldFilter()}
                     />
                 </div>
-            ) : (
-                <div className="flex shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-subtle px-md py-sm-plus text-sm">
-                    <span className="inline-flex items-center gap-xs-plus font-semibold text-neutral-strong">
-                        <span className="inline-block size-sm rounded-full bg-primary" />
-                        {vm.unresolvedCount} unresolved
-                    </span>
-                    {vm.fieldSummary && (
-                        <>
-                            <span className="text-neutral-dimmed">·</span>
-                            <span className="text-neutral-muted">{vm.fieldSummary}</span>
-                        </>
-                    )}
-                </div>
-            )}
+            ) : null}
+
+            <div className="flex shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed px-md py-sm">
+                <SegmentedControlPrimitive
+                    items={views}
+                    value={vm.view}
+                    onChange={value => presenter.setView(value as CommentsView)}
+                />
+                {!filter && vm.view === "open" && vm.fieldSummary && (
+                    <span className="ml-auto text-sm text-neutral-muted">{vm.fieldSummary}</span>
+                )}
+            </div>
 
             <div className="flex flex-1 flex-col gap-md overflow-y-auto p-md">
                 {vm.error ? (
@@ -96,43 +100,58 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
                     </Alert>
                 ) : null}
 
-                <Composer
-                    presenter={presenter}
-                    activeLocator={vm.activeLocator}
-                    resolveLabel={resolveLabel}
-                />
+                {vm.view === "open" && (
+                    <>
+                        <Composer
+                            presenter={presenter}
+                            activeLocator={vm.activeLocator}
+                            resolveLabel={resolveLabel}
+                        />
+                        <ThreadList
+                            threads={openThreads}
+                            presenter={presenter}
+                            onJumpToField={onJumpToField}
+                        />
+                        {openCount === 0 && !vm.loading && (
+                            <EmptyState
+                                size="sm"
+                                illustration={false}
+                                description={
+                                    filter
+                                        ? "No open comments on this field. Add the first one above."
+                                        : "No open comments. Add the first one above."
+                                }
+                            />
+                        )}
+                        <CollapsibleSection
+                            label="Outdated"
+                            threads={outdatedThreads}
+                            presenter={presenter}
+                            onJumpToField={onJumpToField}
+                        />
+                    </>
+                )}
 
-                <ThreadList
-                    threads={openThreads}
-                    presenter={presenter}
-                    onJumpToField={onJumpToField}
-                />
-
-                {total === 0 && !vm.loading ? (
-                    <EmptyState
-                        size="sm"
-                        illustration={false}
-                        description={
-                            filter
-                                ? "No comments on this field yet. Add the first one above."
-                                : "No comments yet. Add the first one above."
-                        }
-                    />
-                ) : null}
-
-                <CollapsibleSection
-                    label="Outdated"
-                    threads={outdatedThreads}
-                    presenter={presenter}
-                    onJumpToField={onJumpToField}
-                />
-                <CollapsibleSection
-                    label="Resolved"
-                    threads={resolvedThreads}
-                    presenter={presenter}
-                    onJumpToField={onJumpToField}
-                    defaultOpen={false}
-                />
+                {vm.view === "resolved" && (
+                    <>
+                        <ThreadList
+                            threads={resolvedThreads}
+                            presenter={presenter}
+                            onJumpToField={onJumpToField}
+                        />
+                        {resolvedThreads.length === 0 && !vm.loading && (
+                            <EmptyState
+                                size="sm"
+                                illustration={false}
+                                description={
+                                    filter
+                                        ? "No resolved comments on this field."
+                                        : "No resolved comments."
+                                }
+                            />
+                        )}
+                    </>
+                )}
             </div>
         </aside>
     );

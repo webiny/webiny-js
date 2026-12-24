@@ -1,6 +1,7 @@
 import { makeAutoObservable, toJS } from "mobx";
 import { CommentsPresenter as PresenterAbstraction } from "./abstractions.js";
 import type { ICreateThreadParams } from "./abstractions.js";
+import type { CommentsView } from "./abstractions.js";
 import { ListThreadsUseCase } from "~/admin/features/listThreads/abstractions.js";
 import { CreateThreadUseCase } from "~/admin/features/createThread/abstractions.js";
 import { ReplyToThreadUseCase } from "~/admin/features/replyToThread/abstractions.js";
@@ -30,6 +31,7 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
     private activeLocator: string | null = null;
     private filterLocator: string | null = null;
     private highlightThreadId: string | null = null;
+    private view: CommentsView = "open";
     private users: CollabUser[] = [];
     // Composer draft state lives on the presenter so the React composer stays a thin view.
     private composerBody = "";
@@ -77,6 +79,7 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
         this.activeLocator = locator ?? null;
         // A general open (or "add comment" on a field) shows all threads.
         this.filterLocator = null;
+        this.view = "open";
     }
 
     closePanel() {
@@ -107,6 +110,10 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
         this.filterLocator = null;
     }
 
+    setView(view: CommentsView) {
+        this.view = view;
+    }
+
     setActiveLocator(locator: string | null) {
         this.activeLocator = locator;
     }
@@ -114,6 +121,7 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
     openAndHighlight(threadId: string) {
         this.openPanel();
         this.highlightThreadId = threadId;
+        this.showHighlightedThread();
     }
 
     clearHighlight() {
@@ -140,6 +148,7 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
             isOpen: this.isOpen,
             activeLocator: this.activeLocator,
             filterLocator: this.filterLocator,
+            view: this.view,
             highlightThreadId: this.highlightThreadId,
             threads: toJS(open),
             outdatedThreads: toJS(outdated),
@@ -343,6 +352,15 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
     private finishLoading(threads: CollabThread[]) {
         this.threads = threads;
         this.loading = false;
+        this.showHighlightedThread();
+    }
+
+    // A linked thread that is resolved only shows in the resolved view, so switch to it.
+    private showHighlightedThread() {
+        const thread = this.threads.find(thread => thread.id === this.highlightThreadId);
+        if (thread?.resolved) {
+            this.view = "resolved";
+        }
     }
 
     private failLoading(error: string) {
