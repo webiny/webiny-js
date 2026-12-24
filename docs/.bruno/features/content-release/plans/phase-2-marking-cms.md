@@ -137,7 +137,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 | Use case | Applies when |
 | --- | --- |
 | `GuardTargetUpdate` | the link is open, `isMarkedRevision(ref.revisionId)`, the release is Running (operation key or record), and the run scope is not active for it. Checked with and without the license. |
-| `GuardTargetsDelete` | one of the targets has an open link whose release is Running, whatever the revision (D118), so `isMarkedRevision` is not asked. Running and the run scope as for `GuardTargetUpdate`; checked with and without the license. One `getMany` each for claims, links, operation keys and releases. One locked target refuses the whole call. |
+| `GuardTargetsDelete` | one of the targets has an open link whose release is Running, whatever the revision (D118), so `isMarkedRevision` is not asked. Running and the run scope as for `GuardTargetUpdate`; checked with and without the license. One `getMany` each for claims, item index, operation keys and releases. One locked target refuses the whole call. |
 | `WithdrawUpdatedTarget` | licensed, open link, marked revision, and the run scope is not active for the link's own release. Same `ApplyItemChange` and events as Withdraw, `automatic` true, no rights check. |
 | `ResetTargetsCheck` | licensed; claims of all targets in one `getMany`, links in one, then one token reset per distinct release, in parallel, except the release whose run scope is active. |
 | Schedule refusal | the handler maps the namespace to a target with an open link, for both actions and any revision. Without the license only when the release is Running. |
@@ -146,7 +146,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
   - "refuses an update of the marked revision while Running": `ContentReleases/Target/Locked`, with and without the license
   - "allows an update of another revision of the same entry", "allows it in Draft and Scheduled", "allows it inside the run scope of that release, but not of another"
   - "refuses a delete while Running, for the marked revision, another revision and a ref without a revision": `ContentReleases/Target/Locked`, with and without the license; "allows it in Draft and Scheduled, in a finished release and for an unmarked target"; "allows it inside the run scope of that release, but not of another"
-  - "one locked target of 50 refuses the call"; "1 and 50 targets take the same number of reads": one each of claims, links, operation keys and releases
+  - "one locked target of 50 refuses the call"; "1 and 50 targets take the same number of reads": one each of claims, item index, operation keys and releases, and no link record; "an unmarked target takes one read, for update and delete"; "a failed read refuses the update and the delete": `ContentReleases/Release/PersistenceError`
   - "withdraws after an update of the marked revision", "keeps the record after an update of another revision", "does nothing without the license"
   - "a busy release keeps the record and returns ReleaseBusyError"
   - "resets the check of the release that holds the target": token changed, release record not written, status still `"scheduled"`
@@ -273,6 +273,8 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
 
 - Marking and scheduling the same target in the same moment can both succeed: scheduled actions are entries, and finding those of any revision needs a list, which OpenSearch fills with a delay. The release then runs, and the leftover schedule runs too. The check has no finding for this.
 - CMS reads on DynamoDB are eventually consistent, so a lock does not guarantee that a write of another process milliseconds earlier is visible in a release or link record. One effect: a marker can read a link that was saved moments ago as missing, take over its claim and leave two open records, the older one without a claim. The locks make this need two calls within the replication delay of DynamoDB, right after one another. Claims, tokens, locks, operation keys and markers are not affected (contracts.md, "Consistent reads").
+- "Delete model and entries" stops at the first entry that a Running release holds. Entries deleted before it are gone, and the model stays marked as being deleted until the user cancels the deletion and starts it again.
+- A delete that passed the guard just before the run started can still finish after the final check. The item then fails as not found.
 
 ## Done when
 

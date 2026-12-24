@@ -74,7 +74,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 - The marked revision cannot be published directly from the editors or lists; it must be withdrawn first. Other revisions of the target can, if the release will publish the target; the check then warns that the release replaces a newer live revision. If the release will unpublish the target, no revision of it can be published directly. The API still allows direct publishing. If the marked revision is published that way, the release skips the item. If another revision is published, the release replaces it with the marked one, or takes it offline when the item is an unpublish.
 - No revision of the target can be scheduled on its own, in the admin or through the API. The individual scheduling dialog (1h) says that the content is eligible, or in which release it is, and asks to withdraw it first. Its date, time and "Schedule" are disabled.
 - Any update to an eligible draft or redirect withdraws it, also through the API or in another tab. Changes made by the release itself do not count.
-- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well. Editing is refused for the marked revision, deleting for the whole target and each of its revisions. The editor shows the marked revision read-only, without release actions (1i). In the lists, "Withdraw from release", "Delete" and, for the marked revision, "Edit" are disabled (1j).
+- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well. Editing is refused for the marked revision, deleting for the whole target and each of its revisions. The editor shows the marked revision read-only, and the release bar has no actions (1i). "Withdraw from release" is disabled in the ⋯ menu, in the footer of the redirect dialog and in the lists; so are "Delete" and, in the lists for the marked revision, "Edit" (1j). The reason is "Locked while the release runs".
 
 ### Withdraw
 
@@ -246,7 +246,7 @@ When a step fails, its code decides what happens, separately for each failure:
 - A release that ran without "Release Content" can be undone only if one of its steps defines an undo.
 - An item in the trash cannot be restored to its old revision. If the content comes back from the trash later, the revision that the release published is live again.
 - After the undo the release becomes Reverted.
-- If some items fail to restore, the release is still Reverted, with an "N failed" tag, a result per item and "Retry undo". "Retry undo" stays available until every item is restored or dismissed, even after the undo window. An item whose previous revision was deleted can only be dismissed.
+- If some items fail to restore, the release is still Reverted, with an "N failed" tag, a result per item and "Retry undo". "Retry undo" stays available until every item and every step undo is restored or dismissed, even after the undo window. Each failed item and each failed step undo is dismissed on its own row. An item whose previous revision was deleted can only be dismissed.
 
 ## 8. Statuses
 
@@ -350,6 +350,8 @@ The designer answered all points of both rounds (D115, D119) and updated the can
    - "Everything was reverted": say that the content was put back. The undo of a step can fail, and a step may have none.
    - "This release wasn't scheduled: the check found 2 errors": there are other reasons, such as a run time that is too close.
    - "If it fails, nothing is published": without "Release Content", "nothing runs".
+   - "N of M items couldn't be restored": when only the undo of a step failed, name the step.
+   - "Revision replaced" is drawn on Drafts only; it stays when the release is scheduled again.
 3. **Failed early check**: most fixes return the release to Draft, so it must be scheduled again. "Only if they're fixed by then" leaves that out.
 4. **"Edited after it was marked. Mark it eligible again."**: the item must be withdrawn first.
 5. **Mark eligible (1b)**: "They decide when it's published" is wrong for live content. When replacing a revision changes the action, the dialog says so.

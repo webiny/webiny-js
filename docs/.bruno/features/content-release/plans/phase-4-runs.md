@@ -289,7 +289,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
   - "a step that disappears during a wait stops the run": decision `"stop"`, `ContentReleases/Step/NotAvailable`
   - Limits: "a waiting step fails after its limit, waits included, after one last call"; "a call that never returns fails the step" (fake timers); "iteration 1400 fails a waiting step and the run still finishes"; "a state over 10,000 bytes, one that is not JSON, and an unknown answer": `ContentReleases/Step/InvalidResult`; "a thrown error": `ContentReleases/Step/Failed` with its message
   - Context: "runs as the user who started the run", also when another user's request triggered the watchdog; "authorization is off"; "`items` returns 450 items in batches of 200, 200 and 50, and continues after a given id"; "an item's action is null without Release Content"; "`previous` is null in a first run"
-  - "a step cannot update a marked entry": `ContentReleases/Target/Locked`
+  - "a step can neither update nor delete marked content": `ContentReleases/Target/Locked`
   - Finishing: "links are finished and their claims free": the target can be marked again; "a run that ends in Draft keeps links and claims"; "a run without Release Content finishes its links with outcome null"; "a release without items finishes"
   - Events: "a run with a stopped step publishes one ReleaseRunFailedEvent, after the lock is free": reason `"stepStopped"`, `release.status` `"partiallyReleased"`; "a successful run and a failure with continue publish none"; "a handler that throws does not fail the task"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
@@ -554,7 +554,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 
 - [ ] The run, retry and undo rules of spec sections 6 and 7 pass for entries, and with fake handlers for all three types.
 - [ ] `crash.test.ts` passes for every kill point.
-- [ ] Every test that contracts.md ("Tests") asks of this plan exists: task 3 (two), task 4 (two), task 6 (one), tasks 8 and 10 (three).
+- [ ] Every test that contracts.md ("Tests") asks of this plan exists: task 3 (two), task 4 (two), task 6 (one), tasks 8 and 10 (four).
 - [ ] `yarn test`, `yarn test:os`, `yarn test:sql` and the Postgres run (contracts.md, "Tests") pass for `packages/content-releases` and `packages/content-releases-cms`, with no skipped tests except the performance one of phase 2.
 - [ ] A step written with `webiny` imports only passes the type check (task 13).
 - [ ] `yarn check -p` passes for `webiny`, `@webiny/content-releases`, `@webiny/content-releases-cms`, `@webiny/api-headless-cms` and `@webiny/api-workflows`.

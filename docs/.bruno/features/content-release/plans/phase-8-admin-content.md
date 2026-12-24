@@ -182,8 +182,8 @@ interface BlockedByReleaseProps { label: string; icon: React.ReactElement; reaso
 | reason `Target/HasSchedule` | the item is disabled, with "Has its own publish schedule" under it, or "Has its own unpublish schedule" for `unpublishSchedule` |
 | reason `Target/NotAuthorized`, `Target/NotSupported`, `Target/NotFound` or `Release/NotAuthorized` | no item |
 | reason `Release/Busy`, `Link/Busy` | the item is enabled, and the dialog explains |
-| `canWithdraw` | "Withdraw from release". Both items show when another revision than the marked one is open. |
-| running, whatever the revision | "Withdraw from release", disabled, with "Locked while the release runs" under it |
+| `canWithdraw` | "Withdraw from release". The preview is loaded for it too: disabled while it loads, no item for `Target/NotAuthorized` and `Target/NotSupported`, enabled for every other reason and when the preview failed. Both items show when another revision than the marked one is open. |
+| running, whatever the revision | "Withdraw from release", disabled, with "Locked while the release runs" under it. Not shown for `Target/NotAuthorized` and `Target/NotSupported` |
 
 An item with a reason is a `DropdownMenu.Item` whose `text` has two lines, the label and the reason, because `OptionsMenuItem` takes only a string.
 
@@ -234,7 +234,7 @@ The revision is the marked one, not the one on the screen. For redirects it is l
 - **While Running** the bar has no actions. When the marked revision is shown, an info `Alert` says `Name is running. This revision is locked until it finishes.`, for redirects `This redirect is locked …`, also in the redirect dialog. Another revision stays editable, so it gets no alert.
 - After a run that returned the release to Draft, the item is still in it, and the bar shows the Draft state again.
 - When the bar shows only because publishing is blocked, and the release is not Running, the detail is `The release will unpublish this content. Withdraw it to publish a revision.`
-- "Withdraw from release" shows with the permission and `canWithdraw`.
+- "Withdraw from release" shows with the permission and `canWithdraw`, by the same rule about rights as the menu item.
 - With `hasActions` false the bar shows only title, detail and the alert of a Running release, for the redirect dialog.
 - With an `editAction`, a warning `Alert` inside the bar says `Editing removes this revision from the release. You must mark it eligible again.` with the action "Edit revision". For `newRevision` it says `This revision was published before. Editing creates a new revision.` and calls `onNewRevision`; nothing is withdrawn.
 - The release name is a `SimpleLink` to `Routes.ContentReleases.Detail` when `canViewRelease`, else plain text (`ReleaseName`, also used by the cell).
@@ -245,6 +245,7 @@ The revision is the marked one, not the one on the screen. For redirects it is l
 
 - [ ] **Step 1: Write the failing tests**
   - Texts: one exact string per row of the tables above
+  - "a user who may mark but not publish this content sees no Withdraw", in the menu, the bar and the redirect footer
   - Menu items: one case per row; "a missing approval has its reason in a list and none in the editor"; "opening one row's menu loads one preview"; "`isDisabled` disables marking only"; "the reason is part of the disabled item": label and reason in the item with the role `menuitem` and `aria-disabled`
   - `BlockedByRelease`: "keeps the label and icon of the action, is disabled and names the reason", for publish, edit and delete
   - Button: "while Running it is a disabled Withdraw with the reason as a tooltip"; "the disabled button can get focus and is described by its reason"; "marks, then offers Withdraw, then marks again"; "an own schedule disables it with the reason as a tooltip"; "a user without the right sees nothing"

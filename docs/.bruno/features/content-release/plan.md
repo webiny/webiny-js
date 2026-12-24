@@ -215,7 +215,7 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 
 - The "Releases" menu goes right after Website Builder. The design places it before "Publishing workflows", but that top-level menu does not exist in the code.
 - **CMS and WB pages:** menu item, bar above the form, read-only form, row action and column all use existing extension points, as the workflows and scheduler packages do.
-- **WB redirects:** the list has extension points; the edit dialog needs the two new slots, and the row actions "Edit" and "Delete" can be disabled only once they are decoratable.
+- **WB redirects:** the list has extension points; the edit dialog needs the two new slots, and the row actions "Edit" and "Delete" become decoratable, as those of entries and pages are, so that they can be disabled.
 - The multi-select user filter is composed from the existing `MultiSelect`.
 
 ## Order of work

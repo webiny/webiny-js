@@ -39,7 +39,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- The plans were brought in line with D118 and D119. Those changes are still to be reviewed by a subagent that did not write them.
+- Nothing open besides the owner's question about locking during a retry or undo. The changes for D118 and D119 were reviewed, and the findings applied.
 
 ### Rules for whoever continues
 
