@@ -23,6 +23,8 @@ export interface SidebarMenuItemBaseProps {
     variant?: "group-label" | "accent";
     active?: boolean;
     disabled?: boolean;
+    // For an item that only shows information: no hover, no pointer, not in the tab order.
+    readOnly?: boolean;
     pinnable?: boolean;
     pinnedIcon?: React.ReactNode;
     badge?: React.ReactNode;
