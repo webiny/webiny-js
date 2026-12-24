@@ -7,7 +7,8 @@ export const Extensions = () => {
     return (
         <>
             <Infra.Aws.DefaultRegion name={"{REGION}"} />
-            <Infra.OpenSearch enabled={true} />
+            <Infra.Core.DynamoDb />
+            <Infra.Core.OpenSearch enabled={true} />
             {/* Encryption MUST always be configured for production environments. */}
             <Infra.Env.IsProd>
                 <Infra.Encryption passphrase={process.env.WEBINY_ENCRYPTION_PASSPHRASE || ""} />

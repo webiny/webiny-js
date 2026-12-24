@@ -14,6 +14,8 @@ import type {
     CoreStackOutputService
 } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
+    AuroraPostgres,
+    DynamoDb,
     ExternalTenantStorage,
     TenantStorageAuroraPostgres,
     Vpc
@@ -26,8 +28,10 @@ import { getPostgresLambdaEnv } from "@webiny/project-aws/pulumi/apps/api/ApiSch
 import { addTenantStorageClusters } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
 import { ValidateTenantStoragesBeforeCoreDeployImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
 import { EnsureStoragesNotRemovedImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
+import { RefuseSecondMainStorageImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseSecondMainStorage.js";
 import { hasTenantStorages } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 import type { CorePulumiApp } from "@webiny/project-aws/pulumi/apps/core/createCorePulumiApp.js";
+import { Supabase } from "@webiny/supabase";
 import { PlanetScale } from "~/PlanetScale.js";
 import { TenantStoragePlanetScale } from "~/TenantStoragePlanetScale.js";
 import {
@@ -51,6 +55,13 @@ import { createApiApp, resolve } from "./helpers/createApiApp.js";
  * own, so one branch can hold the default storage and a tenant storage (`schema`, default
  * `webiny`).
  */
+
+const SUPABASE_PARAMS = {
+    poolerHost: "aws-0-eu-central-1.pooler.supabase.com",
+    projectRef: "abcdefghijklmnopqrst",
+    appPassword: "app-role-test-password",
+    migratorPassword: "migrator-role-test-password"
+};
 
 const HOST = "aws-eu-central-1-2.pg.psdb.cloud";
 const BRANCH = "abc123def456";
@@ -720,7 +731,12 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
         });
 
         it("passes next to a DynamoDB default", async () => {
-            const lines = await validate(<TenantStoragePlanetScale {...S1_PARAMS} />);
+            const lines = await validate(
+                <>
+                    <DynamoDb />
+                    <TenantStoragePlanetScale {...S1_PARAMS} />
+                </>
+            );
             expect(lines).toEqual([
                 `Storages: default = DynamoDB (root); s1 = PlanetScale Postgres "PlanetScale S1"`
             ]);
@@ -728,13 +744,49 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
 
         it("passes without a VPC next to DynamoDB + OpenSearch, which only the default storage runs on", async () => {
             const config = toProjectConfig({
-                ...(await renderAwsConfig(<TenantStoragePlanetScale {...S1_PARAMS} />)),
+                ...(await renderAwsConfig(
+                    <>
+                        <DynamoDb />
+                        <TenantStoragePlanetScale {...S1_PARAMS} />
+                    </>
+                )),
                 [PulumiOpenSearch.def.type]: { enabled: true }
             });
             await new ValidatePlanetScaleBeforeCoreDeployImpl(
                 getProjectConfigService(config)
             ).execute();
         });
+
+        it.each([
+            [
+                "<Infra.Core.DynamoDb />",
+                <React.Fragment key="ddb">
+                    <DynamoDb />
+                </React.Fragment>
+            ],
+            ["<Infra.Core.AuroraPostgres />", <AuroraPostgres key="aurora" />],
+            ["<Infra.Core.Supabase />", <Supabase key="supabase" {...SUPABASE_PARAMS} />]
+        ])(
+            "refuses a PlanetScale default next to %s, naming both, but allows a tenant storage",
+            async (name, mainStorage) => {
+                const refuse = async (storage: React.ReactNode) => {
+                    const config = await render(
+                        <>
+                            {mainStorage}
+                            {storage}
+                        </>
+                    );
+                    await new RefuseSecondMainStorageImpl(
+                        getProjectConfigService(config)
+                    ).execute();
+                };
+
+                const result = await failure(() => refuse(<PlanetScale {...DEFAULT_PARAMS} />));
+                expect(result.message).toContain(`${name} and <Infra.Core.PlanetScale />`);
+
+                await refuse(<TenantStoragePlanetScale {...S1_PARAMS} />);
+            }
+        );
 
         it("refuses two PlanetScale storages in the same branch and schema", async () => {
             const result = await failure(() =>
@@ -751,7 +803,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.PlanetScale /> and ${COMPONENT} "s1" both use the schema "webiny" of the PlanetScale branch "${BRANCH}".`
+                `<Infra.Core.PlanetScale /> and ${COMPONENT} "s1" both use the schema "webiny" of the PlanetScale branch "${BRANCH}".`
             );
         });
 
@@ -759,6 +811,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
             const result = await failure(() =>
                 validate(
                     <>
+                        <DynamoDb />
                         <TenantStoragePlanetScale {...S1_PARAMS} />
                         <TenantStoragePlanetScale
                             {...S1_PARAMS}
@@ -786,7 +839,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.PlanetScale /> and ${COMPONENT} "s1" both use the role "webiny_app" of the PlanetScale branch "${BRANCH}", for different schemas.`
+                `<Infra.Core.PlanetScale /> and ${COMPONENT} "s1" both use the role "webiny_app" of the PlanetScale branch "${BRANCH}", for different schemas.`
             );
         });
 
@@ -810,6 +863,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
             const result = await failure(() =>
                 validate(
                     <>
+                        <DynamoDb />
                         <Vpc enabled />
                         <TenantStorageAuroraPostgres id="s1" label="Aurora" />
                         <TenantStoragePlanetScale {...S1_PARAMS} />
@@ -848,7 +902,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                     ).execute()
                 );
 
-            const result = await failure(() => guard(null));
+            const result = await failure(() => guard(<DynamoDb />));
             expect(result.reason).toBe("Storage `s1` was removed but not retired.");
             expect(result.message).toContain(`put its ${COMPONENT} back`);
             await guard(<TenantStoragePlanetScale {...S1_PARAMS} />);
@@ -917,18 +971,6 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 await validateApi(extensions);
             }
         );
-
-        it("still refuses two default databases, naming both", async () => {
-            for (const run of [validate, validateApi]) {
-                const result = await failure(() =>
-                    run([PLANETSCALE_DEFAULT, SUPABASE, PLANETSCALE_STORAGE])
-                );
-                expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
-                expect(result.message).toContain("The API runs on one default database");
-                expect(result.message).toContain("<Infra.Supabase />");
-                expect(result.message).toContain("<Infra.PlanetScale />");
-            }
-        });
 
         it("refuses nothing without a PlanetScale database", async () => {
             await validate([SUPABASE, SUPABASE_STORAGE]);

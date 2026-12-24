@@ -5,7 +5,7 @@ import os from "os";
 import { X509Certificate } from "crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as aws from "@pulumi/aws";
-import type * as pulumi from "@pulumi/pulumi";
+import * as pulumi from "@pulumi/pulumi";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import type {
     ApiBeforeWatch,
@@ -14,7 +14,6 @@ import type {
     ProjectSdkParamsService,
     UiService
 } from "@webiny/project/abstractions/index.js";
-import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/PulumiOpenSearch.js";
 import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/BlueGreenDeployments.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/TenantStorageAuroraPostgres.js";
@@ -42,9 +41,10 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/rend
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 /**
- * `<Infra.Supabase />`: the API runs on a Supabase database, through the project's shared pooler.
- * The functions use the transaction pooler (6543) as `webiny_app.<ref>`, the schema setup the session
- * pooler (5432) as `webiny_migrator.<ref>`. Webiny creates no database, no RDS Proxy and needs no VPC.
+ * `<Infra.Core.Supabase />`: the API runs on a Supabase database, through the project's shared
+ * pooler. The functions use the transaction pooler (6543) as `webiny_app.<ref>`, the schema setup
+ * the session pooler (5432) as `webiny_migrator.<ref>`. Webiny creates no database, no RDS Proxy
+ * and needs no VPC.
  */
 
 const POOLER = "aws-0-eu-west-1.pooler.supabase.com";
@@ -64,7 +64,7 @@ const PARAMS = {
 
 const SUPABASE = SupabaseConfig.fromParams(PARAMS);
 
-/* The external database `<Infra.Supabase />` renders, as the api app reads it. */
+/* The external database `<Infra.Core.Supabase />` renders, as the api app reads it. */
 const EXTERNAL_POSTGRES = new ExternalPostgresConfig({
     storageFamily: "Supabase Postgres",
     poolSize: 8
@@ -123,7 +123,7 @@ const failure = async (check: () => unknown) => {
     throw new Error("Expected the check to fail, and it passed.");
 };
 
-/* The api app with the external database, and `<Infra.Supabase />`'s Pulumi part on top. */
+/* The api app with the external database, and `<Infra.Core.Supabase />`'s Pulumi part on top. */
 const createSupabaseApi = (supabase = SUPABASE, options: { isProduction?: boolean } = {}) => {
     const api = createApiApp(
         new ExternalPostgresConfig({
@@ -136,7 +136,7 @@ const createSupabaseApi = (supabase = SUPABASE, options: { isProduction?: boolea
     return api;
 };
 
-describe("<Infra.Supabase /> in an AWS project's config", () => {
+describe("<Infra.Core.Supabase /> in an AWS project's config", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -154,7 +154,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         expect(config[SUPABASE_EXTENSION_TYPE]).toEqual(PARAMS);
         expect(config["Infra/ExternalPostgres"]).toEqual({
             storageFamily: "Supabase Postgres",
-            component: "<Infra.Supabase />",
+            component: "<Infra.Core.Supabase />",
             poolSize: 8
         });
         expect(config["Infra/AuroraPostgresCluster"]).toBeUndefined();
@@ -297,7 +297,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
     });
 });
 
-describe("deploy core with <Infra.Supabase />", () => {
+describe("deploy core with <Infra.Core.Supabase />", () => {
     const SUPABASE_EXTENSION: [unknown, ExtensionParams] = [SUPABASE_EXTENSION_TYPE, PARAMS];
 
     const validate = (extensions: Array<[unknown, ExtensionParams]>) => {
@@ -336,13 +336,6 @@ describe("deploy core with <Infra.Supabase />", () => {
         expect(added).toEqual([]);
     });
 
-    it("stops with <Infra.AuroraPostgres /> as well", async () => {
-        const result = await failure(() =>
-            validate([SUPABASE_EXTENSION, [AuroraPostgresCluster, {}]])
-        );
-        expect(result.reason).toBe("Cannot deploy Supabase and Aurora Postgres together.");
-    });
-
     it("stops with OpenSearch or blue-green deployments, which are DynamoDB-only", async () => {
         const openSearch = await failure(() =>
             validate([SUPABASE_EXTENSION, [PulumiOpenSearch, { enabled: true }]])
@@ -365,7 +358,7 @@ describe("deploy core with <Infra.Supabase />", () => {
 
 const PLAIN_LAMBDAS = ["background-task", "fm-download", "graphql", "graphql-stream"];
 
-describe("the API's functions on <Infra.Supabase />", () => {
+describe("the API's functions on <Infra.Core.Supabase />", () => {
     let restoreRegion: string | undefined;
 
     beforeAll(() => {
@@ -431,7 +424,7 @@ describe("the API's functions on <Infra.Supabase />", () => {
             );
             const secretString = version.raw.secretString as pulumi.Output<string>;
             // Encrypted in the Pulumi state.
-            expect(await secretString.isSecret, name).toBe(true);
+            expect(await pulumi.isSecret(secretString), name).toBe(true);
             return JSON.parse(await resolve(secretString));
         };
 
@@ -593,7 +586,7 @@ describe("the API's functions on <Infra.Supabase />", () => {
         expect(unwanted).toEqual([]);
     });
 
-    it("are connected by the package's ApiPulumi only when the project has <Infra.Supabase />", async () => {
+    it("are connected by the package's ApiPulumi only when the project has <Infra.Core.Supabase />", async () => {
         const run = async (extensions: Array<[unknown, ExtensionParams]>) => {
             const api = createApiApp(EXTERNAL_POSTGRES);
             const handler = new SupabaseApiPulumiImpl(getProjectConfigService(extensions));
@@ -606,7 +599,7 @@ describe("the API's functions on <Infra.Supabase />", () => {
     });
 });
 
-describe("the api build with <Infra.Supabase />", () => {
+describe("the api build with <Infra.Core.Supabase />", () => {
     let workspace: string;
 
     beforeEach(() => {
@@ -664,7 +657,7 @@ describe("the api build with <Infra.Supabase />", () => {
     });
 });
 
-describe("watching the API with <Infra.Supabase />", () => {
+describe("watching the API with <Infra.Core.Supabase />", () => {
     const sdkParams = {
         get: () => ({ env: "dev" })
     } as unknown as ProjectSdkParamsService.Interface;

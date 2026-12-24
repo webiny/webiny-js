@@ -9,7 +9,7 @@ import { CopyPgModulesAfterApiBuildImpl } from "./CopyPgModulesAfterApiBuild.js"
 
 /**
  * After `build api` with a Postgres database outside Amazon RDS (`ExternalPostgres`): knex and pg
- * into each bundle, as with `<Infra.AuroraPostgres />`. The RDS CA bundle, which only verifies
+ * into each bundle, as with `<Infra.Core.AuroraPostgres />`. The RDS CA bundle, which only verifies
  * Amazon RDS certificates, goes into `build-web` only with `<Infra.TenantStorage.AuroraPostgres>`:
  * the same condition on which `PostgresDatabaseConfig.webFunctionEnv` points the web function's
  * `NODE_EXTRA_CA_CERTS` at it.

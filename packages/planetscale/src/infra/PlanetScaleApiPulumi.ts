@@ -22,15 +22,15 @@ const addEnv = (fn: LambdaFunction, variables: Record<string, pulumi.Input<strin
 };
 
 /**
- * Connects the api app to the project's PlanetScale databases: `<Infra.PlanetScale />`'s
+ * Connects the api app to the project's PlanetScale databases: `<Infra.Core.PlanetScale />`'s
  * (`database`, the default storage) and each `<Infra.TenantStorage.PlanetScale>`'s (`storages`),
  * in any mix with DynamoDB, Aurora and other providers' storages. The api app adds the API's
  * functions and the schema-setup function with no PlanetScale env; this runs after its program,
  * before any resource is created, and:
  *
  * - creates two secrets per database with its roles' passwords (`createPlanetScaleSecrets`);
- * - with `<Infra.PlanetScale />`, gives every API function the branch's PgBouncer as its app role
- *   (`PlanetScaleConfig.toLambdaEnv`): `graphql`, `graphql-stream`, `background-task` and
+ * - with `<Infra.Core.PlanetScale />`, gives every API function the branch's PgBouncer as its app
+ *   role (`PlanetScaleConfig.toLambdaEnv`): `graphql`, `graphql-stream`, `background-task` and
  *   `schema-setup` here, and the file-download and web functions through `graphql`'s env, which
  *   they copy; and the schema setup the direct connection as its migrator role
  *   (`toSchemaSetupEnv`);
@@ -117,7 +117,10 @@ export const addPlanetScaleToApi = (
     return { secrets, setupRole, setupSecretPolicy };
 };
 
-/** The api app's Pulumi part of `<Infra.PlanetScale />` and `<Infra.TenantStorage.PlanetScale>`. */
+/**
+ * The api app's Pulumi part of `<Infra.Core.PlanetScale />` and
+ * `<Infra.TenantStorage.PlanetScale>`.
+ */
 export class PlanetScaleApiPulumiImpl implements ApiPulumi.Interface {
     constructor(private getProjectConfigService: GetProjectConfigService.Interface) {}
 

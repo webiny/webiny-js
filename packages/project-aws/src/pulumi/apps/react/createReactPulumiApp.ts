@@ -146,7 +146,7 @@ export const createReactPulumiApp = (projectAppParams: CreateReactPulumiAppParam
             await applyAwsResourceTags(name);
 
             // Stores the app's URL in the core's DynamoDB table (none with
-            // `<Infra.AuroraPostgres />`).
+            // `<Infra.Core.AuroraPostgres />`).
             addAdminSettingsItem(app, {
                 core,
                 cloudfront,

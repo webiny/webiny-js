@@ -1,6 +1,6 @@
 /*
- * Spawned by `spawnPglite`: a database `<Infra.Pglite>` or `<Infra.TenantStorage.Pglite>` gives
- * the api, one process per database. PGlite
+ * Spawned by `spawnPglite`: a database `<Infra.Core.Pglite>` or `<Infra.TenantStorage.Pglite>`
+ * gives the api, one process per database. PGlite
  * (Postgres compiled to WebAssembly) keeps its data in WEBINY_PGLITE_DATA_DIR and is served over
  * the Postgres wire protocol on 127.0.0.1:WEBINY_PGLITE_PORT, so the api connects to it like to any
  * Postgres server. One connection at a time: the api's pool is limited to one (WEBINY_PG_POOL_MAX).

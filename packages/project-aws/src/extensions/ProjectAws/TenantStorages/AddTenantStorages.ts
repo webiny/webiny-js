@@ -30,9 +30,9 @@ export interface AddTenantStorageClustersOptions {
  * it writes an empty list.
  *
  * Each cluster is `CorePostgres` with the resource names prefixed by the storage's id, in the same
- * network as `<Infra.AuroraPostgres />` would use, and with the same production protections: Pulumi
- * `protect`, deletion protection, 35 days of backups that outlive the cluster with a final snapshot,
- * and the secret's 7-day recovery window.
+ * network as `<Infra.Core.AuroraPostgres />` would use, and with the same production protections:
+ * Pulumi `protect`, deletion protection, 35 days of backups that outlive the cluster with a final
+ * snapshot, and the secret's 7-day recovery window.
  */
 export const addTenantStorageClusters = (
     app: CorePulumiApp,

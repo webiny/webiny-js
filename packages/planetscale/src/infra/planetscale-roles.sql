@@ -1,4 +1,4 @@
--- The setup of a PlanetScale Postgres database for <Infra.PlanetScale /> or an
+-- The setup of a PlanetScale Postgres database for <Infra.Core.PlanetScale /> or an
 -- <Infra.TenantStorage.PlanetScale>: a schema and the role pair that uses it.
 --
 -- Run it as the branch's default `postgres` role, on the direct connection (port 5432), before the

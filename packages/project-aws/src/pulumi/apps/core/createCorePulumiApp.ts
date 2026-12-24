@@ -214,7 +214,7 @@ export function createCorePulumiApp() {
                 isProduction
             );
 
-            // DynamoDB tables: none with `<Infra.AuroraPostgres />`.
+            // DynamoDB tables: none with `<Infra.Core.AuroraPostgres />`.
             const { dynamoDbTable } = addCoreDynamoDb(app, {
                 usesPostgres,
                 protect,
@@ -354,7 +354,8 @@ export function createCorePulumiApp() {
         app.addServiceManifest(
             createCoreServiceManifest({
                 eventBus: baseApp.resources.eventBus,
-                // None with `<Infra.AuroraPostgres />`, so the manifest has only the event bus.
+                // None with `<Infra.Core.AuroraPostgres />`, so the manifest has only the event
+                // bus.
                 dynamoDbTable: baseApp.resources.dynamoDbTable
             })
         );

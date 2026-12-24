@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as pulumi from "@pulumi/pulumi";
 import { Container } from "@webiny/di";
 import { ApiPulumi } from "@webiny/project-extensions-aws/abstractions/features/pulumi/index.js";
+import { DynamoDb } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ExternalTenantStorage } from "@webiny/project-extensions-aws/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import type { ApiPulumiApp } from "~/pulumi/apps/api/createApiPulumiApp.js";
@@ -194,7 +195,7 @@ describe("the whole api app with tenant storages", () => {
     });
 
     it("creates no secret and sets no env without tenant storages", async () => {
-        const { envs, ofType } = await deployApi(null, "none");
+        const { envs, ofType } = await deployApi(<DynamoDb />, "none");
 
         expect(ofType("aws:secretsmanager/secret:Secret")).toEqual([]);
         expect(Object.keys(envs)).toContain("wby-graphql");

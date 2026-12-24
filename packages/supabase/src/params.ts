@@ -5,14 +5,14 @@ import { tenantStorageIdentitySchema } from "@webiny/project/tenantStorages/inde
 // @webiny/project-extensions, which re-exports this one, so depending on it makes a cycle.
 import { SCHEMA_NAME_PATTERN } from "@webiny/project-extensions-standalone/extensions/TenantStoragePostgres.js";
 
-/** The type `<Infra.Supabase />` records its params under in the project config. */
+/** The type `<Infra.Core.Supabase />` records its params under in the project config. */
 export const SUPABASE_EXTENSION_TYPE = "Infra/Supabase";
 
 /** The type each `<Infra.TenantStorage.Supabase>` records its params under. */
 export const SUPABASE_TENANT_STORAGE_EXTENSION_TYPE = "Infra/TenantStorage/Supabase";
 
 /* How the two components are named in the deploy's messages. */
-export const SUPABASE_COMPONENT = "<Infra.Supabase />";
+export const SUPABASE_COMPONENT = "<Infra.Core.Supabase />";
 export const SUPABASE_TENANT_STORAGE_COMPONENT = "<Infra.TenantStorage.Supabase>";
 
 /** How a deploy names the default storage, e.g. in its storages line. */
@@ -42,7 +42,7 @@ const rolePassword = (role: string, envVar: string) =>
         .string()
         .min(1, "Must be the role's password.")
         .describe(
-            `The password of the ${role} role, as set by the one-time role setup. On AWS, the deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. In a standalone project, it goes into the server's env, as \`<Infra.Postgres>\`'s password does. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: an AWS deploy copies every \`WEBINY_*\` variable into the API functions' env.`
+            `The password of the ${role} role, as set by the one-time role setup. On AWS, the deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. In a standalone project, it goes into the server's env, as \`<Infra.Core.Postgres>\`'s password does. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: an AWS deploy copies every \`WEBINY_*\` variable into the API functions' env.`
         );
 
 const roleName = (defaultName: string, what: string) =>
@@ -53,8 +53,8 @@ const roleName = (defaultName: string, what: string) =>
         .describe(`${what} Default: \`${defaultName}\`.`);
 
 /*
- * How a Supabase database is reached and logged into: the default storage's (`<Infra.Supabase />`)
- * and each extra storage's (`<Infra.TenantStorage.Supabase>`) alike.
+ * How a Supabase database is reached and logged into: the default storage's
+ * (`<Infra.Core.Supabase />`) and each extra storage's (`<Infra.TenantStorage.Supabase>`) alike.
  */
 const supabaseConnectionShape = {
     poolerHost: z

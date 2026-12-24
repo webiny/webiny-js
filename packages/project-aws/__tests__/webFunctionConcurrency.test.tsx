@@ -4,6 +4,7 @@ import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import type { PulumiAppModuleDefinition } from "@webiny/pulumi";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/ExternalPostgres.js";
 import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
 import {
@@ -120,9 +121,9 @@ describe("the web function's concurrency per environment", () => {
         await expect(concurrencyFor(null)).resolves.toBe(16);
     });
 
-    it("stays 16 with <Infra.AuroraPostgres />, whatever its pool size", async () => {
+    it("stays 16 with <Infra.Core.AuroraPostgres />, whatever its pool size", async () => {
         await expect(concurrencyFor(<AuroraPostgres />)).resolves.toBe(16);
-        await expect(concurrencyFor(<AuroraPostgres poolSize={20} />)).resolves.toBe(16);
+        await expect(concurrencyFor(<AuroraPostgresCluster poolSize={20} />)).resolves.toBe(16);
     });
 
     it("is the pool size with an external Postgres", async () => {

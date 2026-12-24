@@ -49,9 +49,10 @@ export type TenantStoragePostgresParams = z.infer<typeof paramsSchema>;
 
 /**
  * The storage's connection under the `WEBINY_PG_*` names the API reads for it from
- * `WEBINY_TENANT_STORAGES` (`createPgTenantStorages` in @webiny/api-storage-pg): `<Infra.Postgres>`'s
- * settings, plus its schema (`WEBINY_PG_SCHEMA`) and its schema setup's own connection
- * (`WEBINY_PG_SETUP_HOST`, `_PORT`, `_USER`, `_PASSWORD`), the names the default storage's env uses.
+ * `WEBINY_TENANT_STORAGES` (`createPgTenantStorages` in @webiny/api-storage-pg):
+ * `<Infra.Core.Postgres>`'s settings, plus its schema (`WEBINY_PG_SCHEMA`) and its schema setup's
+ * own connection (`WEBINY_PG_SETUP_HOST`, `_PORT`, `_USER`, `_PASSWORD`), the names the default
+ * storage's env uses.
  */
 export const toTenantStoragePostgresConnectionEnv = (
     params: TenantStoragePostgresParams
@@ -84,9 +85,10 @@ export const toTenantStoragePostgresConnectionEnv = (
 
 /*
  * An extra storage tenants can be placed on: a Postgres server the project runs, reached with the
- * same connection details as `<Infra.Postgres>`. Nothing is provisioned. Only tenants whose
+ * same connection details as `<Infra.Core.Postgres>`. Nothing is provisioned. Only tenants whose
  * `settings.storage` names its `id` run on it; root and every other tenant stay on the default
- * storage (the database `<Infra.Sqlite>`, `<Infra.Postgres>` or `<Infra.Pglite>` picks).
+ * storage (the database `<Infra.Core.Sqlite>`, `<Infra.Core.Postgres>` or `<Infra.Core.Pglite>`
+ * picks).
  *
  * Optionally, its tables live in a `schema` of their own, and its schema setup, which the server runs
  * at start, connects elsewhere (`setup`): another port or user, e.g. a pooler's session port as the

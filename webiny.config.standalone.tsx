@@ -28,7 +28,7 @@ export const StandaloneExtensions = () => {
                 Relative paths resolve against the project root (not the disposable app
                 workspace), so data persists across builds/watch restarts. */}
             {process.env.WEBINY_DB === "planetscale" ? (
-                <Infra.PlanetScale
+                <Infra.Core.PlanetScale
                     host={process.env.PLANETSCALE_HOST || ""}
                     branchId={process.env.PLANETSCALE_BRANCH_ID || ""}
                     appPassword={process.env.PLANETSCALE_APP_PASSWORD || ""}
@@ -46,14 +46,14 @@ export const StandaloneExtensions = () => {
                         : {})}
                 />
             ) : process.env.WEBINY_DB === "supabase" ? (
-                <Infra.Supabase
+                <Infra.Core.Supabase
                     poolerHost={process.env.SUPABASE_POOLER_HOST || ""}
                     projectRef={process.env.SUPABASE_PROJECT_REF || ""}
                     appPassword={process.env.SUPABASE_APP_PASSWORD || ""}
                     migratorPassword={process.env.SUPABASE_MIGRATOR_PASSWORD || ""}
                 />
             ) : process.env.WEBINY_DB === "pglite" ? (
-                <Infra.Pglite
+                <Infra.Core.Pglite
                     dataDir={process.env.WEBINY_PGLITE_DIR || "./.webiny/postgres"}
                     // Unset: the first free port from 54320. Passed only when set, as an
                     // undefined prop reaches the extension as null and fails validation.
@@ -62,7 +62,7 @@ export const StandaloneExtensions = () => {
                         : {})}
                 />
             ) : process.env.WEBINY_DB === "postgres" ? (
-                <Infra.Postgres
+                <Infra.Core.Postgres
                     host={process.env.WEBINY_PG_HOST || "localhost"}
                     port={Number(process.env.WEBINY_PG_PORT) || 5432}
                     user={process.env.WEBINY_PG_USER || "postgres"}
@@ -70,7 +70,7 @@ export const StandaloneExtensions = () => {
                     database={process.env.WEBINY_PG_DATABASE || "webiny"}
                 />
             ) : (
-                <Infra.Sqlite
+                <Infra.Core.Sqlite
                     filename={process.env.WEBINY_SQL_FILENAME || "./.webiny/server.sqlite"}
                 />
             )}

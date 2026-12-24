@@ -19,10 +19,10 @@ export const registerStandaloneProjectFeatures = (container: Container): void =>
     // The server workspace has no Pulumi scaffolding — only app source templates.
     container.register(standaloneBuildAppWorkspaceService).inSingletonScope();
     // Right after the api workspace is copied, generate its database connection from the DB infra
-    // extension (<Infra.Sqlite> / <Infra.Postgres>) in webiny.config.tsx: substitute the entry's
-    // {DB_FACTORY} placeholders with the chosen connection factory. Picking the driver here (build +
-    // watch) keeps only the chosen one in the bundle + deploy artifact — no sqlite driver in a
-    // postgres build, and vice versa.
+    // extension (<Infra.Core.Sqlite> / <Infra.Core.Postgres>) in webiny.config.tsx: substitute the
+    // entry's {DB_FACTORY} placeholders with the chosen connection factory. Picking the driver here
+    // (build + watch) keeps only the chosen one in the bundle + deploy artifact — no sqlite driver
+    // in a postgres build, and vice versa.
     container.registerDecorator(GenerateApiDbConnection);
     // Copy the server `webiny.config.base.tsx` (renders <Project />, not <ProjectAws />) into the
     // workspace, so none of the AWS deploy/Pulumi hooks are composed in the standalone hosting type.

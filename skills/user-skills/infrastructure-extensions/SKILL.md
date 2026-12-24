@@ -3,11 +3,11 @@ name: webiny-infrastructure-extensions
 description: >
   Modifying AWS infrastructure using Pulumi handlers and declarative Infra components.
   Use this skill when the developer wants to customize AWS infrastructure, add Pulumi handlers,
-  configure OpenSearch, VPC, resource tags, regions, custom domains, blue-green deployments,
-  environment-conditional config, or manage production vs development infrastructure modes.
+  configure DynamoDB, OpenSearch, VPC, resource tags, regions, custom domains, blue-green
+  deployments, environment-conditional config, or manage production vs development infrastructure modes.
   Covers CorePulumi.Interface, the <Infra.*> declarative components, and <Infra.Env.Is>.
-  For databases (Aurora, PlanetScale, Supabase) and tenant storages (Infra.TenantStorage), use
-  webiny-database-storages instead.
+  For choosing a database (DynamoDB, Aurora, PlanetScale, Supabase) and tenant storages
+  (Infra.TenantStorage), use webiny-database-storages instead.
 ---
 
 # Infrastructure Extensions
@@ -70,13 +70,20 @@ These components go directly in `webiny.config.tsx` -- no separate extension fil
 <Infra.Aws.Tags tags={{ COST_CENTER: "engineering" }} />
 ```
 
-### Search & Networking
+### Database, Search & Networking
 
-OpenSearch, DynamoDB and the S3 bucket belong to the Core app, so they live under `Infra.Core`. The older top-level names (`Infra.OpenSearch`, `Infra.DynamoDb`, `Infra.S3Bucket`) still work and point at the same components.
+OpenSearch, DynamoDB and the S3 bucket belong to the Core app, so they live under `Infra.Core`. `<Infra.OpenSearch />`, the name before 6.6.0, still works and is the same component, but write `<Infra.Core.OpenSearch />`. `yarn webiny upgrade` renames it in `webiny.config.tsx` only, not in other files.
+
+Every storage is declared: a project on DynamoDB has the `<Infra.Core.DynamoDb />` line, and a core or API deploy without a main storage is refused. OpenSearch adds to DynamoDB, so a project with OpenSearch has both lines, in any order. Choose with or without OpenSearch before the first deploy: the two store data differently, so a deployed project can't add OpenSearch or remove it, and such a deploy is refused.
 
 ```tsx
 {
-  /* Enable/disable OpenSearch */
+  /* DynamoDB, the project's main storage */
+}
+<Infra.Core.DynamoDb />;
+
+{
+  /* Enable/disable OpenSearch, next to DynamoDB */
 }
 <Infra.Core.OpenSearch enabled={true} />;
 
@@ -88,7 +95,7 @@ OpenSearch, DynamoDB and the S3 bucket belong to the Core app, so they live unde
 
 ### Backups
 
-Both are on by default for production environments and off for all others. Set `enabled` to override that in either direction.
+Both are on by default for production environments and off for all others. Set `enabled` to override that in either direction. `<Infra.Core.DynamoDb.Pitr />` only configures DynamoDB: it doesn't replace the `<Infra.Core.DynamoDb />` line.
 
 ```tsx
 {
@@ -150,13 +157,15 @@ Both are on by default for production environments and off for all others. Set `
 
 ## Databases and tenant storages
 
-The database components (`<Infra.AuroraPostgres />`, `<Infra.PlanetScale />`, `<Infra.Supabase />`) and the extra storages tenants can be placed on (`<Infra.TenantStorage.*>`) have a skill of their own: load `webiny-database-storages` before adding, changing or removing one.
+The database components (`<Infra.Core.DynamoDb />`, `<Infra.Core.AuroraPostgres />`, `<Infra.Core.PlanetScale />`, `<Infra.Core.Supabase />`) and the extra storages tenants can be placed on (`<Infra.TenantStorage.*>`) have a skill of their own: load `webiny-database-storages` before adding, changing or removing one.
 
 ## Environment-Conditional Configuration
 
-Use `<Infra.Env.Is>` to apply settings only in specific environments:
+Use `<Infra.Env.Is>` to apply settings only in specific environments. Keep the main storage outside of it, so every environment has one. OpenSearch can differ between environments, but each one keeps what it was first deployed with: a deploy that adds or removes it later is refused:
 
 ```tsx
+<Infra.Core.DynamoDb />;
+
 {
   /* Production only */
 }
@@ -205,10 +214,11 @@ Use `<Infra.Env.Is>` to apply settings only in specific environments:
 | ------------------------------------------------------- | ------------------------------------------------- |
 | `<Infra.Aws.DefaultRegion name="..." />`                | Set the AWS region                                |
 | `<Infra.Aws.Tags tags={{ ... }} />`                     | Tag all AWS resources                             |
-| `<Infra.Core.OpenSearch enabled={bool} />`              | Enable/disable OpenSearch cluster                 |
-| `<Infra.AuroraPostgres />`                              | Aurora Postgres as the default storage            |
-| `<Infra.PlanetScale host branchId … />`                 | PlanetScale Postgres as the default storage       |
-| `<Infra.Supabase poolerHost projectRef … />`            | Supabase Postgres as the default storage          |
+| `<Infra.Core.DynamoDb />`                               | DynamoDB as the default storage                   |
+| `<Infra.Core.OpenSearch enabled={bool} />`              | OpenSearch, chosen at the first deploy            |
+| `<Infra.Core.AuroraPostgres />`                         | Aurora Postgres as the default storage            |
+| `<Infra.Core.PlanetScale host branchId … />`            | PlanetScale Postgres as the default storage       |
+| `<Infra.Core.Supabase poolerHost projectRef … />`       | Supabase Postgres as the default storage          |
 | `<Infra.TenantStorage.* id label … />`                  | Extra tenant storages: `webiny-database-storages` |
 | `<Infra.Vpc enabled={bool} />`                          | Enable/disable VPC deployment                     |
 | `<Infra.Core.DynamoDb.Pitr enabled={bool} />`           | DynamoDB point-in-time recovery                   |
@@ -235,7 +245,7 @@ Deploy:          yarn webiny deploy core  (infrastructure changes)
 
 ## Related Skills
 
-- `webiny-database-storages` -- Databases and tenant storages: Aurora, PlanetScale, Supabase
+- `webiny-database-storages` -- Databases and tenant storages: DynamoDB, Aurora, PlanetScale, Supabase
 - `webiny-project-structure` -- Full `webiny.config.tsx` anatomy
 - `webiny-local-development` -- Deployment commands and environment management
 - `webiny-full-stack-architect` -- Full-stack extensions that may require custom infrastructure

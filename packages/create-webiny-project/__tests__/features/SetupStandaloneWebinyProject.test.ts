@@ -51,21 +51,22 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
         fs.removeSync(projectRoot);
     });
 
-    it("writes a config that renders <Infra.Supabase /> from the SUPABASE_* variables", async () => {
+    it("writes a config that renders <Infra.Core.Supabase /> from the SUPABASE_* variables", async () => {
         const setup = new SetupStandaloneWebinyProject();
         const args = await setup.execute(createCliParams(projectRoot, { storageOps: "supabase" }));
 
         expect(args.storageOps).toBe("supabase");
 
         const config = readConfig();
-        expect(config).toContain("<Infra.Supabase");
+        expect(config).toContain("<Infra.Core.Supabase");
         // The same variables as the AWS template, which the next steps name.
         for (const [name] of SUPABASE_ENV_VARS) {
             expect(config).toContain(`process.env.${name}`);
         }
         expect(config).toContain(SUPABASE_ROLES_SQL);
-        // `<Infra.Supabase />` is the database, and brings the CMS storage and the folder catalog.
-        for (const other of ["Infra.Postgres", "Infra.Pglite", "Infra.Sqlite"]) {
+        // `<Infra.Core.Supabase />` is the database, and brings the CMS storage and the folder
+        // catalog.
+        for (const other of ["Infra.Core.Postgres", "Infra.Core.Pglite", "Infra.Core.Sqlite"]) {
             expect(config).not.toContain(other);
         }
         expect(config).not.toContain("<HeadlessCmsPg");
@@ -131,7 +132,7 @@ describe("SetupStandaloneWebinyProject with Postgres (PlanetScale)", () => {
         fs.removeSync(projectRoot);
     });
 
-    it("writes a config that renders <Infra.PlanetScale /> from the PLANETSCALE_* variables", async () => {
+    it("writes a config that renders <Infra.Core.PlanetScale /> from the PLANETSCALE_* variables", async () => {
         const setup = new SetupStandaloneWebinyProject();
         const args = await setup.execute(
             createCliParams(projectRoot, { storageOps: "planetscale" })
@@ -140,15 +141,21 @@ describe("SetupStandaloneWebinyProject with Postgres (PlanetScale)", () => {
         expect(args.storageOps).toBe("planetscale");
 
         const config = readConfig();
-        expect(config).toContain("<Infra.PlanetScale");
+        expect(config).toContain("<Infra.Core.PlanetScale");
         // The same variables as the AWS template, which the next steps name.
         for (const [name] of PLANETSCALE_ENV_VARS) {
             expect(config).toContain(`process.env.${name}`);
         }
         expect(config).toContain(PLANETSCALE_ROLES_SQL);
         expect(config).toContain("max_db_connections");
-        // `<Infra.PlanetScale />` is the database, and brings the CMS storage and the folder catalog.
-        for (const other of ["Infra.Postgres", "Infra.Pglite", "Infra.Sqlite", "Infra.Supabase"]) {
+        // `<Infra.Core.PlanetScale />` is the database, and brings the CMS storage and the folder
+        // catalog.
+        for (const other of [
+            "Infra.Core.Postgres",
+            "Infra.Core.Pglite",
+            "Infra.Core.Sqlite",
+            "Infra.Core.Supabase"
+        ]) {
             expect(config).not.toContain(other);
         }
         expect(config).not.toContain("<HeadlessCmsPg");
@@ -218,8 +225,8 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
         expect(args.storageOps).toBe("postgres");
 
         const config = readConfig();
-        expect(config).toMatch(/<Infra\.IsLocalDev>\s*<Infra\.Pglite /);
-        expect(config).toMatch(/<Infra\.IsNotLocalDev>\s*<Infra\.Postgres/);
+        expect(config).toMatch(/<Infra\.IsLocalDev>\s*<Infra\.Core\.Pglite /);
+        expect(config).toMatch(/<Infra\.IsNotLocalDev>\s*<Infra\.Core\.Postgres/);
         expect(config).not.toContain("@webiny/api-headless-cms-pg");
         expect(config).not.toContain("@webiny/api-aco-pg");
 

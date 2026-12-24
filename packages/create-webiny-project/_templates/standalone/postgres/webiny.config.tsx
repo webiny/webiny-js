@@ -18,14 +18,14 @@ export const Extensions = () => {
                 Postgres server locally too, remove the <Infra.IsLocalDev> block and the
                 <Infra.IsNotLocalDev> wrapper. */}
             <Infra.IsLocalDev>
-                <Infra.Pglite dataDir="./.webiny/postgres" />
+                <Infra.Core.Pglite dataDir="./.webiny/postgres" />
             </Infra.IsLocalDev>
 
             {/* A build and `webiny serve` connect to a Postgres server. Connection params come from
                 the WEBINY_PG_* env vars (see `.env`); set `ssl` when connecting to a managed Postgres
                 that requires it. */}
             <Infra.IsNotLocalDev>
-                <Infra.Postgres
+                <Infra.Core.Postgres
                     host={process.env.WEBINY_PG_HOST || "localhost"}
                     port={Number(process.env.WEBINY_PG_PORT) || 5432}
                     user={process.env.WEBINY_PG_USER || "postgres"}

@@ -21,7 +21,7 @@ export const Extensions = () => {
                 `.env`, which git ignores. Don't name them `WEBINY_*`: the deploy copies every
                 `WEBINY_*` variable into the API functions' env, where anyone who can view the
                 functions would read the passwords. */}
-            <Infra.Supabase
+            <Infra.Core.Supabase
                 poolerHost={process.env.SUPABASE_POOLER_HOST || ""}
                 projectRef={process.env.SUPABASE_PROJECT_REF || ""}
                 appPassword={process.env.SUPABASE_APP_PASSWORD || ""}

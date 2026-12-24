@@ -12,6 +12,7 @@ import type {
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
     AuroraPostgres,
+    DynamoDb,
     ExternalTenantStorage,
     TenantStorageAuroraPostgres,
     Vpc
@@ -58,9 +59,15 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
         restoreHostingType();
     });
 
-    /** Renders a config and returns it as the project config model the deploy reads. */
-    const render = async (children: React.ReactNode) => {
-        return toProjectConfig(await renderAwsConfig(children));
+    /* Renders a config on a main storage, and returns it as the model the deploy reads. */
+    const render = async (children: React.ReactNode, mainStorage = <DynamoDb />) => {
+        const config = await renderAwsConfig(
+            <>
+                {mainStorage}
+                {children}
+            </>
+        );
+        return toProjectConfig(config);
     };
 
     /** The storages line and the validation, as `deploy core` runs them before Pulumi. */
@@ -120,8 +127,8 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                 "HeadlessCmsPgExtension.js",
                 "AcoPgExtension.js"
             ]);
-            // Not the default storage: the database setup stays DynamoDB.
-            expect(config["Project/DatabaseSetup"]).toEqual({ setupName: "ddb" });
+            // Extra storages only: they declare no main storage.
+            expect(config).not.toHaveProperty("Project/DatabaseSetup");
         });
 
         it("names the default storage by the database setup the config picks", async () => {
@@ -130,7 +137,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
 
             expect(familyOf(await render(null))).toBe("DynamoDB");
             expect(familyOf(await render(<OpenSearch enabled />))).toBe("DynamoDB + OpenSearch");
-            expect(familyOf(await render(<AuroraPostgres />))).toBe("Aurora Postgres");
+            expect(familyOf(await render(null, <AuroraPostgres />))).toBe("Aurora Postgres");
         });
     });
 
@@ -158,16 +165,9 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                     )
                 )
             ).toEqual([`Storages: default = DynamoDB + OpenSearch (root); ${storagesPart}`]);
-            expect(
-                await validate(
-                    await render(
-                        <>
-                            <AuroraPostgres />
-                            {storages}
-                        </>
-                    )
-                )
-            ).toEqual([`Storages: default = Aurora Postgres (root); ${storagesPart}`]);
+            expect(await validate(await render(storages, <AuroraPostgres />))).toEqual([
+                `Storages: default = Aurora Postgres (root); ${storagesPart}`
+            ]);
         });
 
         it("prints the default storage alone without declarations", async () => {
@@ -477,7 +477,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
             ]);
         });
 
-        it("protects each cluster in production as <Infra.AuroraPostgres /> does", async () => {
+        it("protects each cluster in production as <Infra.Core.AuroraPostgres /> does", async () => {
             const fake = await addStorages(
                 <TenantStorageAuroraPostgres id="pg-eu" label="Postgres EU" />,
                 true

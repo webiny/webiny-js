@@ -8,13 +8,16 @@ const CONFIG_FILE = "webiny.config.tsx";
 export interface AssertPostgresNetworkParams {
     projectConfig: IProjectConfigModel;
     isProduction: boolean;
-    /** The component that needs the network, as the messages name it: `<Infra.AuroraPostgres />`. */
+    /**
+     * The component that needs the network, as the messages name it:
+     * `<Infra.Core.AuroraPostgres />`.
+     */
     component: string;
 }
 
 /**
  * Stops `deploy core` when an Aurora cluster has no network to go into. Shared by
- * `<Infra.AuroraPostgres />` and `<Infra.TenantStorage.AuroraPostgres>`:
+ * `<Infra.Core.AuroraPostgres />` and `<Infra.TenantStorage.AuroraPostgres>`:
  *
  * - no VPC: the database sits in private subnets, and the functions reach it, and Secrets Manager,
  *   from inside the VPC. Production environments get a VPC by default, so this only asks for

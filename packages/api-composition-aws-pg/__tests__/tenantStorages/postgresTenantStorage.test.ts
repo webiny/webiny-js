@@ -15,7 +15,7 @@ import {
 } from "./pgTenantStorage.js";
 
 /**
- * A Postgres deploy (`<Infra.AuroraPostgres />`) with a second cluster
+ * A Postgres deploy (`<Infra.Core.AuroraPostgres />`) with a second cluster
  * (`<Infra.TenantStorage.AuroraPostgres>`): one handler, root on the deploy's cluster (the default
  * storage), tenant B on the second one because its `settings.storage` names it. Two PGlite
  * databases stand in for the clusters.

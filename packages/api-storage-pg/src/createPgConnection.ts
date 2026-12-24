@@ -39,11 +39,11 @@ export interface CreatePgConnectionOptions {
 
 /**
  * A Knex client for Postgres, for a long-running process (the standalone server): Postgres, PGlite
- * (`<Infra.Pglite>`) or Aurora from a server. Connection parameters are read from the `WEBINY_PG_*`
- * env vars `<Infra.Postgres>` sets, with explicit options taking precedence. A connection string
- * (`WEBINY_PG_CONNECTION_STRING` or `options.connection.connectionString`) is enough on its own:
- * node-postgres reads host, port, user, password and database from it. On AWS Lambda, use
- * `createLambdaPgConnection` (`@webiny/api-composition-aws-pg`) instead.
+ * (`<Infra.Core.Pglite>`) or Aurora from a server. Connection parameters are read from the
+ * `WEBINY_PG_*` env vars `<Infra.Core.Postgres>` sets, with explicit options taking precedence. A
+ * connection string (`WEBINY_PG_CONNECTION_STRING` or `options.connection.connectionString`) is
+ * enough on its own: node-postgres reads host, port, user, password and database from it. On AWS
+ * Lambda, use `createLambdaPgConnection` (`@webiny/api-composition-aws-pg`) instead.
  */
 export function createPgConnection(options: CreatePgConnectionOptions = {}): Knex {
     const env = readPgConnectionEnv(options.env);
@@ -88,23 +88,23 @@ export function createPgConnection(options: CreatePgConnectionOptions = {}): Kne
     if (!connectionConfig.connectionString) {
         assertSet(
             connectionConfig.host,
-            'Postgres host is not set. Configure via <Infra.Postgres host="..." /> in webiny.config.'
+            'Postgres host is not set. Configure via <Infra.Core.Postgres host="..." /> in webiny.config.'
         );
         assertSet(
             connectionConfig.port,
-            "Postgres port is not set. Configure via <Infra.Postgres port={...} /> in webiny.config."
+            "Postgres port is not set. Configure via <Infra.Core.Postgres port={...} /> in webiny.config."
         );
         assertSet(
             connectionConfig.user,
-            'Postgres user is not set. Configure via <Infra.Postgres user="..." /> in webiny.config.'
+            'Postgres user is not set. Configure via <Infra.Core.Postgres user="..." /> in webiny.config.'
         );
         assertSet(
             connectionConfig.password,
-            'Postgres password is not set. Configure via <Infra.Postgres password="..." /> in webiny.config.'
+            'Postgres password is not set. Configure via <Infra.Core.Postgres password="..." /> in webiny.config.'
         );
         assertSet(
             connectionConfig.database,
-            'Postgres database is not set. Configure via <Infra.Postgres database="..." /> in webiny.config.'
+            'Postgres database is not set. Configure via <Infra.Core.Postgres database="..." /> in webiny.config.'
         );
     }
 

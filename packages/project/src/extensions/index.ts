@@ -5,6 +5,7 @@ import { ProjectId } from "./ProjectId.js";
 import { Telemetry } from "./Telemetry.js";
 import { EnvVar } from "./EnvVar.js";
 import { DatabaseSetup } from "./DatabaseSetup.js";
+import { MainStorage } from "./MainStorage.js";
 import { FeatureFlags } from "./FeatureFlags.js";
 import { BugReporter } from "./BugReporter.js";
 import { BuildParam } from "./ApiBuildParam.js";
@@ -43,6 +44,7 @@ export { EnvVar };
 export { FeatureFlags };
 export { BugReporter };
 export { DatabaseSetup };
+export { MainStorage };
 export { BuildParam };
 export { AdminBuildParam };
 export { AdminExtension };
@@ -91,6 +93,7 @@ export const definitions = [
 
     ProductionEnvironments.def,
     DatabaseSetup.def,
+    MainStorage.def,
     BuildParam.def,
     AdminBuildParam.def,
     AdminExtension.def,

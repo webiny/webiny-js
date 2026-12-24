@@ -6,16 +6,18 @@ import { createPathResolver } from "@webiny/project";
 import {
     ApiAfterBuild,
     DatabaseSetup,
+    MainStorage,
     ProjectDecorator
 } from "@webiny/project/extensions/index.js";
 import { CorePulumi } from "~/pulumi/extensions/CorePulumi.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 
 const p = createPathResolver(import.meta.dirname, "Postgres");
 
 /**
- * The internal `AuroraPostgresCluster` that `<Infra.AuroraPostgres />` renders: the API runs on an
- * Aurora PostgreSQL Serverless v2 database the core app creates (`AddCorePostgres`), which reads
- * these params through `PostgresDatabaseConfig.fromExtension`.
+ * The internal `AuroraPostgresCluster` that `<Infra.Core.AuroraPostgres />` renders: the API runs
+ * on an Aurora PostgreSQL Serverless v2 database the core app creates (`AddCorePostgres`), which
+ * reads these params through `PostgresDatabaseConfig.fromExtension`.
  */
 export const AuroraPostgresCluster = defineExtension({
     type: "Infra/AuroraPostgresCluster",
@@ -26,6 +28,7 @@ export const AuroraPostgresCluster = defineExtension({
         return (
             <>
                 <DatabaseSetup setupName="pg" />
+                <MainStorage component={DefaultStorage.AURORA_POSTGRES_COMPONENT} />
                 <CoreBeforeDeploy src={p("ValidatePostgresBeforeCoreDeploy.js")} />
                 <CorePulumi src={p("AddCorePostgres.js")} />
                 {/* Every API function runs the one api bundle: its Postgres entry, with knex + pg. */}

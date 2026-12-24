@@ -39,8 +39,8 @@ export class SetupAwsWebinyProject {
          * On Postgres, the API functions run the handlers of `@webiny/api-composition-aws-pg`,
          * which the project's api entry imports and which brings knex and pg, so only Postgres
          * projects install it. The CMS storage and the folder catalog come with
-         * `<Infra.AuroraPostgres />`, `<Infra.Supabase />` or `<Infra.PlanetScale />`, from `webiny`
-         * itself: the api build imports them by path.
+         * `<Infra.Core.AuroraPostgres />`, `<Infra.Core.Supabase />` or
+         * `<Infra.Core.PlanetScale />`, from `webiny` itself: the api build imports them by path.
          */
         if (AwsStorage.from(awsArgs.storageOps).isPostgres()) {
             addProjectDependencies(projectRootFolderPath, {

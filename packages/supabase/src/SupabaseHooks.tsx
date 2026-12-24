@@ -7,7 +7,7 @@ import { ApiPulumi, CoreBeforeDeploy } from "@webiny/project-extensions-aws/exte
 const infra = createPathResolver(import.meta.dirname, "infra");
 
 /**
- * The package's deploy steps. `<Infra.Supabase />` and every `<Infra.TenantStorage.Supabase>`
+ * The package's deploy steps. `<Infra.Core.Supabase />` and every `<Infra.TenantStorage.Supabase>`
  * render them; each step reads all of the config's Supabase databases itself, and the project SDK
  * registers a step that several components name once.
  *

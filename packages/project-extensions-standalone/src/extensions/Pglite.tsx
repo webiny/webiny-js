@@ -2,6 +2,7 @@ import React from "react";
 import path from "node:path";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
+import { MainStorage } from "@webiny/project/extensions/MainStorage.js";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
 
@@ -48,9 +49,9 @@ export const resolvePglite = (params: PgliteParams): ResolvedPglite => {
  * kept in `dataDir` so data survives restarts). Content uses the Postgres-native storage.
  *
  * The api connects to it like to any Postgres server, through the same `WEBINY_PG_*` settings
- * `<Infra.Postgres>` emits, so moving to a real server is a change of extension, not of code. It
- * serves one connection at a time, so the api's pool is limited to one. For production, use
- * `<Infra.Postgres>`. Like it, this brings the Postgres CMS storage and the folder catalog.
+ * `<Infra.Core.Postgres>` emits, so moving to a real server is a change of extension, not of code.
+ * It serves one connection at a time, so the api's pool is limited to one. For production, use
+ * `<Infra.Core.Postgres>`. Like it, this brings the Postgres CMS storage and the folder catalog.
  *
  * It emits no `WEBINY_PG_*` settings. `watch` / `serve` set the whole connection when they start
  * the database, because only then is the port known.
@@ -64,6 +65,7 @@ export const Pglite = defineExtension({
     render: () => {
         return (
             <>
+                <MainStorage component="<Infra.Core.Pglite />" />
                 <HeadlessCmsPg />
                 <AcoPg />
             </>

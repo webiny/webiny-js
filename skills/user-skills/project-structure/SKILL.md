@@ -54,6 +54,7 @@ export const Extensions = () => {
     <>
       {/* Infrastructure configuration */}
       <Infra.Aws.DefaultRegion name={"us-east-1"} />
+      <Infra.Core.DynamoDb />
       <Infra.Core.OpenSearch enabled={true} />
       <Infra.Aws.Tags tags={{ OWNER: "me", PROJECT: "my-project" }} />
 
@@ -105,21 +106,24 @@ export const Extensions = () => {
 
 Declarative components for configuring AWS infrastructure:
 
-| Component                                                             | Purpose                                |
-| --------------------------------------------------------------------- | -------------------------------------- |
-| `<Infra.Aws.DefaultRegion name="us-east-1" />`                        | Set the AWS region                     |
-| `<Infra.Aws.Tags tags={{ KEY: "value" }} />`                          | Apply tags to all AWS resources        |
-| `<Infra.Core.OpenSearch enabled={true} />`                            | Enable/disable OpenSearch              |
-| `<Infra.Vpc enabled={true} />`                                        | Enable/disable VPC deployment          |
-| `<Infra.PulumiResourceNamePrefix prefix="myproj-" />`                 | Prefix all Pulumi resource names       |
-| `<Infra.ProductionEnvironments environments={["prod", "staging"]} />` | Define which envs use production infra |
-| `<Project.Telemetry enabled={false} />`                               | Enable/disable telemetry               |
+| Component                                                             | Purpose                                       |
+| --------------------------------------------------------------------- | --------------------------------------------- |
+| `<Infra.Aws.DefaultRegion name="us-east-1" />`                        | Set the AWS region                            |
+| `<Infra.Aws.Tags tags={{ KEY: "value" }} />`                          | Apply tags to all AWS resources               |
+| `<Infra.Core.DynamoDb />`                                             | Run on DynamoDB (required unless on Postgres) |
+| `<Infra.Core.OpenSearch enabled={true} />`                            | OpenSearch, chosen at the first deploy        |
+| `<Infra.Vpc enabled={true} />`                                        | Enable/disable VPC deployment                 |
+| `<Infra.PulumiResourceNamePrefix prefix="myproj-" />`                 | Prefix all Pulumi resource names              |
+| `<Infra.ProductionEnvironments environments={["prod", "staging"]} />` | Define which envs use production infra        |
+| `<Project.Telemetry enabled={false} />`                               | Enable/disable telemetry                      |
 
 ## Environment-Conditional Configuration
 
-Use `<Infra.Env.Is>` to load extensions or config only in specific environments:
+Use `<Infra.Env.Is>` to load extensions or config only in specific environments. The main storage stays outside of it, so every environment has one. OpenSearch can differ between environments, but each one keeps what it was first deployed with: a deploy that adds or removes it later is refused:
 
 ```tsx
+<Infra.Core.DynamoDb />
+
 <Infra.Env.Is env="prod">
     <Infra.Aws.Tags tags={{ ENV: "production" }} />
     <Infra.Core.OpenSearch enabled={true} />

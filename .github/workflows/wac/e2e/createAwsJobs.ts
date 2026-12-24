@@ -199,7 +199,9 @@ export const createAwsJobs = (
                       {
                           name: "Configure OpenSearch domain name and index prefix in webiny.config.tsx",
                           "working-directory": DIR_TEST_PROJECT,
-                          run: `sed -i 's|<Infra.OpenSearch enabled={true} />|<Infra.OpenSearch enabled={true} domainName={process.env.AWS_OPENSEARCH_DOMAIN_NAME \\|\\| "webiny-e2e-os"} indexPrefix={process.env.OPENSEARCH_INDEX_PREFIX \\|\\| ""} endpoint={process.env.OPENSEARCH_ENDPOINT} username={process.env.OPENSEARCH_USERNAME} password={process.env.OPENSEARCH_PASSWORD} />|g' webiny.config.tsx`
+                          // Both names: "/e2e" runs the default branch's workflow on PRs to older
+                          // branches too, whose template has `<Infra.OpenSearch>`.
+                          run: `sed -i 's|<Infra\\.\\(Core\\.\\)\\{0,1\\}OpenSearch enabled={true} />|<Infra.\\1OpenSearch enabled={true} domainName={process.env.AWS_OPENSEARCH_DOMAIN_NAME \\|\\| "webiny-e2e-os"} indexPrefix={process.env.OPENSEARCH_INDEX_PREFIX \\|\\| ""} endpoint={process.env.OPENSEARCH_ENDPOINT} username={process.env.OPENSEARCH_USERNAME} password={process.env.OPENSEARCH_PASSWORD} />|g' webiny.config.tsx`
                       }
                   ]
                 : []),

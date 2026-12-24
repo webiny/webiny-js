@@ -281,6 +281,8 @@ export const storageProbe = createRegisterExtensionPlugin(({ container }) => {
                     return async () => ({ tenant: scope.tenant.id, storage: scope.storage });
                 }
             });
+
+            return builder;
         }
     }
 

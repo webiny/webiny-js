@@ -25,7 +25,7 @@ import {
     ApiCustomDomains,
     AwsTags,
     BlueGreenDeployments,
-    DynamoDbPitr,
+    DynamoDb,
     S3BucketVersioning,
     Vpc
 } from "./pulumi/extensions/index.js";
@@ -55,11 +55,7 @@ import {
 
 export { useEnv };
 
-// Core app resources. Exposed under Infra.Core, and top-level for backward compatibility.
-const DynamoDb = {
-    Pitr: DynamoDbPitr
-};
-
+// Settings of the File Manager bucket, a Core app resource.
 const S3Bucket = {
     Versioning: S3BucketVersioning
 };
@@ -73,10 +69,9 @@ export const Infra = {
     // Kept top-level for backward compatibility (prefer Infra.Crypto.Encryption going forward).
     Encryption,
     Vpc,
-    AuroraPostgres,
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * any other database component (or none: DynamoDB) is the default storage, root's.
+     * the main storage, root's, is a component of `Core` (`Infra.Core.DynamoDb`, say).
      */
     TenantStorage: {
         AuroraPostgres: TenantStorageAuroraPostgres
@@ -87,9 +82,6 @@ export const Infra = {
     PulumiResourceNamePrefix,
     ProductionEnvironments,
     EnvVar,
-    // Kept top-level for backward compatibility (prefer Infra.Core.DynamoDb and Infra.Core.S3Bucket).
-    DynamoDb,
-    S3Bucket,
     Aws: {
         DefaultRegion: AwsDefaultRegion,
         Tags: AwsTags
@@ -136,7 +128,11 @@ export const Infra = {
         AfterDeploy: CoreAfterDeploy,
         Pulumi: CorePulumi,
         StackOutputValue: CoreStackOutputValue,
+        // The project's main storage: exactly one of these.
         DynamoDb,
+        // An Aurora cluster Webiny creates.
+        AuroraPostgres,
+        // Adds to `Infra.Core.DynamoDb`; no storage of its own.
         OpenSearch,
         S3Bucket
     }

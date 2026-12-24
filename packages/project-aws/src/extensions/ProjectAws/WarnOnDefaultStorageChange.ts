@@ -15,8 +15,8 @@ import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
  * with, the deploy goes ahead with a warning that says so.
  *
  * A switch between DynamoDB and Postgres never gets here: `EnsurePostgresSetupUnchanged` refuses it
- * first. DynamoDB ↔ DynamoDB + OpenSearch gets no warning: DynamoDB stays the primary store in both,
- * and OpenSearch only adds an index, so "no data is moved" would be false.
+ * first. Nor does one between DynamoDB and DynamoDB + OpenSearch, which store data differently:
+ * `EnsureDynamoDbPresetUnchanged` refuses it first.
  */
 export class WarnOnDefaultStorageChangeImpl implements CoreBeforeDeploy.Interface {
     constructor(

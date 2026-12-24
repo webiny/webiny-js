@@ -16,7 +16,7 @@ import { DiskStorage } from "@webiny/api-object-storage-disk/project.js";
  * otherwise.
  *
  * A relative storage path is resolved against the project root (not the disposable app workspace), so
- * uploaded files survive rebuilds — same rule as `Infra.Sqlite`.
+ * uploaded files survive rebuilds — same rule as `Infra.Core.Sqlite`.
  *
  * AWS hosting-type counterpart concept: the S3 bucket (`ApiFileManager`).
  */

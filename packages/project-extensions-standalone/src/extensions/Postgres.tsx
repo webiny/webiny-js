@@ -2,6 +2,7 @@ import React from "react";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
+import { MainStorage } from "@webiny/project/extensions/MainStorage.js";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
 
@@ -13,8 +14,8 @@ const sslObjectSchema = z.object({
 });
 
 /**
- * A Postgres server's connection details: the default storage's (`<Infra.Postgres>`) and an extra
- * storage's (`<Infra.TenantStorage.Postgres>`) take the same ones.
+ * A Postgres server's connection details: the default storage's (`<Infra.Core.Postgres>`) and an
+ * extra storage's (`<Infra.TenantStorage.Postgres>`) take the same ones.
  */
 export const postgresConnectionSchema = {
     host: z.string().describe("Postgres server hostname."),
@@ -64,7 +65,16 @@ export const postgresConnectionSchema = {
         )
 };
 
-const postgresParamsSchema = z.object(postgresConnectionSchema);
+const postgresParamsSchema = z.object({
+    ...postgresConnectionSchema,
+    component: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+            "Internal: set by a Postgres provider's own component that renders this one, e.g. `<Infra.Core.Acme />`, so messages about the main storage name it."
+        )
+});
 
 export type PostgresConnectionParams = z.infer<typeof postgresParamsSchema>;
 
@@ -137,6 +147,7 @@ export const Postgres = defineExtension({
     render: props => {
         return (
             <>
+                <MainStorage component={props.component ?? "<Infra.Core.Postgres />"} />
                 {Object.entries(toPostgresConnectionEnv(props)).map(([varName, value]) => (
                     <EnvVar key={varName} varName={varName} value={value} />
                 ))}

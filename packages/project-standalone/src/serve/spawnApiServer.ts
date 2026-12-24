@@ -85,14 +85,14 @@ export async function spawnApiServer(
         runtimeEnv.WEBINY_API_URL = `http://localhost:${port}`;
     }
 
-    // The database is driver-agnostic here. A database on a server or a file (<Infra.Sqlite> /
-    // <Infra.Postgres>) emits its connection env from webiny.config: an absolute WEBINY_SQL_FILENAME,
-    // or the WEBINY_PG_* set. A database `watch` / `serve` start themselves (<Infra.Pglite>) emits
-    // none: `createDatabaseProcesses` sets its WEBINY_PG_* set once the database has a port. Either
-    // way it is forwarded via the runtime allowlist above. The connection factory the
-    // api build wired in (createSqliteConnection / createPgConnection) validates that env at boot
-    // and fails loud if the database is missing or misconfigured, so there's no driver-specific check
-    // in the runner.
+    // The database is driver-agnostic here. A database on a server or a file (<Infra.Core.Sqlite> /
+    // <Infra.Core.Postgres>) emits its connection env from webiny.config: an absolute
+    // WEBINY_SQL_FILENAME, or the WEBINY_PG_* set. A database `watch` / `serve` start themselves
+    // (<Infra.Core.Pglite>) emits none: `createDatabaseProcesses` sets its WEBINY_PG_* set once the
+    // database has a port. Either way it is forwarded via the runtime allowlist above. The connection
+    // factory the api build wired in (createSqliteConnection / createPgConnection) validates that env
+    // at boot and fails loud if the database is missing or misconfigured, so there's no
+    // driver-specific check in the runner.
     const args = watch ? ["--watch-path", buildDir.toString(), runnerPath] : [runnerPath];
 
     const child = spawn(process.execPath, args, {

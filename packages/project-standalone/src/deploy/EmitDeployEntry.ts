@@ -49,7 +49,7 @@ class EmitDeployEntryImpl implements ApiAfterBuild.Interface {
         );
         if (pglite) {
             this.ui.warning(
-                "This build connects to the PGlite database of <Infra.Pglite>, which only `webiny watch` and `webiny-standalone serve` start. For a deployment, configure <Infra.Postgres> with your Postgres server."
+                "This build connects to the PGlite database of <Infra.Core.Pglite>, which only `webiny watch` and `webiny-standalone serve` start. For a deployment, configure <Infra.Core.Postgres> with your Postgres server."
             );
         }
         const pgliteStorages = tenantStorages.filter(storage => !!storage.pglite);

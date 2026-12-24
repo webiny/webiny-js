@@ -44,7 +44,7 @@ import { AwsDefaultRegion } from "@webiny/project-extensions-aws/extensions/inde
 import { AwsTags } from "@webiny/project-extensions-aws/extensions/index.js";
 import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CorePulumi } from "@webiny/project-extensions-aws/extensions/index.js";
-import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/index.js";
+import { DynamoDb } from "@webiny/project-extensions-aws/extensions/index.js";
 import { OpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
@@ -82,11 +82,7 @@ const FileStorage = {
     S3: S3FileStorage
 };
 
-// Core app resources. Exposed under Infra.Core, and top-level for backward compatibility.
-const DynamoDb = {
-    Pitr: DynamoDbPitr
-};
-
+// Settings of the File Manager bucket, a Core app resource.
 const S3Bucket = {
     Versioning: S3BucketVersioning
 };
@@ -108,20 +104,11 @@ export const Infra = {
 
     // AWS.
     Vpc,
-    // Postgres on AWS: an Aurora cluster Webiny creates. Standalone connects with `Infra.Postgres`.
-    AuroraPostgres,
-    // Postgres in a Supabase project, through its shared pooler: AWS (no VPC) and standalone.
-    Supabase,
-    // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC) and standalone.
-    PlanetScale,
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
     OpenSearch,
     PulumiResourceNamePrefix,
     ProductionEnvironments,
-    // Kept top-level for backward compatibility (prefer Infra.Core.DynamoDb and Infra.Core.S3Bucket).
-    DynamoDb,
-    S3Bucket,
     Aws: {
         DefaultRegion: AwsDefaultRegion,
         Tags: AwsTags
@@ -135,14 +122,11 @@ export const Infra = {
     },
 
     // Standalone.
-    Postgres,
-    Sqlite,
-    Pglite,
     FileStorage,
 
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * any other database component (or none, on AWS: DynamoDB) is the default storage, root's.
+     * the main storage, root's, is a component of its own (`Infra.Core.DynamoDb`, say).
      */
     TenantStorage: {
         // AWS.
@@ -193,7 +177,22 @@ export const Infra = {
         AfterDeploy: CoreAfterDeploy,
         Pulumi: CorePulumi,
         StackOutputValue: CoreStackOutputValue,
+        // The project's main storage, exactly one of these databases on every hosting type.
+        // AWS: DynamoDB.
         DynamoDb,
+        // Postgres on AWS: an Aurora cluster Webiny creates.
+        AuroraPostgres,
+        // Postgres in a Supabase project, through its shared pooler: AWS (no VPC) and standalone.
+        Supabase,
+        // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC) and standalone.
+        PlanetScale,
+        // Standalone: a SQLite file.
+        Sqlite,
+        // Standalone: a Postgres server you run.
+        Postgres,
+        // Standalone: PGlite, which `watch` / `serve` start next to the api. Development only.
+        Pglite,
+        // Adds to `Infra.Core.DynamoDb`; no storage of its own.
         OpenSearch,
         S3Bucket
     }

@@ -25,11 +25,11 @@ class CopyPgModulesWithRdsCaFor extends CopyPgModulesAfterApiBuildImpl {
 
 /**
  * After `build api`, with an extra storage on a DynamoDB default storage: puts knex and pg into the
- * API's bundles, as `<Infra.AuroraPostgres />` does for a Postgres default, and, with a
+ * API's bundles, as `<Infra.Core.AuroraPostgres />` does for a Postgres default, and, with a
  * `<Infra.TenantStorage.AuroraPostgres>`, the RDS CA bundle into the web function's. An external
  * storage's provider ships what its database is verified with. With a Postgres default this does
- * nothing: `<Infra.AuroraPostgres />` already copies both, and `ExternalPostgres` copies knex and pg
- * and, with Aurora tenant storages, the RDS CA bundle.
+ * nothing: `<Infra.Core.AuroraPostgres />` already copies both, and `ExternalPostgres` copies knex
+ * and pg and, with Aurora tenant storages, the RDS CA bundle.
  */
 class CopyPgModulesForTenantStoragesImpl implements ApiAfterBuild.Interface {
     private readonly copy: CopyPgModulesAfterApiBuildImpl;
