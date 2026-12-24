@@ -10,8 +10,8 @@ const standalone = createPathResolver(import.meta.dirname);
  * databases itself, and the project SDK registers a step that several components name once.
  *
  * - `ValidatePlanetScaleBeforeApiWatch` and `ValidatePlanetScaleBeforeApiBuild`: before the server is
- *   watched or built, the AWS deploy's refusals that apply to a server (`PlanetScaleDatabases.assertStandalone`):
- *   two default databases, two storages in one schema of a branch, one role pair in two schemas.
+ *   watched or built, the same refusal as the AWS deploy's, for two storages in one schema of a
+ *   branch or one role pair in two schemas (`PlanetScaleDatabases.assertApart`).
  */
 export const PlanetScaleStandaloneHooks = () => {
     return (

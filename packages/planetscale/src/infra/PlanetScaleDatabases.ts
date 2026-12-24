@@ -3,9 +3,6 @@ import type { IProjectConfigModel } from "@webiny/project/abstractions/models/in
 import { PLANETSCALE_COMPONENT, PLANETSCALE_TENANT_STORAGE_COMPONENT } from "~/params.js";
 import { PlanetScaleConfig, PlanetScaleTenantStorage } from "./PlanetScaleConfig.js";
 
-/* `<Infra.Core.Supabase />`'s type, by name: this package doesn't depend on `@webiny/supabase`. */
-const SUPABASE_EXTENSION_TYPE = "Infra/Supabase";
-
 /* One PlanetScale database of the config, named as its messages name it. */
 interface PlanetScaleDatabaseUse {
     name: string;
@@ -14,16 +11,11 @@ interface PlanetScaleDatabaseUse {
 
 /**
  * The PlanetScale databases a project uses: the `<Infra.Core.PlanetScale />` database and each
- * `<Infra.TenantStorage.PlanetScale>`'s. The check before `deploy core` refuses them when they
- * aren't apart (`assertApart`); the standalone checks before the server is watched or built refuse
- * what a server can't run (`assertStandalone`).
+ * `<Infra.TenantStorage.PlanetScale>`'s. The AWS checks before a deploy and the standalone checks
+ * before the server is watched or built refuse them when they aren't apart (`assertApart`).
  */
 export class PlanetScaleDatabases {
-    private constructor(
-        private readonly uses: PlanetScaleDatabaseUse[],
-        private readonly hasDefaultDatabase: boolean,
-        private readonly hasSupabaseDefaultDatabase: boolean
-    ) {}
+    private constructor(private readonly uses: PlanetScaleDatabaseUse[]) {}
 
     static fromProjectConfig(projectConfig: IProjectConfigModel): PlanetScaleDatabases {
         const uses: PlanetScaleDatabaseUse[] = [];
@@ -37,38 +29,7 @@ export class PlanetScaleDatabases {
                 database: storage.database
             });
         }
-        return new PlanetScaleDatabases(
-            uses,
-            Boolean(database),
-            projectConfig.extensionsByType(SUPABASE_EXTENSION_TYPE).length > 0
-        );
-    }
-
-    /**
-     * What a standalone server refuses to start with, before it is watched or built:
-     *
-     * - `<Infra.Core.PlanetScale />` with `<Infra.Core.Supabase />`: the server runs on one default
-     *   database, and both render the one `<Infra.Core.Postgres>`, so the later would silently win.
-     *   Tenant storages of either provider are fine next to either default, as on AWS: each
-     *   storage's schema setup connects with its own password, read from the server's env.
-     * - the databases not apart (`assertApart`), as an AWS deploy refuses them.
-     */
-    assertStandalone(): void {
-        if (this.hasDefaultDatabase && this.hasSupabaseDefaultDatabase) {
-            throw GracefulError.from(
-                new Error("Cannot run PlanetScale and Supabase together."),
-                [
-                    "The server runs on one default database: PlanetScale or Supabase.",
-                    "",
-                    "Remove %s, or remove %s, from your %s config file."
-                ].join("\n"),
-                "<Infra.Core.Supabase />",
-                PLANETSCALE_COMPONENT,
-                "webiny.config.tsx"
-            );
-        }
-
-        this.assertApart();
+        return new PlanetScaleDatabases(uses);
     }
 
     /**

@@ -13,7 +13,6 @@ import type {
 } from "@webiny/project/abstractions/index.js";
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import { DatabaseSetup } from "@webiny/project/extensions/index.js";
-import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/ExternalPostgres.js";
 import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/PulumiOpenSearch.js";
 import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/BlueGreenDeployments.js";
@@ -351,24 +350,6 @@ describe("deploy core with <Infra.Core.PlanetScale />", () => {
         );
 
         expect(added).toEqual([]);
-    });
-
-    it("stops with <Infra.Core.AuroraPostgres /> as well", async () => {
-        const result = await failure(() =>
-            validate([PLANETSCALE_EXTENSION, [AuroraPostgresCluster, {}]])
-        );
-        expect(result.reason).toBe("Cannot deploy PlanetScale and Aurora Postgres together.");
-    });
-
-    it("stops with <Infra.Core.Supabase /> as well: both would be the one default database", async () => {
-        const result = await failure(() =>
-            validate([PLANETSCALE_EXTENSION, ["Infra/Supabase", { projectRef: "abc" }]])
-        );
-        expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
-        expect(result.message).toContain("<Infra.Core.Supabase />");
-        expect(result.message).toContain("<Infra.Core.PlanetScale />");
-        // The other provider's databases may still be tenant storages.
-        expect(result.message).toContain("<Infra.TenantStorage.Supabase>");
     });
 
     it("stops with OpenSearch or blue-green deployments, which are DynamoDB-only", async () => {

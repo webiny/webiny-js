@@ -11,6 +11,7 @@ import type {
 } from "@webiny/project/abstractions/index.js";
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
+    AuroraPostgres,
     DynamoDb,
     ExternalTenantStorage,
     TenantStorageAuroraPostgres,
@@ -24,7 +25,7 @@ import { getPostgresLambdaEnv } from "@webiny/project-aws/pulumi/apps/api/ApiSch
 import { addTenantStorageClusters } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
 import { ValidateTenantStoragesBeforeCoreDeployImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
 import { EnsureStoragesNotRemovedImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
-import { RefuseDynamoDbWithPostgresImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseDynamoDbWithPostgres.js";
+import { RefuseSecondMainStorageImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseSecondMainStorage.js";
 import { hasTenantStorages } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 import type { CorePulumiApp } from "@webiny/project-aws/pulumi/apps/core/createCorePulumiApp.js";
 import { Supabase } from "~/Supabase.js";
@@ -540,22 +541,35 @@ describe("<Infra.TenantStorage.Supabase>", () => {
             ).execute();
         });
 
-        it("refuses a Supabase default next to <Infra.Core.DynamoDb />, naming both, but allows a tenant storage", async () => {
-            const refuse = async (storage: React.ReactNode) => {
-                const config = await render(
-                    <>
-                        <DynamoDb />
-                        {storage}
-                    </>
-                );
-                await new RefuseDynamoDbWithPostgresImpl(getProjectConfigService(config)).execute();
-            };
+        it.each([
+            [
+                "<Infra.Core.DynamoDb />",
+                <React.Fragment key="ddb">
+                    <DynamoDb />
+                </React.Fragment>
+            ],
+            ["<Infra.Core.AuroraPostgres />", <AuroraPostgres key="aurora" />]
+        ])(
+            "refuses a Supabase default next to %s, naming both, but allows a tenant storage",
+            async (name, mainStorage) => {
+                const refuse = async (storage: React.ReactNode) => {
+                    const config = await render(
+                        <>
+                            {mainStorage}
+                            {storage}
+                        </>
+                    );
+                    await new RefuseSecondMainStorageImpl(
+                        getProjectConfigService(config)
+                    ).execute();
+                };
 
-            const result = await failure(() => refuse(<Supabase {...DEFAULT_PARAMS} />));
-            expect(result.message).toContain("<Infra.Core.DynamoDb /> and <Infra.Core.Supabase />");
+                const result = await failure(() => refuse(<Supabase {...DEFAULT_PARAMS} />));
+                expect(result.message).toContain(`${name} and <Infra.Core.Supabase />`);
 
-            await refuse(<TenantStorageSupabase {...S1_PARAMS} />);
-        });
+                await refuse(<TenantStorageSupabase {...S1_PARAMS} />);
+            }
+        );
 
         it("refuses two Supabase storages in the same project and schema", async () => {
             const result = await failure(() =>

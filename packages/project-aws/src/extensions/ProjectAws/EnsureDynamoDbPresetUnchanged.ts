@@ -2,7 +2,6 @@ import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/abstractions/in
 import { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
-import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 
 /**
@@ -14,7 +13,7 @@ import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
  * removed.
  *
  * It only compares the two presets. A config without DynamoDB is left to
- * `EnsurePostgresSetupUnchanged` and `EnsureMainStorageDeclared`, which run before it on a core deploy.
+ * `EnsurePostgresSetupUnchanged` and `EnsureMainStorageDeclared`, which run before it.
  */
 export class EnsureDynamoDbPresetUnchangedImpl implements CoreBeforeDeploy.Interface {
     constructor(
@@ -30,7 +29,7 @@ export class EnsureDynamoDbPresetUnchangedImpl implements CoreBeforeDeploy.Inter
         }
 
         const projectConfig = await this.getProjectConfigService.execute();
-        const configured = this.getConfigured(projectConfig, deployed);
+        const configured = DefaultStorage.findInProjectConfig(projectConfig);
         if (!configured?.isDynamoDb() || configured.hasSameSetupAs(deployed)) {
             return;
         }
@@ -59,14 +58,6 @@ export class EnsureDynamoDbPresetUnchangedImpl implements CoreBeforeDeploy.Inter
             DefaultStorage.OPENSEARCH_COMPONENT,
             "webiny.config.tsx"
         );
-    }
-
-    /** The storage the config declares, for a core that was `deployed` with a DynamoDB preset. */
-    protected getConfigured(
-        projectConfig: IProjectConfigModel,
-        _deployed: DefaultStorage
-    ): DefaultStorage | undefined {
-        return DefaultStorage.findInProjectConfig(projectConfig);
     }
 }
 

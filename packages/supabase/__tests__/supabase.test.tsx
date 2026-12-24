@@ -14,7 +14,6 @@ import type {
     ProjectSdkParamsService,
     UiService
 } from "@webiny/project/abstractions/index.js";
-import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/PulumiOpenSearch.js";
 import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/BlueGreenDeployments.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/TenantStorageAuroraPostgres.js";
@@ -335,13 +334,6 @@ describe("deploy core with <Infra.Core.Supabase />", () => {
         );
 
         expect(added).toEqual([]);
-    });
-
-    it("stops with <Infra.Core.AuroraPostgres /> as well", async () => {
-        const result = await failure(() =>
-            validate([SUPABASE_EXTENSION, [AuroraPostgresCluster, {}]])
-        );
-        expect(result.reason).toBe("Cannot deploy Supabase and Aurora Postgres together.");
     });
 
     it("stops with OpenSearch or blue-green deployments, which are DynamoDB-only", async () => {

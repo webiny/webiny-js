@@ -9,6 +9,7 @@ import type {
 import type { IHydratedProjectConfig } from "@webiny/project/abstractions/models/index.js";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
+import { MainStorage } from "@webiny/project/extensions/MainStorage.js";
 import { ApiBeforeBuild, ApiBeforeWatch, ApiAfterBuild } from "@webiny/project/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/Postgres.js";
 import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/TenantStoragePostgres.js";
@@ -71,6 +72,7 @@ const serverEnv = (config: Record<string, any>): Record<string, string> => {
  */
 const toStandaloneProjectConfig = (config: Record<string, any>) => {
     const known = new Set([
+        MainStorage.def.type,
         Postgres.def.type,
         TenantStoragePostgres.def.type,
         EnvVar.def.type,
@@ -151,6 +153,7 @@ describe("<Infra.Core.Supabase /> in a standalone project", () => {
 
         expect(config[SUPABASE_EXTENSION_TYPE]).toMatchObject(PARAMS);
         expect(config[Postgres.def.type]).toEqual({
+            component: "<Infra.Core.Supabase />",
             host: POOLER,
             port: 6543,
             user: `webiny_app.${REF}`,
@@ -399,5 +402,45 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
                 )
             ).rejects.toThrow('both use the role "webiny_app"');
         });
+    });
+
+    /* Both render the one `<Infra.Core.Postgres>`, so the later would silently replace the other. */
+    describe("next to another main storage", () => {
+        const POSTGRES_PARAMS = {
+            host: "db",
+            port: 5432,
+            user: "u",
+            password: "p",
+            database: "webiny"
+        };
+
+        const databaseOf = async (children: React.ReactNode) => {
+            const projectConfig = toStandaloneProjectConfig(await renderStandaloneConfig(children));
+            return getStandaloneDatabase({
+                execute: async () => projectConfig
+            } as unknown as GetProjectConfigService.Interface);
+        };
+
+        it.each([["<Infra.Core.Postgres />", <Postgres key="postgres" {...POSTGRES_PARAMS} />]])(
+            "is refused with %s, in either order",
+            async (name, line) => {
+                await expect(
+                    databaseOf(
+                        <>
+                            {line}
+                            <Supabase {...PARAMS} />
+                        </>
+                    )
+                ).rejects.toThrow(`${name} and <Infra.Core.Supabase />`);
+                await expect(
+                    databaseOf(
+                        <>
+                            <Supabase {...PARAMS} />
+                            {line}
+                        </>
+                    )
+                ).rejects.toThrow(`<Infra.Core.Supabase /> and ${name}`);
+            }
+        );
     });
 });

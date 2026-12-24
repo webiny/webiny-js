@@ -1,7 +1,6 @@
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/abstractions/index.js";
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
-import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { getOsConfigFromExtension } from "@webiny/project-aws/pulumi/apps/extensions/getOsConfigFromExtension.js";
 import { getBgDeploymentsConfigFromExtension } from "@webiny/project-aws/pulumi/apps/extensions/getBgDeploymentsConfigFromExtension.js";
 import { SUPABASE_COMPONENT } from "~/params.js";
@@ -24,15 +23,14 @@ const refuse = (message: string, reason: string, other: string) => {
  * Stops `deploy core` when the project's Supabase databases (`<Infra.Core.Supabase />` and each
  * `<Infra.TenantStorage.Supabase>`) are combined with settings they can't run with:
  *
- * - `<Infra.Core.Supabase />` with `<Infra.Core.AuroraPostgres />`: the API runs on one default
- *   database;
  * - `<Infra.Core.Supabase />` with OpenSearch, or with blue-green deployments (which bring the Sync
  *   System): both are DynamoDB-only. A Supabase tenant storage is fine next to them: only the
  *   default storage runs on DynamoDB + OpenSearch;
  * - two of them in the same project and schema, or one role pair in two schemas
  *   (`SupabaseDatabases.assertApart`, which a standalone server runs before it starts, too).
  *
- * Tenant storages of any kind may sit next to either default. Their ids, the storages line and the
+ * A second main storage next to it is refused by `@webiny/project-aws` (`RefuseSecondMainStorage`).
+ * Tenant storages of any kind may sit next to any main storage. Their ids, the storages line and the
  * removal guard are `@webiny/project-aws`'s, for every kind of storage alike. Unlike Aurora, none of
  * them needs a VPC: the functions reach the pooler over the internet (through the VPC's NAT gateway
  * when they are in one).
@@ -44,23 +42,15 @@ export class ValidateSupabaseBeforeCoreDeployImpl implements CoreBeforeDeploy.In
         const projectConfig = await this.getProjectConfigService.execute();
 
         if (SupabaseConfig.fromProjectConfig(projectConfig)) {
-            this.assertDefaultStorage(projectConfig);
+            this.assertMainStorageSettings(projectConfig);
         }
 
         SupabaseDatabases.fromProjectConfig(projectConfig).assertApart();
     }
 
-    private assertDefaultStorage(
+    private assertMainStorageSettings(
         projectConfig: Parameters<typeof SupabaseConfig.fromProjectConfig>[0]
     ) {
-        if (projectConfig.extensionsByType(AuroraPostgresCluster).length) {
-            throw refuse(
-                "Cannot deploy Supabase and Aurora Postgres together.",
-                "The API runs on one default database: Supabase or an Aurora cluster. Use <Infra.TenantStorage.Supabase> for a Supabase database next to an Aurora default.",
-                "<Infra.Core.AuroraPostgres />"
-            );
-        }
-
         if (getOsConfigFromExtension(projectConfig)) {
             throw refuse(
                 "Cannot deploy Postgres with OpenSearch enabled.",

@@ -11,10 +11,13 @@ import { ExtensionDefinitions } from "@webiny/project/extensions/index.js";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
 import projectAwsDefinitions from "@webiny/project-aws/extensions/ProjectAws/definitions.js";
 import awsExtensionDefinitions from "@webiny/project-aws/extensions/definitions.js";
+import supabaseDefinitions from "@webiny/supabase/definitions.js";
 import planetScaleDefinitions from "~/definitions.js";
 
 // This package's `src`, where `<Infra.Core.PlanetScale />` points its `<ExtensionDefinitions>`.
 const PLANETSCALE_SRC = path.join(import.meta.dirname, "..", "..", "src");
+// The other provider's, for configs with both.
+const SUPABASE_SRC = path.join(import.meta.dirname, "..", "..", "..", "supabase", "src");
 // Registering the implementations makes the specs of `@webiny/project-extensions-aws` render the
 // components of `@webiny/project-aws`, as `ProjectAws` does.
 import "@webiny/project-aws/extensions/registerExtensionImplementations.js";
@@ -40,7 +43,8 @@ const AWS_DEFINITIONS: Definition[] = [...projectAwsDefinitions, ...awsExtension
 
 // The `<ExtensionDefinitions src>` files this helper can load, by the path a config renders.
 const DEFINITION_FILES: Record<string, Definition[]> = {
-    [path.join(PLANETSCALE_SRC, "definitions.js")]: planetScaleDefinitions
+    [path.join(PLANETSCALE_SRC, "definitions.js")]: planetScaleDefinitions,
+    [path.join(SUPABASE_SRC, "definitions.js")]: supabaseDefinitions
 };
 
 /*

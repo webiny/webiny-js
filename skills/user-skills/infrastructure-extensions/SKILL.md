@@ -74,7 +74,7 @@ These components go directly in `webiny.config.tsx` -- no separate extension fil
 
 OpenSearch, DynamoDB and the S3 bucket belong to the Core app, so they live under `Infra.Core`. `<Infra.OpenSearch />`, the name before 6.6.0, still works and is the same component, but write `<Infra.Core.OpenSearch />`. `yarn webiny upgrade` renames it in `webiny.config.tsx` only, not in other files.
 
-Every storage is declared: a project on DynamoDB has the `<Infra.Core.DynamoDb />` line, and a core deploy without a main storage is refused. OpenSearch adds to DynamoDB, so a project with OpenSearch has both lines, in any order. Choose with or without OpenSearch before the first deploy: the two store data differently, so a deployed project can't add OpenSearch or remove it, and such a deploy is refused.
+Every storage is declared: a project on DynamoDB has the `<Infra.Core.DynamoDb />` line, and a core or API deploy without a main storage is refused. OpenSearch adds to DynamoDB, so a project with OpenSearch has both lines, in any order. Choose with or without OpenSearch before the first deploy: the two store data differently, so a deployed project can't add OpenSearch or remove it, and such a deploy is refused.
 
 ```tsx
 {

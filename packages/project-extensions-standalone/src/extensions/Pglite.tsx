@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
+import { MainStorage } from "@webiny/project/extensions/MainStorage.js";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
 import { PGLITE_CONNECTION } from "./pgliteConnection.js";
@@ -67,6 +68,7 @@ export const Pglite = defineExtension({
         const { dataDir } = resolvePglite(props);
         return (
             <>
+                <MainStorage component="<Infra.Core.Pglite />" />
                 {Object.entries(PGLITE_CONNECTION).map(([varName, value]) => (
                     <EnvVar key={varName} varName={varName} value={value} />
                 ))}

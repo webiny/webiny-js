@@ -1,6 +1,5 @@
-import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
-import { DynamoDb } from "@webiny/project-extensions-aws/extensions/DynamoDb.js";
 import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/ExternalPostgres.js";
+import type { ExternalPostgresParams } from "@webiny/project-extensions-aws/extensions/ExternalPostgres.js";
 import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/PulumiOpenSearch.js";
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
@@ -113,21 +112,12 @@ export class DefaultStorage {
         return DefaultStorage.fromSetup(setupName);
     }
 
-    /**
-     * The Postgres main storage the config declares next to `<Infra.Core.DynamoDb />`, or `undefined`
-     * when it doesn't declare both. A project runs on one main storage, so the two can't be deployed
-     * together. Tenant storages don't count: they go next to any main storage.
-     */
-    public static findPostgresNextToDynamoDb(
-        projectConfig: IProjectConfigModel
-    ): DefaultStorage | undefined {
-        if (!projectConfig.extensionsByType(DynamoDb).length) {
-            return undefined;
-        }
-        if (projectConfig.extensionsByType(AuroraPostgresCluster).length) {
-            return DefaultStorage.fromSetup(DefaultStorage.POSTGRES_SETUP);
-        }
-        return DefaultStorage.findExternalPostgres(projectConfig);
+    /** The default storage an `ExternalPostgres` declares, with the name and component it gives itself. */
+    public static fromExternalPostgres({
+        storageFamily,
+        component
+    }: Pick<ExternalPostgresParams, "storageFamily" | "component">): DefaultStorage {
+        return new DefaultStorage(DefaultStorage.POSTGRES_SETUP, storageFamily, component);
     }
 
     /**
@@ -195,8 +185,7 @@ export class DefaultStorage {
         if (!externalPostgres) {
             return undefined;
         }
-        const { storageFamily, component } = externalPostgres.params;
-        return new DefaultStorage(DefaultStorage.POSTGRES_SETUP, storageFamily, component);
+        return DefaultStorage.fromExternalPostgres(externalPostgres.params);
     }
 
     private static fromSetup(setupName: string): DefaultStorage {
@@ -240,7 +229,7 @@ export class DefaultStorage {
         return this.family === other.family;
     }
 
-    /** What the core stack output records, for the next core deploy to compare with the config. */
+    /** What the core stack output records, for the next core or API deploy to compare with the config. */
     public toOutputs(): DefaultStorageOutputs {
         return {
             databaseSetup: this.databaseSetup,

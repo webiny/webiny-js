@@ -21,6 +21,7 @@ import { DynamoDb } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ExternalTenantStorage } from "@webiny/project-extensions-aws/extensions/index.js";
 import { OpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
+import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
 import { GetAppStackOutput } from "~/abstractions/features/GetAppStackOutput.js";
 import { IsRemotePulumiBackendService } from "~/abstractions/services/IsRemotePulumiBackendService.js";
 import { DeployAppWithHooks } from "~/decorators/DeployAppWithHooks.js";
@@ -220,43 +221,6 @@ describe("the main storage of an AWS project", () => {
             expect(result.ranPulumi).toBe(false);
         });
 
-        it("asks a deployed Postgres project for its own line back, not for DynamoDB", async () => {
-            const result = await deployCore(null, DEPLOYED_SUPABASE);
-
-            expect(result.message).toContain("(add <Infra.Core.Supabase />)");
-            expect(result.message).not.toContain("<Infra.Core.DynamoDb />");
-            expect(result.ranPulumi).toBe(false);
-        });
-
-        it.each([
-            ["<Infra.Core.AuroraPostgres />", <AuroraPostgres key="aurora" />],
-            ["<Infra.Core.Supabase />", <Supabase key="supabase" />],
-            [
-                "Acme Postgres",
-                <ExternalPostgres key="acme" storageFamily="Acme Postgres" poolSize={8} />
-            ]
-        ])(
-            "is refused with <Infra.Core.DynamoDb /> next to %s, in either order",
-            async (name, line) => {
-                const after = await deployCore(
-                    <>
-                        <DynamoDb />
-                        {line}
-                    </>
-                );
-                const before = await deployCore(
-                    <>
-                        {line}
-                        <DynamoDb />
-                    </>
-                );
-
-                expect(after.message).toContain(`<Infra.Core.DynamoDb /> and ${name}`);
-                expect(after.ranPulumi).toBe(false);
-                expect(before).toEqual(after);
-            }
-        );
-
         it("runs Pulumi with <Infra.Core.DynamoDb />, on a first deploy and a redeploy, also next to a tenant storage", async () => {
             const config = (
                 <>
@@ -288,15 +252,6 @@ describe("the main storage of an AWS project", () => {
 
             expect(result.message).toContain(
                 "Add <Infra.Core.DynamoDb /> to your webiny.config.tsx"
-            );
-            expect(result.ranPulumi).toBe(false);
-        });
-
-        it("asks it for both lines when it swapped them for Postgres", async () => {
-            const result = await deployCore(<Supabase />, DEPLOYED_DYNAMO_DB_OPENSEARCH);
-
-            expect(result.message).toContain(
-                "(remove <Infra.Core.Supabase /> and add <Infra.Core.DynamoDb /> and <Infra.Core.OpenSearch enabled />)"
             );
             expect(result.ranPulumi).toBe(false);
         });
@@ -390,6 +345,193 @@ describe("the main storage of an AWS project", () => {
                 ranPulumi: true
             });
         });
+    });
+
+    /*
+     * Every main storage next to every other one. `deployed` is a core that runs on one of the two,
+     * so only the second line can be why a deploy is refused.
+     */
+    describe.each(["core", "api"] as const)("deploy %s with two main storages", app => {
+        const MAIN_STORAGES: Array<[string, React.ReactNode, Record<string, unknown>]> = [
+            [
+                "<Infra.Core.DynamoDb />",
+                <React.Fragment key="ddb">
+                    <DynamoDb />
+                </React.Fragment>,
+                DEPLOYED_DYNAMO_DB
+            ],
+            [
+                "<Infra.Core.AuroraPostgres />",
+                <AuroraPostgres key="aurora" />,
+                {
+                    databaseSetup: "pg",
+                    defaultStorageFamily: "Aurora Postgres",
+                    defaultStorageComponent: "<Infra.Core.AuroraPostgres />"
+                }
+            ],
+            ["<Infra.Core.Supabase />", <Supabase key="supabase" />, DEPLOYED_SUPABASE],
+            [
+                "<Infra.Core.PlanetScale />",
+                <ExternalPostgres
+                    key="planetscale"
+                    storageFamily="PlanetScale Postgres"
+                    component="<Infra.Core.PlanetScale />"
+                    poolSize={8}
+                />,
+                {
+                    databaseSetup: "pg",
+                    defaultStorageFamily: "PlanetScale Postgres",
+                    defaultStorageComponent: "<Infra.Core.PlanetScale />"
+                }
+            ],
+            [
+                "Acme Postgres",
+                <ExternalPostgres key="acme" storageFamily="Acme Postgres" poolSize={8} />,
+                { databaseSetup: "pg", defaultStorageFamily: "Acme Postgres" }
+            ]
+        ];
+        const PAIRS = MAIN_STORAGES.flatMap(first =>
+            MAIN_STORAGES.filter(second => second !== first).map(
+                second => [first[0], second[0], first, second] as const
+            )
+        );
+
+        it.each(PAIRS)("is refused with %s before %s", async (_, __, first, second) => {
+            const config = (
+                <>
+                    {first[1]}
+                    {second[1]}
+                    <TenantStorage />
+                </>
+            );
+
+            for (const deployed of [first[2], second[2]]) {
+                const result = await deployApp(app, config, deployed);
+
+                expect(result.reason).toBe(
+                    "Your project config declares more than one main storage."
+                );
+                expect(result.message).toContain(
+                    `your config declares ${first[0]} and ${second[0]}.`
+                );
+                expect(result.message).toContain("<Infra.TenantStorage.*>");
+                expect(result.ranPulumi).toBe(false);
+            }
+        });
+
+        it("names every one of them", async () => {
+            const result = await deployApp(
+                app,
+                MAIN_STORAGES.map(([, line]) => line),
+                DEPLOYED_DYNAMO_DB
+            );
+
+            expect(result.message).toContain(MAIN_STORAGES.map(([name]) => name).join(" and "));
+        });
+
+        it.each(MAIN_STORAGES)("is refused with %s twice", async (name, line, deployed) => {
+            const config = (
+                <>
+                    <React.Fragment key="first">{line}</React.Fragment>
+                    <React.Fragment key="second">{line}</React.Fragment>
+                </>
+            );
+            const result = await deployApp(app, config, deployed);
+
+            expect(result.reason).toBe("Your project config declares more than one main storage.");
+            expect(result.message).toContain(`your config declares ${name} more than once.`);
+            expect(result.ranPulumi).toBe(false);
+        });
+
+        it.each(MAIN_STORAGES)("runs Pulumi with %s once", async (_, line, deployed) => {
+            // Aurora is refused without a VPC.
+            const config = (
+                <>
+                    <Vpc enabled />
+                    {line}
+                </>
+            );
+
+            expect(await deployApp(app, config, deployed)).toEqual({ ranPulumi: true });
+        });
+    });
+
+    it("refuses two main storages on a first deploy", async () => {
+        const result = await deployCore(
+            <>
+                <AuroraPostgres />
+                <Supabase />
+            </>
+        );
+
+        expect(result.reason).toBe("Your project config declares more than one main storage.");
+        expect(result.ranPulumi).toBe(false);
+    });
+
+    /* `deploy api` on its own runs no core step, so it makes the core's checks itself. */
+    describe.each(["core", "api"] as const)("deploy %s with another main storage", app => {
+        const POSTGRES_LINES: Array<[string, React.ReactNode]> = [
+            ["<Infra.Core.AuroraPostgres />", <AuroraPostgres key="aurora" />],
+            ["<Infra.Core.Supabase />", <Supabase key="supabase" />]
+        ];
+
+        it.each(POSTGRES_LINES)(
+            "is refused when a deployed DynamoDB project moves to %s",
+            async (name, line) => {
+                const result = await deployApp(app, line, DEPLOYED_DYNAMO_DB);
+
+                expect(result.reason).toBe(
+                    'Cannot deploy with Postgres. The Core application was deployed with the "ddb" database setup.'
+                );
+                expect(result.message).toContain(
+                    `(remove ${name} and add <Infra.Core.DynamoDb />)`
+                );
+                expect(result.ranPulumi).toBe(false);
+            }
+        );
+
+        it("asks a deployed DynamoDB + OpenSearch project that moves to Postgres for both lines", async () => {
+            const result = await deployApp(app, <Supabase />, DEPLOYED_DYNAMO_DB_OPENSEARCH);
+
+            expect(result.message).toContain(
+                "(remove <Infra.Core.Supabase /> and add <Infra.Core.DynamoDb /> and <Infra.Core.OpenSearch enabled />)"
+            );
+            expect(result.ranPulumi).toBe(false);
+        });
+
+        it.each([
+            ["has no main storage", null, "(add <Infra.Core.Supabase />)"],
+            [
+                "moves to DynamoDB",
+                <>
+                    <DynamoDb />
+                </>,
+                "(remove <Infra.Core.DynamoDb /> and add <Infra.Core.Supabase />)"
+            ]
+        ])(
+            "is refused when a deployed Postgres project %s, naming its own line",
+            async (_, config, changeBack) => {
+                const result = await deployApp(app, config, DEPLOYED_SUPABASE);
+
+                expect(result.reason).toBe(
+                    'Cannot deploy without Postgres. The Core application was deployed with the "pg" database setup.'
+                );
+                expect(result.message).toContain(changeBack);
+                expect(result.ranPulumi).toBe(false);
+            }
+        );
+
+        it("runs Pulumi when a deployed Postgres project keeps its line", async () => {
+            expect(await deployApp(app, <Supabase />, DEPLOYED_SUPABASE)).toEqual({
+                ranPulumi: true
+            });
+        });
+    });
+
+    it("leaves an API deploy before the first core deploy to the check that asks for the core", async () => {
+        const result = await deployApp("api", null, null);
+
+        expect(result.reason).toBe("Cannot deploy API before deploying Core.");
     });
 
     it("lets a first core deploy choose DynamoDB + OpenSearch", async () => {

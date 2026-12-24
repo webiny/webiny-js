@@ -14,6 +14,7 @@ import type {
     CoreStackOutputService
 } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
+    AuroraPostgres,
     DynamoDb,
     ExternalTenantStorage,
     TenantStorageAuroraPostgres,
@@ -27,9 +28,10 @@ import { getPostgresLambdaEnv } from "@webiny/project-aws/pulumi/apps/api/ApiSch
 import { addTenantStorageClusters } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
 import { ValidateTenantStoragesBeforeCoreDeployImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
 import { EnsureStoragesNotRemovedImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
-import { RefuseDynamoDbWithPostgresImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseDynamoDbWithPostgres.js";
+import { RefuseSecondMainStorageImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseSecondMainStorage.js";
 import { hasTenantStorages } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 import type { CorePulumiApp } from "@webiny/project-aws/pulumi/apps/core/createCorePulumiApp.js";
+import { Supabase } from "@webiny/supabase";
 import { PlanetScale } from "~/PlanetScale.js";
 import { TenantStoragePlanetScale } from "~/TenantStoragePlanetScale.js";
 import {
@@ -53,6 +55,13 @@ import { createApiApp, resolve } from "./helpers/createApiApp.js";
  * own, so one branch can hold the default storage and a tenant storage (`schema`, default
  * `webiny`).
  */
+
+const SUPABASE_PARAMS = {
+    poolerHost: "aws-0-eu-central-1.pooler.supabase.com",
+    projectRef: "abcdefghijklmnopqrst",
+    appPassword: "app-role-test-password",
+    migratorPassword: "migrator-role-test-password"
+};
 
 const HOST = "aws-eu-central-1-2.pg.psdb.cloud";
 const BRANCH = "abc123def456";
@@ -748,24 +757,36 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
             ).execute();
         });
 
-        it("refuses a PlanetScale default next to <Infra.Core.DynamoDb />, naming both, but allows a tenant storage", async () => {
-            const refuse = async (storage: React.ReactNode) => {
-                const config = await render(
-                    <>
-                        <DynamoDb />
-                        {storage}
-                    </>
-                );
-                await new RefuseDynamoDbWithPostgresImpl(getProjectConfigService(config)).execute();
-            };
+        it.each([
+            [
+                "<Infra.Core.DynamoDb />",
+                <React.Fragment key="ddb">
+                    <DynamoDb />
+                </React.Fragment>
+            ],
+            ["<Infra.Core.AuroraPostgres />", <AuroraPostgres key="aurora" />],
+            ["<Infra.Core.Supabase />", <Supabase key="supabase" {...SUPABASE_PARAMS} />]
+        ])(
+            "refuses a PlanetScale default next to %s, naming both, but allows a tenant storage",
+            async (name, mainStorage) => {
+                const refuse = async (storage: React.ReactNode) => {
+                    const config = await render(
+                        <>
+                            {mainStorage}
+                            {storage}
+                        </>
+                    );
+                    await new RefuseSecondMainStorageImpl(
+                        getProjectConfigService(config)
+                    ).execute();
+                };
 
-            const result = await failure(() => refuse(<PlanetScale {...DEFAULT_PARAMS} />));
-            expect(result.message).toContain(
-                "<Infra.Core.DynamoDb /> and <Infra.Core.PlanetScale />"
-            );
+                const result = await failure(() => refuse(<PlanetScale {...DEFAULT_PARAMS} />));
+                expect(result.message).toContain(`${name} and <Infra.Core.PlanetScale />`);
 
-            await refuse(<TenantStoragePlanetScale {...S1_PARAMS} />);
-        });
+                await refuse(<TenantStoragePlanetScale {...S1_PARAMS} />);
+            }
+        );
 
         it("refuses two PlanetScale storages in the same branch and schema", async () => {
             const result = await failure(() =>
@@ -950,18 +971,6 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 await validateApi(extensions);
             }
         );
-
-        it("still refuses two default databases, naming both", async () => {
-            for (const run of [validate, validateApi]) {
-                const result = await failure(() =>
-                    run([PLANETSCALE_DEFAULT, SUPABASE, PLANETSCALE_STORAGE])
-                );
-                expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
-                expect(result.message).toContain("The API runs on one default database");
-                expect(result.message).toContain("<Infra.Core.Supabase />");
-                expect(result.message).toContain("<Infra.Core.PlanetScale />");
-            }
-        });
 
         it("refuses nothing without a PlanetScale database", async () => {
             await validate([SUPABASE, SUPABASE_STORAGE]);

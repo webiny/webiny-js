@@ -2,7 +2,11 @@ import React from "react";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
 // The module alone: the package index brings the file storages and their clients.
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/Postgres.js";
-import { SUPABASE_TRANSACTION_POOLER_PORT, type SupabaseParams } from "~/params.js";
+import {
+    SUPABASE_COMPONENT,
+    SUPABASE_TRANSACTION_POOLER_PORT,
+    type SupabaseParams
+} from "~/params.js";
 import { SupabaseConfig } from "~/infra/SupabaseConfig.js";
 import { SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
 import { SupabaseStandaloneHooks } from "./SupabaseStandaloneHooks.js";
@@ -29,6 +33,7 @@ export const SupabaseStandalone = (params: SupabaseParams) => {
     return (
         <>
             <Postgres
+                component={SUPABASE_COMPONENT}
                 host={database.poolerHost}
                 port={SUPABASE_TRANSACTION_POOLER_PORT}
                 user={database.poolerUser(database.appRole)}

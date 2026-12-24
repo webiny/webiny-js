@@ -2,7 +2,11 @@ import React from "react";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
 // The module alone: the package index brings the file storages and their clients.
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/Postgres.js";
-import { PLANETSCALE_PGBOUNCER_PORT, type PlanetScaleParams } from "~/params.js";
+import {
+    PLANETSCALE_COMPONENT,
+    PLANETSCALE_PGBOUNCER_PORT,
+    type PlanetScaleParams
+} from "~/params.js";
 import { PlanetScaleConfig } from "~/infra/PlanetScaleConfig.js";
 import { PlanetScaleStandaloneHooks } from "./PlanetScaleStandaloneHooks.js";
 
@@ -29,6 +33,7 @@ export const PlanetScaleStandalone = (params: PlanetScaleParams) => {
     return (
         <>
             <Postgres
+                component={PLANETSCALE_COMPONENT}
                 host={database.host}
                 port={PLANETSCALE_PGBOUNCER_PORT}
                 user={database.branchUser(database.appRole)}

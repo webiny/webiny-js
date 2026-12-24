@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
+import { MainStorage } from "@webiny/project/extensions/MainStorage.js";
 
 /**
  * Configure the standalone hosting type's SQLite database file.
@@ -31,6 +32,11 @@ export const Sqlite = defineExtension({
             ? props.filename
             : path.join(process.cwd(), props.filename);
 
-        return <EnvVar varName="WEBINY_SQL_FILENAME" value={filename} />;
+        return (
+            <>
+                <MainStorage component="<Infra.Core.Sqlite />" />
+                <EnvVar varName="WEBINY_SQL_FILENAME" value={filename} />
+            </>
+        );
     }
 });
