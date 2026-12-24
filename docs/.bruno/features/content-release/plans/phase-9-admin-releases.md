@@ -8,7 +8,7 @@
 
 **Tech Stack:** React, MobX, `@webiny/admin-ui`, `@webiny/app`, `@webiny/app-admin`, Vitest, `@testing-library/react` with jsdom.
 
-**Spec:** [spec.md](../spec.md) sections 3, 4 (settings, items, delete, clone), 5 (findings), 6 (dialogs, steps, retry), 7 (undo), 8, 9 (in-app rows), 10, 12, and "Design status". Decisions: D49, D51, D54, D55, D57, D58, D61–D63, D65, D68–D74, D76–D82, D84, D92, D100–D113, D115–D117. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md). Screens 2–8 of the design; 2–4 are lists and detail (4g a Draft with a failure report, 4h a running undo, 4i a failed undo), 5 the dialogs (5a–5j), 6 empty states, 7a notifications, 8 permissions, 8b the global settings.
+**Spec:** [spec.md](../spec.md) sections 3, 4 (settings, items, delete, clone), 5 (findings), 6 (dialogs, steps, retry), 7 (undo), 8, 9 (in-app rows), 10, 12, and "Design status". Decisions: D49, D51, D54, D55, D57, D58, D61–D63, D65, D68–D74, D76–D82, D84, D92, D100–D113, D115–D119. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md). Screens 2–8 of the design; 2–4 are lists and detail (4g and 4k a Draft with a failure report, 4h a running undo, 4i a failed undo, 4j a Released release with a failed step, 4l check errors and a failed attempt to schedule, 4m the report), 5 the dialogs (5a–5j), 6 empty states, 7a notifications, 8 permissions, 8b the global settings.
 
 ## Global Constraints
 
@@ -18,8 +18,8 @@
 - Lists read only link records and releases. The admin never loads content to show a release.
 - Times are shown in the viewer's browser time zone and sent as ISO UTC.
 - The undo window is never written as "6 hours" in a text.
-- The server decides. The admin hides or disables what will be refused, and shows the server's message when it is refused anyway.
-- No GraphQL calls inside loops. One exception: "Retry undo" (task 9) reads cursor pages one after another and stops at the first item that is not dismissed, because the API cannot leave out dismissed items.
+- The server decides. Actions that the user has no right for or that the status does not offer are not shown. An offered action that is blocked at the moment is disabled, with the reason (D119). The admin shows the server's message when it is refused anyway.
+- No GraphQL calls inside loops.
 - Component tests start with `// @vitest-environment jsdom` and render inside `AdminUiProvider`, as `activity-log/__tests__/admin/presentation/components/ActivityPanel.test.tsx`. Tests of browser times set the zone with `vi.stubEnv("TZ", …)`.
 
 ## Review Focus
@@ -152,7 +152,9 @@ class CurrentRun {                                   // which entries of `runs` 
     readonly isFinalCheck: boolean;
     contains(runId: string): boolean;                // the last run and its retries
     readonly failedItems: number;                    // from the latest entry in which "releaseContent" ran
-    readonly stoppedStep: ReleaseRunStepDto | null;
+    readonly stoppedStep: ReleaseRunStepDto | null;  // this and the next two: from the latest result of each step
+    readonly failedSteps: ReleaseRunStepDto[];       // failed with "continue"
+    readonly stepsNotRun: ReleaseRunStepDto[];       // never ran, in the run or a retry
 }
 class ItemResult {
     static of(p: { item: ReleaseItemDto; release: ReleaseDto }): ItemResult;
@@ -160,7 +162,7 @@ class ItemResult {
 }
 class ItemCounts { static of(byActionAndType: Record<string, number>): ItemCounts; lines(): string[]; readonly total: number }
 class RunProgress { static of(release: ReleaseDto): RunProgress | null; readonly title: string; readonly done: number; readonly total: number; steps(): { label: string; text: string }[] }
-class RetryStart { static of(release: ReleaseDto): RetryStart; readonly stepLabel: string | null }
+class RetryStart { static of(release: ReleaseDto): RetryStart; readonly stepLabel: string | null; readonly failedItems: number; readonly isFirstStep: boolean }   // failedItems: of that step, 0 when it stopped
 ```
 
 The other classes have `static of(…)` and `text`, or `variant`, `icon` and `text` for the two tags.
@@ -183,7 +185,7 @@ The release list requests `finishedOn` of these two `undo` fields as well.
 | check, run, addContent | draft, scheduled |
 | schedule, delete | draft |
 | cancelSchedule | scheduled |
-| retry | `canRetry` |
+| retry | `canRetry`, and the same deadline as undo |
 | undo | `canUndo`, and `undoDeadline` is null or later than `now` |
 | retryUndo | `canRetryUndo` |
 | clone | released, partiallyReleased, reverted |
@@ -197,11 +199,13 @@ The first matching reason disables an action:
 | "The check is running." (`check.inProgress`) | schedule, run, check |
 | "Add content first." (0 items and "Release Content" in the steps) | schedule, run |
 | "Fix the N errors first." (`check.status` `"failed"`; unavailable steps count as errors; "Fix the error first." for one) | schedule, run |
-| "Set a run time first." / "The run time is in the past." | schedule |
+| "Set a run time first." / "The run time is in the past. Set a new one to schedule." | schedule |
 
 `"notChecked"` alone disables nothing: "Schedule" and "Run now" start a check themselves.
 
 **`CurrentRun`**: a run's id is its operation id, and the run is added to `runs` only after the final check passed. So while a `run` operation is active and no entry has its id, the final check is running and older entries are history. Otherwise the current run is the last entry of kind `run`, with the retries whose `retryOf` leads to it.
+
+**`RetryStart`** finds the first step whose latest result, across the run and its retries, stopped or has failed items (contracts.md, "Retry"). A step that failed with "continue" is never it.
 
 **Labels.** Redirects are turned on and off; everything else is published and unpublished.
 
@@ -219,7 +223,9 @@ The first matching reason disables an action:
 
 `undoOutcome` counts only when the release has an `undo`, or while the current run has an unfinished one (`run.undo` without `finishedOn`): during an automatic revert, items that were already put back read "Restored".
 
-**`ReleaseStatusLine`** (under the status, in the list and on the detail page): Running "31 of 46 done", or "Final check"; other operations "Retrying", "Undoing" (also for a retry undo), "Reverting", "Adding items", "Cloning", "Deleting", each as in "Undoing · 12 of 45"; Partially released "3 failed · undo until <time>", or "<step> stopped · …"; Released "Undo until <time>"; Reverted "Undone <time>", with "· 2 failed"; Draft with a `failureReport` "Last run failed", never for a failed "Schedule". The undo part is left out when there is no deadline or no undo.
+**`ReleaseStatusLine`** (under the status, in the list and on the detail page): Running "31 of 46 done", or "Final check"; other operations "Retrying", "Undoing" (also for a retry undo), "Reverting", "Adding items", "Cloning", "Deleting", each as in "Undoing · 12 of 45"; Partially released "3 failed · undo until <time>", or without failed items "Stopped at <step> · undo until <time>"; Released "Undo until <time>", with failed steps "1 step failed · undo until <time>"; Reverted "Undone <time>", or with unresolved failures "Undo: 2 failed", which counts items and steps. The undo part is left out when there is no deadline or no undo.
+
+Draft: with an `operationReport` of the type `schedule` that has an error "Not scheduled: 2 errors"; the number counts unavailable steps too and is shown only while the check is failed, else "Not scheduled". This wins over a `failureReport`, because it is always newer. Without it, a `failureReport` gives "Last run failed". The list requests `operationReport { type error { code } }` for this.
 
 - [ ] **Step 1: Write the failing tests**
   - `ReleaseActions`
@@ -227,18 +233,19 @@ The first matching reason disables an action:
     - "without Manage releases the list is empty for every status"
     - one test per reason row; "a failed check disables Schedule and Run now, warnings do not"; "a release that was never checked can be scheduled"
     - "without Release Content an empty release can run"
-    - "undo disappears at the deadline": deadline equal to `now` → null; deadline null → shown
+    - "undo and retry disappear at the deadline": deadline equal to `now` → null; deadline null → shown
   - `CurrentRun`
     - "is null and isFinalCheck while the started run has no entry": `runs` holds a finished run `r1`, `activeOperation` `{ id: "r2", type: "run" }`
     - "contains the run and its retries, not the run before"
     - "failedItems comes from the last entry in which Release Content ran": run 3 failed, retry 1 failed, a second retry with `releaseContent` `notRun` → 1
+    - "a step that failed in the run and succeeded in a retry is neither stopped nor failed"; "a step that never ran is in stepsNotRun, one that only the retry left out is not"
   - `ItemResult`: one test per row of the table; "a restored item reads Restored during an automatic revert"; "an item with a result of an earlier run is waiting"; "a redirect is turned on"
     - "during an undo an item without a result is waiting, a failed one reads Undo failed"
   - `ReleaseActivityTag`: one test per row; "an automatic revert during a run and during a retry reads Reverting…"; "a run, an add and a finished undo have none"
-  - `ReleaseStatusLine`: one test per text; "a Draft with only a scheduling message has no Last run failed"; "a Scheduled release with a failure report does not show it"; "names no fixed number of hours"
+  - `ReleaseStatusLine`: one test per text; "a Draft with a failed attempt to schedule reads Not scheduled: 2 errors, also when it has a failure report"; "without a failed check it reads Not scheduled": the run time was too close; "1 step failed" on Released; "Stopped at Build frontend" without a failed count; "a failed undo of only a step reads Undo: 1 failed"; "a Scheduled release with a failure report does not show it"; "names no fixed number of hours"
   - `ItemCounts`: `{ "publish:cmsEntry": 12, "unpublish:wbPage": 1, "publish:wbRedirect": 2 }` → `["Publish: 12 entries", "Turn on: 2 redirects", "Unpublish: 1 page"]`, `total` 15; `{ "cmsEntry": 5 }` → `["5 entries"]`
-  - `RunProgress`: "null without an active operation"; "the current step is Running, a step with waitingUntil is Waiting until <time>, later ones are Pending"; "an automatic revert has the title Putting content back" (`run.undo` unfinished, or for a retry the `undo` of the release)
-  - `RetryStart`: "is the first step that stopped or has failed items"; "a step that failed with continue is not it"
+  - `RunProgress`: "null without an active operation"; "the current step is Running, a step with waitingUntil is Waiting until <time>, later ones are Pending"; "during the final check Final check… is the first, current entry, and there is no total"; "an undo lists the step undos with their state"; "an automatic revert has the title Putting content back" (`run.undo` unfinished, or for a retry the `undo` of the release)
+  - `RetryStart`: "is the first step that stopped or has failed items"; "the latest result of each step decides": retry 1 fixed step 1 and stopped at step 2 → step 2, `isFirstStep` false; "a step that failed with continue is not it"; "isFirstStep is true for the first step, whichever step that is, and for the only one"
   - `ReleaseErrorText`: `ContentReleases/Release/NotReady` with `"checkNotPassed"`, `"empty"`, `"runTimeTooClose"` → three texts; any other code → the API's message
 - [ ] **Step 2: Run them** one file at a time: `yarn test packages/content-releases/__tests__/admin/domain/<Class>.test.ts`. Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them.** Expected: PASS.
@@ -297,7 +304,7 @@ Decisions:
 - Produces: `ReleaseListPresenter`; `NewReleaseDialog` with `onCreate(name): Promise<Result<ReleaseDto, …>>`, reused in task 7.
 
 Decisions:
-- Columns: Name (link, creator below), Status (tag, activity tag and status line), Run time, Items ("12 publish · 3 unpublish", from `publishCount` and `unpublishCount` of the same list request; a count of 0 is left out; "15 items" when they are null, without "Release Content"; "-" when empty), Check (result with count and time; "Not checked" with nothing under it; "-" for finished releases). Sortable: Name and Run time; default order is newest first (`createdOn_DESC`).
+- Columns: Name (link, creator below), Status (tag, activity tag and status line), Run time, Items ("12 publish · 3 unpublish", from `publishCount` and `unpublishCount` of the same list request; a count of 0 is left out; "15 items" when they are null, without "Release Content"; "-" when empty), Check (result with time, or the number of errors, unavailable steps included; "Not checked" with nothing under it; "-" for finished releases). Sortable: Name and Run time; default order is newest first (`createdOn_DESC`).
 - Status filter: a `MultiSelect` of all six statuses; nothing chosen means all.
 - Tags: Draft `neutral-light`; Scheduled `accent-light` with `event.svg`; Running `neutral-dark` with `schedule.svg`; Released `success-light` with `check_circle.svg`; Partially released `warning-light` with `warning.svg`; Reverted `neutral-base-outline`.
 - The row menu shows "Open" and the actions of `ReleaseActions` except `addContent`. "Schedule", "Run now", "Undo", "Retry" and the others open the dialogs of tasks 8 and 9; until then the menu has only "Open" and "Check release". The dialogs take a release id, so list and detail use the same ones.
@@ -309,7 +316,7 @@ Decisions:
   - "reloads every 10 seconds while a row is Running, and stops when it is done" (fake timers); "does not reload after a second page was loaded"; "stops when the screen closes"
   - "creates a release with only the name and opens it": variables `{ data: { name: "Spring" } }`, then the detail route with the new id
   - "an empty name cannot be submitted"; "a refused creation keeps the dialog open with the message"
-  - View: "shows the status line and the tag of all six statuses"; "a running undo shows Released and Undoing…"; "a Draft after a failed run shows Last run failed"; "a check that is not checked shows nothing under it"; "Items shows both counts, one of them, or the plain number without Release Content"; "a View user has no New release button and only Open in the menu"; "No releases yet with a New release button"; "Nothing matches with Clear filters"
+  - View: "shows the status line and the tag of all six statuses"; "a running undo shows Released and Undoing…"; "a Draft after a failed run shows Last run failed, after a failed attempt to schedule Not scheduled"; "a Released release with a failed step shows 1 step failed"; "a check that is not checked shows nothing under it"; "Items shows both counts, one of them, or the plain number without Release Content"; "a View user has no New release button and only Open in the menu"; "No releases yet with a New release button"; "Nothing matches with Clear filters"
   - "a disabled action shows its reason"
 - [ ] **Step 2: Run them** by file. Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them.** Expected: PASS.
@@ -352,7 +359,7 @@ Items and their counts reload when the operation or its step changes, when `chec
 
 `Check release` needs no dialog: it calls `CheckRelease` and applies the answer, from the header and from the row menu of task 5.
 
-**Page.** `ListView` without a sidebar, next to a `SidePanel`. The name is the header title with the status tag, the `ReleaseActivityTag` while there is one, and "N failed" after a failed undo. Alerts, progress and the item filter use the `filters` slot. The item filter is a `SegmentedControl` with counts from the API:
+**Page.** `ListView` without a sidebar, next to a `SidePanel`. The name is the header title with the status tag, the `ReleaseActivityTag` while there is one, "N failed" after a failed undo or automatic revert, and "N steps failed" ("1 step failed") on a Released release with steps that failed with "continue" (4j). Alerts, progress and the item filter use the `filters` slot. The item filter is a `SegmentedControl` with counts from the API:
 
 | Status | Filters |
 | --- | --- |
@@ -362,16 +369,27 @@ Items and their counts reload when the operation or its step changes, when `chec
 
 There is no filter for "Waiting": the API cannot filter items without an outcome.
 
-Item columns: Content (title, model or path, type), Revision ("-" for redirects), Action, Publishes as, then Check on draft and scheduled, else Result, and the row menu (none while Running). Check: "Ready" for `"ok"`, the messages of the findings with the worst severity's color, "Not checked" for null. When the release says `notChecked`, the last findings stay visible in grey.
+Item columns: Content (title, model or path, type), Revision ("-" for redirects), Action, Publishes as, then Check on draft and scheduled, else Result, and the row menu (none while Running). Check: "Ready" for `"ok"`, the messages of the findings with the worst severity's color, for `editedAfterMarking` "Edited after it was marked. Withdraw it and mark it eligible again." (contracts.md, "`ReleaseTargetHandler`"), "Not checked" for null. When the release says `notChecked`, the last findings stay visible in grey.
 
-Check alert: failed "N errors. Fix them before the release can run." with "Show errors", which sets the filter; unavailable steps are named in it, as they belong to no item; passed "Ready to run. Checked <time>", with the number of warnings; in progress "Checking…".
+**Check alerts** on Draft and Scheduled:
+
+| State | Alert |
+| --- | --- |
+| Failed, Draft | danger: "N errors. Fix them before the release can run." |
+| Failed, Scheduled | danger: "Check failed at 09:30: 2 errors. If they are still there at 10:00, nothing runs. If a fix returns the release to Draft, schedule it again." It does not say "early check": the failed check can also be a manual one |
+| Each unavailable step | a danger alert of its own: "A step is no longer available: <step>. Remove it from Steps." |
+| Not checked, Scheduled | info: "Something changed after the last check. It runs again before the release." with "Check now", only with "Manage releases"; it does the same as "Check release" |
+| Passed | "Ready to run. Checked <time>", with the number of warnings |
+| In progress | "Checking…" |
+
+Both "failed" alerts have "Show errors", which sets the filter, when an item has an error. N includes the unavailable steps; the item filter does not, because they belong to no item.
 
 **Settings.** One form with one "Save" button, shown while there are changes. Saving each keystroke would cancel a schedule and start a check every time.
 
 - Name; Run time (optional, "Empty: run manually", names the browser's zone, with a "Clear" button next to it that sets `runAt: null`: the picker itself has no way to empty it, `DateTimePicker.tsx`); Early check: "15 minutes", "30 minutes", "1 hour", "4 hours" before; Notify (at most `MAX_RECIPIENTS` users, with the note "People without View releases are notified, but cannot open the release."); If items fail: "Keep what succeeded" and "Revert everything", disabled with a note when "Release Content" is not in the steps; Steps.
 - Saving asks first when `cancelsSchedule(status)` is true for the **current** status of the detail presenter, not for the one the draft started from: a release can become Scheduled while its settings are being edited. The question: "Save and cancel the schedule? The release goes back to Draft. The run time is kept."
 - The draft takes the server's values on load and after a save; while it is dirty, polls do not touch it.
-- Steps: handle, label, description, "Move up", "Move down", "Remove"; "Add step" lists `getAvailableSteps` without the ones in use. The last step cannot be removed: "A release needs at least one step." A step with `available: false` shows its id when it has no label and the tag "Not available"; it can be moved and removed.
+- Steps: handle, label, description, "Move up", "Move down", "Remove"; "Add step" lists `getAvailableSteps` without the ones in use. The last step cannot be removed: "A release needs at least one step." A step with `available: false` shows its id when it has no label and the tag "Not available", inside the `title` of its `List.Item`, which has no slot for tags; it can be moved and removed. `ReleaseStepList` takes an optional text to show under such a step (task 10).
 - With "Release Content" missing, an info alert says "Nothing is published or unpublished, because "Release Content" is not in the steps."
 - Without "Manage releases", and for Running and finished releases, the same facts are read-only rows with a "Read only" tag. Names come from one `ListReleaseUsers` call; an id without a user shows "Deleted user".
 
@@ -387,7 +405,7 @@ Check alert: failed "N errors. Fix them before the release can run." with "Show 
     - "a missing release is notFound"; "dispose stops polling"
     - "each filter sends its where": Errors → `{ checkSeverity: "error" }`, Undo failed → `{ undoOutcome: "failed" }`; "a Released release switches to the undo filters while its undo runs"
   - Settings presenter: "a poll does not overwrite unsaved changes"; "saving sends only the changes and applies the answer"; "saving a scheduled release with a new run time asks first, and cancel saves nothing"; "asks too when the release became Scheduled after the first edit"; "Clear empties the run time and saves null"; "a 101st recipient cannot be added"; "a refused save keeps the values and shows the message"; "searching users asks the server and keeps the selected ones listed"
-  - Detail view: one rendering test per status for tag, columns and read-only settings; "Show errors sets the filter"; "names an unavailable step in the alert"; "a View user sees no Save, Add content or action"; "a run time is shown in the browser's zone": `TZ=Europe/Zagreb`, `"2027-01-10T08:00:00.000Z"` shows 09:00
+  - Detail view: one rendering test per status for tag, columns and read-only settings; "Show errors sets the filter"; "an unavailable step has its own alert and counts in the number of errors, not in the filter"; "with only an unavailable step there is no Show errors"; "a failed check on a Scheduled release says what happens at the run time"; "a reset check on a Scheduled release offers Check now, not to a View user"; "a Released release with a failed step has the tag 1 step failed and no Retry"; "a View user sees no Save, Add content or action"; "a run time is shown in the browser's zone": `TZ=Europe/Zagreb`, `"2027-01-10T08:00:00.000Z"` shows 09:00
   - Step list: "moves with the buttons"; "an unavailable step can be removed"; "Add step hides the steps in use"
 - [ ] **Step 2: Run them** by file. Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them.** Expected: PASS.
@@ -404,7 +422,7 @@ Check alert: failed "N errors. Fix them before the release can run." with "Show 
 Decisions:
 - **From one item (2b):** the header names the item, its type, revision and action. Below: a search field, "New release", then Draft and Scheduled releases (`statuses: ["draft", "scheduled"]`, newest first, 50 per page) with run time and item count. Clicking a row adds the item and closes. Scheduled rows say "Adding content cancels the schedule."; rows with an active operation are disabled. "New release" opens `NewReleaseDialog`, then creates, adds and opens the release. If adding fails after creating, the new release opens anyway and the message is shown.
 - After adding: toast "Added to <release>" with the link "Open release", and the list reloads.
-- **From a release (4c):** `OverlayLayout` with the list of task 4 plus checkboxes and an Action column, without a row menu. Bar: "Add content to <release>", "N selected", "Cancel", "Add N items". On a Scheduled release an info alert says that adding returns it to Draft.
+- **From a release (4c):** `OverlayLayout` with the list of task 4 plus checkboxes and an Action column, without a row menu. Bar: "Add content to <release>", "N selected", "Cancel", "Add N items". On a Scheduled release an info alert above the list says "<release> is scheduled. Adding content returns it to Draft, and you'll have to schedule it again."
 - `ListPresenter` clears its selection on every search and filter change (`requery` in `ListPresenter.ts`). `AddContentPresenter` therefore keeps its own `Set` of ids: what the table reports replaces only the ids of the rows on screen.
 - One item is added in the request, two or more in the background. The overlay closes at once; the detail page shows "Adding items, N of M". Items that could not be added are listed afterwards from `operationReport`, in a closable warning: title and reason per item.
 - **Remove from release:** at once on a Draft. On a Scheduled release it asks: "Remove <title>? The schedule is cancelled and the release goes back to Draft. The item returns to the eligible content."
@@ -413,7 +431,7 @@ Decisions:
 
 - [ ] **Step 1: Write the failing tests**
   - Add to release: "lists only drafts and scheduled releases"; "adds, closes, reloads the list and offers Open release"; "New release creates, adds and opens it"; "when adding fails after creating, the new release opens with the message"; "a refused add keeps the dialog open and shows the message": `ContentReleases/Release/Busy`; "a release with an active operation cannot be clicked"
-  - Add content: "keeps the selection across a search": select `a`, search, select `b` → `["a", "b"]`; "unticking a visible row removes only that one"; "select all adds the visible rows"; "sends all ids in one call"; "Add is disabled with nothing selected"
+  - Add content: "keeps the selection across a search": select `a`, search, select `b` → `["a", "b"]`; "unticking a visible row removes only that one"; "select all adds the visible rows"; "sends all ids in one call"; "Add is disabled with nothing selected"; "the alert shows only for a Scheduled release"
   - "shows the skipped items with their reasons, and closing hides them"
   - Remove: "a Draft removes without asking"; "a Scheduled release asks, and cancel changes nothing"; "a Running or finished release offers only Open content or no menu"
 - [ ] **Step 2: Run them** by file. Expected: FAIL. **Step 3: Implement.**
@@ -438,7 +456,7 @@ On opening, the presenter reads the release again. For Schedule and Run now it a
 | Cancel the schedule? | "The release won't run at <time>. It goes back to Draft with its items and run time." | Keep schedule · Cancel schedule |
 | Delete "<name>"? | "Its N items go back to the eligible content." | Cancel · Delete release |
 
-Summary: the lines of `ItemCounts`; the steps by name in order; "If items fail: …", only with "Release Content"; the warnings per item, "and N more" above 100. Without "Release Content": "Nothing is published or unpublished."
+Summary: the lines of `ItemCounts`; the steps by name in order; "If items fail: …", only with "Release Content"; the warnings per item, "and N more" above 100. Without "Release Content" only "This release runs N steps. No content is published or unpublished." ("1 step") and the steps, without counts and item warnings.
 
 - Schedule and Run now answer at once with a check or operation in progress; the page then shows the progress. A schedule that fails later appears as an operation message, from `operationReport` (task 9).
 - Clone asks nothing. Its action is disabled from the click until the answer, in the menu and in the header, so a double click creates one clone. It opens the new Draft, which shows "Cloning, N of M" and then the items left out, with their reasons.
@@ -448,7 +466,7 @@ Summary: the lines of `ItemCounts`; the steps by name in order; "If items fail: 
 - [ ] **Step 1: Write the failing tests**
   - "Schedule shows the time in the browser's zone, the counts, the steps and the warnings"; "150 warnings show 100 and 'and 50 more'"
   - "a run time 10 minutes ahead with a 30-minute early check says that the check is skipped"
-  - "without Release Content the summary says that nothing is published, and hides If items fail"
+  - "without Release Content the summary says how many steps run and that no content is published or unpublished, and hides counts, item warnings and If items fail"
   - "Run now on a Scheduled release names the time it replaces"
   - "a run time that is too close shows the text of runTimeTooClose and keeps the dialog open"
   - "the scheduled run starts while the dialog is open": the answer is `ContentReleases/Release/Busy` → message shown, release read again, confirm disabled
@@ -461,51 +479,59 @@ Summary: the lines of `ItemCounts`; the steps by name in order; "If items fail: 
 ### Task 9: Progress, run history, retry and undo
 
 **Files:**
-- Create in `src/admin/presentation/releaseDetail/components/`: `RunProgressBlock.tsx`, `FailureReportAlert.tsx`, `FailureReportDrawer.tsx`, `RunResultAlert.tsx`, `RunHistory.tsx`
-- Create in `src/admin/presentation/releaseDialogs/components/`: `UndoDialog.tsx`, `RetryDialog.tsx`, `RetryUndoDialog.tsx`, `ChangedItems.tsx`
-- Modify `ReleaseDialogsPresenter.ts`, `ReleaseDetailView.tsx`, `ReleaseSettingsReadOnly.tsx`
-- Test: `__tests__/admin/presentation/ReleaseUndoDialogs.test.ts`, `components/RunHistory.test.tsx`, `components/RunProgressBlock.test.tsx`, `components/RunAlerts.test.tsx`, `components/FailureReportDrawer.test.tsx`
+- Create in `src/admin/presentation/releaseDetail/components/`: `RunProgressBlock.tsx`, `FailureReportAlert.tsx`, `FailureReportDrawer.tsx`, `RunResultAlert.tsx`, `RunHistory.tsx`, `FailedStepUndoRows.tsx`
+- Create in `src/admin/presentation/releaseDialogs/components/`: `UndoDialog.tsx`, `RetryDialog.tsx`, `ChangedItems.tsx`
+- Modify `ReleaseDialogsPresenter.ts`, `ReleaseDetailPresenter.ts` and its `abstractions.ts`, `ReleaseDetailView.tsx`, `ReleaseItemsTable.tsx`, `ReleaseSettingsReadOnly.tsx`
+- Test: `__tests__/admin/presentation/ReleaseUndoDialogs.test.ts`, `components/RunHistory.test.tsx`, `components/RunProgressBlock.test.tsx`, `components/RunAlerts.test.tsx`, `components/FailureReportDrawer.test.tsx`, `components/UndoFailures.test.tsx`; extend `ReleaseDetailPresenter.test.ts`
 
-**Progress** (4e, 4h, D115): title, `ProgressBar` with "N of M", and a `SteppedProgress` with one entry per step, its state in the label. An info `Alert` says "Everything is locked until this has finished." The same block for run, retry, undo, retry undo, automatic revert, adding, cloning and deleting. While `CurrentRun.isFinalCheck`: "Final check is running. Nothing has been changed yet."
+**Interfaces:** Produces, on `IReleaseDetailPresenter`: `dismissUndoFailure(target: { linkId: string } | { stepId: string }): Promise<void>`.
+
+**Progress** (4e, 4h, D115): title, `ProgressBar` with "N of M", and a `SteppedProgress` with one entry per step, its state in the label, because `SteppedProgress` has no error state. While steps are undone, the entries are the step undos. An info `Alert` says "Everything is locked until this has finished." The same block for run, retry, undo, retry undo, automatic revert, adding, cloning and deleting. While `CurrentRun.isFinalCheck`, "Final check…" is the first, current entry before the steps, there is no `ProgressBar`, and all items are "Waiting".
 
 **Alerts:**
 
 | State | Text |
 | --- | --- |
-| Partially released, failed items | warning: "N items failed. The others are live." with "Show failed" |
-| Partially released, a step stopped | warning: "<step> stopped the release: <message>. The content stays live." |
-| A step failed with "continue" | warning line: "<step> failed: <message>. The release went on." |
-| Reverted | info: "Undone <time> by <user>." With unresolved failures, warning: "N could not be restored." |
-| Draft, report `finalCheck` | danger: "Last run on <time> failed: final check. Nothing was published." with the error count, unavailable steps included |
-| Draft, report `finalCheck` without a check result (`errors` null) | danger: "Last run on <time> failed: final check. <message> Nothing was published.", no count |
-| Draft, report `autoRevert` | danger: "Last run on <time> failed at <step>. Everything was reverted, so this release is a Draft again." The step is `stepId`; the message of `error` follows when there is one |
-| Draft, report `step` | danger: "Last run on <time> failed at <step>: <message>. Nothing was published." |
-| Draft, report `license` | danger: "The release did not run on <time>, because there is no valid license." |
-| Any status, `operationReport.error` | danger, closable: "The undo did not start: <message>", "The retry did not start: <message>"; for the type `schedule` "The release could not be scheduled: <message>" |
+| Partially released, failed items | warning: "N items failed. The changes of the other items stay in place." with "Show failed" |
+| Partially released, a step stopped | warning: "<step> stopped the release: <message>. The content changes stay in place." Then, for each of `stepsNotRun`: "<step> did not run." |
+| A step failed with "continue" | warning line: "<step> failed: <message>. The release continued." |
+| Reverted | info: "Undone <time> by <user>." |
+| Reverted, unresolved failures (4i) | danger: "2 of 45 items couldn't be restored.", only when items are unresolved, and "The undo of <step> failed." for each such step. When the undo was an automatic revert (outcome `revertFailed`), it starts with "The automatic revert didn't finish: " |
+| Draft, report `finalCheck` | danger: "Last run on <time> failed: final check. No content was changed." with the error count, unavailable steps included |
+| Draft, report `finalCheck` without a check result (`errors` null) | danger: "Last run on <time> failed: final check. <message> No content was changed.", no count |
+| Draft, report `autoRevert` | danger: "Last run on <time> failed at <step>. The content was put back, so this release is a Draft again." When "Release Content" had not run: "… failed at <step>. No content was changed." The step is `stepId`; the message of `error` follows when there is one, then "The undo of <step> failed." for each failed step undo of the run |
+| Draft, report `step` | danger: "The run <time> stopped at <step>, before Release Content. No content was changed." The message is in the report |
+| Draft, report `license` | danger: "The run <time> didn't start: there was no valid license. No content was changed." |
+| Any status, `operationReport.error` | danger, closable: "The undo did not start: <message>", "The retry did not start: <message>"; for the type `schedule` (4l) "This release wasn't scheduled: <message>" |
 
 **Failure report** (4g, D115, D117). `<time>` is its `createdOn`; the label of the step comes from the run `runId`. It shows only while the release is a Draft, and above a scheduling message when there are both.
 
-- "View report", for every kind except `license`, opens `FailureReportDrawer`: for `finalCheck` the unavailable steps and `items`, or the message when there are none; else the steps of the run `runId` with state, time range and error, then the `failedItems` of its "Release Content" step. Items show title, type and error, and "and N more" from `itemCount` or that step's `counts.failed`. Successful items are not listed, because they are not stored per run.
+- "View report", for every kind except `license`, opens `FailureReportDrawer`: for `finalCheck` the unavailable steps and `items`, or the message when there are none; else first a row "Final check" with "Passed" and no time, because none is stored; then the steps of the run `runId` with state, time range and error; after an automatic revert a row "Automatic revert" with its time range and the failed step undos; then the `failedItems` of its "Release Content" step. The section "Failed items" is left out when there are none. Items show title, type and error, and "and N more" from `itemCount` or that step's `counts.failed`. Successful items are not listed, because they are not stored per run.
 - "Dismiss", only with "Manage releases", calls `DismissFailureReport` with the report's `createdOn` and applies the answer. It asks nothing. A refusal shows the server's message and reads the release again, so a run or schedule started meanwhile appears.
 
 Without "Release Content", texts about content are left out.
 
 **History** (in the panel, newest first, one `Accordion` item per run): kind and trigger, who, start and end, outcome. Inside, per step: state, time range, error, for "Release Content" the counts and the first 100 failed items ("and N more"), then an automatic revert. The undo record of the release is the top entry.
 
-**Undo** (5b): when the run ended, "Undo is available until <time>" only with a deadline, "N items go back to their state before the run. Failed and skipped items are left alone.", "The undo of these steps runs too, if they have one: …", and the changed items: "Undo overwrites these changes". Changed means published, unpublished, switched or deleted since; an edited redirect path is not listed, because undo keeps it. Shows the first 100 and "and N more". Buttons: Cancel · Undo release.
+**Undo** (5b): when the run ended, "Undo is available until <time>" only with a deadline, "N items go back to their state before the run. Failed and skipped items are left alone.", "The undo of these steps runs too, if they have one: …", and the changed items: "Undo overwrites these changes". Changed means published, unpublished, switched or deleted since; an edited redirect path is not listed, because undo keeps it. Shows the first 100 and "and N more". Buttons: Cancel · Undo release. For a run without "Release Content", the text about items and the changed items are replaced by "Undo reverses the steps that support it. No content is changed."
 
-**Retry** (5g, spec section 6): a choice between "Continue from "<step>"" (default; `from: "failure"`) and "Run all steps again" (`from: "start"`), with the note "Items that already succeeded are not changed." and the changed items. Buttons: Cancel · Retry.
+**Retry** (5g, spec section 6, D119): a `RadioGroup` with "Continue from the failure" (default; `from: "failure"`) and "Run all steps again" (`from: "start"`), with the note "Items that already succeeded are not changed." and the changed failed items. Under the first option: "Runs the N failed items again, then the steps after <step>.", or for a step that stopped "Runs <step> again, then the steps after it." When `RetryStart.isFirstStep`, there is no choice: the dialog shows only that text and sends `failure`. Buttons: Cancel · Retry.
 
-**Retry undo**: lists the items with `undoOutcome` `"failed"` that are not dismissed (100 per page, "Load more"; the API cannot leave out dismissed items, so the presenter reads further cursor pages, one after another, until one has an item that is not dismissed, or there are no more) and the failed, not dismissed step undos, each with its error and a checkbox. "Dismiss selected" keeps the dialog open with the rest and closes it only when `undo.unresolved` is 0; "Retry undo" tries all that are left. Note: "Dismissed items stay as they are now."
+**A failed undo** (4i, D119), also after an automatic revert:
+
+- "Retry undo" in the header and the row menu tries everything that is left. It asks nothing and is disabled from the click until the answer, as "Clone" is. A refusal is shown as a toast, and the release is read again.
+- Each item with "Undo failed" that is not dismissed has "Dismiss" in its row, next to the row menu. Each failed, not dismissed step undo is a row above the items (`FailedStepUndoRows`) with the step, its error and its own "Dismiss".
+- "Dismiss" shows with "Manage releases" and while no operation is active. Its tooltip says "It stays as it is now." It asks nothing, sends one id through `DismissUndoFailures`, applies the answer and reloads the items. The item then reads "Dismissed"; the row of a step disappears.
+- Several items cannot be dismissed at once in the admin; the API allows it.
 
 - [ ] **Step 1: Write the failing tests**
-  - Progress: "shows the final check, not the results of the run before"; "shows a waiting step with its time"; "a running undo keeps the Released tag, adds Undoing… and shows the progress"; "the info alert says that everything is locked"; "an automatic revert has its own title"
-  - Alerts: one test per row; "the report is hidden while the release is Scheduled and shown again after cancelling"; "it disappears when the next run starts"; "a scheduling message does not replace it"; "Dismiss sends the id and `createdOn`, and removes the alert here and Last run failed in the list"; "a dismissal refused because a run has started shows the message, and the page then shows the run"; "a View user has View report but no Dismiss"; "a missing license has no View report"; "a step failure with continue does not hide that the release is Released"
-  - Drawer: "shows the steps of the run and its failed items"; "shows 100 of 120 check errors and 'and 20 more'"; "names an unavailable step"; "a final check that could not be completed shows its message"
+  - Progress: "shows Final check… as the first, current entry, without a progress bar and without the results of the run before"; "shows a waiting step with its time"; "a running undo keeps the Released tag, adds Undoing… and shows the progress"; "the info alert says that everything is locked"; "an automatic revert has its own title"
+  - Alerts: one test per row; "a stopped release names only the steps that never ran": Clear cache ran in the run, and the retry stopped before it → it is not named; "a failed undo of only a step names the step and no item count"; "a revert before Release Content does not say that content was put back"; "an automatic revert that did not finish says so"; "the report is hidden while the release is Scheduled and shown again after cancelling"; "it disappears when the next run starts"; "a scheduling message does not replace it"; "Dismiss sends the id and `createdOn`, and removes the alert here and Last run failed in the list"; "a dismissal refused because a run has started shows the message, and the page then shows the run"; "a View user has View report but no Dismiss"; "a missing license has no View report"; "a step failure with continue does not hide that the release is Released"
+  - Drawer: "shows Final check as passed, without a time"; "shows the automatic revert with a failed step undo"; "leaves out Failed items when there are none"; "shows the steps of the run and its failed items"; "shows 100 of 120 check errors and 'and 20 more'"; "names an unavailable step"; "a final check that could not be completed shows its message"
   - History: "groups steps per run, newest first"; "shows 100 of 130 failed items and 'and 30 more'"; "names the user who scheduled a scheduled run"
-  - Undo: "lists the changed items and says that they are overwritten"; "with the window off it shows no deadline"; "an undo refused because a target is in a Running release shows the message", once as the answer of the mutation and once as `operationReport.error`: `ContentReleases/Target/Busy`
-  - Retry: "names the step it continues from and sends `failure` by default"; "Run all steps again sends `start`"; "a missing step is refused with the message": `ContentReleases/Step/NotAvailable`; "is offered when only a step failed"
-  - Retry undo: "dismissing two items and one step sends their ids": `{ linkIds: ["l1", "l2"], stepIds: ["build"] }`; "dismissed ones are not listed"; "loads on when a whole page is dismissed": 100 dismissed items, then 3 that are not → 3 rows, and the dialog stays open; "closes when `undo.unresolved` is 0"
+  - Undo: "without Release Content it says that no content is changed"; "lists the changed items and says that they are overwritten"; "with the window off it shows no deadline"; "an undo refused because a target is in a Running release shows the message", once as the answer of the mutation and once as `operationReport.error`: `ContentReleases/Target/Busy`
+  - Retry: "says what runs again and sends `failure` by default", for failed items and for a stopped step; "offers no choice when the first step is the one to continue from, and sends `failure`"; "offers it again after a retry that fixed the first step"; "Run all steps again sends `start`"; "a missing step is refused with the message": `ContentReleases/Step/NotAvailable`; "is offered when only a step failed"
+  - Failed undo: "Dismiss on an item sends its id": `{ linkIds: ["l1"], stepIds: [] }`; "Dismiss on a step sends its id": `{ linkIds: [], stepIds: ["build"] }`, and its row disappears; "a dismissed item reads Dismissed and has no button"; "a restored item has none"; "a View user sees the errors but no Dismiss"; "a refused dismissal shows the message"; "Retry undo sends one request, also on a double click"; "Retry undo is gone when `undo.unresolved` is 0"
 - [ ] **Step 2: Run them** by file. Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): show progress and history, retry and undo releases`
@@ -516,12 +542,12 @@ Without "Release Content", texts about content are left out.
 - Create `src/admin/presentation/globalSettings/`: `abstractions.ts`, `GlobalSettingsPresenter.ts`, `feature.ts`, `components/GlobalSettingsView.tsx`; modify `ReleasesRoutes.tsx`
 - Test: `__tests__/admin/presentation/GlobalSettingsPresenter.test.ts`, `components/GlobalSettingsView.test.tsx`
 
-Copy `background-tasks/src/admin/presentation/BackgroundTaskSettings/` for the screen (`SimpleForm`, `CenteredView`). Fields (8b): `Switch` "Limit the undo window" and, while it is on, a `Select` "Undo window" with "1 hour", "6 hours", "24 hours" and "7 days"; then "Defaults for new releases": early check, Notify (`UserPicker` of task 6; "Empty: the person who creates the release"), If items fail, and Steps with the `ReleaseStepList` of task 6: same rules, also for a step that is not available. Without "Release Content" in the steps, "If items fail" is disabled as there. Notes: "Applies to runs that start from now on." and "Existing releases do not change."
+Copy `background-tasks/src/admin/presentation/BackgroundTaskSettings/` for the screen (`SimpleForm`, `CenteredView`). Fields (8b): `Switch` "Limit the undo window" and, while it is on, a `Select` "Undo window" with "1 hour", "6 hours", "24 hours" and "7 days"; then "Defaults for new releases": early check, Notify (`UserPicker` of task 6; "Empty: the person who creates the release"), If items fail, and Steps with the `ReleaseStepList` of task 6: same rules, also for a step that is not available, with "This project no longer offers this step. Remove it, or new releases can't run." under it. Without "Release Content" in the steps, "If items fail" is disabled as there. Notes: "Applies to runs that start from now on." and "Existing releases do not change."
 
 - [ ] **Step 1: Write the failing tests**
   - "the four windows are 60, 360, 1440 and 10080 minutes"
   - "turning the limit off saves `undoWindowMinutes: null`"; "turning it on again selects 6 hours"
-  - "saves the default steps as ids in order"; "the last step cannot be removed"; "an unavailable step is marked, can be moved and removed, and is not offered by Add step"
+  - "saves the default steps as ids in order"; "the last step cannot be removed"; "an unavailable step is marked and explained, can be moved and removed, and is not offered by Add step"
   - "saves only what changed"; "a refused save shows the message and keeps the values": `ContentReleases/Settings/ValidationError`
   - "without Manage releases there is no menu entry, and the page shows that the user is not authorized"
 - [ ] **Step 2: Run them** by file. Expected: FAIL. **Step 3: Implement.**

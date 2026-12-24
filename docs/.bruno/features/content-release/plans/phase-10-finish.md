@@ -8,7 +8,7 @@
 
 **Tech Stack:** `e2e` / `@e2e-dev/web` (TesterArmy) in `e2e/`, GitHub Actions through `github-actions-wac`, vitest, `tsx` scripts, MDX in `docs.webiny.com`.
 
-**Spec:** [spec.md](../spec.md), all sections, as a whole. Decisions D90–D113 where the documentation must state them. Master plan: [plan.md](../plan.md), "Risks" and "Order of work". Names: [contracts.md](./contracts.md).
+**Spec:** [spec.md](../spec.md), all sections, as a whole. Decisions D90–D119 where the documentation must state them. Master plan: [plan.md](../plan.md), "Risks" and "Order of work". Names: [contracts.md](./contracts.md).
 
 ## Global Constraints
 
@@ -24,7 +24,7 @@
 
 1. The license server sends `contentReleases` for the project in the CI secret `E2E_WEBINY_PROJECT_ID` (task 1), and for one AWS test project (task 5).
 2. Somebody with an AWS account deploys three licensed projects: DynamoDB only and DynamoDB with OpenSearch (tasks 5 and 6), and Postgres (task 6 only).
-3. The provisional texts of phases 8 and 9 (spec.md, "States that are not designed") are confirmed before the user guide is written (task 7).
+3. The provisional texts of phases 8 and 9 (those that are not in the design, see spec.md, "Design status") are confirmed before the user guide is written (task 7).
 
 ## Review Focus
 
@@ -216,7 +216,7 @@ Every point that a plan or a review could not verify. "Test" is automatic, "AWS"
 | V10 | The early-check mail is sent twice when the platform repeats the task (review of 7 and 9) | Count the mails during V7 and V8. A duplicate is written down as a known limit | AWS |
 | V11 | A slow mail server delays saving an entry that is in a release; no timeout was found (review of 7 and 9) | An SMTP host that accepts and never answers; edit an entry in a release. If saving takes over 5 seconds, sending must move out of the request: report it | Person |
 | V12 | How mail clients show the six mails (phase 7) | Send each once to Gmail, Outlook and Apple Mail | Person |
-| V13 | Confirmation on top of the open redirect dialog; screens against 1a–1h and 2–8; rendering (reviews) | Walk through all screens with the canvas next to them, in light and dark mode, together with the designer | Person |
+| V13 | Confirmation on top of the open redirect dialog; screens against 1a–1j and 2–8; rendering (reviews) | Walk through all screens with the canvas next to them, in light and dark mode, together with the designer | Person |
 | V14 | Marking during autosave in the page editor (phase 8) | Mark immediately after typing, 10 times; the marked revision contains the text, or the item was withdrawn and says so | Person |
 | V15 | Two locks on one editor with real data (plan.md, risk 3) | A page and an entry under a workflow: approve, mark, withdraw. The form stays locked until both allow editing | Person |
 | V16 | The step API in the published package (phase 4) | Journey 3; `webiny.config.tsx` uses it through Verdaccio | Test |
@@ -243,9 +243,9 @@ If V1 or the test of task 4, step 2b, shows a mapping that breaks a filter, a so
 | Page | Must say |
 | --- | --- |
 | Glossary | The terms of spec section 1, the statuses of section 8, "a release is not a transaction" |
-| Mark content | Who can mark, why the action can be disabled and the reason it shows, own schedules, what an edit does, withdrawing, redirects as on/off |
+| Mark content | Who can mark, why the action can be disabled and the reason it shows, own schedules, what an edit does, that content can be neither edited nor deleted while its release runs, withdrawing, redirects as on/off |
 | Create and run | Items, steps, check results and what blocks, schedule and early check, what returns a Scheduled release to Draft, "If items fail", the global settings with the default steps, the three permissions and that a license is needed |
-| Retry and undo | Both ways to retry, the undo window, that undo overwrites later changes, "Retry undo" and dismissing its failures; the failure report of a Draft, how long it stays, and that dismissing it removes it for everyone |
+| Retry and undo | Both ways to retry and when there is no choice, the undo window, that undo overwrites later changes, "Retry undo" and dismissing its failures; the failure report of a Draft, how long it stays, and that dismissing it removes it for everyone |
 | Limits, at the end of the page they belong to | References are not checked; content in the trash is not restored; bulk "select all" can publish marked entries; a page experiment is not handled |
 | Release steps | The guide below |
 

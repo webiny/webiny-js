@@ -27,6 +27,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 - **The start of building, and approval of the phase 1 plan**, [plans/phase-1-foundation.md](./plans/phase-1-foundation.md).
 - **Approval of abstractions:** `ReleaseStep`, before phase 3; before phases 4 and 5 the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
 - **Approval of a fifth admin extension point**, before phase 8: a slot on the left of the redirect dialog's footer (`EditRedirectDialogFooterStart`), because the designer put the action there.
+- **Approval of a sixth admin extension point**, before phase 8: `RedirectListConfig.Browser.Redirect.Action` becomes decoratable, as the row actions of entries and pages already are, so that "Edit" and "Delete" of a redirect can be disabled while its release runs.
 - **Approval of four admin extension points**, before phase 8, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
 - **"Partially released"** is a provisional status name.
 - **Performance limits** proposed in phase 10: a release with 1,000 items runs within 15 minutes and is checked within 2.
@@ -38,8 +39,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- Bring the plans in line with D119, the designer's second round, and have the changes reviewed.
-- Plan D118 (no deleting while Running) in phases 2, 6 and 8. Phase 6 still lists it as a known limit. The before-delete and before-trash events it needs exist in `api-headless-cms` and `api-website-builder`.
+- The plans were brought in line with D118 and D119. Those changes are still to be reviewed by a subagent that did not write them.
 
 ### Rules for whoever continues
 

@@ -41,7 +41,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | `api-headless-cms` | Internal `skipValidation` option on `PublishEntryUseCase` and `CreatePublishEntryDataFactory`. |
 | `api-website-builder` | The same option on `PublishPageUseCase` and its repository. |
 | `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
-| `app-website-builder` | Two slots in the redirect edit dialog: around the form and on the left of the footer. One composed read-only source in the page editor. |
+| `app-website-builder` | Two slots in the redirect edit dialog: around the form and on the left of the footer. The row actions of the redirect list become decoratable, as those of the page list are. One composed read-only source in the page editor. |
 | `webiny` | The public export `webiny/api/content-releases` with `ReleaseStep` and its types. |
 | `app-scheduler` | A slot in the shared schedule dialog, filled by the providers with the "in a release" state. The package itself cannot depend on an extension. |
 | `notifications`, `notifications-integrations` | Six notification types and a click target per type. `notifications-integrations` sends them, in-app and by email, from the events of the main package, as it does for workflows. |
@@ -131,7 +131,7 @@ interface ReleaseStepContext {
     runId: string;
     /** State from the last call; in `undo`, first the state from "done". Null when there is none. */
     state: Record<string, unknown> | null;
-    /** Result and state of this step in the run being retried; null on a first run, or when the step did not run before. The step decides what to repeat. */
+    /** Latest result and state of this step, from the run being retried or an earlier retry of it; null on a first run, or when the step did not run before. The step decides what to repeat. */
     previous: { result: ReleaseStepResult["type"]; state: Record<string, unknown> | null } | null;
     /** `after` is a link id: a step that needs several calls continues from there. The items, in batches, with target, action and result so far. */
     items(params?: { after?: string }): AsyncIterable<ReleaseStepItem[]>;
@@ -167,11 +167,12 @@ interface ReleaseStepContext {
 
 | Event | Effect on the open link record |
 | --- | --- |
-| Before update | Refused while the release is Running. |
+| Before update | Refused while the release is Running, for the marked revision or redirect. |
+| Before trash, delete, revision delete and bulk delete | Refused while the release is Running, for the whole target and each of its revisions (D118). |
 | After update | Record withdrawn, for the marked revision or redirect. |
 | After publish, republish, unpublish, create as published, delete, revision delete, trash, restore from trash; review changed | Check result reset to "not checked". |
 
-A run's own changes are ignored in all three rows, for its own release.
+A run's own changes are ignored in all rows, for its own release. A run never deletes content.
 
 **Without a license**, the guards and the schedule refusal let everything through, so content is never stuck behind a hidden feature. Only a release that is already Running keeps its protection. Models and run handlers stay registered. `api-workflows` registers nothing without its own license, so its review lookups and restore scope are optional dependencies.
 
@@ -209,12 +210,12 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 | --- | --- |
 | `/content-releases` | Release list (3) |
 | `/content-releases/eligible` | Eligible content (2) |
-| `/content-releases/:id` | Release detail (4a–4i) |
+| `/content-releases/:id` | Release detail (4a–4m) |
 | `/content-releases/settings` | Global settings (8b), third entry under "Releases" |
 
 - The "Releases" menu goes right after Website Builder. The design places it before "Publishing workflows", but that top-level menu does not exist in the code.
 - **CMS and WB pages:** menu item, bar above the form, read-only form, row action and column all use existing extension points, as the workflows and scheduler packages do.
-- **WB redirects:** the list has extension points; the edit dialog needs the two new slots.
+- **WB redirects:** the list has extension points; the edit dialog needs the two new slots, and the row actions "Edit" and "Delete" can be disabled only once they are decoratable.
 - The multi-select user filter is composed from the existing `MultiSelect`.
 
 ## Order of work
@@ -222,13 +223,13 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 | Phase | Delivers | Done when |
 | --- | --- | --- |
 | 1. Foundation | Main package, license flag, permissions, models, settings, conditional-write guards, `getMany` | Flag off hides the API; two parallel claims on one target give one winner; an orphaned claim is taken over |
-| 2. Marking (CMS entries) | `content-releases-cms` with its target handler, mark, withdraw, replace, eligible list, guards on updates and schedules | Rules of spec sections 2 and 3 pass for entries |
+| 2. Marking (CMS entries) | `content-releases-cms` with its target handler, mark, withdraw, replace, eligible list, guards on updates, deletes and schedules | Rules of spec sections 2 and 3 pass for entries |
 | 3. Releases | Create, edit, items, step list, clone, delete, readiness check | Rules of spec sections 4 and 5 pass; GraphQL API is stable for the admin |
 | 4. Runs | Steps with "Release Content" as the first one, "Run now", both failure modes, retry, undo, recovery with the watchdog, publishing without checks for restores | The run and undo rules of spec sections 6 and 7 pass, including a task killed between two items |
 | 5. Scheduling | Schedule, cancel, early check, final check, license expiry | A scheduled release runs, and a failing one returns to Draft |
 | 6. Pages and redirects | `content-releases-wb` with the other two target handlers and their guards | The tests of phases 2–5 pass for all three types |
 | 7. Notifications | Six events, in-app and by email | Each event reaches the right people with the right link |
-| 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content | Screens 1a–1h, 5e |
+| 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content, editing and deleting blocked while Running | Screens 1a–1j, 5e |
 | 9. Admin: Releases | Lists, detail, dialogs, picker, progress, settings, role permissions, notification links | Screens 2–8 |
 | 10. Finish | End-to-end tests, performance check, docs | See the risks below |
 
@@ -253,5 +254,5 @@ Cases most likely to hurt a user, each pinned by a test in the named phase:
 1. The process dies between publishing an item and saving its result; undo must still restore it (phase 4).
 2. "Run now" is clicked at the moment the scheduled run starts; only one run happens (phase 5).
 3. A content user withdraws an item while the run starts; it either runs or is withdrawn, never both (phase 4).
-4. A page is moved to the trash while it is in a release; the check reports it as deleted (phase 6).
+4. A page is moved to the trash while it is in a Draft or Scheduled release; the check reports it as deleted (phase 6).
 5. The marking user was deleted before the run; the item still runs and shows their name (phase 4).

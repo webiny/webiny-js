@@ -8,7 +8,7 @@ Sources: [spec.md](../spec.md), [plan.md](../plan.md), [decisions.md](../decisio
 
 Public tokens besides use cases and repositories: `ReleaseTargetHandler` (D97, D98), `ReleaseRunScope`, and the handlers of the four events `ReleaseItemWithdrawn`, `ReleaseItemReplaced`, `EligibilityRemoved` and `ReleaseReturnedToDraft` (D99). Projects get only `ReleaseStep` and its types (approval below), through `webiny/api/content-releases` (D112, see "Changes to other packages used later").
 
-**Needs approval** before phase 3: `ReleaseStep` and its public export. The owner has approved how steps work (D100–D112, D114), but has not confirmed the abstraction itself. Before phases 4 and 5: the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (see "Events"). Phase 7 sends the other three of its six notifications from them. Also `RestorePublishRun` in `api-workflows` (see "Changes to other packages used later"): plan.md describes it, but no decision approves it by name. Before phase 8: the names of the five admin extension points in `app-website-builder` and `app-scheduler` (same section); plan.md asks for the slots only.
+**Needs approval** before phase 3: `ReleaseStep` and its public export. The owner has approved how steps work (D100–D112, D114), but has not confirmed the abstraction itself. Before phases 4 and 5: the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (see "Events"). Phase 7 sends the other three of its six notifications from them. Also `RestorePublishRun` in `api-workflows` (see "Changes to other packages used later"): plan.md describes it, but no decision approves it by name. Before phase 8: the names of the six admin extension points in `app-website-builder` and `app-scheduler` (same section); plan.md asks for the slots and the decoratable row actions only.
 
 **Internal tokens**, not exported from any documented entry: `ReleaseContentStep`, the engine classes and `OperationWatchdog` (phase 4), `ReleaseJobs` (phase 5), all named `"ContentReleases/<Name>"`, and `"NotificationsIntegrations/ReleaseNotifier"` (phase 7). They exist because the container only builds registered classes.
 
@@ -151,6 +151,7 @@ interface OwnSchedule { targetKey: string; actionType: ReleaseAction; scheduledF
 - `describe` checks in this order and returns the first failure: exists, publish right (redirects: edit right) with write access to the folder, supported model, then for a publish action only: valid, approved. Withdrawing relies on this order (see `WithdrawUseCase`).
 - `check`, `getLiveState`, `getOwnSchedules`, `apply` and `restore` do not check the current user's rights; the handler wraps its own reads in `withoutAuthorization`.
 - `check`, `getLiveState` and `getOwnSchedules` make a fixed number of calls per model, never one per item. Validation is the exception: it is per publish item.
+- The message of `editedAfterMarking` is the same in every handler: "Edited after it was marked. Withdraw it and mark it eligible again."
 - `check` results are findings only; an item with no finding has none in the array.
 - What `apply` skips (phase 4): a publish item only when its own revision is live (`liveRevisionId === ref.revisionId`), an unpublish item only when nothing is live. If another revision was published directly, a publish item replaces it and an unpublish item takes it offline (spec section 2).
 - `editedAfterMarking` compares `savedOn` with `targetSavedOn`. Entries and pages report it for publish items only, because an unpublish item takes whichever revision is live. Redirects report it for both actions (D112). The run applies the same rule right before each item. Switching a redirect changes its save time, and the read after it can still return the old one, so the redirect handler remembers the `savedOn` of its own writes (phase 6).
@@ -477,6 +478,7 @@ Token names `"ContentReleases/<Name>"`. "Right" is checked by the use case. "Int
 | `GetEligibleContentFiltersUseCase` | `() → LinkFacets` | view | 2 |
 | `GetTargetsReleaseStateUseCase` | `(refs: ReleaseTargetRef[]) → TargetReleaseState[]`, at most 100 | not anonymous | 2 |
 | `GuardTargetUpdateUseCase` | `(ref: ReleaseTargetRef) → void`, fails with `ReleaseTargetLockedError` | internal | 2 |
+| `GuardTargetsDeleteUseCase` | `(refs: ReleaseTargetRef[]) → void`, fails with `ReleaseTargetLockedError` when one of the targets is locked, whatever the revision in its ref | internal | 2 |
 | `WithdrawUpdatedTargetUseCase` | `(ref: ReleaseTargetRef) → void` | internal | 2 |
 | `ResetTargetsCheckUseCase` | `(p: { type: ReleaseTargetType; targetIds: string[] }) → void` | internal | 2 |
 | `CreateReleaseUseCase` | `(input: Partial<ReleaseSettingsInput> & { name: string }) → ReleaseView`; refuses a step that is not registered only when the caller gave the steps, never for default steps | manage | 3 |
@@ -547,6 +549,8 @@ Filters combine with "and". An empty list filters nothing. A model filter theref
 
 `StartReleaseRun` is the only way into a run. It takes the release lock, does the busy check, checks the license, calls `startRun`, writes the operation key, arms the watchdog, saves, releases the lock and triggers `contentReleasesRun`. With trigger `schedule` it first checks, under the lock and before the busy check, that the release is Scheduled (else `ReleaseStatusError`) and that `dueAt` is the release's current `runAt` (else `ReleaseNotReadyError` with `data.reason` `"otherRunTime"`). The job handler cannot check this: a read before the lock breaks rule 1. Without a valid license it saves `rejectRun` with a report of kind `license` instead and publishes `ReleaseRunFailedEvent`; only the scheduler can get there, because the GraphQL API does not exist without the license. "Run now" on a Scheduled release leaves its scheduler jobs in place: they do nothing for a release that is not Scheduled or has another run time, and the scheduler deletes them after they ran.
 
+**The two guards.** Both refuse only while the release that holds the target is Running, with and without the license, and outside its run scope. `GuardTargetUpdate` applies to the marked revision, `GuardTargetsDelete` to the whole target (D118): it ignores `revisionId`. It takes several targets, because the CMS deletes up to 50 entries at once, and makes one read each of the claims, the links, the operation keys and the releases, however many targets there are. Neither covers a retry or undo of a finished release: that release is not Running.
+
 `ResumeOperation` starts the operation's task again from `ReleaseOperation.input`, which holds the first task input, also for clone, delete and adding items.
 
 Without "Release Content" an item has no action (D104): `ContentReleaseItem.action` and `TargetReleaseState.action` are null, and `byActionAndType` counts by type alone (`"cmsEntry"`). The link record keeps its action, so adding the step again brings it back.
@@ -561,7 +565,7 @@ Token `"ContentReleases/ReleaseRunScope"`, registered `.inSingletonScope()`, cop
 interface IReleaseRunScope { run<T>(releaseId: string, fn: () => Promise<T>): Promise<T>; isActiveFor(releaseId: string): boolean }
 ```
 
-Guards ignore a change only when the scope is active for the release that holds the target. An undo or retry of release A therefore still affects release B: for entries and pages it resets B's check; for a redirect it withdraws the item from B, because turning a redirect on or off is an update.
+Guards ignore a change only when the scope is active for the release that holds the target. A run, retry or undo never deletes content; the delete guard follows the same rule all the same. A delete by another step of the run is refused, because such steps run outside the scope. An undo or retry of release A therefore still affects release B: for entries and pages it resets B's check; for a redirect it withdraws the item from B, because turning a redirect on or off is an update.
 
 ## Events (published through `EventPublisher`)
 
@@ -645,7 +649,7 @@ A crash between 2 and 3 repeats the call with the same state. The state is saved
 | stop otherwise | Partially released | Partially released |
 | revert | Draft, or Reverted when content could not be put back | Reverted |
 
-**Retry.** `from: "failure"` starts at the first step that stopped or has failed items, `from: "start"` at the first step. The new run entry lists all steps of the original run; those before the starting point have the status `notRun`. `previous` is the step's latest result across the run and its retries, or null when it never ran. The retry is refused with `ReleaseStepNotAvailableError` when a step from the starting point on is not registered. "Release Content" keeps `previousState` of the original run and handles only items with the outcome `failed`, or none yet.
+**Retry.** `from: "failure"` starts at the first step that stopped or has failed items, `from: "start"` at the first step. What counts is the latest result of each step across the run and its retries (`latestSteps()`), not the result in the original run: when retry 1 fixes step 1 and stops at step 2, retry 2 starts at step 2. When the first step is the starting point, both values do the same. The API keeps both; the admin then offers no choice and sends `failure` (D119). The new run entry lists all steps of the original run; those before the starting point have the status `notRun`. `previous` is the step's latest result across the run and its retries, or null when it never ran. The retry is refused with `ReleaseStepNotAvailableError` when a step from the starting point on is not registered. "Release Content" keeps `previousState` of the original run and handles only items with the outcome `failed`, or none yet.
 
 **Undo.** First the content is put back, if "Release Content" ran. Then `undo` is called for each step that ran and defines one, in the order of the step list saved with the run, with the step's latest state across the run and its retries. "Ran" means it was started, also when it failed. A `failed` answer is recorded and the next undo runs; its decision is ignored. A step that had an undo when it ran but is no longer registered counts as a failed undo. The time limit applies again, counted from the start of the undo.
 
@@ -756,7 +760,7 @@ Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses ever
 | `refuseOperation(p: { operationId: string; error: ReleaseItemError; now: Date })` | released, partiallyReleased, reverted; the status stays | a target is in a Running release or marked, before anything was changed. Takes back what `startRetry`, `startUndo` or `startRetryUndo` added, and stores an `operationReport` with the operation's type, no skipped items and the error. Only the task places markers, so the refusal comes after the use case has answered |
 | `unresolvedUndoCount: number` | – | failed links (`undo.counts.failed`) minus dismissed ones, plus failed step undos minus dismissed ones. A retry undo skips dismissed links and steps and counts `failed` again over all links, so both numbers cover the same links |
 | `saveStep(p: { runId: string; step: ReleaseRunStep })`, `saveStepUndo(p: { step: ReleaseStepUndo })` | running; finished during a retry or undo | the writes of "Calling a step". `saveStepUndo` writes into the unfinished `undo`, wherever `startUndo`, `startRetryUndo` or `beginRevert` put it |
-| `latestSteps(): ReleaseRunStep[]` | – | per step of the last run, its latest entry that ran, across that run and its retries; used by undo and by `previous` |
+| `latestSteps(): ReleaseRunStep[]` | – | per step of the last run, its latest entry that ran, across that run and its retries; used by undo, by `previous` and for the starting point of a retry |
 
 **Step states and the 400 KB limit of a DynamoDB item.** States are kept only for the last run and its retries. `beginRun` clears those of all runs before it. A retry must not clear any, because undo and `previous` need the latest state of each step across that run and all its retries. `finishRetry` clears a step's state when a later entry of that step has one. `failedItems` are kept for the latest 10 runs; older ones keep counts. Error messages are cut to 500 characters.
 
@@ -984,7 +988,7 @@ Phase 8 creates, in `packages/content-releases`:
   export type { ReleaseAction, ReleaseItemOutcome, ReleaseTargetType, ReleaseUndoOutcome } from "@webiny/content-releases/shared/constants.js";
   ```
 - **Admin extension points** (phase 8, **need approval**; none is a DI token):
-  - `app-website-builder`: `Editor.setReadOnly(source: string, isReadOnly: boolean): void`; the decoratable components `EditRedirectDialogContent` (around the form) and `EditRedirectDialogFooterStart` (left side of the footer, null by default); `canSave: boolean` on `IEditRedirectViewModel`.
+  - `app-website-builder`: `Editor.setReadOnly(source: string, isReadOnly: boolean): void`; the decoratable components `EditRedirectDialogContent` (around the form) and `EditRedirectDialogFooterStart` (left side of the footer, null by default); `canSave: boolean` on `IEditRedirectViewModel`; `RedirectListConfig.Browser.Redirect.Action` becomes decoratable (`"RedirectAction"`), as `Browser.Page.Action` is, so that "Edit" and "Delete" of a redirect can be disabled while its release runs (D118).
   - `app-scheduler`: the decoratable hook `useScheduleDialogNotice(params: { namespace: string; targetId: string; title: string }): React.ReactElement | null`.
 - License flag: `canUseContentReleases(): boolean` on `ILicense` and `WcpContext`, `PROJECT_PACKAGE_FEATURE_NAME.CONTENT_RELEASES = "contentReleases"`, flag `contentReleases` (phase 1). The admin gates with `useFeatureFlags().isEnabled("contentReleases")` (phases 8, 9).
 - `IScheduleActionErrors` gains `inRelease: ReleaseTargetInReleaseError` by module augmentation, as `ApprovedReviewPublishRule/abstractions.ts` does (phase 2).
@@ -1023,6 +1027,7 @@ Run from the repo root. `yarn test` takes one path that contains `packages/`; a 
 - "Commit" in a plan means: run the pre-commit list in `CLAUDE.md` ("Before Commit"), then commit with a Conventional Commit message. Never push.
 - The phase 4 plan must include these tests of the rules above:
   - "a new run clears the step states of earlier runs"; "a retry keeps the states of its run and of earlier retries, and undo gets the latest one of each step"
+  - "a second retry starts at the step where the first retry stopped"
   - "a step that disappears during a wait stops the run"
   - "one step call longer than 300 seconds keeps the lock" (fake timers)
   - "a task killed while reverting continues to revert", for a run and for a retry; "a task killed during a step undo continues with that undo"

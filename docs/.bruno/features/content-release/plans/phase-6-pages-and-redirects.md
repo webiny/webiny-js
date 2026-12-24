@@ -14,7 +14,7 @@
 
 | Spec section | Decisions |
 | --- | --- |
-| 1 (redirects as on/off items), 2 (conditions, updates, own schedules, re-marking) | D42, D47, D85, D86, D88, D89, D92 |
+| 1 (redirects as on/off items), 2 (conditions, updates, own schedules, re-marking) | D42, D47, D85, D86, D88, D89, D92, D118 |
 | 4, 5 (findings) | D13–D15, D74, D76, D96 |
 | 6 ("Release Content": order, attribution, skipping), 7 (restore without validation and approval) | D52, D87, D90, D93 |
 | `getContentPath` for "Open content" | D98 |
@@ -31,7 +31,7 @@
 
 ## Review Focus
 
-1. A page is moved to the trash while it is in a release; the check reports it as deleted (plan.md, case 4; tasks 4 and 5).
+1. A page is moved to the trash while it is in a Draft or Scheduled release; the check reports it as deleted (plan.md, case 4; tasks 4 and 5).
 2. A redirect is passed with its Website Builder id, `<id>#0001`, once and without the suffix another time: both must find the same link record (`TargetInputToRefMapper`, phase 2; tested with real redirects in task 2).
 3. Undoing release A turns a redirect off that is eligible in release B: it is withdrawn from B, and A's own change to its own redirect withdraws nothing (task 4).
 4. Publishing a page is refused by a "before publish" handler. `PublishPageUseCase` then throws instead of returning a failed result, and the item must fail, not the whole run (task 3).
@@ -54,9 +54,10 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 | Pages and redirects are private CMS models with `lifecycleEvents: false`, so the handlers of `content-releases-cms` never see them | `api-website-builder/src/domain/page/page.model.ts`, `domain/redirect/redirect.model.ts` |
 | `WbPage.savedOn` is the save time of the whole entry. Only the CMS entry has `revisionSavedOn` | `domain/page/EntryToPageMapper.ts` |
 | Publishing keeps `revisionSavedOn`; updating a redirect changes it | `api-headless-cms/…/CreatePublishEntryDataFactory.ts`, `UpdateEntryDataFactory.ts` |
-| A "before" handler that throws makes `UpdatePageUseCase`, `PublishPageUseCase` and `UpdateRedirectUseCase` **reject**. GraphQL keeps the error code (`utils/resolve.ts`) | `features/pages/*/…UseCase.ts` |
+| A "before" handler that throws makes `UpdatePageUseCase`, `PublishPageUseCase`, `TrashPageUseCase`, `DeletePageUseCase`, `DeletePageRevisionUseCase`, `UpdateRedirectUseCase` and `DeleteRedirectUseCase` **reject**. GraphQL keeps the error code (`utils/resolve.ts`) | `features/pages/*/…UseCase.ts` |
 | `UnpublishPageUseCase` accepts only the id of the live revision | `api-headless-cms/…/UnpublishEntryUseCase.ts` ("Entry is not published!") |
 | Reads by ids leave out entries in the trash | `GetEntriesByIdsNotDeletedDecorator` and its siblings |
+| Deleting a page from the trash publishes `PageBeforeDelete` as well | `features/pages/DeletePage/DeletePageUseCase.ts` |
 | Redirects are deleted permanently and have no trash | `features/redirects/DeleteRedirect/DeleteRedirectRepository.ts` |
 | Deleting the only revision of a page also publishes the page-delete events | `features/pages/DeletePageRevision/DeletePageRevisionUseCase.ts` |
 | Moving publishes its own events; the review sync writes with `UpdateEntrySystemUseCase`. Neither is an update | `features/pages/MovePage/`, `api-website-builder-workflows/…/WbPageReviewTargetSync.ts` |
@@ -180,20 +181,21 @@ The stored redirect id is read, never built from the target id, so nothing relie
 ### Task 4: Page, redirect and review event handlers
 
 **Files** (in `packages/content-releases-wb`, one class per file):
-- Create `src/api/features/pageGuards/`: `RefusePageUpdateWhileRunning.ts` (`PageBeforeUpdateEventHandler`), `WithdrawOnPageUpdate.ts` (`PageAfterUpdateEventHandler`), and check resets on `PageAfterPublish`, `PageAfterUnpublish`, `PageAfterTrash`, `PageAfterRestore`, `PageAfterDelete`, `PageRevisionAfterDelete`; `feature.ts`
-- Create `src/api/features/redirectGuards/`: `RefuseRedirectUpdateWhileRunning.ts` (`RedirectBeforeUpdateEventHandler`), `WithdrawOnRedirectUpdate.ts` (`RedirectAfterUpdateEventHandler`), a check reset on `RedirectAfterDelete`; `feature.ts`
+- Create `src/api/features/pageGuards/`: `RefusePageUpdateWhileRunning.ts` (`PageBeforeUpdateEventHandler`), `RefusePageTrashWhileRunning.ts` (`PageBeforeTrashEventHandler`), `RefusePageDeleteWhileRunning.ts` (`PageBeforeDeleteEventHandler`), `RefusePageRevisionDeleteWhileRunning.ts` (`PageRevisionBeforeDeleteEventHandler`), `WithdrawOnPageUpdate.ts` (`PageAfterUpdateEventHandler`), and check resets on `PageAfterPublish`, `PageAfterUnpublish`, `PageAfterTrash`, `PageAfterRestore`, `PageAfterDelete`, `PageRevisionAfterDelete`; `feature.ts`
+- Create `src/api/features/redirectGuards/`: `RefuseRedirectUpdateWhileRunning.ts` (`RedirectBeforeUpdateEventHandler`), `RefuseRedirectDeleteWhileRunning.ts` (`RedirectBeforeDeleteEventHandler`), `WithdrawOnRedirectUpdate.ts` (`RedirectAfterUpdateEventHandler`), a check reset on `RedirectAfterDelete`; `feature.ts`
 - Create `src/api/features/reviewGuards/`: resets for the six review events of phase 2, task 6, for reviews whose `model` is `wb.page`; `feature.ts`
-- Test: `__tests__/api/guards/pageUpdate.test.ts`, `redirectUpdate.test.ts`, `events.test.ts`, `reviewEvents.test.ts`, `schedule.test.ts`
+- Test: `__tests__/api/guards/pageUpdate.test.ts`, `pageDelete.test.ts`, `redirectUpdate.test.ts`, `redirectDelete.test.ts`, `events.test.ts`, `reviewEvents.test.ts`, `schedule.test.ts`
 
-**Interfaces:** Consumes: `GuardTargetUpdateUseCase`, `WithdrawUpdatedTargetUseCase`, `ResetTargetsCheckUseCase`, and the schedule refusal of phase 2, which works for these types through `fromSchedule`.
+**Interfaces:** Consumes: `GuardTargetUpdateUseCase`, `GuardTargetsDeleteUseCase`, `WithdrawUpdatedTargetUseCase`, `ResetTargetsCheckUseCase`, and the schedule refusal of phase 2, which works for these types through `fromSchedule`.
 
-Handler abstractions come from `@webiny/api-website-builder/features/pages/<Name>/index.js` and `features/redirects/<Name>/index.js`. The rules are those of phase 2, task 6: before-handlers throw the guard's error, after-handlers log and never throw. Moves, duplicates, new draft revisions and revision descriptions are not handled. An update that also changes the folder is an update.
+Handler abstractions come from `@webiny/api-website-builder/features/pages/<Name>/index.js` and `features/redirects/<Name>/index.js`. The rules are those of phase 2, task 6: before-handlers throw the guard's error, after-handlers log and never throw. Moves, duplicates, new draft revisions and revision descriptions are not handled. An update that also changes the folder is an update. A delete is refused for the whole page, whichever revision it names. Deleting the only revision calls the guard twice, because it publishes both before-events; that is harmless.
 
 - [ ] **Step 1: Write the failing tests**, through the real Website Builder use cases
   - Pages
     - "updating a marked draft withdraws it"; "so does a save without changes"; "updating another revision does not"; "moving the page does not"
     - "updating a draft in a Scheduled release returns the release to Draft"
     - "while Running the update is refused and the page is unchanged": `UpdatePageUseCase` rejects with `ContentReleases/Target/Locked`; through GraphQL `updatePage` returns the same `error.code`
+    - "while Running the page cannot be moved to the trash, deleted permanently, or lose a revision, the marked one or another": the use cases reject with `ContentReleases/Target/Locked`, the page and its revisions are still there; through GraphQL the same `error.code`; "deleting works again when the run has ended"
     - "when the release is busy the save succeeds, the record stays and the check reports editedAfterMarking"
     - **"moving a page to the trash keeps it in the release and the check reports it as deleted"**: a Scheduled release stays `"scheduled"`, `checkStatus` is `"notChecked"`; after `checkRelease` it is `"failed"` with finding `deleted`
     - "restoring it from the trash resets the check, which then passes"
@@ -201,13 +203,13 @@ Handler abstractions come from `@webiny/api-website-builder/features/pages/<Name
   - Redirects
     - "any update withdraws it, for a redirect to turn on and for one to turn off": change the target path; change only `isEnabled`; a scheduled enable that ran
     - "when the release is busy the save succeeds, the record stays and the check reports editedAfterMarking", for both actions
-    - "while Running the update is refused": `ContentReleases/Target/Locked`, `isEnabled` unchanged, also through GraphQL
+    - "while Running the update is refused": `ContentReleases/Target/Locked`, `isEnabled` unchanged, also through GraphQL; "… and so is deleting it"
     - "a change inside the scope of its own release withdraws nothing"; "a change inside the scope of release A withdraws it from release B, and B returns to Draft"
     - "a deleted redirect stays in the release and the check reports `deleted`"
   - "each event resets the check and keeps a Scheduled release Scheduled": table over all reset handlers
   - Reviews: "a cancelled review of `wb.page` resets the check"; "a review of `cms.article` with the same target id does not reset a page"
   - Schedules: "a publish and an unpublish schedule for a marked page is refused, on every revision": `ContentReleases/Target/InRelease`; the same for redirects; "works again after withdrawing"; "a page with its own schedule cannot be marked": `ContentReleases/Target/HasSchedule`
-  - "without the license an update leaves the record and passes"
+  - "without the license an update leaves the record and passes, and so does a delete; both are refused while Running"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then `packages/api-website-builder-scheduler/__tests__/redirectActionHandlers.test.ts` and `packages/api-website-builder-workflows/__tests__/registration.test.ts`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases-wb): react to page, redirect and review changes`
@@ -240,7 +242,7 @@ interface TargetDriver {
 - [ ] **Step 1: Write the failing tests**; a case that needs revisions, approval or a trash is skipped by `supports`, with the reason in its name
   - Marking (phase 2): "mark, list, withdraw"; "an update withdraws"; "an own schedule prevents marking, a mark prevents scheduling"; "marking another revision keeps the record"; "the marking user needs the right"; "open content has the right path"
   - Releases (phase 3): "add, check, remove"; "an offline item gives `publish`, a live one `unpublish`"; "removed content fails the check with `deleted`"; "an already reached state is a warning"; "a clone keeps the action, and content changed since the run has no `editedAfterMarking`"
-  - Runs (phase 4): "publish and unpublish, then undo restores both"; "the change is attributed to the marking user, not to the user who started the run"; "an item in its target state is skipped"; "a failing item ends as Partially released and retry fixes it"; "with Revert everything the content is back, the release is a Draft and its next check has no `editedAfterMarking`"; "the task is killed between the change and saving its result: undo restores the item"; "an update while Running is refused"; "undo overwrites a change made after the run, and the preview lists it" (another live state; an edited redirect path is neither listed nor overwritten)
+  - Runs (phase 4): "publish and unpublish, then undo restores both"; "the change is attributed to the marking user, not to the user who started the run"; "an item in its target state is skipped"; "a failing item ends as Partially released and retry fixes it"; "with Revert everything the content is back, the release is a Draft and its next check has no `editedAfterMarking`"; "the task is killed between the change and saving its result: undo restores the item"; "an update and a delete while Running are refused"; "undo overwrites a change made after the run, and the preview lists it" (another live state; an edited redirect path is neither listed nor overwritten)
   - Scheduling (phase 5): "a scheduled release runs at its time"; "removed content fails the final check, nothing is changed and the release is a Draft"
   - Mixed release: one publish and one unpublish item of each type → the recorded order of changes is entry publish, entry unpublish, page publish, page unpublish, redirect on, redirect off; `byActionAndType` has six keys with 1 each; the list filter by type returns 2 items per type; the release has `publishCount` 3 and `unpublishCount` 3; before adding, the eligible list with `types` `["wbPage", "wbRedirect"]` returns 4 items
   - "one release holds an entry and a page with the same id": two claims, two records
@@ -253,7 +255,6 @@ interface TargetDriver {
 ## Known limits
 
 - "Open content" of a redirect opens the redirect list, not the redirect. Opening it directly needs a route parameter in `app-website-builder` and a dialog that can load a redirect that is not in the list; neither exists. The release manager sees the from path as the title and can search for it.
-- A page can be moved to the trash while its release is Running, as an entry can: spec section 2 refuses only updates. The item then fails, or its undo does.
 - Undo of a page in the trash reports it as restored when it was offline before the run. The trash keeps the published record (`DdbRestoreFromBin.ts`), so restoring the page from the trash later puts the released revision live again. The same holds for entries.
 - Graduating an experiment variant creates a page revision directly in the CMS and publishes no page event, so the check is not reset (D95). The final check still sees the real state.
 - `ValidateEntryUseCase` finds nothing for pages today, because the page model has no validators. The code runs so that later validators count without a change here.

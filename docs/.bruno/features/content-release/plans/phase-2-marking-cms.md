@@ -127,16 +127,17 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 ### Task 4: Guards and the schedule refusal
 
 **Files** (in `packages/content-releases`):
-- Create `src/api/features/guards/GuardTargetUpdate/`, `WithdrawUpdatedTarget/`, `ResetTargetsCheck/`
+- Create `src/api/features/guards/GuardTargetUpdate/`, `GuardTargetsDelete/`, `WithdrawUpdatedTarget/`, `ResetTargetsCheck/`
 - Create `src/api/features/scheduleGuard/RefuseScheduleInReleaseDecorator.ts` and `feature.ts` (copy `api-headless-cms-workflows/src/features/scheduler/RequireApprovedReviewOnSchedulePublishDecorator.ts`, and the module augmentation from `api-workflows/src/features/publishRule/ApprovedReviewPublishRule/abstractions.ts`)
 - Modify `src/api/Extension.ts`; add the `@webiny/api-scheduler` dependency
 - Test: `__tests__/api/guards/<name>.test.ts`, `__tests__/api/scheduleGuard/refuseSchedule.test.ts` (fake scheduler: create `__tests__/api/__helpers/RecordingScheduleAction.ts`, a copy of `api-headless-cms-workflows/__tests__/__helpers/RecordingScheduleAction.ts`)
 
-**Interfaces:** Produces: the three guard use cases, the decorator.
+**Interfaces:** Produces: the four guard use cases, the decorator.
 
 | Use case | Applies when |
 | --- | --- |
 | `GuardTargetUpdate` | the link is open, `isMarkedRevision(ref.revisionId)`, the release is Running (operation key or record), and the run scope is not active for it. Checked with and without the license. |
+| `GuardTargetsDelete` | one of the targets has an open link whose release is Running, whatever the revision (D118), so `isMarkedRevision` is not asked. Running and the run scope as for `GuardTargetUpdate`; checked with and without the license. One `getMany` each for claims, links, operation keys and releases. One locked target refuses the whole call. |
 | `WithdrawUpdatedTarget` | licensed, open link, marked revision, and the run scope is not active for the link's own release. Same `ApplyItemChange` and events as Withdraw, `automatic` true, no rights check. |
 | `ResetTargetsCheck` | licensed; claims of all targets in one `getMany`, links in one, then one token reset per distinct release, in parallel, except the release whose run scope is active. |
 | Schedule refusal | the handler maps the namespace to a target with an open link, for both actions and any revision. Without the license only when the release is Running. |
@@ -144,16 +145,18 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 - [ ] **Step 1: Write the failing tests**
   - "refuses an update of the marked revision while Running": `ContentReleases/Target/Locked`, with and without the license
   - "allows an update of another revision of the same entry", "allows it in Draft and Scheduled", "allows it inside the run scope of that release, but not of another"
+  - "refuses a delete while Running, for the marked revision, another revision and a ref without a revision": `ContentReleases/Target/Locked`, with and without the license; "allows it in Draft and Scheduled, in a finished release and for an unmarked target"; "allows it inside the run scope of that release, but not of another"
+  - "one locked target of 50 refuses the call"; "1 and 50 targets take the same number of reads": one each of claims, links, operation keys and releases
   - "withdraws after an update of the marked revision", "keeps the record after an update of another revision", "does nothing without the license"
   - "a busy release keeps the record and returns ReleaseBusyError"
   - "resets the check of the release that holds the target": token changed, release record not written, status still `"scheduled"`
   - "resets two releases for two targets with one claims read and one links read" (count the `KeyValueStore.getMany` and `GetEntriesByIds` calls)
   - "an update by another release withdraws the item": a redirect link (fake handler) in release B, updated inside the scope of A → withdrawn from B, B back to Draft; inside the scope of B → kept
-  - "a release that has just started counts as Running although its record still says Scheduled": only the operation key `run:op-1` is set → the update is refused
+  - "a release that has just started counts as Running although its record still says Scheduled": only the operation key `run:op-1` is set → the update and the delete are refused
   - "a run resets the check of other releases only": inside the scope of A, target in A and target in B → only B's token changes
   - Schedules: "refuses publish and unpublish schedules of any revision": `ContentReleases/Target/InRelease`, nothing reaches the scheduler; "passes targets without an open record", "passes unknown namespaces", "passes without the license"; "refuses without the license while Running"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement. Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(content-releases): guard marked content against edits and schedules`
+- [ ] **Step 5: Commit** `feat(content-releases): guard marked content against edits, deletes and schedules`
 
 ### Task 5: `content-releases-cms` and its target handler
 
@@ -199,16 +202,20 @@ Decisions:
 ### Task 6: Entry and review event handlers
 
 **Files** (in `packages/content-releases-cms`, one class per file):
-- Create `src/api/features/entryGuards/`: `RefuseUpdateWhileRunning.ts` (`EntryBeforeUpdateEventHandler`), `WithdrawOnUpdate.ts` (`EntryAfterUpdateEventHandler`), and check resets on `EntryAfterPublish`, `EntryAfterRepublish`, `EntryAfterUnpublish`, `EntryAfterDelete` (bin and permanent), `EntryRevisionAfterDelete`, `EntryAfterDeleteMultiple`, `EntryAfterRestoreFromBin`, and `EntryRevisionAfterCreate` when `entry.status` is `"published"`; `feature.ts`
+- Create `src/api/features/entryGuards/`: `RefuseUpdateWhileRunning.ts` (`EntryBeforeUpdateEventHandler`), `RefuseDeleteWhileRunning.ts` (`EntryBeforeDeleteEventHandler`: trash and permanent), `RefuseRevisionDeleteWhileRunning.ts` (`EntryRevisionBeforeDeleteEventHandler`), `RefuseDeleteMultipleWhileRunning.ts` (`EntryBeforeDeleteMultipleEventHandler`), `WithdrawOnUpdate.ts` (`EntryAfterUpdateEventHandler`), and check resets on `EntryAfterPublish`, `EntryAfterRepublish`, `EntryAfterUnpublish`, `EntryAfterDelete` (bin and permanent), `EntryRevisionAfterDelete`, `EntryAfterDeleteMultiple`, `EntryAfterRestoreFromBin`, and `EntryRevisionAfterCreate` when `entry.status` is `"published"`; `feature.ts`
 - Create `src/api/features/reviewGuards/`: resets on `ReviewApproved`, `ReviewOverridden`, `ReviewCancelled`, `ReviewStepRejected`, `ReviewStepRestarted` and `ReviewRequested`, for reviews whose `model` starts with `cms.`; `feature.ts`. The handler abstractions are in `@webiny/api-workflows/features/review/<Name>/index.js` (see `activity-log/src/api/features/captureReviewActivity/`)
-- Test: `__tests__/api/guards/entryUpdate.test.ts`, `entryEvents.test.ts`, `reviewEvents.test.ts`, `schedule.test.ts`
+- Test: `__tests__/api/guards/entryUpdate.test.ts`, `entryDelete.test.ts`, `entryEvents.test.ts`, `reviewEvents.test.ts`, `schedule.test.ts`
 
 Handlers skip private models. Copy the shape of `api-headless-cms-workflows/src/features/hooks/BlockUpdateWhileInReview.ts`. The before-handler throws the error, which `UpdateEntryUseCase` returns as a failed result. After-handlers never throw: the entry is already saved and a throw would report the save as failed; they log through `Logger`. Moves, revision descriptions and `UpdateEntrySystem` publish other events and are not edits.
+
+The three delete handlers call `GuardTargetsDelete` and throw its error in the same way; the delete use cases of the CMS also return a thrown error as a failed result. The bulk handler passes all `ids` of the event in one call, so one locked entry refuses the whole batch. Deleting the only revision publishes only `EntryBeforeDelete`. `force` does not get around the guard: `ForceDeleteDecorator` acts only on "not found".
 
 - [ ] **Step 1: Write the failing tests**, through the real CMS use cases
   - "updating a marked draft withdraws it"; "so does a save without changes"; "updating another revision does not"
   - "updating a draft in a Scheduled release returns the release to Draft"
   - "while Running the update fails and the entry is unchanged": `error.code` is `ContentReleases/Target/Locked`, the stored title is the old one
+  - "while Running the entry cannot be moved to the trash, deleted permanently, also with `force`, or lose a revision, the marked one or another": `ContentReleases/Target/Locked`, everything is still there; "deleting works in Draft and Scheduled, and again when the run has ended"
+  - "deleting several entries is refused when one of them is in a Running release": none is deleted
   - "when the release is busy the save succeeds, the record stays and the check reports editedAfterMarking"
   - "publishing another revision directly keeps the item": a publish item of revision 1 with revision 2 published → check reset, then finding `rollback`, not `alreadyPublished`; an unpublish item with another revision published → no `alreadyUnpublished`
   - "publishing the marked revision directly keeps the item": finding `alreadyPublished`
@@ -216,7 +223,7 @@ Handlers skip private models. Copy the shape of `api-headless-cms-workflows/src/
   - "a new draft revision does not reset the check"
   - "a cancelled review resets the check"; "reviews of `wb.page` are ignored"
   - "a schedule for a marked entry is refused, and works again after withdrawing", through `SchedulePublishEntryUseCase`
-  - "without the license an update leaves the record and passes"
+  - "without the license an update leaves the record and passes, and so does a delete; both are refused while Running"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then the existing suites of the changed behaviour: `yarn test packages/api-headless-cms-scheduler`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases-cms): react to entry and review changes`

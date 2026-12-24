@@ -8,7 +8,7 @@
 
 **Tech Stack:** as phase 3, plus `@webiny/api-scheduler` for the watchdog and `AuthenticatedIdentity` from `@webiny/api-core/features/security/IdentityContext`.
 
-**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94, D100–D112, D115 and D117. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
+**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94, D100–D112, D115 and D117–D119. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
 
 ## Global Constraints
 
@@ -120,7 +120,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
   - "a revert in a retry ends as reverted and closes the retry's run entry": outcome `"reverted"`, `finishedOn` set
   - History: "a new run clears the step states of earlier runs", in `steps` and `undo`; "a retry keeps the states of its run and of earlier retries, and undo gets the latest one of each step"; "failed items are kept for 10 runs, counts for all"; "keeps 100 failed items and the exact count"; "cuts an error message to 500 characters"
   - `latestSteps`: a run, then a retry that started at step 2 → step 1 from the run, step 2 from the retry
-  - `startRetry`: "from failure starts at the first step that stopped or has failed items; earlier ones are notRun"; "from start leaves no step out"
+  - `startRetry`: "from failure starts at the first step that stopped or has failed items; earlier ones are notRun"; "the latest result of each step decides": retry 1 fixes step 1 and stops at step 2 → retry 2 from failure starts at step 2; "when the first step is the starting point, both values give the same steps", and only `from` differs; "a first step that failed with continue is not the starting point"; "from start leaves no step out"
   - `startUndo`: "lists the undo of each step that ran, also of one that failed, and not of one that did not run or has none"
   - Retry undo and dismiss: "unresolvedUndoCount": 3 failed links and 1 failed step undo, one link dismissed → 3; "dismissing the same id twice counts once"; "a retry undo keeps what was dismissed"; "a retry undo resets only failed, not dismissed step undos"
   - `refuseOperation`: "takes back what the start added": for each of the three starts the release equals the one before it, apart from `operationReport` `{ type, skipped: [], error }`; "the next start clears the report"
@@ -430,6 +430,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 **Interfaces:** Produces: `RetryReleaseUseCase`, `GetRetryPreviewUseCase`.
 
 - The use case refuses with `ReleaseStepNotAvailableError` when a step from the starting point on is not registered. There is no final check.
+- The starting point of `failure` comes from `latestSteps()`, so earlier retries count (contracts.md, "Retry").
 - "Release Content" handles items that failed or have no outcome, and leaves all others alone. Its counts cover the whole release after the retry.
 - Markers are held for the items it will handle, and only when the retry includes "Release Content".
 - Preview: the items the retry would handle; changed as in task 9, compared with `previousState` when there is no result.
@@ -439,6 +440,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "from the failure": Release Content with 1 failed item, then step B → only that item is applied again, B runs again with `previous` set to its earlier result and state, `"released"`, the steps before are `"notRun"`
   - "from the start": a step before Release Content runs again and is told its earlier result; items that succeeded are not applied again, also when someone changed them since
   - "a step that stopped is where the retry starts, although no item failed"
+  - "a second retry starts where the first one stopped": run with 1 failed item, then step B; retry 1 publishes the item and B stops; retry 2 → Release Content is `"notRun"`, no item is applied, B runs with `previous` from retry 1
   - "uses the same revision and publishing user"; "the results of the run are still there when the retry starts"; "an item someone published in the meantime is not published again and counts as succeeded"
   - "**undo after a retry restores the state before the first run**", for an item that succeeded in the retry
   - One case per row of the retry column of "How a run ends"; "stop before Release Content does not give Draft"

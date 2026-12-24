@@ -1,6 +1,6 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D117 were added afterwards from the designer's answers and two decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
+Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D119 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
 
 This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D119) with the design:
 
