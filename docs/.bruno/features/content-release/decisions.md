@@ -182,3 +182,4 @@ Decisions made after an independent review of spec.md against the code.
   - A failed step that did not stop the release shows as a second tag on Released.
   - Retry offers no choice when the first step is the one to continue from. Starting from the failure uses the latest result of each step, also from earlier retries.
   - A failed undo is dismissed per item or step, on its row.
+- D120: During a retry, an undo or a retry undo of a finished release, the content it works on is locked by the same rules as while a release is Running: no editing of the marked revision, no deleting, no marking, and no publishing from the admin. This covers the items the operation can change: for a retry the failed items, for an undo the items that the run changed. Accepted by the owner with two limits: the lock starts a moment after the click, when the background task has begun, and after a crash it lasts until the marker expires.
