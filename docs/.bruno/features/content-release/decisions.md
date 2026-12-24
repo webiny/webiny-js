@@ -175,3 +175,10 @@ Decisions made after an independent review of spec.md against the code.
 - D116: The global settings define the default steps of new releases, in order, initially only "Release Content" (changes D103). Changing them does not affect existing releases. A default step that is no longer available is still copied, and the check of the release reports it as an error, so that a missing build step is noticed (confirmed by the owner).
 - D117: Dismissing the failure report of a Draft needs "Manage releases" and removes it for everyone, together with "Last run failed" in the release list. The failed run stays in the run history. A failed final check has no entry there, so its report is gone after dismissal.
 - D118: While a release is Running, its content cannot be deleted either: not moved to the trash, not deleted permanently, and no single revision. The API refuses it like an edit, and the admin disables "Delete" (1j). Deleting works again when the run ends.
+- D119 (second round of the designer's answers, 2026-12-24, passed on by the owner):
+  - "Not checked" everywhere, with nothing under it.
+  - A missing approval has the reason "Needs approval first" in lists; the editor shows none.
+  - Actions without permission are hidden. Actions blocked at the moment are disabled, with the reason.
+  - A failed step that did not stop the release shows as a second tag on Released.
+  - Retry offers no choice when the first step is the one to continue from. Starting from the failure uses the latest result of each step, also from earlier retries.
+  - A failed undo is dismissed per item or step, on its row.

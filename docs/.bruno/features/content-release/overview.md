@@ -23,6 +23,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Waiting for the owner
 
+- **Is content also locked during a retry or undo** of a finished release? The guards cover only Running releases.
 - **The start of building, and approval of the phase 1 plan**, [plans/phase-1-foundation.md](./plans/phase-1-foundation.md).
 - **Approval of abstractions:** `ReleaseStep`, before phase 3; before phases 4 and 5 the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
 - **Approval of a fifth admin extension point**, before phase 8: a slot on the left of the redirect dialog's footer (`EditRedirectDialogFooterStart`), because the designer put the action there.
@@ -33,11 +34,11 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Waiting for the designer
 
-- The corrections and missing states in "Design status" at the end of `spec.md`. The designer answered the first round (D115).
+- Nothing that blocks planning. The remaining text differences are in "Design status" at the end of `spec.md`.
 
 ### Still to do in the documents
 
-- Merge the designer's second round of answers (2026-12-24) into the spec and the plans.
+- Bring the plans in line with D119, the designer's second round, and have the changes reviewed.
 - Plan D118 (no deleting while Running) in phases 2, 6 and 8. Phase 6 still lists it as a known limit. The before-delete and before-trash events it needs exist in `api-headless-cms` and `api-website-builder`.
 
 ### Rules for whoever continues

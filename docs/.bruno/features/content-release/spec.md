@@ -2,7 +2,7 @@
 
 Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D117 were added afterwards from the designer's answers and two decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D118) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D119) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -55,15 +55,15 @@ When the action is not possible, the menu shows:
 | --- | --- |
 | Permission, publish right or folder access missing, or the model has no publishing | Not shown |
 | The form has unsaved changes | Disabled |
-| Workflow approval missing (1a) | Disabled without a reason; the review bar explains it |
+| Workflow approval missing | Disabled. In the editor (1a) without a reason, because the review bar explains it; in lists with "Needs approval first" under it |
 | Validation fails | Disabled, with "Fix validation errors first" under it |
 | Own publish or unpublish schedule (1g) | Disabled, with "Has its own publish schedule" under it, or "Has its own unpublish schedule". With both, the publish text |
 
-Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible for release" or "Withdraw from release" is a ghost button on the left of the dialog footer, and the release bar is at the top of the dialog body. The bar has no withdraw button of its own there. The form is read-only while the redirect is marked, without an editing warning or "Edit" action; withdrawing unlocks it. When the redirect has its own schedule, the button is disabled and shows the reason as a tooltip (proposal, not designed).
+Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible for release" or "Withdraw from release" is a ghost button on the left of the dialog footer, and the release bar is at the top of the dialog body. The bar has no withdraw button of its own there. The form is read-only while the redirect is marked, without an editing warning or "Edit" action; withdrawing unlocks it. When the redirect has its own schedule, the button is disabled, can still get focus, and shows the reason as a tooltip.
 
 ### Confirmation (1b)
 
-- The text depends on the revision's state. For a draft or unpublished revision it says the release will publish it. For a live revision it says the release will unpublish it, if the release publishes content (section 6).
+- The text depends on the revision's state. For a draft or unpublished revision it says the release will publish it. For a live revision it says the release will unpublish it, if the release publishes content (section 6), and that release managers decide when it is unpublished, not published.
 - Without a workflow it also says that editing removes eligibility, unless the revision was published before and is locked.
 
 ### While a revision is eligible or in an open release
@@ -74,7 +74,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 - The marked revision cannot be published directly from the editors or lists; it must be withdrawn first. Other revisions of the target can, if the release will publish the target; the check then warns that the release replaces a newer live revision. If the release will unpublish the target, no revision of it can be published directly. The API still allows direct publishing. If the marked revision is published that way, the release skips the item. If another revision is published, the release replaces it with the marked one, or takes it offline when the item is an unpublish.
 - No revision of the target can be scheduled on its own, in the admin or through the API. The individual scheduling dialog (1h) says that the content is eligible, or in which release it is, and asks to withdraw it first. Its date, time and "Schedule" are disabled.
 - Any update to an eligible draft or redirect withdraws it, also through the API or in another tab. Changes made by the release itself do not count.
-- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well.
+- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well. Editing is refused for the marked revision, deleting for the whole target and each of its revisions. The editor shows the marked revision read-only, without release actions (1i). In the lists, "Withdraw from release", "Delete" and, for the marked revision, "Edit" are disabled (1j).
 
 ### Withdraw
 
@@ -83,7 +83,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 
 ### Marking another revision
 
-- A target has at most one open link record. Marking another revision of the same target updates that record (revision, action, publishing user and display data), and the record keeps its place. If this changes the action, for example from unpublishing the live revision to publishing a new draft, the dialog says so.
+- A target has at most one open link record. Marking another revision of the same target updates that record (revision, action, publishing user and display data), and the record keeps its place. If this changes the action, for example from unpublishing the live revision to publishing a new draft, the dialog says so. The dialog also names the replaced revision and its release, and says when the release returns to Draft.
 - If the record is in a release, the effects are the same as for a withdrawal, with the "revision replaced" notification.
 
 ## 3. Eligible content (screen 2)
@@ -102,7 +102,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 ### Release list (screen 3)
 
 - Columns: name and creator, status, run time, number of items with how many are published and unpublished, check result.
-- Search by name and filter by status (several). A line under the status shows the context, such as progress ("Undoing · 12 of 45"), failed items, or "Last run failed" on a Draft.
+- Search by name and filter by status (several). A line under the status shows the context, such as progress ("Undoing · 12 of 45"), failed items, the step that stopped the release, the number of failed steps on a Released release, and on a Draft "Last run failed" or, after a failed attempt to schedule, "Not scheduled".
 
 ### Settings
 
@@ -156,7 +156,7 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 - For unpublish items the check only looks at whether the target exists (error if not) and is live (warning if not).
 - For redirects, an edit after marking that did not withdraw the item is an error for both actions.
 - Without "Release Content" in the step list, the check looks only at whether the items and steps exist.
-- Errors block "Schedule" and "Run now". Warnings do not.
+- Errors block "Schedule" and "Run now". Warnings do not. A step that is no longer available counts in the number of errors, but not in the item filter.
 - The check runs after every change to the release, on "Check release", before scheduling, as the early check and as the final check.
 - Changes from outside the release reset the result to "not checked".
 - Not checked: references between content, and the publishing user's current rights.
@@ -164,11 +164,11 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 ## 6. Scheduling and running
 
 - **Schedule** (5a): requires a passing check, at least one item (only with "Release Content"), and a run time that is far enough ahead for the scheduler (currently 65 seconds).
-- **Early check**: runs at the chosen lead time. On failure the recipients are notified and the release stays Scheduled, so it can still be fixed. It is skipped when its time has already passed at scheduling.
+- **Early check**: runs at the chosen lead time. On failure the recipients are notified and the release stays Scheduled, so it can still be fixed. Many fixes change the release and return it to Draft; it must then be scheduled again. The early check is skipped when its time has already passed at scheduling.
 - **Final check**: runs at the run time, and before every "Run now". It also fails while a target of the release is being changed by another release's retry or undo. On failure nothing is published, nothing is retried automatically, and the release returns to Draft with the report. The recipients are notified.
 - **Run now** (5c): available on Draft and Scheduled, with at least one item (only with "Release Content"). On a Scheduled release it drops the schedule.
 - **Cancel schedule** (5d): returns the release to Draft with its items and run time.
-- The confirmations show the steps in order, "If items fail" (only with "Release Content"), counts per action and type, and the warnings.
+- The confirmations show the steps in order, "If items fail" (only with "Release Content"), counts per action and type, and the warnings. Without "Release Content" they say how many steps run and that no content is published or unpublished.
 
 ### Steps
 
@@ -215,6 +215,8 @@ When a step fails, its code decides what happens, separately for each failure:
 - The release manager chooses between two ways:
   - **Continue from the failure:** the first step that stopped or has failed items runs again, then all steps after it.
   - **Run all steps again:** the run starts over with the first step.
+
+  When the first step is the one to continue from, both ways are the same and the choice is left out.
 - A step that already ran is told its earlier result and decides what to do. "Release Content" handles only the failed items, at the same revisions and as the same publishing users, and never changes items that already succeeded. "Clear cache" simply runs again.
 - A retry adds a run to the history. It asks for confirmation and lists the failed items that changed since the run, because only those can be overwritten.
 - When no item is failed and no step has stopped, the release becomes Released. Failures with "continue" do not count. A retry does not extend the undo window.
@@ -259,6 +261,10 @@ When a step fails, its code decides what happens, separately for each failure:
 
 Finished releases cannot be deleted.
 
+Actions a status does not offer are not shown, and neither are "Undo" and "Retry" after the undo window. An offered action that is blocked at the moment is disabled, with the reason.
+
+A Released release with failed steps ("continue") has a second tag with their number, and no "Retry" (4j).
+
 "Partially released" has a yellow tag with a warning icon and its own entry in the status filter.
 
 **Failure report.** A release that is a Draft because its last attempt to run failed shows an alert at the top of its detail page. This covers a failed final check, an automatic revert, a step that stopped the run before "Release Content", and a missing license. The alert says what failed (4g). "View report" opens a drawer with the result of each step and the failed items with their errors, or with the errors of the final check (at most 100). For a missing license there is no drawer.
@@ -292,7 +298,7 @@ There is no notification for a successful run or an undo.
 | View releases | See releases, items, check results, run history and the eligible list. |
 | Manage releases | Everything on releases and the eligible list. Includes View. |
 
-Everyone with View sees all releases.
+Everyone with View sees all releases. Actions a user has no permission for are not shown.
 
 Content Releases is a licensed feature. Without the license nothing renders in the admin, and the API rejects release operations.
 
@@ -336,45 +342,18 @@ Release preview, calendar view, pinning to the latest revision, delivery API cha
 
 ## Design status
 
-The designer accepted all requested changes, answered the 7 questions (D115) and updated the canvas and the design spec on 2026-12-23. The answers are part of the sections above. All 35 screens were then compared with this spec. Where they still differ, this spec applies.
+The designer answered all points of both rounds (D115, D119) and updated the canvas and the design spec on 2026-12-24. If the two differ, the canvas applies. All screens were compared with this spec again. Where they still differ, this spec applies:
 
-### Corrections for the designer
-
-1. **Retry (5g)** says that it overwrites changed items that had succeeded, and that "Run all steps again" runs all items. A retry never changes items that succeeded. The list may only name failed items that changed since the run.
-2. **Retry has the same time limit as Undo.** 4b and the row menu note limit only Undo.
-3. **Undo deadline** counts from the end of the run. 4b shows a run that ended at 09:04 with the deadline 15:00 instead of 15:04; the same time is in 3, 5b and 7a.
-4. **"Not checked"** also appears after a change from outside the release, not only on a new or empty release, so "Not checked yet" can be wrong. This spec uses "Not checked", with nothing under it, until the designer replies.
-5. **Default "Notify" (8b)** offers only "The release creator" and "Nobody". It is a list of users, at most 100, and the creator is the default. There is no notification for a successful run, so "run results" is wrong.
-6. **"If items fail"** covers only "Release Content". For any other step, the step decides: continue, stop or revert. The canvas note on partial failure and the heading for 4g in the design spec tie both to the setting.
-7. **One release per target**, not per revision. When another revision is marked, 1h must not say "This revision is in …".
-8. **Order of items (4b, 4e)**: entries, then pages, then redirects; publishes before unpublishes within each type.
-9. **Schedule (4g)** is enabled without a run time. It is disabled when the run time is missing or in the past, and when "Release Content" has no items.
-10. **Mark eligible (1b)**: the live text needs "if the release publishes content". "Editing removes eligibility" is left out for revisions that were published before.
-11. **8b header**: a changed undo window does not affect runs that have already started.
-12. **Smaller points**: redirects show revision "#1" in 2 and 4c; 7a shows Christmas campaign as "Released" instead of "Partially released"; the navigation in 2 and 7a lacks "Settings"; 4c has no drawn state for a Scheduled release, so the text about returning to Draft is missing (the canvas note is right); a failed row in 4i loses "Open content"; "Has its own publish schedule" is also used for an unpublish schedule; 9 January 2027 is a Saturday and 12 January 2027 a Tuesday.
-13. **Action**: it is fixed when the content is marked, not taken from the item's current status (design spec and note at 2b).
-14. **Run time (4g)** is empty, but a release that returns to Draft keeps its run time.
-15. **"Partially released" icon** is an info icon in 3, 4b and 4h, not the warning icon from the answer.
-
-Confirmed for 5f: deleting a Draft returns its items to the eligible list.
-
-### States that are not designed
-
-The phase plans describe provisional texts for most of these.
-
-1. Released, with warnings from a step that failed with "continue".
-2. Scheduled, after a failed early check or a reset check.
-3. Running, during the final check.
-4. Draft after a step stopped the run before "Release Content", or after a missing license. "Everything was reverted" is wrong there.
-5. An automatic revert that could not restore every item: Reverted with "Retry undo".
-6. Undo of steps: progress, failure and "Dismiss".
-7. Check errors "A step is no longer available", which belongs to no item, and "Edited after it was marked".
-8. Marking another revision of a target that is already eligible or in a release.
-9. Editor and list while the release is Running.
-10. Users with "View releases" only: which actions are hidden.
-11. A release without "Release Content": the texts of 5a, 5b and 5c.
-12. Partially released because a step stopped, without failed items.
-13. The "View report" drawer: step results and failed items only, because successful items are not stored per run.
-14. A failed attempt to schedule.
-15. A redirect whose marking is blocked by its own schedule.
-16. The row menu in lists when approval is missing: there is no review bar that explains it.
+1. **Locked while Running (1i, 1j)**: editing is refused only for the marked revision, not for the whole entry or page. After a run that returns the release to Draft, the release bar stays.
+2. **Texts that do not fit every case**, because items can be unpublished or skipped, and steps decide per failure:
+   - "All 50 items are live" and "All 5 items were released": name the step that failed and say that the content changes stay in place.
+   - "Everything was reverted": say that the content was put back. The undo of a step can fail, and a step may have none.
+   - "This release wasn't scheduled: the check found 2 errors": there are other reasons, such as a run time that is too close.
+   - "If it fails, nothing is published": without "Release Content", "nothing runs".
+3. **Failed early check**: most fixes return the release to Draft, so it must be scheduled again. "Only if they're fixed by then" leaves that out.
+4. **"Edited after it was marked. Mark it eligible again."**: the item must be withdrawn first.
+5. **Mark eligible (1b)**: "They decide when it's published" is wrong for live content. When replacing a revision changes the action, the dialog says so.
+6. **Run report (4m)**: with "Revert everything" the run stops at the first failed item, so there is normally one failed item and the rest were not processed. The final check has no stored time.
+7. **"Run now"** is also disabled for an empty release with "Release Content".
+8. **Default "Notify" (8b)**: "The release creator" is not an entry among the users. An empty list means the creator.
+9. **Not possible with the existing components or API**: an error state in `SteppedProgress` and a filter for waiting items.
