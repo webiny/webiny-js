@@ -1,0 +1,14 @@
+{
+  "commit": "8bf9dd3cc2",
+  "duplicateSrcFiles": { "groups": 36, "files": 75 },
+  "testSkipsAndTodos": 31,
+  "cmsFilesImportingCrud": 19,
+  "useSnackbarFiles": 41,
+  "useToastFiles": 61,
+  "containerResolveCallsInSrc": 748,
+  "anyInSrc": 1759,
+  "tsExpectError": 210,
+  "testFilesUnderTestsDirs": 1509,
+  "codeStyleRuleBytes": 58195,
+  "pushSuccessLast50": "11 of 50"
+}
