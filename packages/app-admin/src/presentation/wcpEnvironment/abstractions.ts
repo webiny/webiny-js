@@ -3,6 +3,7 @@ import { createAbstraction } from "@webiny/feature/admin";
 export interface IWcpEnvironmentNotice {
     label: string;
     description: string;
+    learnMoreUrl: string;
 }
 
 export interface IWcpEnvironmentNoticeViewModel {

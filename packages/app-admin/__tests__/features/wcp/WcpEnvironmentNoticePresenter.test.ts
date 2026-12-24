@@ -61,7 +61,8 @@ describe("WcpEnvironmentNoticePresenter", () => {
             notice: {
                 label: "Non-production",
                 description:
-                    'This project uses the API key of the "dev" WCP environment. Use the production environment\'s API key for a live project.'
+                    'This project uses the API key of the "dev" WCP environment. Use the production environment\'s API key for a live project.',
+                learnMoreUrl: "https://webiny.link/non-production-environment"
             }
         });
     });

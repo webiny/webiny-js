@@ -3,6 +3,7 @@ import { WcpService } from "~/features/wcp/abstractions.js";
 import { WcpEnvironmentNoticePresenter as Abstraction } from "./abstractions.js";
 
 const LABEL = "Non-production";
+const LEARN_MORE_URL = "https://webiny.link/non-production-environment";
 
 class WcpEnvironmentNoticePresenterImpl implements Abstraction.Interface {
     constructor(private wcpService: WcpService.Interface) {
@@ -26,7 +27,8 @@ class WcpEnvironmentNoticePresenterImpl implements Abstraction.Interface {
 
         return {
             label: LABEL,
-            description: `This project uses the API key of the "${environment.slug}" WCP environment. Use the production environment's API key for a live project.`
+            description: `This project uses the API key of the "${environment.slug}" WCP environment. Use the production environment's API key for a live project.`,
+            learnMoreUrl: LEARN_MORE_URL
         };
     }
 }
