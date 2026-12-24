@@ -245,7 +245,7 @@ class ContentRelease {
     withCheck(check: ReadinessCheck): ContentRelease;
     startOperation(op: ReleaseOperation): Result<ContentRelease, ReleaseBusyError>;   // clears operationReport
     withOperationProgress(operationId: string, p: { done: number; now: Date; stepId?: string | null; waitingUntil?: string | null }): ContentRelease;   // sets progressOn; a missing field stays
-    finishOperation(operationId: string, report: ReleaseOperationReport | null): ContentRelease;   // null keeps the stored report: startOperation cleared it, so it can only be a scheduling failure from meanwhile
+    finishOperation(operationId: string, report: ReleaseOperationReport | null): ContentRelease;   // startOperation cleared the stored report, so one that is there now is a scheduling failure from meanwhile. null keeps it; a report with skipped items adds only its `skipped` to it, so type, createdOn, error and scheduling stay (phase 5)
     clearOperationReport(): ContentRelease;                             // phase 5, when "Schedule" starts its check
 }
 interface ItemActionCounts { publish: number; unpublish: number }          // by the action stored on the links
@@ -430,7 +430,7 @@ What a marker does to others, with and without the license:
 | Final check of another release | fails with `changingElsewhere`, as above. "Run now" is therefore accepted and ends as a Draft with a report |
 | `WithdrawUpdatedTarget`, `ResetTargetsCheck` | ignored: they follow a change that has already happened, also one made by the retry or undo itself |
 
-- Every refusal is `ReleaseTargetLockedError` with `data.cause` `"retryOrUndo"`. When the claim of a Running release decides instead, the cause is `"run"`.
+- Every refusal is `ReleaseTargetLockedError` with `data.cause` `"retryOrUndo"`. When the claim of a Running release decides instead, the cause is `"run"`; only a schedule is then refused with `ReleaseTargetInReleaseError`, as for every open link.
 - **Marker and claim.** `TargetClaimRepository.getManyWithMarkers` returns both in one key-value read. An **update** passes inside the run scope of a release that locks the target: the one in its marker, or the Running one that holds its claim. Both are needed. The undo of release A must switch a redirect whose other release B is Running only until its final check fails. And an undo that is about to be refused holds its markers until it has read the claims, while B, past its final check, must still switch the redirect. Outside these scopes a marker for the revision refuses. A marker for another revision does not decide; the claim is then judged as if there were no marker. A marker without a claim needs no other read.
 - A **delete** is refused by any marker, without another read and also inside a run scope, because no operation deletes content.
 - The lock lasts until the operation ends. Markers of items that are already done are renewed with the others, also while later steps or step undos run. The operation removes them at every end: finished, refused at the start, or given up.

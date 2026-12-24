@@ -153,7 +153,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
   - Locked by a retry or undo (a marker of `op-1` and release A, link finished, no claim), with and without the license
     - "refuses an update of the revision in the marker, and allows another revision": `ContentReleases/Target/Locked`; "a redirect is always refused"
     - "refuses a delete of any revision, and of 50 targets with one marker among them"
-    - "names the cause": `data.cause` `"retryOrUndo"` with its message for a marker, `"run"` for a Running release, for an update, a delete and a schedule
+    - "names the cause": `data.cause` `"retryOrUndo"` with its message for a marker, for an update, a delete and a schedule; `"run"` for a Running release, for an update and a delete. A schedule of a target in a Running release stays `ContentReleases/Target/InRelease`
     - "allows the update inside the run scope of release A, but not of another; the delete in neither"; "allows both once the marker is removed or has expired"
     - "a marker without a claim decides without another read, and for a delete any marker does": one `getMany`, no index, operation, release or link read
     - "**the scope of release A passes although the target is in a Running release B**": marker of A, claim of B, operation key `run:op-2` for B

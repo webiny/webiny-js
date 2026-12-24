@@ -38,7 +38,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- The plans were brought in line with the designer's third round (D122). Those changes are still to be reviewed by a subagent that did not write them.
+- The plans were brought in line with the designer's third round (D122), reviewed, and the findings applied.
 - Open for the owner: whether the undo and retry dialogs show who changed an item after the run, and when (5b, 5g). The plans list only title and type.
 
 ### Rules for whoever continues

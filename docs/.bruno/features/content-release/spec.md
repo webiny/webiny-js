@@ -74,7 +74,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 - The marked revision cannot be published directly from the editors or lists; it must be withdrawn first. Other revisions of the target can, if the release will publish the target; the check then warns that the release replaces a newer live revision. If the release will unpublish the target, no revision of it can be published directly. The API still allows direct publishing. If the marked revision is published that way, the release skips the item. If another revision is published, the release replaces it with the marked one, or takes it offline when the item is an unpublish.
 - No revision of the target can be scheduled on its own, in the admin or through the API. The individual scheduling dialog (1h) says that the content is eligible, or in which release it is, and asks to withdraw it first. Its date, time and "Schedule" are disabled.
 - Any update to an eligible draft or redirect withdraws it, also through the API or in another tab. Changes made by the release itself do not count.
-- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well. Editing is refused for the marked revision, deleting for the whole target and each of its revisions. The editor shows the marked revision read-only, and the release bar has no actions (1i). "Withdraw from release" is disabled in the ⋯ menu, in the footer of the redirect dialog and in the lists; so are "Delete" and, in the lists for the marked revision, "Edit" (1j). The reason is "Locked while the release runs", for "Edit" "This revision is locked" (redirects: "This redirect is locked"). The same applies to content that a retry or undo of a finished release is working on (section 7), and it cannot be scheduled on its own either. If it is eligible or in another open release, it can still be withdrawn from there: the editor shows a second release bar for that release, with "Withdraw from release" (1e). The reason in the lists is "Locked during retry or undo".
+- While the release is Running, its items cannot be withdrawn, no revision of them can be marked or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well. Editing is refused for the marked revision, deleting for the whole target and each of its revisions. The editor shows the marked revision read-only, and the release bar has no actions (1i). "Withdraw from release" is disabled in the ⋯ menu, in the footer of the redirect dialog and in the lists; so are "Delete" and, in the lists for the marked revision, "Edit" (1j). The reason is "Locked while the release runs", for "Edit" "This revision is locked" (redirects: "This redirect is locked"). The same applies to content that a retry or undo of a finished release is working on (section 7), and it cannot be scheduled on its own either. If it is eligible or in another open release, it can still be withdrawn from there: the editor shows a second release bar for that release, with "Withdraw from release" (1e). The reason in the lists is "Locked during retry or undo".
 
 ### Withdraw
 
@@ -111,7 +111,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 | Name | Required. |
 | Run time | Optional on a Draft, where it is only a planned time. Must be in the future to schedule. |
 | Early check | 15 minutes, 30 minutes (default), 1 hour or 4 hours before the run time. |
-| Notify | Users to notify, at most 100. Default: the recipients from the global settings, or the current user when none are set. |
+| Notify | Users to notify, at most 100. Default: the recipients from the global settings, or the current user when none are set. The default is copied when the release is created. An empty list on a release notifies nobody. |
 | If items fail | "Keep what succeeded" (default) or "Revert everything". See section 6. |
 | Steps | An ordered list of what the run does. A new release starts with the default steps from the global settings, initially only "Release Content". See section 6. |
 
@@ -238,7 +238,7 @@ When a step fails, its code decides what happens, separately for each failure:
   - failed and skipped items that did not change are left alone.
 - Undo and automatic revert skip workflow approval and validation, because the restored revision was live right before the run.
 - Undo restores what is live, not the draft state. A revision that has been published stays locked, so editing it later creates a new revision.
-- The confirmation (5b) lists the items that changed after the run. Undo overwrites those changes.
+- The confirmation (5b) lists the items that changed after the run. Undo can overwrite those changes.
 - During a retry, undo or automatic revert, the release keeps its status. A second tag shows the activity ("Retrying…", "Undoing…", also for "Retry undo", or "Reverting…"), with the same progress as a run (4e, 4h). The release is locked, and so is the content that the operation can change, by the same rules as while a release is Running (section 2): for a retry the failed items, for an undo the items that the run changed, for a retry undo those still to be restored, and for a retry that reverts everything it puts back, from the start of the revert. The lock starts when the background task has begun, a moment after the click. After a crash it lasts until the operation continues or its lock expires. A retry or undo does not start while one of its targets is in another Running release.
 - A step can define its own undo. After the content is put back, the undo of every step that ran is called, in the order of the step list saved with the run. "Build frontend", for example, builds again with the old content.
 - A step that is no longer available counts as a failed undo. A retry that needs it is refused.
@@ -342,6 +342,12 @@ Release preview, calendar view, pinning to the latest revision, delivery API cha
 
 ## Design status
 
-The designer answered all points of three rounds (D115, D119, D122) and updated the canvas and the design spec on 2026-12-24. If the two differ, the canvas applies. Where they still differ from this spec, this spec applies.
+The designer answered all points of three rounds (D115, D119, D122) and updated the canvas and the design spec on 2026-12-24. If the two differ, the canvas applies. Where they still differ from this spec, this spec applies. Known differences:
+
+- "Revision replaced" also shows on a release that is scheduled again, not only on Drafts.
+- Cloning opens the copy, which lists the items left out, instead of a result dialog (5j).
+- The alert of a failed check does not say "early", because the check can be a manual one.
+- The notification to the user who marked an item is called "Removed from eligible content".
+- Texts: undo and retry "can overwrite" later changes (5b, 5g); failed items are not called "not changed" (4b); a failed attempt to schedule is told in the past tense, "the run time was too close" (4l).
 
 Not possible with the existing components or API: an error state in `SteppedProgress` and a filter for waiting items.

@@ -115,6 +115,7 @@ interface CheckErrorItem { title: string; message: string }
 | Run, `stepStopped`, Draft | R: "Build frontend" failed | The release stopped before it changed any content and is a draft again. |
 | Run, `reverted`, Draft | R was reverted | The content was put back. The release is a draft again. |
 | Run, `reverted`, Reverted, all restored (retry) | R was reverted | The content was put back. |
+| Run, `reverted`, before the two rows above: no item was put back (`undo.counts.restored` is 0) and `unresolvedUndoCount` is 0 | R was reverted | No content was changed. (Draft: also "The release is a draft again.") |
 | Run, `reverted`, `unresolvedUndoCount` 2 | R was reverted | 2 items or steps could not be restored. |
 | Run, `license` | R did not run | There is no valid Content Releases license. The release is a draft again. |
 | Item withdrawn | Withdrawn from R | I, by A |
@@ -130,7 +131,7 @@ If a replacement changes the action and the release has "Release Content", the s
 | Early check failed | Early check failed, failure | R won't run unless 2 items are fixed. ("… unless 2 errors are fixed." when a step is no longer available, because a step is not an item) | The check at 3 Dec 2026, 14:30 UTC found 2 errors. The release is scheduled for 3 Dec 2026, 15:00 UTC. If the errors are still there at that time, nothing runs. If a fix returns the release to Draft, schedule it again. ("1 error … If the error is still there …"; the time is that of the check in `release`) | errors |
 | Final check failed | Final check failed, failure | R did not run because its final check failed. | Nothing ran. The release is a draft again. Fix the errors, then schedule it or run it. | errors |
 | Final check failed, `report.check` null | Final check failed, failure | R did not run because its final check failed. | The final check could not be completed. (`report.error.message`) Nothing ran. The release is a draft again. Schedule it again or run it. | – |
-| `failedItems` | Items failed, failure | 3 items of R failed. | The other changes stay in place. (Left out when `counts.succeeded` is 0) You can retry or undo the release until 3 Dec 2026, 21:00 UTC. (Without a deadline: "You can retry or undo the release." When `release.canUndo(now)` is false, for example without "Release Content" and without a step that has an undo: "You can retry the release …".) | failed items with their error |
+| `failedItems` | Items failed, failure | 3 items of R failed. | The other changes stay in place. (Left out when `counts.succeeded` is 0) You can retry or undo the release until 3 Dec 2026, 21:00 UTC. (Without a deadline: "You can retry or undo the release." When `release.canUndo(now)` is false, for example without "Release Content" and without a step that has an undo: "You can retry the release …". When `release.canRetry(now)` is false, because a retry ended after the deadline, the sentence is left out.) | failed items with their error |
 | `stepStopped` | Release stopped, failure | "Build frontend" failed and stopped R. | Partially released: as the snippet, then the retry sentence of the row above. Draft: The release stopped before it changed any content and is a draft again. What earlier steps did stays in place. | the step with its error |
 | `reverted` | Release reverted, failure | R failed and was reverted. | The snippet. With unresolved ones, also: Open the release to retry the undo. | failed items, else the step that decided it; then each step whose undo failed |
 | `license` | Release did not run, failure | R did not run because there is no valid Content Releases license. | Nothing ran. The release is a draft again. Renew the license, then schedule it again. | – |
@@ -142,18 +143,20 @@ If a replacement changes the action and the release has "Release Content", the s
 - An item is `<title>: <message>`. At most 10 are listed; `moreItems` is the exact total minus the listed ones. The total is `counts.errors` plus the unavailable steps for checks, and `counts.failed` for runs.
 - An unavailable step is listed first, as `Step "buildFrontend" is no longer available`, and counts as one error in "2 errors".
 - "The release is a draft now" is always true for a withdrawal and a replacement: both return a Scheduled release to Draft. The event does not say whether it was scheduled.
+- The undo of a reverted run is `run.undo`, or for a retry the `undo` of the release.
 - For the run, the data come from `run`: the step with `status` `"failed"` and `decision` `"stop"` or `"revert"`, and `content.failedItems`.
 
 - [ ] **Step 1: Write the failing tests**
   - "formats UTC, whatever the server's time zone": `"2026-12-03T15:00:00.000Z"` → `"3 Dec 2026, 15:00 UTC"`, `"2026-12-03T00:05:00.000Z"` → `"3 Dec 2026, 00:05 UTC"`, also with `TZ=America/New_York`
   - One test per row of both tables, comparing every field
-  - "names undo only when it is possible": a release without an undo → "You can retry the release until …", for `failedItems` and `stepStopped`
+  - "names undo only when it is possible": a release without an undo → "You can retry the release until …", for `failedItems` and `stepStopped`; "a retry that ended after the deadline offers neither and names no time", for both, with `relevantOn` null
+  - "a revert that put nothing back says that no content was changed": a step before "Release Content" that reverts, and a first item that fails, for a run and a retry; one restored item → "The content was put back."
   - "a final check without a result shows the message and no count": `check` null → no digit and no `undefined` in any field
   - "the early check email names the time of the check and the run time, both in UTC"; "it counts items, and errors when a step is no longer available"; "nobody is greeted by name": all recipients share one email
   - "no text says that nothing was published or that changes are live": a release can also unpublish, or have no "Release Content"
   - "a run in which every item failed says nothing about other changes in the email"
   - "no snippet and no title contains a time": over all rows
-  - `relevantOn`: early check → `runAt`; `failedItems` and `stepStopped` on a partially released release → `undoDeadline`; every other row → null
+  - `relevantOn`: early check → `runAt`; `failedItems` and `stepStopped` on a partially released release → `undoDeadline`, or null when `canRetry(now)` is false; every other row → null
   - "lists 10 of 12 failed items and 2 more"; "one error, one item in the singular"; "an unavailable step without item errors is 1 error"
   - "a redirect replacement says turn it off"; "a release without Release Content says nothing about the action"
 - [ ] **Step 2: Run them** with `yarn test packages/notifications-integrations/__tests__/contentReleases/messages.test.ts`. Expected: FAIL. **Step 3: Implement.** **Step 4: Run them.** Expected: PASS.

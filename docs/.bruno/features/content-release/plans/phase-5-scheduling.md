@@ -46,7 +46,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - Test: `__tests__/api/domain/scheduleTransitions.test.ts`
 
 **Interfaces:**
-- Produces: `schedule`, `recordSchedulingFailure`, `cancelSchedule`, `clearOperationReport`, exactly as in contracts.md, "Transitions on `ContentRelease`".
+- Produces: `schedule`, `recordSchedulingFailure`, `cancelSchedule`, `clearOperationReport`, exactly as in contracts.md, "Transitions on `ContentRelease`"; `finishOperation` (phase 1) now keeps a scheduling failure when its own report has skipped items.
 
 - [ ] **Step 1: Write the failing tests** (now is `2026-12-03T14:00:00.000Z`)
   - "a Draft with a passed check becomes Scheduled": status `"scheduled"`, `scheduledBy` is the given user, `operationReport` null, `failureReport` and `runAt` unchanged
@@ -56,6 +56,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
   - "only a Draft can be scheduled": the other five statuses → `ContentReleases/Release/InvalidStatus`
   - `cancelSchedule`: "returns to Draft and keeps items, run time, check and failure report"; `scheduledBy` null; the other five statuses → `InvalidStatus`
   - `recordSchedulingFailure`: "stores an operation report of type `schedule`, keeps the failure report and stays Draft"; "keeps the skipped items of the stored report"; every other status → `InvalidStatus`
+  - `finishOperation`: "a report with skipped items is added to a stored scheduling failure": type `"schedule"`, its `createdOn`, `error` and `scheduling` stay, `skipped` is the new list; "without a stored one it is stored as it is"; "null changes nothing"
 - [ ] **Step 2: Run them** with `yarn test packages/content-releases/__tests__/api/domain/scheduleTransitions.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the schedule transitions`
@@ -161,7 +162,7 @@ The admin builds its texts from the reason (4l and the release list, phase 9).
     - "the run time becomes too close during the check": run time 70 seconds ahead, the check takes 10 → Draft, `operationReport.error.code` `ContentReleases/Release/NotReady`, `scheduling` `{ reason: "runTimeTooClose", errors: 0 }`, no jobs
     - "a change during the check is reported": reset the token between two passes → Draft with the "changed" message and the reason `"changed"` in `operationReport`, no jobs
     - "a check that finds no items reports `empty`": the stored count says 1, the item index has none
-    - "items added while the check runs: the skipped ones and the scheduling message are both in operationReport"
+    - "items added while the check runs: the skipped ones and the scheduling message are both in operationReport", whichever is saved first: the add that ends after the failure adds its `skipped` and keeps `createdOn`, `error` and `scheduling`
     - "two clicks schedule once and leave no operation report": the first task finishes after the second
     - "a failing scheduler leaves a Draft with a message and no job": `operationReport.error.code` `Scheduler/Service/Error`, reason `"schedulerFailed"`
     - "a crash after the jobs were created leaves a Draft": fail the save → release Draft; executing the run job starts nothing

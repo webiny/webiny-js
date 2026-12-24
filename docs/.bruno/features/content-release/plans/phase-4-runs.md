@@ -307,7 +307,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
 
 **Interfaces:** `ReleaseContentStep.Interface` extends `ReleaseStep.Interface`; its context has one more field, `links: RunLinks`, which other steps do not get. Produces: `ReleaseItemRunner.run(p: { link: ReleaseLink; runId: string; chain: string[]; attempts: number }): Promise<Result<ReleaseLink, ReleasePersistenceError>>`. `chain` holds the ids of the run and its retries.
 
-The step works for up to 30 seconds per call, then answers `continue`, so that the progress is saved and the lock and time are checked. At each call it takes the links from `OperationSession.links`, which reads them once per iteration and keeps what was saved, sorts them by `runOrder`, `markedOn` and id, counts the finished ones and goes on with the rest, checking `isCloseToTimeout()` before every item. Its answer carries a `ReleaseContentResult` as state, which the step runner stores in `content`, not in `state`. When fewer links are found than `itemCount`, it reads again as phase 3 does, and fails with `stop` after 3 attempts: an item must never be left out silently.
+The step works for up to 30 seconds per call, then answers `continue`, so that the progress is saved and the lock and time are checked. At each call it takes the links from `OperationSession.links`, which reads them once per iteration and keeps what was saved, sorts them by `runOrder`, `markedOn` and id, counts the finished ones and goes on with the rest, checking `isCloseToTimeout()` before every item. Its answer carries a `ReleaseContentResult` as state, which the step runner stores in `content`, not in `state`. Its `total` is `release.itemCount`, also in a retry and when links are missing. When fewer links are found than `itemCount`, it reads again as phase 3 does, and fails with `stop` after 3 attempts: an item must never be left out silently.
 
 One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
 
@@ -339,7 +339,7 @@ One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
   - "killed before publishing: the item runs"; "a second run after a revert saves a new previous state"
   - "a guard ignores the run's own changes, and resets the check of another release"
   - "after three dead attempts the unfinished items count as failed": item 2 kills every attempt → item 1 `"succeeded"`, 2 and 3 `"failed"`, no further step, `"partiallyReleased"`, reason `"stepStopped"`
-  - "an item missing from the index stops the step instead of being left out"
+  - "an item missing from the index stops the step instead of being left out", and `total` still counts it
   - "shows progress": `activeOperation.done` grows between two calls
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
