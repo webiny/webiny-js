@@ -1,6 +1,4 @@
 import { Container } from "@webiny/di";
-import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/feature.js";
-import { DefaultRuntimeConfig } from "@webiny/app/features/runtimeConfig/RuntimeConfig.js";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
@@ -31,8 +29,6 @@ export const createDrawerSetup = (
     configure?: (setup: DrawerSetup) => void
 ): DrawerSetup => {
     const container = new Container();
-    // The drawer renders `DeveloperMode`, which reads `RuntimeConfig` from the container.
-    RuntimeConfigFeature.register(container, new DefaultRuntimeConfig({}));
     IdentityContextFeature.register(container);
     FormModelFeature.register(container);
     StepDrawerPresenterFeature.register(container);
