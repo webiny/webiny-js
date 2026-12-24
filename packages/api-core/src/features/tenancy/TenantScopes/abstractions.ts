@@ -144,6 +144,38 @@ export namespace TenantScopeIdentity {
 }
 
 /**
+ * One tenant's DI container and the execution frame its services run in. Services of the container
+ * can only be used inside that frame. It lives for one request: it is a child of the request
+ * container, and nothing keeps it between requests.
+ */
+export interface IFramedTenantContainer {
+    readonly container: Container;
+    /** Runs `cb`, and everything it starts, in the scope's execution frame. */
+    runInFrame<T>(cb: () => T): T;
+}
+
+/**
+ * Creates the framed container of a new tenant scope. `TenantScopes` builds the scope in it: the storage,
+ * the API's features, the tenant. It keeps the kernel out of `TenantScopes`: the one implementation,
+ * `KernelFramedTenantContainerFactory`, nests the container in the request container and gives it a
+ * nested `KernelExecution`.
+ *
+ * Request-level, next to `TenantScopes`: `TenantNeutralRequestFeature` registers both.
+ */
+export interface IFramedTenantContainerFactory {
+    create(tenantId: string): IFramedTenantContainer;
+}
+
+export const FramedTenantContainerFactory = createAbstraction<IFramedTenantContainerFactory>(
+    "Tenancy/FramedTenantContainerFactory"
+);
+
+export namespace FramedTenantContainerFactory {
+    export type Interface = IFramedTenantContainerFactory;
+    export type FramedTenantContainer = IFramedTenantContainer;
+}
+
+/**
  * Registers what a tenant scope has (the API's features, the storages, the project's extensions)
  * into a new scope's container. The transport registers it in the request container, next to the
  * tenant-neutral part of the request it registers there (`registerApiRequestStack`).
