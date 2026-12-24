@@ -1,12 +1,22 @@
 // Navigation menus SDK type declarations.
 export const NAVIGATION_MENUS_DECLARATIONS = `
+type SdkNavigationMenuNodeType =
+    | "group"
+    | "external"
+    | "wbPage"
+    | "wbPageList"
+    | "cmsEntry"
+    | "cmsModel"
+    | "cmsEntryList"
+    | (string & {});
+
 interface SdkNavigationMenuNode<TExtensions = Record<string, unknown>> {
     /** Unique node ID. */
     id: string;
     /** ID of the parent node, null at the top level. */
     parentId: string | null;
-    /** Node type (e.g. "external", "wbPage", "cmsEntry"). */
-    type: string;
+    /** Node type. Extensions can add their own. */
+    type: SdkNavigationMenuNodeType;
     /** Title to show. */
     title: string;
     /** Full URL, null when the node has no link. */

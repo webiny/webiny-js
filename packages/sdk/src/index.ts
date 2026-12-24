@@ -135,6 +135,8 @@ export type { AbortTaskParams } from "./methods/tasks/abortTask.js";
 export type {
     NavigationMenu,
     NavigationMenuNode,
+    NavigationMenuNodeType,
+    NavigationMenuNodeTypes,
     NavigationMenuTree,
     NavigationMenuTreeNode
 } from "./methods/navigationMenus/navigationMenusTypes.js";
