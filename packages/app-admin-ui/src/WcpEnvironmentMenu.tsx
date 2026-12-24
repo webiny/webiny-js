@@ -3,8 +3,10 @@ import { useFeature } from "@webiny/app";
 import { AdminConfig } from "@webiny/app-admin";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { WcpEnvironmentNoticePresenterFeature } from "@webiny/app-admin";
+import { Icon } from "@webiny/admin-ui";
 import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as ConstructionIcon } from "@webiny/icons/construction.svg";
+import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
 
 const { Menu } = AdminConfig;
 
@@ -23,11 +25,22 @@ export const WcpEnvironmentMenu = createReactiveComponent(() => {
                 pin={"end"}
                 element={
                     <Menu.Item
+                        readOnly={true}
                         text={
                             <Tooltip
                                 side={"right"}
                                 content={notice.description}
-                                trigger={<span>{notice.label}</span>}
+                                trigger={
+                                    <span className={"flex items-center gap-xs cursor-help"}>
+                                        {notice.label}
+                                        <Icon
+                                            label={"More information"}
+                                            icon={<InfoIcon />}
+                                            size={"sm"}
+                                            color={"neutral-light"}
+                                        />
+                                    </span>
+                                }
                             />
                         }
                         icon={
