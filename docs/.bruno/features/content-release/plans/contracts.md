@@ -260,7 +260,9 @@ interface ReleaseOperation {
     id: string; type: ReleaseOperationType; startedOn: string; total: number; done: number; input: Record<string, unknown>;
     attempt: number; progressOn: string; stepId: string | null; waitingUntil: string | null;   // last two: runs only
 }
-interface ReleaseOperationReport { type: ReleaseOperationType | "schedule"; createdOn: string; skipped: SkippedItem[]; error: ReleaseItemError | null }   // error: a retry or undo that was refused in the background, or a "Schedule" that failed (phase 5)
+type SchedulingFailureReason = "checkFailed" | "runTimeTooClose" | "changed" | "checkNotCompleted" | "empty" | "schedulerFailed";   // phase 5
+interface SchedulingFailure { reason: SchedulingFailureReason; errors: number }   // errors: of the failed check, unavailable steps included; 0 for the other reasons
+interface ReleaseOperationReport { type: ReleaseOperationType | "schedule"; createdOn: string; skipped: SkippedItem[]; error: ReleaseItemError | null; scheduling: SchedulingFailure | null }   // scheduling: set for the type "schedule" with an error, else null.   // error: a retry or undo that was refused in the background, or a "Schedule" that failed (phase 5)
 interface SkippedItem { title: string; targetType: ReleaseTargetType; reason: "alreadyEligible" | "inOtherRelease" | "ownSchedule" | "notEligible" | "busy" }
 
 class ReleaseSettings {
@@ -422,13 +424,13 @@ What a marker does to others, with and without the license:
 | --- | --- |
 | `GuardTargetUpdate` | refused for the revision in the marker, outside the run scope |
 | `GuardTargetsDelete` | refused for every revision |
-| `MarkEligible`, `GetMarkingPreview` | refused, also when the open link of the target is eligible or in another release |
+| `MarkEligible`, `GetMarkingPreview` | refused for every revision, not only the one in the marker, also when the open link of the target is eligible or in another release (D122): marking derives the action from the live state, which the operation is changing |
 | Schedule of the target on its own | refused, also without an open link |
 | `Withdraw`, `RemoveEligibility`, `AddItems`, `RemoveItem`, `CloneRelease`, "Schedule" and "Check release" of another release | allowed, without reading markers. They change release and link records, not the content, which stays locked. The change of the content resets the check of that release as usual |
 | Final check of another release | fails with `changingElsewhere`, as above. "Run now" is therefore accepted and ends as a Draft with a report |
 | `WithdrawUpdatedTarget`, `ResetTargetsCheck` | ignored: they follow a change that has already happened, also one made by the retry or undo itself |
 
-- Every refusal is `ReleaseTargetLockedError`.
+- Every refusal is `ReleaseTargetLockedError` with `data.cause` `"retryOrUndo"`. When the claim of a Running release decides instead, the cause is `"run"`.
 - **Marker and claim.** `TargetClaimRepository.getManyWithMarkers` returns both in one key-value read. An **update** passes inside the run scope of a release that locks the target: the one in its marker, or the Running one that holds its claim. Both are needed. The undo of release A must switch a redirect whose other release B is Running only until its final check fails. And an undo that is about to be refused holds its markers until it has read the claims, while B, past its final check, must still switch the redirect. Outside these scopes a marker for the revision refuses. A marker for another revision does not decide; the claim is then judged as if there were no marker. A marker without a claim needs no other read.
 - A **delete** is refused by any marker, without another read and also inside a run scope, because no operation deletes content.
 - The lock lasts until the operation ends. Markers of items that are already done are renewed with the others, also while later steps or step undos run. The operation removes them at every end: finished, refused at the start, or given up.
@@ -556,7 +558,7 @@ All return `Promise<Result<…, …Error>>`.
 interface MarkEligibleResult { link: ReleaseLink; replaced: boolean; actionChanged: boolean }
 interface MarkingPreview {
     canMark: boolean; reason: string | null;                     // an error code from the table below
-    reasonDetail: "invalid" | "notApproved" | "publishSchedule" | "unpublishSchedule" | null;   // set for `NotReady` and `HasSchedule` only; with both schedules "publishSchedule"
+    reasonDetail: "invalid" | "notApproved" | "publishSchedule" | "unpublishSchedule" | "run" | "retryOrUndo" | null;   // set for `NotReady`, `HasSchedule` and `Target/Locked` (its `data.cause`) only; with both schedules "publishSchedule"
     action: ReleaseAction | null;
     replaces: { revisionNumber: number | null; action: ReleaseAction; releaseName: string | null } | null; // name: null when in no release
 }
@@ -574,7 +576,7 @@ interface TargetReleaseState {
     action: ReleaseAction | null; canViewRelease: boolean;
     publishingUser: { id: string; displayName: string } | null; markedOn: string | null;   // for the release bar
     release: { id: string; name: string; status: ReleaseStatus; runAt: string | null } | null;
-    lock: { revisionId: string | null; releaseId: string; releaseName: string } | null;    // a retry or undo of this finished release is changing the target (its marker); null while a release is only Running, which `release` shows. Independent of the open link, which can be missing or in another release
+    lock: { revisionId: string | null; releaseId: string; releaseName: string } | null;    // a retry or undo of this finished release is changing the target (its marker); null while a release is only Running, which `release` shows. Independent of the open link, which can be missing or in another release: then `release` and the fields of the link describe that one, so the two release bars of 1e need no other request. `canViewRelease` counts for both names
 }
 interface ReleaseView { release: ContentRelease; checkStatus: ReleaseCheckStatus; checkInProgress: boolean }
 interface ListReleasesParams { where: { search?: string; statuses?: ReleaseStatus[] }; sort: "createdOn_DESC" | "createdOn_ASC" | "name_ASC" | "name_DESC" | "runAt_ASC" | "runAt_DESC"; limit: number; after: string | null }
@@ -741,6 +743,7 @@ interface ReleaseRunStep {
     content: ReleaseContentResult | null;         // only for "releaseContent"
 }
 interface ReleaseContentResult {
+    total: number;                                // items of the release when the step ran; what is missing in the counts was not processed. Stored, because a Draft can be edited after the run
     counts: { succeeded: number; skipped: number; failed: number };
     failedItems: { linkId: string; title: string; targetType: ReleaseTargetType; error: ReleaseItemError }[]; // first 100
 }
@@ -790,7 +793,7 @@ Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses ever
 | Method | From → to | Notes |
 | --- | --- | --- |
 | `schedule(p: { currentToken: string; scheduledBy: PublishingUser; now: Date })` | draft → scheduled | `ReleaseNotReadyError` with `data.reason` `"checkNotPassed"`, `"empty"` (`isEmpty()`: only with "Release Content") or `"runTimeTooClose"` (no run time, or under 65 seconds ahead, `SCHEDULE_MIN_FUTURE_SECONDS`); clears `operationReport` and keeps `failureReport` |
-| `recordSchedulingFailure(p: { error: ReleaseItemError; now: Date })` | draft | stores an `operationReport` of type `"schedule"` and keeps the `skipped` items of the stored report: the check failed, the release changed, or the run time became too close while the check ran. `failureReport` stays |
+| `recordSchedulingFailure(p: { failure: SchedulingFailure; error: ReleaseItemError; now: Date })` | draft | stores an `operationReport` of type `"schedule"` with `failure` as its `scheduling`, because several reasons share one error code, and keeps the `skipped` items of the stored report: the check failed, the release changed, or the run time became too close while the check ran. `failureReport` stays |
 | `cancelSchedule()` | scheduled → draft | keeps items, run time and `failureReport` |
 | `startRun(p: { operation: ReleaseOperation })` | draft, scheduled → running | `ReleaseNotReadyError` `"empty"`; clears `failureReport` |
 | `rejectRun(p: { report: ReleaseFailureReport })` | scheduled, running → draft | final check failed (from running) or no license (from scheduled); nothing is added to `runs` |
@@ -862,7 +865,7 @@ The watchdog does nothing when its operation is no longer the active one.
 enum ContentReleaseRetryFrom { failure start }
 type ContentReleaseItemError { code: String!  message: String! }
 type ContentReleaseItemRun { runId: ID!  outcome: String  error: ContentReleaseItemError  warning: ContentReleaseItemError  finishedOn: DateTime  undoOutcome: String  undoError: ContentReleaseItemError  undoDismissed: Boolean! }
-type ContentReleaseRunCounts { succeeded: Int!  skipped: Int!  failed: Int! }
+type ContentReleaseRunCounts { total: Int!  succeeded: Int!  skipped: Int!  failed: Int! }
 type ContentReleaseFailedItem { linkId: ID!  title: String!  type: String!  error: ContentReleaseItemError! }
 type ContentReleaseRunStep { id: ID!  label: String!  status: String!  decision: String  startedOn: DateTime  finishedOn: DateTime  error: ContentReleaseItemError  counts: ContentReleaseRunCounts  failedItems: [ContentReleaseFailedItem!]! }
 type ContentReleaseRun { id: ID!  kind: String!  retryOf: ID  trigger: String!  startedBy: ContentReleasesUser!  from: String  startedOn: DateTime!  finishedOn: DateTime  outcome: String!  undo: ContentReleaseUndo  steps: [ContentReleaseRunStep!]! }
@@ -902,7 +905,7 @@ Classes extend `BaseError`, one per file in `api/domain/errors/`. Phase 1 create
 | `ReleaseTargetNotSupportedError` | `ContentReleases/Target/NotSupported` |
 | `ReleaseTargetNotReadyError` | `ContentReleases/Target/NotReady`, `data.reason`: `"invalid"` or `"notApproved"` |
 | `ReleaseTargetHasScheduleError` | `ContentReleases/Target/HasSchedule`, `data.actionType`: `"publish"` or `"unpublish"`; with both schedules `"publish"` |
-| `ReleaseTargetLockedError` | `ContentReleases/Target/Locked` (its release is Running, or a retry or undo is changing it), with one message for both: "This content is locked while its release runs." |
+| `ReleaseTargetLockedError` | `ContentReleases/Target/Locked`; `data.cause` `"run"` (its release is Running): "This content is locked while its release runs."; `"retryOrUndo"` (a marker): "This content is locked until a retry or undo of its release finishes." |
 | `ReleaseTargetBusyError` | `ContentReleases/Target/Busy` (being changed by another release) |
 | `ReleaseTargetInReleaseError` | `ContentReleases/Target/InRelease` (scheduling refused) |
 | `ReleaseTargetFailedError` | `ContentReleases/Target/Failed`, wraps a thrown or returned publish error, its code in `data.code` |
@@ -961,7 +964,8 @@ type ContentReleaseCheck { status: String!  inProgress: Boolean!  checkedOn: Dat
 type ContentReleaseStep { id: ID!  label: String  description: String  available: Boolean! }   # label: null when not registered
 type ContentReleaseOperation { id: ID!  type: String!  startedOn: DateTime!  done: Int!  total: Int!  stepId: ID  waitingUntil: DateTime }
 type ContentReleaseSkippedItem { title: String!  type: String!  reason: String! }
-type ContentReleaseOperationReport { type: String!  createdOn: DateTime!  skipped: [ContentReleaseSkippedItem!]!  error: ContentReleaseItemError }   # error and its type: phase 4; type "schedule" for a failed "Schedule": phase 5
+type ContentReleaseOperationReport { type: String!  createdOn: DateTime!  skipped: [ContentReleaseSkippedItem!]!  error: ContentReleaseItemError  scheduling: ContentReleaseSchedulingFailure }   # error and its type: phase 4; type "schedule" for a failed "Schedule", and scheduling: phase 5
+type ContentReleaseSchedulingFailure { reason: String!  errors: Int! }   # phase 5
 type ContentRelease {
     id: ID!  name: String!  status: String!  runAt: DateTime  earlyCheckMinutes: Int!  recipientIds: [ID!]!
     onFailure: String!  itemCount: Int!  publishCount: Int  unpublishCount: Int   # the last two: null without "Release Content"

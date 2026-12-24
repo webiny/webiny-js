@@ -133,7 +133,18 @@ Decisions:
 1. `release.schedule({ currentToken, scheduledBy: requestedBy, now })`. A failure goes to step 4.
 2. `ReleaseJobs.schedule(…)`. A failure goes to step 4.
 3. Save the release. The jobs come first: a job without a Scheduled release does nothing, but a Scheduled release without a job would never run.
-4. Failure: save `recordSchedulingFailure` with `error` `{ code, message }` of the reason. For a failed check that is `ContentReleases/Release/NotReady` with the number of errors, unavailable steps included: "The check found 2 errors." The errors themselves are in the check result of the release.
+4. Failure: save `recordSchedulingFailure` with the `failure` of the table below and `error` `{ code, message }` of the reason. For a failed check that is `ContentReleases/Release/NotReady` with the number of errors, unavailable steps included: "The check found 2 errors." The errors themselves are in the check result of the release.
+
+| `failure.reason` | When |
+| --- | --- |
+| `checkFailed` | the check found errors or unavailable steps; `errors` is their number |
+| `runTimeTooClose` | under 65 seconds are left when the check has passed |
+| `changed` | the token changed during the check, also when it changed just before `schedule()` |
+| `checkNotCompleted` | the check could not be started or did not complete |
+| `empty` | the check finds no items, although the stored count said otherwise |
+| `schedulerFailed` | `ReleaseJobs.schedule` failed |
+
+The admin builds its texts from the reason (4l and the release list, phase 9).
 
 **A check that does not complete**, with follow-up `schedule`: when the token changed, or in `onError`, `onAbort` and `onMaxIterations`, the task saves a scheduling failure with the code `ContentReleases/Release/NotReady` and the message "The release changed while it was checked. Schedule it again." or "The check could not be completed. Schedule it again." If the release is no longer a Draft, for example because a second click scheduled it, nothing is saved. A later successful schedule clears the message. A failed "Schedule" is not a failed run, so none of this touches `failureReport`.
 
@@ -144,16 +155,17 @@ Decisions:
     - "starts a check and becomes Scheduled when it passes": first `"draft"` with `checkInProgress` true; after the task `"scheduled"`, both jobs exist, `scheduledBy` is the user who asked, also when the task runs as someone else
     - "warnings do not prevent it"
     - "a target that a retry or undo of another release is changing does not prevent it" (a placed marker): only the final check looks at markers
-    - "a failing check leaves a Draft with a message": `operationReport` `{ type: "schedule", skipped: [], error: { code: "ContentReleases/Release/NotReady", message: "The check found 1 error." } }`, no jobs; "the report of an earlier failed run stays"
+    - "a failing check leaves a Draft with a message": `operationReport` `{ type: "schedule", skipped: [], error: { code: "ContentReleases/Release/NotReady", message: "The check found 1 error." }, scheduling: { reason: "checkFailed", errors: 1 } }`, no jobs; "an unavailable step counts as an error"; "the report of an earlier failed run stays"
     - "is refused at once": no items → `"empty"`; no run time, and 64 seconds ahead → `"runTimeTooClose"`; no task triggered
     - "a release without Release Content and without items can be scheduled"
-    - "the run time becomes too close during the check": run time 70 seconds ahead, the check takes 10 → Draft, `operationReport.error.code` `ContentReleases/Release/NotReady`, no jobs
-    - "a change during the check is reported": reset the token between two passes → Draft with the "changed" message in `operationReport`, no jobs
+    - "the run time becomes too close during the check": run time 70 seconds ahead, the check takes 10 → Draft, `operationReport.error.code` `ContentReleases/Release/NotReady`, `scheduling` `{ reason: "runTimeTooClose", errors: 0 }`, no jobs
+    - "a change during the check is reported": reset the token between two passes → Draft with the "changed" message and the reason `"changed"` in `operationReport`, no jobs
+    - "a check that finds no items reports `empty`": the stored count says 1, the item index has none
     - "items added while the check runs: the skipped ones and the scheduling message are both in operationReport"
     - "two clicks schedule once and leave no operation report": the first task finishes after the second
-    - "a failing scheduler leaves a Draft with a message and no job": `operationReport.error.code` `Scheduler/Service/Error`
+    - "a failing scheduler leaves a Draft with a message and no job": `operationReport.error.code` `Scheduler/Service/Error`, reason `"schedulerFailed"`
     - "a crash after the jobs were created leaves a Draft": fail the save → release Draft; executing the run job starts nothing
-    - "a task that cannot start is reported"; "so is a task error, an abort and the maximum iterations"
+    - "a task that cannot start is reported"; "so is a task error, an abort and the maximum iterations": reason `"checkNotCompleted"`
     - "only a Draft": the other five statuses → `InvalidStatus`; "a locked release" → `ContentReleases/Release/Busy`; "needs Manage releases"
     - "a successful schedule clears a scheduling message and keeps the failure report"
     - "a second attempt removes the message of the first at once, and keeps the failure report"
@@ -163,7 +175,7 @@ Decisions:
     - name, recipients, "If items fail" changed → `"scheduled"`, both jobs unchanged
     - `ResetTargetsCheck` for one of its targets → `"scheduled"`, `checkStatus` `"notChecked"`, both jobs unchanged
   - "the cancel handler keeps the jobs of a release that was scheduled again in the meantime"; "a failing scheduler does not fail the entry update that withdrew the item"
-  - GraphQL: `scheduleRelease` and `cancelSchedule` return the release; one unauthorized call each → `ContentReleases/Release/NotAuthorized`; `operationReport` has the type `"schedule"` and the error
+  - GraphQL: `scheduleRelease` and `cancelSchedule` return the release; one unauthorized call each → `ContentReleases/Release/NotAuthorized`; `operationReport` has the type `"schedule"`, the error and `scheduling { reason errors }`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`, and the phase 3 check tests again. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): schedule releases and cancel schedules`

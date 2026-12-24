@@ -326,7 +326,7 @@ One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
 
 - [ ] **Step 1: Write the failing tests**
   - "entries, then pages, then redirects, publishes first": six items marked in reverse order → `apply` order by `runOrder`; "items of one group run in the order they were marked"
-  - "publishes, unpublishes and stores each result": outcome, `finishedOn`, `previousState`, `resultState`, `runOutcome`; `counts` `{ succeeded: 2, skipped: 0, failed: 0 }`; status `"released"`
+  - "publishes, unpublishes and stores each result": outcome, `finishedOn`, `previousState`, `resultState`, `runOutcome`; `counts` `{ succeeded: 2, skipped: 0, failed: 0 }`, `total` 2; status `"released"`
   - "skips what is already done": own revision live, and an offline unpublish item → `"skipped"`, `apply` not called; "a different live revision is replaced, not skipped"
   - "each item runs as its publishing user", also "**when that user was deleted**": no user lookup, the entry's publisher and the item show the stored id and name
   - "an unapproved publish item fails, an unapproved unpublish item does not"
@@ -370,7 +370,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 **Giving up:** every item that the run changed and that has no result, and the current and all later step undos, count as failed, without further calls. Items the run did not change are `unchanged`, as in step 2.
 
 - [ ] **Step 1: Write the failing tests**
-  - "Revert everything stops at the first failed item and puts the others back": items 1 and 2 succeed, 3 fails, 4 waits → 4 never touched, 2 then 1 restored; status `"draft"`, report `autoRevert` with the run id and no items; the run entry has item 3 with its error in `failedItems`, links `"inRelease"` with claims, run outcome `"reverted"`, one event with reason `"reverted"` and none with `"failedItems"`
+  - "Revert everything stops at the first failed item and puts the others back": items 1 and 2 succeed, 3 fails, 4 waits → 4 never touched, 2 then 1 restored; status `"draft"`, report `autoRevert` with the run id and no items; the run entry has item 3 with its error in `failedItems` and `total` 4 with `counts` `{ succeeded: 2, skipped: 0, failed: 1 }`, links `"inRelease"` with claims, run outcome `"reverted"`, one event with reason `"reverted"` and none with `"failedItems"`
   - "a failing item is tried three times": fails twice, then works → `"succeeded"`, no revert; three failures → `apply` count 3
   - "a published item returns to its previous revision, or goes offline"; "an unpublished one is published again"; "skipped and unchanged failed items are left alone": `undoOutcome` `"unchanged"`
   - "an item that could not be restored makes the release Reverted": `revertFailed`, `undo.counts.failed` 1, links finished, claims free

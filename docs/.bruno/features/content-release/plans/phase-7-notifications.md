@@ -8,7 +8,7 @@
 
 **Tech Stack:** `@webiny/notifications`, `@webiny/notifications-integrations`, `SendMailUseCase` from `@webiny/api-mailer`, `ListUsersUseCase` and `PublicUrls` from `@webiny/api-core`.
 
-**Spec:** [spec.md](../spec.md) section 9, section 6 (who is notified on failures), section 3 ("Remove eligibility"), section 12 (times). Decisions D30, D31, D39, D44, D63, D72, D73, D92, D98, D108. Design screens 7a and 7b; where they differ, the spec applies. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
+**Spec:** [spec.md](../spec.md) section 9, section 6 (who is notified on failures), section 3 ("Remove eligibility"), section 12 (times). Decisions D30, D31, D39, D44, D63, D72, D73, D92, D98, D108, D122. Design screens 7a and 7b; where they differ, the spec applies. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
 
 ## Global Constraints
 
@@ -108,34 +108,34 @@ interface CheckErrorItem { title: string; message: string }
 | Event | Title | Snippet |
 | --- | --- | --- |
 | Early check failed | Early check failed: R | 2 errors. The release is still scheduled. |
-| Final check failed | Final check failed: R | 2 errors. Nothing was published. |
-| Final check failed, `report.check` null | Final check failed: R | The final check could not be completed. Nothing was published. (`report.error.message`, no count) |
-| Run, `failedItems` | R: 3 items failed | Changes that succeeded are live. |
+| Final check failed | Final check failed: R | 2 errors. Nothing ran. |
+| Final check failed, `report.check` null | Final check failed: R | The final check could not be completed. Nothing ran. (`report.error.message`, no count) |
+| Run, `failedItems` | R: 3 items failed | 45 changed. (`counts.succeeded`, also "0 changed.") |
 | Run, `stepStopped`, partially released | R: "Build frontend" failed | The release stopped. What earlier steps did stays in place. |
-| Run, `stepStopped`, Draft | R: "Build frontend" failed | The release stopped before publishing anything and is a draft again. |
+| Run, `stepStopped`, Draft | R: "Build frontend" failed | The release stopped before it changed any content and is a draft again. |
 | Run, `reverted`, Draft | R was reverted | The content was put back. The release is a draft again. |
 | Run, `reverted`, Reverted, all restored (retry) | R was reverted | The content was put back. |
 | Run, `reverted`, `unresolvedUndoCount` 2 | R was reverted | 2 items or steps could not be restored. |
 | Run, `license` | R did not run | There is no valid Content Releases license. The release is a draft again. |
-| Item withdrawn | Withdrawn from R | A withdrew I. |
+| Item withdrawn | Withdrawn from R | I, by A |
 | Item withdrawn, `automatic` | Withdrawn from R | I was edited by A and is no longer part of the release. |
-| Revision replaced | Revision replaced: R | A replaced #6 of I with #7. |
-| Revision replaced, same or no revision number | Revision replaced: R | A marked I again. |
+| Revision replaced | Revision replaced: R | I, #6 → #7 |
+| Revision replaced, same or no revision number | Revision replaced: R | I, marked again by A |
 | Eligibility removed | Removed from eligible content: I | A removed I from eligible content. |
 
-If a replacement changes the action and the release has "Release Content", the snippet adds "The release will now publish it." or "… unpublish it."; for redirects "turn it on" and "turn it off".
+If a replacement changes the action and the release has "Release Content", the snippet and the headline of the email add "The release will now publish it." or "… unpublish it."; for redirects "turn it on" and "turn it off". In the snippet a full stop comes before it.
 
 | Event | Tag, tone | Headline | What happens next | Items |
 | --- | --- | --- | --- | --- |
-| Early check failed | Early check failed, failure | R has 2 errors and cannot run until they are fixed. | It is scheduled for 3 Dec 2026, 15:00 UTC and is checked again at that time. If the check still fails, nothing is published. If you change its items, run time or steps, schedule it again. | errors |
-| Final check failed | Final check failed, failure | R did not run because its final check failed. | Nothing was published. The release is a draft again. Fix the errors, then schedule it or run it. | errors |
-| Final check failed, `report.check` null | Final check failed, failure | R did not run because its final check failed. | The final check could not be completed. (`report.error.message`) Nothing was published. The release is a draft again. Schedule it again or run it. | – |
-| `failedItems` | Items failed, failure | 3 items of R failed. | Changes that succeeded are live. You can retry or undo the release until 3 Dec 2026, 21:00 UTC. (Without a deadline: "You can retry or undo the release." When `release.canUndo(now)` is false, for example without "Release Content" and without a step that has an undo: "You can retry the release …".) | failed items with their error |
-| `stepStopped` | Release stopped, failure | "Build frontend" failed and stopped R. | Partially released: as the snippet, then the retry sentence of the row above. Draft: The release stopped before publishing anything and is a draft again. What earlier steps did stays in place. | the step with its error |
+| Early check failed | Early check failed, failure | R won't run unless 2 items are fixed. ("… unless 2 errors are fixed." when a step is no longer available, because a step is not an item) | The check at 3 Dec 2026, 14:30 UTC found 2 errors. The release is scheduled for 3 Dec 2026, 15:00 UTC. If the errors are still there at that time, nothing runs. If a fix returns the release to Draft, schedule it again. ("1 error … If the error is still there …"; the time is that of the check in `release`) | errors |
+| Final check failed | Final check failed, failure | R did not run because its final check failed. | Nothing ran. The release is a draft again. Fix the errors, then schedule it or run it. | errors |
+| Final check failed, `report.check` null | Final check failed, failure | R did not run because its final check failed. | The final check could not be completed. (`report.error.message`) Nothing ran. The release is a draft again. Schedule it again or run it. | – |
+| `failedItems` | Items failed, failure | 3 items of R failed. | The other changes stay in place. (Left out when `counts.succeeded` is 0) You can retry or undo the release until 3 Dec 2026, 21:00 UTC. (Without a deadline: "You can retry or undo the release." When `release.canUndo(now)` is false, for example without "Release Content" and without a step that has an undo: "You can retry the release …".) | failed items with their error |
+| `stepStopped` | Release stopped, failure | "Build frontend" failed and stopped R. | Partially released: as the snippet, then the retry sentence of the row above. Draft: The release stopped before it changed any content and is a draft again. What earlier steps did stays in place. | the step with its error |
 | `reverted` | Release reverted, failure | R failed and was reverted. | The snippet. With unresolved ones, also: Open the release to retry the undo. | failed items, else the step that decided it; then each step whose undo failed |
-| `license` | Release did not run, failure | R did not run because there is no valid Content Releases license. | Nothing was published. The release is a draft again. Renew the license, then schedule it again. | – |
-| Item withdrawn | Item withdrawn, info | the snippet | The release is a draft now and does not run on its own. Check it, then schedule it or run it. | – |
-| Revision replaced | Revision replaced, info | the snippet | same as above | – |
+| `license` | Release did not run, failure | R did not run because there is no valid Content Releases license. | Nothing ran. The release is a draft again. Renew the license, then schedule it again. | – |
+| Item withdrawn | Item withdrawn, info | A withdrew I from R. For `automatic` the snippet | The release is a draft now and does not run on its own. Check it, then schedule it or run it. | – |
+| Revision replaced | Revision replaced, info | A replaced #6 of I with #7 in R. Same or no revision number: A marked I again in R. | same as above | – |
 | Eligibility removed | Removed from eligible content, info | the snippet | It cannot be added to a release. To release it later, mark it as eligible again. | – |
 
 - Button: "Open the release"; for the last row "Open the content".
@@ -149,6 +149,9 @@ If a replacement changes the action and the release has "Release Content", the s
   - One test per row of both tables, comparing every field
   - "names undo only when it is possible": a release without an undo → "You can retry the release until …", for `failedItems` and `stepStopped`
   - "a final check without a result shows the message and no count": `check` null → no digit and no `undefined` in any field
+  - "the early check email names the time of the check and the run time, both in UTC"; "it counts items, and errors when a step is no longer available"; "nobody is greeted by name": all recipients share one email
+  - "no text says that nothing was published or that changes are live": a release can also unpublish, or have no "Release Content"
+  - "a run in which every item failed says nothing about other changes in the email"
   - "no snippet and no title contains a time": over all rows
   - `relevantOn`: early check → `runAt`; `failedItems` and `stepStopped` on a partially released release → `undoDeadline`; every other row → null
   - "lists 10 of 12 failed items and 2 more"; "one error, one item in the singular"; "an unavailable step without item errors is 1 error"

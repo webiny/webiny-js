@@ -65,9 +65,9 @@ Building releases, the readiness check run and the check after a change (phase 3
 Order of `MarkEligible`:
 
 1. `ensureCanMark`, then `handler.describe(ref)`, then `handler.getOwnSchedules([ref])`; any schedule → `ReleaseTargetHasScheduleError` with its `actionType` in `data` (both kinds: `"publish"`).
-2. Read claim and marker with `getManyWithMarkers`. **A marker:** `ReleaseTargetLockedError`, before any write and whatever the claim says. **No claim:** generate the link id, **take the lock of that new link**, `claim`; when it is lost, fail with `ReleaseLinkBusyError`. Save the record, `confirm` the claim; when that fails, delete the record and fail with `ReleaseLinkBusyError`. Only then release the lock. Another marker that finds this claim needs the same lock, so it cannot take an unfinished marking for an orphan.
+2. Read claim and marker with `getManyWithMarkers`. **A marker:** `ReleaseTargetLockedError` with the cause `"retryOrUndo"`, before any write, whatever the claim says and whichever revision is marked (D122). **No claim:** generate the link id, **take the lock of that new link**, `claim`; when it is lost, fail with `ReleaseLinkBusyError`. Save the record, `confirm` the claim; when that fails, delete the record and fail with `ReleaseLinkBusyError`. Only then release the lock. Another marker that finds this claim needs the same lock, so it cannot take an unfinished marking for an orphan.
 3. **Claim found:** take the lock of the claimed link, read the link. Missing or finished → take the new link's lock too, `takeOver` instead of `claim`, and continue as in 2, holding both. Open → replace.
-4. **Replace:** when the link is in a release, take its lock and read the release. Running → `ReleaseTargetLockedError`; busy (contracts.md, rule 7) → `ReleaseBusyError`. `ApplyItemChange` does the writes. Publish `ReleaseItemReplacedEvent`, and `ReleaseReturnedToDraftEvent` when it was Scheduled.
+4. **Replace:** when the link is in a release, take its lock and read the release. Running → `ReleaseTargetLockedError` with the cause `"run"`; busy (contracts.md, rule 7) → `ReleaseBusyError`. `ApplyItemChange` does the writes. Publish `ReleaseItemReplacedEvent`, and `ReleaseReturnedToDraftEvent` when it was Scheduled.
 5. The same revision with the same action and the same `savedOn` changes nothing and publishes nothing: `replaced` is false.
 
 If anything fails after a won claim and before the record is saved, release the claim.
@@ -87,11 +87,11 @@ If anything fails after a won claim and before the record is saved, release the 
   - "keeps its place in a Draft release and resets the check": `releaseId` unchanged, `isReplaced` true, new check token, one `ReleaseItemReplacedEvent`, no `ReleaseReturnedToDraftEvent`
   - "returns a Scheduled release to Draft and keeps the run time": status `"draft"`, both events
   - "is refused while the release is Running": `ContentReleases/Target/Locked`; the record is unchanged
-  - "is refused while a retry or undo changes the target" (a placed marker): `ContentReleases/Target/Locked`, for an unmarked target, an eligible one and one in another Draft release; no record, claim or event; works again once the marker is removed
+  - "is refused while a retry or undo changes the target" (a placed marker): `ContentReleases/Target/Locked`, `data.cause` `"retryOrUndo"`, message "This content is locked until a retry or undo of its release finishes.", for an unmarked target, an eligible one and one in another Draft release, each with the revision of the marker and with another one; no record, claim or event; works again once the marker is removed
   - "is refused while the release is busy": `ContentReleases/Release/Busy`
   - "marking the same revision again does nothing": `replaced` false, no event
   - "releases every lock, also after a failure": the next call succeeds
-  - Preview: "is allowed and names the action"; "is not allowed, with the code as reason" for each refusal above; "names the detail": `reasonDetail` `"invalid"`, `"notApproved"`, `"publishSchedule"`, `"unpublishSchedule"`, one case each, `"publishSchedule"` for a target with both schedules, and null for every other reason; "shows what it replaces, with the release name, also for a user who cannot view releases"
+  - Preview: "is allowed and names the action"; "is not allowed, with the code as reason" for each refusal above; "names the detail": `reasonDetail` `"invalid"`, `"notApproved"`, `"publishSchedule"`, `"unpublishSchedule"`, one case each, `"publishSchedule"` for a target with both schedules; `"run"` and `"retryOrUndo"` for `Target/Locked`; null for every other reason; "shows what it replaces, with the release name, also for a user who cannot view releases"
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement.** `GetMarkingPreview` reuses `describe`, `getOwnSchedules`, claim and marker, and writes nothing.
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -153,6 +153,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
   - Locked by a retry or undo (a marker of `op-1` and release A, link finished, no claim), with and without the license
     - "refuses an update of the revision in the marker, and allows another revision": `ContentReleases/Target/Locked`; "a redirect is always refused"
     - "refuses a delete of any revision, and of 50 targets with one marker among them"
+    - "names the cause": `data.cause` `"retryOrUndo"` with its message for a marker, `"run"` for a Running release, for an update, a delete and a schedule
     - "allows the update inside the run scope of release A, but not of another; the delete in neither"; "allows both once the marker is removed or has expired"
     - "a marker without a claim decides without another read, and for a delete any marker does": one `getMany`, no index, operation, release or link read
     - "**the scope of release A passes although the target is in a Running release B**": marker of A, claim of B, operation key `run:op-2` for B
