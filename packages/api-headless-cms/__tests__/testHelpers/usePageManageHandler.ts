@@ -167,8 +167,8 @@ const listPagesQuery = (model: CmsModel) => {
 
 const createPageMutation = (model: CmsModel) => {
     return /* GraphQL */ `
-        mutation CreatePage($data: ${model.singularApiName}Input!) {
-            createPage: create${model.singularApiName}(data: $data) {
+        mutation CreatePage($data: ${model.singularApiName}Input!, $options: CreateCmsEntryOptionsInput) {
+            createPage: create${model.singularApiName}(data: $data, options: $options) {
                 data {
                     ${pageFields}
                 }
@@ -182,6 +182,32 @@ const updatePageMutation = (model: CmsModel) => {
     return /* GraphQL */ `
         mutation UpdatePage($revision: ID!, $data: ${model.singularApiName}Input!) {
             updatePage: update${model.singularApiName}(revision: $revision, data: $data) {
+                data {
+                    ${pageFields}
+                }
+                ${errorFields}
+            }
+        }
+    `;
+};
+
+const createPageFromMutation = (model: CmsModel) => {
+    return /* GraphQL */ `
+        mutation CreatePageFrom($revision: ID!, $data: ${model.singularApiName}Input) {
+            createPageFrom: create${model.singularApiName}From(revision: $revision, data: $data) {
+                data {
+                    ${pageFields}
+                }
+                ${errorFields}
+            }
+        }
+    `;
+};
+
+const publishPageMutation = (model: CmsModel) => {
+    return /* GraphQL */ `
+        mutation PublishPage($revision: ID!) {
+            publishPage: publish${model.singularApiName}(revision: $revision) {
                 data {
                     ${pageFields}
                 }
@@ -222,6 +248,18 @@ export const usePageManageHandler = (params: GraphQLHandlerParams) => {
         async updatePage(variables: Record<string, any>, headers: Record<string, any> = {}) {
             return await contentHandler.invoke({
                 body: { query: updatePageMutation(model), variables },
+                headers
+            });
+        },
+        async createPageFrom(variables: Record<string, any>, headers: Record<string, any> = {}) {
+            return await contentHandler.invoke({
+                body: { query: createPageFromMutation(model), variables },
+                headers
+            });
+        },
+        async publishPage(variables: Record<string, any>, headers: Record<string, any> = {}) {
+            return await contentHandler.invoke({
+                body: { query: publishPageMutation(model), variables },
                 headers
             });
         }

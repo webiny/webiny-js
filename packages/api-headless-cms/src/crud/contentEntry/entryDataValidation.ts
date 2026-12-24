@@ -371,7 +371,12 @@ const executeFieldValidation = async <TValues extends CmsEntryValues = CmsEntryV
                 ? fieldData
                 : [fieldData];
             for (const index in values) {
-                const templateValue = values[index]?.[template.gqlTypeName];
+                // Only `validate` input is keyed by gqlTypeName; all other values carry the _templateId.
+                const item = values[index];
+                if (item?._templateId && item._templateId !== template.id) {
+                    continue;
+                }
+                const templateValue = item?._templateId ? item : item?.[template.gqlTypeName];
                 if (!templateValue) {
                     continue;
                 }
