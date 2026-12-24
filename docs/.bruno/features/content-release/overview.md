@@ -37,7 +37,8 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- Nothing open. The plans were brought in line with D115–D117, reviewed, and the findings applied. The designer's reply to the corrections may bring further changes.
+- Merge the designer's second round of answers (2026-12-24) into the spec and the plans.
+- Plan D118 (no deleting while Running) in phases 2, 6 and 8. Phase 6 still lists it as a known limit. The before-delete and before-trash events it needs exist in `api-headless-cms` and `api-website-builder`.
 
 ### Rules for whoever continues
 

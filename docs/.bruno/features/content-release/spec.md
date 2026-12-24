@@ -2,7 +2,7 @@
 
 Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D117 were added afterwards from the designer's answers and two decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D117) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D118) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -74,7 +74,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 - The marked revision cannot be published directly from the editors or lists; it must be withdrawn first. Other revisions of the target can, if the release will publish the target; the check then warns that the release replaces a newer live revision. If the release will unpublish the target, no revision of it can be published directly. The API still allows direct publishing. If the marked revision is published that way, the release skips the item. If another revision is published, the release replaces it with the marked one, or takes it offline when the item is an unpublish.
 - No revision of the target can be scheduled on its own, in the admin or through the API. The individual scheduling dialog (1h) says that the content is eligible, or in which release it is, and asks to withdraw it first. Its date, time and "Schedule" are disabled.
 - Any update to an eligible draft or redirect withdraws it, also through the API or in another tab. Changes made by the release itself do not count.
-- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updates to them are refused, through the API as well.
+- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well.
 
 ### Withdraw
 
