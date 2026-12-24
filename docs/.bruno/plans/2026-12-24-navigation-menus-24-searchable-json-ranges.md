@@ -27,3 +27,8 @@ Tests: none new. The six failing tests pass again.
 ## Close out
 
 The two files on OpenSearch, types, commit checks, scoped review, build, deploy `api` to dev.
+
+## Status (done)
+
+- `1b4b52e7de`. The six failing tests pass on OpenSearch; build and lint fine. The plan was reviewed by a subagent, the diff by the main session.
+- `api` deployed to dev, but dev runs without OpenSearch, so the tests are the only proof of this fix.
