@@ -233,8 +233,8 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
   - Operation keys: "start is visible to getMany with its type and id"; "start writes only if absent": another operation gets `false` and the key stays, the same operation gets `true`; "finish of another operation keeps the key"; "an expired key is absent"
   - Target markers
     - "place writes free targets and returns the others": `op-1` of `rel-1` holds A; `place([A, B], { operationId: "op-2", releaseId: "rel-2" }, …)` → `[A]`; `getMany` gives A → `op-1`, B → `op-2`, each with its release and the revision of its ref
-    - "placing a target twice with the same operation succeeds"; "two operations placing one target in parallel give one owner"
-    - "renew extends the lifetime by the given time and returns the targets it no longer holds"; "remove leaves another operation's marker"; "an expired marker can be placed by another operation"
+    - "placing a target twice with the same operation succeeds"; "two releases placing one target in parallel give one owner"; "**a later operation of the same release takes over a leftover marker**": `op-1` of `rel-1` holds A, `op-3` of `rel-1` places A → `[]`, the value names `op-3`, and `renew` and `remove` of `op-1` change nothing
+    - "renew extends the lifetime by the given time and returns the targets it no longer holds"; "remove leaves another operation's marker"; "an expired marker can be placed by another release"
   - "every repository reads consistently": a `KeyValueStore` decorator records the options; each `getMany`, that of `getManyWithMarkers` included, had `consistent: true`
   - "an undo and a starting run never both pass": claim and item index in place, then 20 rounds of `Promise.all` over steps 1 and 2 of both columns in contracts.md → in every round at least one side sees the other
 - [ ] **Step 2: Run them** with `yarn test`. Expected: FAIL.

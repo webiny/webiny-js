@@ -160,6 +160,7 @@ class OperationSession {                  // one per iteration; the only way the
     save(release: ContentRelease): Promise<Result<void, ReleaseBusyError | ReleasePersistenceError>>;   // Busy, without a write, when the lock is no longer held
     readonly links: RunLinks;
     canContinue(): boolean;               // lock held, task not aborted, not close to timeout
+    isLockHeld(): boolean;                // `LockRenewal.isHeld()`
 }
 class RunLinks {                          // the links of the release in this iteration
     list(p?: { after?: string }): AsyncIterable<ReleaseLink[]>;   // batches in index order; a link saved in this iteration comes from memory
@@ -221,7 +222,7 @@ type PhaseResult = { type: "done" } | { type: "yield"; waitSeconds: number | nul
 One iteration of the run task:
 
 1. Hold the lock: `renew` with `input.lockOwner`, else `acquire`. Busy → `continue` after `TASK_BUSY_WAIT_SECONDS` with the same input.
-2. Read the release. The operation is no longer active, or has another attempt → release the lock, remove the own operation key, done. From task 9 on it also removes the operation's markers, but only when the operation is no longer active: with another attempt, the newer task still needs them.
+2. Read the release. The operation is no longer active → remove its operation key and, from task 9 on, its markers, release the lock, done. It is active with another attempt → release the lock, done: key and markers belong to the newer task.
 3. Start the renewal, arm the watchdog, save `progressOn`.
 4. Do phase after phase until one yields. The phase follows from the records: an unfinished `undo` → revert or undo (task 8); no run entry with the operation's id → final check; a step without a final status → steps (task 6); otherwise → finish.
 5. Before returning `continue`, with a wait of at least `TASK_CONTINUE_MIN_SECONDS`: stop the renewal, extend the lock to the wait plus `TASK_LOCK_TTL_MS`, pass `lockOwner` on.
@@ -397,20 +398,23 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 
 ```ts
 class TargetMarkers {
-    /** Places markers on `links`, the items still to change, and renews every other marker of the operation. ttlMs: TARGET_MARKER_TTL_MS by default. */
-    hold(p: { session: OperationSession; links: ReleaseLink[]; ttlMs?: number }): Promise<Result<{ blocked: TargetKey[] }, ReleasePersistenceError>>;
-    /** Removes every marker of the operation. Needs no session, because a task also calls it when its operation is already over. */
-    release(p: { owner: MarkerOwner; links: RunLinks }): Promise<Result<void, ReleasePersistenceError>>;
+    /** Places markers on `links`, the items still to change, and renews every other marker of the release. ttlMs: TARGET_MARKER_TTL_MS by default. Fails with ReleaseBusyError once the lock is lost. */
+    hold(p: { session: OperationSession; links: ReleaseLink[]; ttlMs?: number }): Promise<Result<{ blocked: TargetKey[] }, ReleaseBusyError | ReleasePersistenceError>>;
+    /** Removes every marker of the operation. Needs no session, because a task also calls it when its operation is already over. Stops when the lock is lost. */
+    release(p: { owner: MarkerOwner; links: RunLinks; renewal: LockRenewal }): Promise<Result<void, ReleasePersistenceError>>;
 }
 ```
 
 `UndoRelease` and `RetryUndo` start like `StartReleaseRun`, without a license report and without a final check.
 
-**Markers.** One write per target, so the task places them, not the request: `TargetMarkers.hold` is steps 1 to 3 of "Undo and retry against a starting run", called at the start of every iteration that still changes content. Blocked are targets that another operation has marked or that are in a Running release.
-- **The markers are the content lock** (D120). An undo holds the items the run changed, a retry undo the failed ones that are not dismissed. Both methods find the operation's own markers by reading those of all items of the release in batches, so finished items stay locked while later items, steps and step undos run. Before a step or its undo is called for the first time, `hold` gets no links and the longer `ttlMs`.
+**Markers.** One write per target, so the task places them, not the request: `TargetMarkers.hold` is steps 1 to 3 of "Undo and retry against a starting run", called before anything else while nothing has been changed yet, and at the start of every iteration that applies or puts back items. An iteration that only goes on with another step does not call it: the default lifetime would cut the longer one set for that step. Blocked are the targets in `links` that another release has marked or that are in a Running release.
+- **The markers are the content lock** (D120). An undo holds the items the run changed, a retry undo the failed ones that are not dismissed. Both methods find the operation's own markers by reading those of all items of the release in batches, so finished items stay locked while later items, steps and step undos run. Before a step or its undo is called for the first time, `hold` gets no links and the longer `ttlMs`, before `startedOn` is saved.
+- Before it returns, `hold` removes its own marker from every target in `links` that is in a Running release: the operation will not change it.
+- **Leftovers.** `hold` takes over every marker that names its own release but another operation, on whatever item, and `release` then removes them with the rest. This is safe, because the task holds the release lock, so no other operation of this release is alive (contracts.md, "Undo and retry against a starting run").
+- **Lost lock.** A task that no longer holds the lock (`LockRenewal.isHeld()`) places, renews, takes over and removes no marker. `hold` and `release` check this before every write, so they call the repository with one target at a time. The `LockRenewal` of an iteration exists from the moment the lock is taken, also before `start()`.
 - `release` runs at every end: after the final save, on a refused start, when the task gives up, and when a task finds that its operation is over. A plain run never places markers and skips it.
 - Nothing changed yet (no link has a result of this operation, no step of a retry has started) and something is blocked → remove the own markers, `refuseOperation` with the code `ContentReleases/Target/Busy`, end. The release then shows it in `operationReport.error`.
-- Otherwise the operation was interrupted longer than its markers lasted. The blocked items fail with `ContentReleases/Target/Busy` and the rest continues; "Retry undo" or another retry covers them. Waiting instead could let two interrupted operations wait for each other.
+- Otherwise the operation was interrupted longer than its markers lasted, another release started between two iterations, or a retry reverts. The blocked items fail with `ContentReleases/Target/Busy` and the rest continues; "Retry undo" or another retry covers them. Waiting instead could let two interrupted operations wait for each other.
 
 **Preview:** `total` is the number of items the undo would change. An item has changed when `exists`, `isLive` or `liveRevisionId` differs from `resultState`; `savedOn` does not count (contracts.md, "Types"). One `getLiveState` per handler.
 
@@ -423,13 +427,13 @@ class TargetMarkers {
   - "**an item whose result was never saved is restored**": the run was killed after `apply` and given up
   - "undoes to the state before the run, not before the retry"
   - Steps: "a release without Release Content is undone only if a step has an undo", and places no markers; "undo gets the latest state of each step across the run and its retries"; "a step undo runs as the user who started the undo"
-  - Markers: "refuses while a target is in a Running release": `operationReport` `{ type: "undo", error.code: "ContentReleases/Target/Busy" }`, status `"released"`, `undo` null, no marker left, content untouched, and the undo can be started again; "a target in a Draft or Scheduled release does not block, and that release's check is reset"; "refuses while another undo holds the target"; "a run of another release that starts meanwhile fails its final check"; "markers are gone at the end, also after a failure"; "a resumed undo renews its markers and fails only the blocked items"; "before a step undo with a limit of 2 hours the markers last 2.5 hours"
+  - Markers: "refuses while a target is in a Running release": `operationReport` `{ type: "undo", error.code: "ContentReleases/Target/Busy" }`, status `"released"`, `undo` null, no marker left, content untouched, and the undo can be started again; "a target in a Draft or Scheduled release does not block, and that release's check is reset"; "refuses while the undo of another release holds the target"; "an undo that is refused because release B is Running does not make B's redirect fail": B switches it while the markers of A are in place (fake redirect); "a run of another release that starts meanwhile fails its final check"; "markers are gone at the end, also after a failure"; "a resumed undo renews its markers and fails only the blocked items"; "a resumed undo and a revert in a retry keep no marker on a target in a Running release" (the retry in task 10); "**a leftover marker of the same release does not block the next operation**": killed between the final save and the removal, for a retry followed by an undo and an undo followed by a retry undo → it starts at once, and no marker is left at its end, also on items it does not change; "a leftover of another release does block"; "a task that lost its lock inside `hold` or `release` writes nothing more"; "a crash between renewing the markers for a step and saving `startedOn` repeats the renewal"; "a second iteration that waits for a step does not shorten the markers"; "before a step undo with a limit of 2 hours the markers last 2.5 hours"
   - Content lock (through the guard and marking use cases, called inside the fake `restore` and the fake step undo)
-    - "**an undo locks the items the run changed until it ends**": update of the marked revision, delete, mark and withdraw → `ContentReleases/Target/Locked`, for an item not yet restored, one already restored, and during a step undo; all work after the end; a skipped item of the release is never locked
+    - "**an undo locks the items the run changed until it ends**": update of the marked revision, delete and mark → `ContentReleases/Target/Locked`, for an item not yet restored, one already restored, and during a step undo; all work after the end; withdrawing it from another Draft release works meanwhile, and the undo goes on; a skipped item of the release is never locked
     - "a retry undo locks only what is still to restore"
     - "a refused undo, one with failed items and one that gives up leave nothing locked"
     - "an undo can switch a redirect that is in another release, also while that release is in its final check" (fake redirect)
-    - "content is not locked before the task has started"; "after a crash it is locked until the marker expires, and again when the operation continues"; "a late task of an older attempt removes no markers"
+    - "content is not locked before the task has started"; "after a crash it is locked until the marker expires, and again, for the items still to do, when the operation continues"; "a late task of an older attempt removes no markers"
   - "a failed item gives Reverted with one unresolved": outcome `"failed"`, its error stored
   - Retry undo: "handles only failed, not dismissed items and steps"; "works after the deadline"; "ends with nothing unresolved when all succeed"; "a deleted previous revision keeps failing and can be dismissed"
   - Dismiss: "an unknown, foreign or restored item, and a step without a failed undo, are refused": `ContentReleases/Release/ValidationError`; "is one write for 100 items"; "after dismissing all, retry undo is refused"
@@ -467,7 +471,7 @@ class TargetMarkers {
   - "is offered on every Partially released release within the window, whatever If items fail says"; "is refused after the deadline and for a Released release": `InvalidStatus`
   - "a step that is no longer available refuses the retry, but only from the starting point on": `ContentReleases/Step/NotAvailable` with `stepIds`
   - "a revert in a retry": all items of the run go back, `"reverted"`, never Draft; "**a task killed while reverting a retry continues to revert**"
-  - "**a retry locks the failed items only**", until its last step has ended: update, delete, mark and withdraw → `ContentReleases/Target/Locked` for the failed item, all allowed for one that succeeded; "a retry that starts after Release Content locks nothing"; "a refused retry leaves nothing locked"
+  - "**a retry locks the failed items only**", until its last step has ended: update, delete and mark → `ContentReleases/Target/Locked` for the failed item, all allowed for one that succeeded; "a retry that starts after Release Content locks nothing"; "a refused retry leaves nothing locked"
   - "**a retry that reverts locks the items it puts back, before the first one is changed**", also when it started after Release Content; "an item that is in a Running release by then fails with `ContentReleases/Target/Busy`, the others go back, and Retry undo restores it later"; "nothing is locked afterwards"
   - "an item that fails again keeps the release Partially released, with one event per retry"
   - "is refused while a target is in a Running release": the run history has no new entry, and `operationReport` has the type `"retry"` and the error
@@ -564,7 +568,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - After `apply` succeeded, the task trusts it over a read that shows the old state. The state read **before** a change can be equally old if someone published the target within the replication delay; undo would then restore the older one.
 - Undo leaves content in the trash alone and reports it as restored when it was offline before the run. The trash keeps the published record, so restoring the content from the trash later puts the released revision live again.
 - A step's call that ran out of time cannot be cancelled. Its work may still happen.
-- The resumed attempt starts at least 20 minutes after the last sign of life on AWS. The content of a Running release stays locked until then. For a retry or undo the lock is the marker, which lasts 30 minutes from its last renewal, or 30 minutes longer than the time limit of the step being called; if the operation resumes later than that, its content is unlocked in between.
+- The resumed attempt starts at least 20 minutes after the last sign of life on AWS. The content of a Running release stays locked until then. For a retry or undo the lock is the marker, which lasts 30 minutes from its last renewal, or 30 minutes longer than the time limit of the step being called; if the operation resumes later than that, its content is unlocked in between, and items already done are not locked again.
 - A retry or undo locks its content only when the task has placed the markers, a moment after the click and later for a large release. The items that a retry puts back are locked from the start of that revert.
 
 ## Not verified

@@ -105,14 +105,15 @@ If anything fails after a won claim and before the record is saved, release the 
 
 **Interfaces:** Produces: `WithdrawUseCase`, `RemoveEligibilityUseCase`.
 
-Rights on the target when withdrawing: call `handler.describe(ref)` and refuse only for `ReleaseTargetNotAuthorizedError` and `ReleaseTargetNotSupportedError`. "Not ready" and "not found" do not matter, so invalid or deleted content can still be withdrawn. Contracts fix the order inside `describe` for this. After the rights, claim and marker are read together; a marker refuses with `ReleaseTargetLockedError`. `RemoveEligibility` ignores markers: it is an action on the eligible list and does not touch the content.
+Rights on the target when withdrawing: call `handler.describe(ref)` and refuse only for `ReleaseTargetNotAuthorizedError` and `ReleaseTargetNotSupportedError`. "Not ready" and "not found" do not matter, so invalid or deleted content can still be withdrawn. Contracts fix the order inside `describe` for this. Neither use case reads markers: they change link and release records, not the content (D121).
 
 - [ ] **Step 1: Write the failing tests**
   - Withdraw
     - "deletes an eligible record and frees the target": no record, no claim; marking again works
     - "leaves a Draft release": item index and record gone, `itemCount` one lower, new check token, `ReleaseItemWithdrawnEvent` with `automatic` false
     - "returns a Scheduled release to Draft", with both events and the run time kept
-    - "is refused while the release is Running": `ContentReleases/Target/Locked`; "… and while a retry or undo of another release changes the target", also for an eligible item; the record is unchanged
+    - "is refused while the release is Running": `ContentReleases/Target/Locked`; the record is unchanged
+    - "works while a retry or undo of another release changes the target" (a placed marker), for an eligible item and one in a Draft release; the marker stays
     - "needs the permission and the publish right": two cases, `Release/NotAuthorized` and `Target/NotAuthorized`
     - "works for deleted and for invalid content"
     - "fails for a target that is not marked": `ContentReleases/Link/NotFound`
@@ -138,8 +139,8 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 
 | Use case | Applies when |
 | --- | --- |
-| `GuardTargetUpdate` | the target has a marker for `ref.revisionId`, and the run scope is not active for the release in it. Without a marker: the link is open, `isMarkedRevision(ref.revisionId)`, the release is Running (operation key or record), and the run scope is not active for it. Checked with and without the license. |
-| `GuardTargetsDelete` | one of the targets has a marker or an open link whose release is Running, whatever the revision (D118), so neither the revision in the marker nor `isMarkedRevision` is asked. Running and the run scope as for `GuardTargetUpdate`; checked with and without the license. One `getMany` each for claims with markers, item index, operation keys and releases. One locked target refuses the whole call. |
+| `GuardTargetUpdate` | the target has a marker for `ref.revisionId`, or its open link is for `ref.revisionId` (`isMarkedRevision`) and in a Running release (operation key or record); and the run scope is active for neither of these releases. Checked with and without the license. |
+| `GuardTargetsDelete` | one of the targets has a marker or an open link whose release is Running, whatever the revision (D118), so neither the revision in the marker nor `isMarkedRevision` is asked. A marker refuses without another read. Running as for `GuardTargetUpdate`; the run scope is not asked. Checked with and without the license. One `getMany` each for claims with markers, item index, operation keys and releases. One locked target refuses the whole call. |
 | `WithdrawUpdatedTarget` | licensed, open link, marked revision, and the run scope is not active for the link's own release. Markers are not read: the undo of release A withdraws a redirect from release B. Same `ApplyItemChange` and events as Withdraw, `automatic` true, no rights check. |
 | `ResetTargetsCheck` | licensed; claims of all targets in one `getMany`, links in one, then one token reset per distinct release, in parallel, except the release whose run scope is active. |
 | Schedule refusal | the handler maps the namespace to a target with an open link, for both actions and any revision: `ReleaseTargetInReleaseError`. A target with a marker is refused too, with or without an open link: `ReleaseTargetLockedError`. Claim and marker come from one `getManyWithMarkers`. Without the license only when the release is Running or there is a marker. |
@@ -147,15 +148,17 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 - [ ] **Step 1: Write the failing tests**
   - "refuses an update of the marked revision while Running": `ContentReleases/Target/Locked`, with and without the license
   - "allows an update of another revision of the same entry", "allows it in Draft and Scheduled", "allows it inside the run scope of that release, but not of another"
-  - "refuses a delete while Running, for the marked revision, another revision and a ref without a revision": `ContentReleases/Target/Locked`, with and without the license; "allows it in Draft and Scheduled, in a finished release that no retry or undo is changing, and for an unmarked target"; "allows it inside the run scope of that release, but not of another"
+  - "refuses a delete while Running, for the marked revision, another revision and a ref without a revision": `ContentReleases/Target/Locked`, with and without the license; "allows it in Draft and Scheduled, in a finished release that no retry or undo is changing, and for an unmarked target"; "refuses it inside the run scope too"
   - "one locked target of 50 refuses the call"; "1 and 50 targets take the same number of reads": one each of claims with markers, item index, operation keys and releases, and no link record; "an unmarked target takes one key-value read, for update and delete, and so do 50"; "a failed read refuses the update and the delete": `ContentReleases/Release/PersistenceError`
   - Locked by a retry or undo (a marker of `op-1` and release A, link finished, no claim), with and without the license
     - "refuses an update of the revision in the marker, and allows another revision": `ContentReleases/Target/Locked`; "a redirect is always refused"
     - "refuses a delete of any revision, and of 50 targets with one marker among them"
-    - "allows both inside the run scope of release A, but not of another"; "allows both once the marker is removed or has expired"
-    - "a marker decides without another read": one `getMany`, no index, operation, release or link read
+    - "allows the update inside the run scope of release A, but not of another; the delete in neither"; "allows both once the marker is removed or has expired"
+    - "a marker without a claim decides without another read, and for a delete any marker does": one `getMany`, no index, operation, release or link read
     - "**the scope of release A passes although the target is in a Running release B**": marker of A, claim of B, operation key `run:op-2` for B
-    - "a mixed call": one target with a marker inside its scope, one held by a Running release → refused
+    - "**the scope of Running release B passes although release A has a marker on the target**", for an update; outside both scopes it is refused
+    - "a marker for revision 2 does not allow an update of revision 3, which a Running release holds"; the same update passes when that release is a Draft
+    - "a mixed call": a delete of one target without a marker, one with a marker and one held by a Running release → refused, and nothing is read after the first call
   - "withdraws after an update of the marked revision", "keeps the record after an update of another revision", "does nothing without the license"
   - "a busy release keeps the record and returns ReleaseBusyError"
   - "resets the check of the release that holds the target": token changed, release record not written, status still `"scheduled"`
