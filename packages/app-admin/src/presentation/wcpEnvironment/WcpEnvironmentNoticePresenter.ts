@@ -2,7 +2,7 @@ import { makeAutoObservable } from "mobx";
 import { WcpService } from "~/features/wcp/abstractions.js";
 import { WcpEnvironmentNoticePresenter as Abstraction } from "./abstractions.js";
 
-const LABEL = "Non-production environment";
+const LABEL = "Non-production";
 
 class WcpEnvironmentNoticePresenterImpl implements Abstraction.Interface {
     constructor(private wcpService: WcpService.Interface) {
