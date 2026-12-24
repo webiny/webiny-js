@@ -11,7 +11,7 @@ import { resolvePglite } from "@webiny/project-extensions-standalone/extensions/
 import { type ResolvedPglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { PGLITE_CONNECTION } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { PGLITE_CONNECTION } from "../serve/pgliteConnection.js";
 import { resolveTenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { toTenantStoragePostgresConnectionEnv } from "@webiny/project-extensions-standalone/extensions/index.js";
 

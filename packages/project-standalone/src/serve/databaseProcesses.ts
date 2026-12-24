@@ -9,7 +9,8 @@ export interface DatabaseProcesses {
     specs: IServerProcessSpec[];
     /**
      * Resolves once every database accepts connections, with the api's environment set for them:
-     * the default PGlite's `WEBINY_PG_PORT`, and `WEBINY_TENANT_STORAGES` for the extra storages.
+     * the default PGlite's whole `WEBINY_PG_*` connection, and `WEBINY_TENANT_STORAGES` for the
+     * extra storages.
      * The api is spawned after it, with the environment as it is then.
      */
     ready: Promise<void>;

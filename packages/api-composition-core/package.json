@@ -51,6 +51,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@webiny/build-tools": "0.0.0",
     "@webiny/di": "^2.0.0",
+    "@webiny/wcp": "0.0.0",
     "jsonwebtoken": "^9.0.3",
     "rimraf": "^6.1.4",
     "typescript": "^7.0.2",
