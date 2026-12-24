@@ -162,7 +162,7 @@ describe("convert where to elasticsearch query", () => {
                         filter: [
                             {
                                 range: {
-                                    id: {
+                                    "id.keyword": {
                                         gt: 50
                                     }
                                 }
@@ -197,7 +197,7 @@ describe("convert where to elasticsearch query", () => {
             filter: [
                 {
                     range: {
-                        id: {
+                        "id.keyword": {
                             gt: 50
                         }
                     }
@@ -270,7 +270,7 @@ describe("convert where to elasticsearch query", () => {
                         filter: [
                             {
                                 range: {
-                                    id: {
+                                    "id.keyword": {
                                         gt: 50
                                     }
                                 }
@@ -368,7 +368,7 @@ describe("convert where to elasticsearch query", () => {
                         filter: [
                             {
                                 range: {
-                                    id: {
+                                    "id.keyword": {
                                         gt: 50
                                     }
                                 }
@@ -439,7 +439,7 @@ describe("convert where to elasticsearch query", () => {
             filter: [
                 {
                     range: {
-                        id: {
+                        "id.keyword": {
                             gte: 2
                         }
                     }
@@ -498,7 +498,7 @@ describe("convert where to elasticsearch query", () => {
             filter: [
                 {
                     range: {
-                        id: {
+                        "id.keyword": {
                             gte: 2
                         }
                     }
@@ -594,7 +594,7 @@ describe("convert where to elasticsearch query", () => {
             filter: [
                 {
                     range: {
-                        id: {
+                        "id.keyword": {
                             gt: 50
                         }
                     }
