@@ -8,6 +8,9 @@ export interface ICreateThreadParams {
     mentions?: string[];
 }
 
+// Which threads the panel lists: the open ones, or the resolved ones.
+export type CommentsView = "open" | "resolved";
+
 export interface ICommentsViewModel {
     loading: boolean;
     error: string | null;
@@ -18,6 +21,7 @@ export interface ICommentsViewModel {
     activeLocator: string | null;
     /** When set, the panel shows only threads anchored to this field's locator. */
     filterLocator: string | null;
+    view: CommentsView;
     /** Thread to visually highlight + scroll to (e.g. arriving from a notification deep-link). */
     highlightThreadId: string | null;
     /** Open (unresolved) threads whose anchor still exists. */
@@ -27,7 +31,8 @@ export interface ICommentsViewModel {
     /** Resolved threads. */
     resolvedThreads: CollabThread[];
     unresolvedCount: number;
-    fieldCount: number;
+    // "across 2 fields", or "" while no open thread is on a field.
+    fieldSummary: string;
     /** Number of open threads per field locator, for the per-field comment control. */
     threadCountByLocator: Record<string, number>;
     /** Locator of the field whose threads the open panel is filtered to, or null. */
@@ -55,6 +60,7 @@ export interface ICommentsPresenter {
     toggleField(locator: string): void;
     /** Remove the field filter and show all threads again. */
     clearFieldFilter(): void;
+    setView(view: CommentsView): void;
     setActiveLocator(locator: string | null): void;
     openAndHighlight(threadId: string): void;
     clearHighlight(): void;

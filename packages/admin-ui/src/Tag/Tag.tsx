@@ -17,7 +17,7 @@ const tagVariants = cva(
     {
         variants: {
             isInteractive: {
-                true: "cursor-pointer"
+                true: "cursor-pointer focus-visible:ring-lg focus-visible:ring-primary-dimmed"
             },
             isDismissible: {
                 true: "pl-xs-plus pt-xxs pb-xxs pr-xs",
@@ -180,10 +180,26 @@ const DecoratableTag = (props: TagProps) => {
         return "neutral-strong-transparent";
     }, [variant]);
 
+    // A clickable tag is a button for the keyboard too: Tab reaches it, Enter or Space clicks it.
+    const interactive = Boolean(onClick) && !disabled;
+    const onKeyDown = (event: React.KeyboardEvent<HTMLSpanElement>) => {
+        rootProps.onKeyDown?.(event);
+        if (event.target !== event.currentTarget) {
+            return;
+        }
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            event.currentTarget.click();
+        }
+    };
+
     return (
         <TagPropsProvider props={props}>
             <span
+                role={interactive ? "button" : undefined}
+                tabIndex={interactive ? 0 : undefined}
                 {...rootProps}
+                onKeyDown={interactive ? onKeyDown : rootProps.onKeyDown}
                 onClick={onClick}
                 className={cn(
                     tagVariants({
