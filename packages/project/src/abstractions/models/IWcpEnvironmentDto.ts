@@ -14,5 +14,5 @@ export interface IWcpEnvironmentDto {
     user: {
         id: string;
         email: string;
-    };
+    } | null;
 }

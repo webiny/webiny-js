@@ -72,6 +72,7 @@ export { TenantSwitcherFeature } from "./features/tenantSwitcher/index.js";
 export { ROOT_TENANT_ID } from "./features/tenancy/rootTenant.js";
 export { TenantSwitcherPresenter } from "./presentation/tenantSwitcher/index.js";
 export { TenantSwitcherPresenterFeature } from "./presentation/tenantSwitcher/index.js";
+export { WcpEnvironmentNoticePresenterFeature } from "./presentation/wcpEnvironment/index.js";
 export { Banner } from "./presentation/banners/components/Banner.js";
 export type { BannerProps } from "./presentation/banners/components/Banner.js";
 export { BannerBar } from "./presentation/banners/components/BannerBar.js";

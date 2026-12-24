@@ -1,8 +1,10 @@
 import { Abstraction } from "@webiny/di";
-import type { DecryptedWcpProjectLicense, ILicense } from "@webiny/wcp/types.js";
+import type { WcpEnvironment } from "@webiny/wcp";
+import type { ILicense } from "@webiny/wcp/types.js";
+import type { WcpProjectResult } from "./types.js";
 
 export interface IWcpGateway {
-    fetchProject(): Promise<DecryptedWcpProjectLicense | null>;
+    fetchProject(): Promise<WcpProjectResult | null>;
 }
 
 export const WcpGateway = new Abstraction<IWcpGateway>("WcpGateway");
@@ -13,6 +15,7 @@ export namespace WcpGateway {
 
 export interface IWcpService {
     getProject(): ILicense;
+    getEnvironment(): WcpEnvironment | null;
     isLoaded(): boolean;
     canUseFeature(featureName: string): boolean;
     loadProject(): Promise<void>;

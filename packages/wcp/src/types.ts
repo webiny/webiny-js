@@ -53,6 +53,25 @@ export declare type WcpProjectEnvironment = {
     };
 };
 
+export interface WcpEnvironmentResponseDto {
+    id: string;
+    status: string;
+    name: string;
+    apiKey: string;
+    org: {
+        id: string;
+        name: string;
+    };
+    project: {
+        id: string;
+        name: string;
+    };
+    user: {
+        id: string;
+        email: string;
+    } | null;
+}
+
 export declare type EncryptedWcpProjectLicense = string;
 
 export enum PROJECT_PACKAGE_FEATURE_NAME {
