@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D121 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
+Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D122 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D121) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D122) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -74,7 +74,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 - The marked revision cannot be published directly from the editors or lists; it must be withdrawn first. Other revisions of the target can, if the release will publish the target; the check then warns that the release replaces a newer live revision. If the release will unpublish the target, no revision of it can be published directly. The API still allows direct publishing. If the marked revision is published that way, the release skips the item. If another revision is published, the release replaces it with the marked one, or takes it offline when the item is an unpublish.
 - No revision of the target can be scheduled on its own, in the admin or through the API. The individual scheduling dialog (1h) says that the content is eligible, or in which release it is, and asks to withdraw it first. Its date, time and "Schedule" are disabled.
 - Any update to an eligible draft or redirect withdraws it, also through the API or in another tab. Changes made by the release itself do not count.
-- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well. Editing is refused for the marked revision, deleting for the whole target and each of its revisions. The editor shows the marked revision read-only, and the release bar has no actions (1i). "Withdraw from release" is disabled in the ⋯ menu, in the footer of the redirect dialog and in the lists; so are "Delete" and, in the lists for the marked revision, "Edit" (1j). The reason is "Locked while the release runs". The same applies to content that a retry or undo of a finished release is working on (section 7), and it cannot be scheduled on its own either. If it is eligible or in another open release, it can still be withdrawn from there.
+- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updating or deleting them (also moving them to the trash, or deleting a single revision) is refused, through the API as well. Editing is refused for the marked revision, deleting for the whole target and each of its revisions. The editor shows the marked revision read-only, and the release bar has no actions (1i). "Withdraw from release" is disabled in the ⋯ menu, in the footer of the redirect dialog and in the lists; so are "Delete" and, in the lists for the marked revision, "Edit" (1j). The reason is "Locked while the release runs". The same applies to content that a retry or undo of a finished release is working on (section 7), and it cannot be scheduled on its own either. If it is eligible or in another open release, it can still be withdrawn from there: the editor shows a second release bar for that release, with "Withdraw from release" (1e). The reason in the lists is "Locked during retry or undo".
 
 ### Withdraw
 
@@ -342,20 +342,6 @@ Release preview, calendar view, pinning to the latest revision, delivery API cha
 
 ## Design status
 
-The designer answered all points of both rounds (D115, D119) and updated the canvas and the design spec on 2026-12-24. If the two differ, the canvas applies. All screens were compared with this spec again. Where they still differ, this spec applies:
+The designer answered all points of three rounds (D115, D119, D122) and updated the canvas and the design spec on 2026-12-24. If the two differ, the canvas applies. Where they still differ from this spec, this spec applies.
 
-1. **Locked while Running (1i, 1j)**: editing is refused only for the marked revision, not for the whole entry or page. After a run that returns the release to Draft, the release bar stays.
-2. **Texts that do not fit every case**, because items can be unpublished or skipped, and steps decide per failure:
-   - "All 50 items are live" and "All 5 items were released": name the step that failed and say that the content changes stay in place.
-   - "Everything was reverted": say that the content was put back. The undo of a step can fail, and a step may have none.
-   - "This release wasn't scheduled: the check found 2 errors": there are other reasons, such as a run time that is too close.
-   - "If it fails, nothing is published": without "Release Content", "nothing runs".
-   - "N of M items couldn't be restored": when only the undo of a step failed, name the step.
-   - "Revision replaced" is drawn on Drafts only; it stays when the release is scheduled again.
-3. **Failed early check**: most fixes return the release to Draft, so it must be scheduled again. "Only if they're fixed by then" leaves that out.
-4. **"Edited after it was marked. Mark it eligible again."**: the item must be withdrawn first.
-5. **Mark eligible (1b)**: "They decide when it's published" is wrong for live content. When replacing a revision changes the action, the dialog says so.
-6. **Run report (4m)**: with "Revert everything" the run stops at the first failed item, so there is normally one failed item and the rest were not processed. The final check has no stored time.
-7. **"Run now"** is also disabled for an empty release with "Release Content".
-8. **Default "Notify" (8b)**: "The release creator" is not an entry among the users. An empty list means the creator.
-9. **Not possible with the existing components or API**: an error state in `SteppedProgress` and a filter for waiting items.
+Not possible with the existing components or API: an error state in `SteppedProgress` and a filter for waiting items.

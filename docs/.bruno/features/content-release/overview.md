@@ -34,11 +34,11 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Waiting for the designer
 
-- Nothing that blocks planning. The remaining text differences are in "Design status" at the end of `spec.md`.
+- Nothing. All questions of three rounds are answered.
 
 ### Still to do in the documents
 
-- Nothing open. D120 and D121 (content is locked during a retry or undo) are planned, were reviewed twice, and the findings are applied.
+- Bring the texts and the second release bar of phases 7, 8 and 9 in line with the designer's third round (D122), and have it reviewed.
 
 ### Rules for whoever continues
 
