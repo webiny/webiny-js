@@ -143,6 +143,7 @@ Decisions:
   - Schedule
     - "starts a check and becomes Scheduled when it passes": first `"draft"` with `checkInProgress` true; after the task `"scheduled"`, both jobs exist, `scheduledBy` is the user who asked, also when the task runs as someone else
     - "warnings do not prevent it"
+    - "a target that a retry or undo of another release is changing does not prevent it" (a placed marker): only the final check looks at markers
     - "a failing check leaves a Draft with a message": `operationReport` `{ type: "schedule", skipped: [], error: { code: "ContentReleases/Release/NotReady", message: "The check found 1 error." } }`, no jobs; "the report of an earlier failed run stays"
     - "is refused at once": no items → `"empty"`; no run time, and 64 seconds ahead → `"runTimeTooClose"`; no task triggered
     - "a release without Release Content and without items can be scheduled"

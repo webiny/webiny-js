@@ -8,7 +8,7 @@
 
 **Tech Stack:** as phase 3, plus `@webiny/api-scheduler` for the watchdog and `AuthenticatedIdentity` from `@webiny/api-core/features/security/IdentityContext`.
 
-**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94, D100–D112, D115 and D117–D119. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
+**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94, D100–D112, D115 and D117–D120. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
 
 ## Global Constraints
 
@@ -18,6 +18,7 @@
 - Items run without permission checks and are attributed to their publishing user. Workflow approval is still enforced for publish items. Undo and automatic revert skip approval and validation.
 - With "Revert everything", a failing item is retried automatically up to 2 more times before it counts as failed.
 - Only one run, retry or undo can be active per release.
+- A retry and an undo lock the content they work on until they end (contracts.md, "Content locked by a retry or undo").
 - Retry and undo keep the release's status. A retry never returns the release to Draft.
 - `skipValidation` and `RestorePublishRun` are internal: no GraphQL input, scheduler action or API input reaches them.
 - Run and watchdog handlers are registered without the license, like the models.
@@ -220,7 +221,7 @@ type PhaseResult = { type: "done" } | { type: "yield"; waitSeconds: number | nul
 One iteration of the run task:
 
 1. Hold the lock: `renew` with `input.lockOwner`, else `acquire`. Busy → `continue` after `TASK_BUSY_WAIT_SECONDS` with the same input.
-2. Read the release. The operation is no longer active, or has another attempt → release the lock, remove the own operation key, done.
+2. Read the release. The operation is no longer active, or has another attempt → release the lock, remove the own operation key, done. From task 9 on it also removes the operation's markers, but only when the operation is no longer active: with another attempt, the newer task still needs them.
 3. Start the renewal, arm the watchdog, save `progressOn`.
 4. Do phase after phase until one yields. The phase follows from the records: an unfinished `undo` → revert or undo (task 8); no run entry with the operation's id → final check; a step without a final status → steps (task 6); otherwise → finish.
 5. Before returning `continue`, with a wait of at least `TASK_CONTINUE_MIN_SECONDS`: stop the renewal, extend the lock to the wait plus `TASK_LOCK_TTL_MS`, pass `lockOwner` on.
@@ -278,7 +279,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
 - A call that is still running when the step's time limit passes, or 60 seconds before the iteration ends, fails with `ReleaseStepTimedOutError` and decision `stop`. The call itself cannot be cancelled; its late answer is dropped. `isCloseToTimeout()` answers true 3 minutes before the end, so a well-behaved step never gets there. "Release Content" is exempt.
 - Giving up (attempt 4): the current step fails with `ReleaseStepFailedError` and `stop`; for "Release Content" see task 7.
 
-`RunFinisher`, in this order: per link `finish()` and save, then release its claim (only when the release will not return to Draft); `finishRun` or `finishRetry` and save; delete the operation key; remove own markers; release the lock; publish `ReleaseRunFailedEvent` when there is a reason. Every part can be repeated. The markers go after the save, so another release never sees a target free while this one still changes it.
+`RunFinisher`, in this order: per link `finish()` and save, then release its claim (only when the release will not return to Draft); `finishRun` or `finishRetry` and save; delete the operation key; remove own markers (added in task 9); release the lock; publish `ReleaseRunFailedEvent` when there is a reason. Every part can be repeated. The markers go after the save, so another release never sees a target free while this one still changes it.
 
 - [ ] **Step 1: Write the failing tests**
   - "calls the steps in the release's order": three fakes, order `["c", "a", "b"]`; the run entry has their labels, and `hasUndo` as registered
@@ -363,7 +364,7 @@ Items go back in the reverse of the run order. One item, in the same scope and i
 
 Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. State is the step's latest one from `latestSteps()`, then the one the undo returned. A step that had an undo and is no longer registered → failed with `Step/NotAvailable`. The decision of a failed undo is ignored.
 
-`RevertFinisher` passes `finishRevert` through `StartFullCheck` when it ends as Draft, because the check from before the run no longer says anything; that saves the release once. When it ends as reverted, links and claims are finished first, as in task 6. During a retry it calls `finishUndo`.
+`RevertFinisher` passes `finishRevert` through `StartFullCheck` when it ends as Draft, because the check from before the run no longer says anything; that saves the release once. When it ends as reverted, links and claims are finished first, as in task 6. During a retry it calls `finishUndo`, and task 10 adds the markers: the release is not Running then, so nothing else locks the items that go back.
 
 **Giving up:** every item that the run changed and that has no result, and the current and all later step undos, count as failed, without further calls. Items the run did not change are `unchanged`, as in step 2.
 
@@ -389,13 +390,25 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 **Files:**
 - Create `src/api/features/runs/UndoRelease/`, `RetryUndo/`, `DismissUndoFailures/`, `GetUndoPreview/`
 - Create `src/api/features/runs/engine/TargetMarkers.ts` (used by task 10 too), `ChangedItems.ts` (shared by the previews)
-- Test: `__tests__/api/runs/undo.test.ts`, `retryUndo.test.ts`, `undoPreview.test.ts`, `targetMarkers.test.ts`
+- Modify `runs/engine/RunFinisher.ts`, `RevertFinisher.ts`, `StepCall.ts` and `ReleaseRunTaskHandler.ts` (renew and remove the markers)
+- Test: `__tests__/api/runs/undo.test.ts`, `retryUndo.test.ts`, `undoPreview.test.ts`, `targetMarkers.test.ts`, `contentLock.test.ts`
 
-**Interfaces:** Produces: the four use cases; `TargetMarkers.hold(p: { session: OperationSession; links: ReleaseLink[] }): Promise<Result<{ blocked: TargetKey[] }, ReleasePersistenceError>>`.
+**Interfaces:** Produces: the four use cases, and:
+
+```ts
+class TargetMarkers {
+    /** Places markers on `links`, the items still to change, and renews every other marker of the operation. ttlMs: TARGET_MARKER_TTL_MS by default. */
+    hold(p: { session: OperationSession; links: ReleaseLink[]; ttlMs?: number }): Promise<Result<{ blocked: TargetKey[] }, ReleasePersistenceError>>;
+    /** Removes every marker of the operation. Needs no session, because a task also calls it when its operation is already over. */
+    release(p: { owner: MarkerOwner; links: RunLinks }): Promise<Result<void, ReleasePersistenceError>>;
+}
+```
 
 `UndoRelease` and `RetryUndo` start like `StartReleaseRun`, without a license report and without a final check.
 
 **Markers.** One write per target, so the task places them, not the request: `TargetMarkers.hold` is steps 1 to 3 of "Undo and retry against a starting run", called at the start of every iteration that still changes content. Blocked are targets that another operation has marked or that are in a Running release.
+- **The markers are the content lock** (D120). An undo holds the items the run changed, a retry undo the failed ones that are not dismissed. Both methods find the operation's own markers by reading those of all items of the release in batches, so finished items stay locked while later items, steps and step undos run. Before a step or its undo is called for the first time, `hold` gets no links and the longer `ttlMs`.
+- `release` runs at every end: after the final save, on a refused start, when the task gives up, and when a task finds that its operation is over. A plain run never places markers and skips it.
 - Nothing changed yet (no link has a result of this operation, no step of a retry has started) and something is blocked → remove the own markers, `refuseOperation` with the code `ContentReleases/Target/Busy`, end. The release then shows it in `operationReport.error`.
 - Otherwise the operation was interrupted longer than its markers lasted. The blocked items fail with `ContentReleases/Target/Busy` and the rest continues; "Retry undo" or another retry covers them. Waiting instead could let two interrupted operations wait for each other.
 
@@ -411,6 +424,12 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "undoes to the state before the run, not before the retry"
   - Steps: "a release without Release Content is undone only if a step has an undo", and places no markers; "undo gets the latest state of each step across the run and its retries"; "a step undo runs as the user who started the undo"
   - Markers: "refuses while a target is in a Running release": `operationReport` `{ type: "undo", error.code: "ContentReleases/Target/Busy" }`, status `"released"`, `undo` null, no marker left, content untouched, and the undo can be started again; "a target in a Draft or Scheduled release does not block, and that release's check is reset"; "refuses while another undo holds the target"; "a run of another release that starts meanwhile fails its final check"; "markers are gone at the end, also after a failure"; "a resumed undo renews its markers and fails only the blocked items"; "before a step undo with a limit of 2 hours the markers last 2.5 hours"
+  - Content lock (through the guard and marking use cases, called inside the fake `restore` and the fake step undo)
+    - "**an undo locks the items the run changed until it ends**": update of the marked revision, delete, mark and withdraw → `ContentReleases/Target/Locked`, for an item not yet restored, one already restored, and during a step undo; all work after the end; a skipped item of the release is never locked
+    - "a retry undo locks only what is still to restore"
+    - "a refused undo, one with failed items and one that gives up leave nothing locked"
+    - "an undo can switch a redirect that is in another release, also while that release is in its final check" (fake redirect)
+    - "content is not locked before the task has started"; "after a crash it is locked until the marker expires, and again when the operation continues"; "a late task of an older attempt removes no markers"
   - "a failed item gives Reverted with one unresolved": outcome `"failed"`, its error stored
   - Retry undo: "handles only failed, not dismissed items and steps"; "works after the deadline"; "ends with nothing unresolved when all succeed"; "a deleted previous revision keeps failing and can be dismissed"
   - Dismiss: "an unknown, foreign or restored item, and a step without a failed undo, are refused": `ContentReleases/Release/ValidationError`; "is one write for 100 items"; "after dismissing all, retry undo is refused"
@@ -424,7 +443,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 
 **Files:**
 - Create `src/api/features/runs/RetryRelease/`, `GetRetryPreview/`
-- Modify `StepRunner.ts` (`previous`, starting point), `ReleaseContentStep.ts` (which items)
+- Modify `StepRunner.ts` (`previous`, starting point), `ReleaseContentStep.ts` (which items), `ContentRestorer.ts` (markers during a retry)
 - Test: `__tests__/api/runs/retry.test.ts`, `retryPreview.test.ts`
 
 **Interfaces:** Produces: `RetryReleaseUseCase`, `GetRetryPreviewUseCase`.
@@ -432,7 +451,8 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 - The use case refuses with `ReleaseStepNotAvailableError` when a step from the starting point on is not registered. There is no final check.
 - The starting point of `failure` comes from `latestSteps()`, so earlier retries count (contracts.md, "Retry").
 - "Release Content" handles items that failed or have no outcome, and leaves all others alone. Its counts cover the whole release after the retry.
-- Markers are held for the items it will handle, and only when the retry includes "Release Content".
+- Markers are held for the items it will handle, and only when the retry includes "Release Content". They stay until the retry ends, also after the item has been published.
+- **A retry that reverts** (contracts.md, "Undo and retry against a starting run"): after `beginRevert` is saved, `ContentRestorer` calls `TargetMarkers.hold` with all items it will put back, before the first one, and again at the start of each iteration. Without this, items that had succeeded would be neither locked nor visible to a starting run. This also applies when the retry started after "Release Content" and had no markers. Blocked items fail with `ContentReleases/Target/Busy` and stay for "Retry undo". The revert of a run does not do this, because its release is Running.
 - Preview: the items the retry would handle; changed as in task 9, compared with `previousState` when there is no result.
 - "Revert everything" applies in a retry too: a failed item puts back the whole run, and the release ends as Reverted.
 
@@ -447,6 +467,8 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "is offered on every Partially released release within the window, whatever If items fail says"; "is refused after the deadline and for a Released release": `InvalidStatus`
   - "a step that is no longer available refuses the retry, but only from the starting point on": `ContentReleases/Step/NotAvailable` with `stepIds`
   - "a revert in a retry": all items of the run go back, `"reverted"`, never Draft; "**a task killed while reverting a retry continues to revert**"
+  - "**a retry locks the failed items only**", until its last step has ended: update, delete, mark and withdraw → `ContentReleases/Target/Locked` for the failed item, all allowed for one that succeeded; "a retry that starts after Release Content locks nothing"; "a refused retry leaves nothing locked"
+  - "**a retry that reverts locks the items it puts back, before the first one is changed**", also when it started after Release Content; "an item that is in a Running release by then fails with `ContentReleases/Target/Busy`, the others go back, and Retry undo restores it later"; "nothing is locked afterwards"
   - "an item that fails again keeps the release Partially released, with one event per retry"
   - "is refused while a target is in a Running release": the run history has no new entry, and `operationReport` has the type `"retry"` and the error
   - Preview: 3 failed items, 1 published since → `total` 3, `changedCount` 1
@@ -472,7 +494,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "the failure report of a Draft has kind, counts, unavailable steps, failed items and `itemCount`"; "`dismissFailureReport` returns the release without it"
   - "each operation returns the error code of its use case": one call without rights per operation
   - "without the license none of them exist"
-  - With real entries and a workflow: two drafts and one live entry → run → the read API (`PublishedEntries`) has the new state → undo → the old one; a fake step before "Release Content" adds a required field to the model → the item fails with `ContentReleases/Target/NotReady`; after the entry is edited, the retry fails that item with `editedAfterMarking`
+  - With real entries and a workflow: two drafts and one live entry → run → the read API (`PublishedEntries`) has the new state → undo → the old one; a fake step before "Release Content" adds a required field to the model → the item fails with `ContentReleases/Target/NotReady`; after the entry is edited, the retry fails that item with `editedAfterMarking`; while a fake step undo runs, the entry can be neither deleted nor marked: `ContentReleases/Target/Locked`, and both work after the undo
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement**, one use case per resolver.
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the runs GraphQL API`
@@ -542,7 +564,8 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - After `apply` succeeded, the task trusts it over a read that shows the old state. The state read **before** a change can be equally old if someone published the target within the replication delay; undo would then restore the older one.
 - Undo leaves content in the trash alone and reports it as restored when it was offline before the run. The trash keeps the published record, so restoring the content from the trash later puts the released revision live again.
 - A step's call that ran out of time cannot be cancelled. Its work may still happen.
-- The resumed attempt starts at least 20 minutes after the last sign of life on AWS. Its content stays locked until then.
+- The resumed attempt starts at least 20 minutes after the last sign of life on AWS. The content of a Running release stays locked until then. For a retry or undo the lock is the marker, which lasts 30 minutes from its last renewal, or 30 minutes longer than the time limit of the step being called; if the operation resumes later than that, its content is unlocked in between.
+- A retry or undo locks its content only when the task has placed the markers, a moment after the click and later for a large release. The items that a retry puts back are locked from the start of that revert.
 
 ## Not verified
 
@@ -554,7 +577,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 
 - [ ] The run, retry and undo rules of spec sections 6 and 7 pass for entries, and with fake handlers for all three types.
 - [ ] `crash.test.ts` passes for every kill point.
-- [ ] Every test that contracts.md ("Tests") asks of this plan exists: task 3 (two), task 4 (two), task 6 (one), tasks 8 and 10 (four).
+- [ ] Every test that contracts.md ("Tests") asks of this plan exists: task 3 (two), task 4 (two), task 6 (one), tasks 8 and 10 (four), and for the content lock tasks 9 (one) and 10 (two).
 - [ ] `yarn test`, `yarn test:os`, `yarn test:sql` and the Postgres run (contracts.md, "Tests") pass for `packages/content-releases` and `packages/content-releases-cms`, with no skipped tests except the performance one of phase 2.
 - [ ] A step written with `webiny` imports only passes the type check (task 13).
 - [ ] `yarn check -p` passes for `webiny`, `@webiny/content-releases`, `@webiny/content-releases-cms`, `@webiny/api-headless-cms` and `@webiny/api-workflows`.

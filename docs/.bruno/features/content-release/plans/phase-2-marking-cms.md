@@ -17,7 +17,7 @@
 - The action is derived when the target is marked, never chosen: a live revision is unpublished, a draft or unpublished revision is published.
 - Rights are checked only when marking and withdrawing.
 - Lists, search and filters read link records only, never the CMS.
-- Without the license the guards and the schedule refusal let everything through, except for a release that is Running.
+- Without the license the guards and the schedule refusal let everything through, except for content that is locked: its release is Running, or a retry or undo is changing it (contracts.md, "Content locked by a retry or undo").
 - `content-releases` never imports from `content-releases-cms`.
 
 ## Review Focus
@@ -30,7 +30,7 @@
 
 ## Not in this phase
 
-Building releases, the readiness check run and the check after a change (phase 3); `apply` and `restore` (phase 4); pages and redirects (phase 6); notifications (phase 7); every button, bar and dialog, and blocking direct publishing in the admin (phase 8). Tests that need a release create one through `ContentReleaseRepository`.
+Building releases, the readiness check run and the check after a change (phase 3); `apply` and `restore` (phase 4); pages and redirects (phase 6); notifications (phase 7); every button, bar and dialog, and blocking direct publishing in the admin (phase 8). Tests that need a release create one through `ContentReleaseRepository`. Retry and undo come in phase 4; tests that need content locked by one place a marker through `TargetMarkerRepository`.
 
 ---
 
@@ -65,7 +65,7 @@ Building releases, the readiness check run and the check after a change (phase 3
 Order of `MarkEligible`:
 
 1. `ensureCanMark`, then `handler.describe(ref)`, then `handler.getOwnSchedules([ref])`; any schedule → `ReleaseTargetHasScheduleError` with its `actionType` in `data` (both kinds: `"publish"`).
-2. Read the claim. **No claim:** generate the link id, **take the lock of that new link**, `claim`; when it is lost, fail with `ReleaseLinkBusyError`. Save the record, `confirm` the claim; when that fails, delete the record and fail with `ReleaseLinkBusyError`. Only then release the lock. Another marker that finds this claim needs the same lock, so it cannot take an unfinished marking for an orphan.
+2. Read claim and marker with `getManyWithMarkers`. **A marker:** `ReleaseTargetLockedError`, before any write and whatever the claim says. **No claim:** generate the link id, **take the lock of that new link**, `claim`; when it is lost, fail with `ReleaseLinkBusyError`. Save the record, `confirm` the claim; when that fails, delete the record and fail with `ReleaseLinkBusyError`. Only then release the lock. Another marker that finds this claim needs the same lock, so it cannot take an unfinished marking for an orphan.
 3. **Claim found:** take the lock of the claimed link, read the link. Missing or finished → take the new link's lock too, `takeOver` instead of `claim`, and continue as in 2, holding both. Open → replace.
 4. **Replace:** when the link is in a release, take its lock and read the release. Running → `ReleaseTargetLockedError`; busy (contracts.md, rule 7) → `ReleaseBusyError`. `ApplyItemChange` does the writes. Publish `ReleaseItemReplacedEvent`, and `ReleaseReturnedToDraftEvent` when it was Scheduled.
 5. The same revision with the same action and the same `savedOn` changes nothing and publishes nothing: `replaced` is false.
@@ -87,12 +87,13 @@ If anything fails after a won claim and before the record is saved, release the 
   - "keeps its place in a Draft release and resets the check": `releaseId` unchanged, `isReplaced` true, new check token, one `ReleaseItemReplacedEvent`, no `ReleaseReturnedToDraftEvent`
   - "returns a Scheduled release to Draft and keeps the run time": status `"draft"`, both events
   - "is refused while the release is Running": `ContentReleases/Target/Locked`; the record is unchanged
+  - "is refused while a retry or undo changes the target" (a placed marker): `ContentReleases/Target/Locked`, for an unmarked target, an eligible one and one in another Draft release; no record, claim or event; works again once the marker is removed
   - "is refused while the release is busy": `ContentReleases/Release/Busy`
   - "marking the same revision again does nothing": `replaced` false, no event
   - "releases every lock, also after a failure": the next call succeeds
   - Preview: "is allowed and names the action"; "is not allowed, with the code as reason" for each refusal above; "names the detail": `reasonDetail` `"invalid"`, `"notApproved"`, `"publishSchedule"`, `"unpublishSchedule"`, one case each, `"publishSchedule"` for a target with both schedules, and null for every other reason; "shows what it replaces, with the release name, also for a user who cannot view releases"
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** `GetMarkingPreview` reuses `describe`, `getOwnSchedules` and the claim, and writes nothing.
+- [ ] **Step 3: Implement.** `GetMarkingPreview` reuses `describe`, `getOwnSchedules`, claim and marker, and writes nothing.
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): mark content eligible for release`
 
@@ -104,14 +105,14 @@ If anything fails after a won claim and before the record is saved, release the 
 
 **Interfaces:** Produces: `WithdrawUseCase`, `RemoveEligibilityUseCase`.
 
-Rights on the target when withdrawing: call `handler.describe(ref)` and refuse only for `ReleaseTargetNotAuthorizedError` and `ReleaseTargetNotSupportedError`. "Not ready" and "not found" do not matter, so invalid or deleted content can still be withdrawn. Contracts fix the order inside `describe` for this.
+Rights on the target when withdrawing: call `handler.describe(ref)` and refuse only for `ReleaseTargetNotAuthorizedError` and `ReleaseTargetNotSupportedError`. "Not ready" and "not found" do not matter, so invalid or deleted content can still be withdrawn. Contracts fix the order inside `describe` for this. After the rights, claim and marker are read together; a marker refuses with `ReleaseTargetLockedError`. `RemoveEligibility` ignores markers: it is an action on the eligible list and does not touch the content.
 
 - [ ] **Step 1: Write the failing tests**
   - Withdraw
     - "deletes an eligible record and frees the target": no record, no claim; marking again works
     - "leaves a Draft release": item index and record gone, `itemCount` one lower, new check token, `ReleaseItemWithdrawnEvent` with `automatic` false
     - "returns a Scheduled release to Draft", with both events and the run time kept
-    - "is refused while the release is Running": `ContentReleases/Target/Locked`
+    - "is refused while the release is Running": `ContentReleases/Target/Locked`; "… and while a retry or undo of another release changes the target", also for an eligible item; the record is unchanged
     - "needs the permission and the publish right": two cases, `Release/NotAuthorized` and `Target/NotAuthorized`
     - "works for deleted and for invalid content"
     - "fails for a target that is not marked": `ContentReleases/Link/NotFound`
@@ -119,6 +120,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
     - "needs Manage releases": with only `contentReleases.eligibility` → `Release/NotAuthorized`
     - "does not ask the target handler for rights": `describe` count is 0
     - "deletes the record and publishes EligibilityRemovedEvent with the marked record and the manager"
+    - "works while a retry or undo of another release changes the target"
     - "is refused for an item in a release": `ContentReleases/Link/NotEligible` (the manager removes it from the release instead)
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement**, in the write order of contracts.md.
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -136,25 +138,32 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 
 | Use case | Applies when |
 | --- | --- |
-| `GuardTargetUpdate` | the link is open, `isMarkedRevision(ref.revisionId)`, the release is Running (operation key or record), and the run scope is not active for it. Checked with and without the license. |
-| `GuardTargetsDelete` | one of the targets has an open link whose release is Running, whatever the revision (D118), so `isMarkedRevision` is not asked. Running and the run scope as for `GuardTargetUpdate`; checked with and without the license. One `getMany` each for claims, item index, operation keys and releases. One locked target refuses the whole call. |
-| `WithdrawUpdatedTarget` | licensed, open link, marked revision, and the run scope is not active for the link's own release. Same `ApplyItemChange` and events as Withdraw, `automatic` true, no rights check. |
+| `GuardTargetUpdate` | the target has a marker for `ref.revisionId`, and the run scope is not active for the release in it. Without a marker: the link is open, `isMarkedRevision(ref.revisionId)`, the release is Running (operation key or record), and the run scope is not active for it. Checked with and without the license. |
+| `GuardTargetsDelete` | one of the targets has a marker or an open link whose release is Running, whatever the revision (D118), so neither the revision in the marker nor `isMarkedRevision` is asked. Running and the run scope as for `GuardTargetUpdate`; checked with and without the license. One `getMany` each for claims with markers, item index, operation keys and releases. One locked target refuses the whole call. |
+| `WithdrawUpdatedTarget` | licensed, open link, marked revision, and the run scope is not active for the link's own release. Markers are not read: the undo of release A withdraws a redirect from release B. Same `ApplyItemChange` and events as Withdraw, `automatic` true, no rights check. |
 | `ResetTargetsCheck` | licensed; claims of all targets in one `getMany`, links in one, then one token reset per distinct release, in parallel, except the release whose run scope is active. |
-| Schedule refusal | the handler maps the namespace to a target with an open link, for both actions and any revision. Without the license only when the release is Running. |
+| Schedule refusal | the handler maps the namespace to a target with an open link, for both actions and any revision: `ReleaseTargetInReleaseError`. A target with a marker is refused too, with or without an open link: `ReleaseTargetLockedError`. Claim and marker come from one `getManyWithMarkers`. Without the license only when the release is Running or there is a marker. |
 
 - [ ] **Step 1: Write the failing tests**
   - "refuses an update of the marked revision while Running": `ContentReleases/Target/Locked`, with and without the license
   - "allows an update of another revision of the same entry", "allows it in Draft and Scheduled", "allows it inside the run scope of that release, but not of another"
-  - "refuses a delete while Running, for the marked revision, another revision and a ref without a revision": `ContentReleases/Target/Locked`, with and without the license; "allows it in Draft and Scheduled, in a finished release and for an unmarked target"; "allows it inside the run scope of that release, but not of another"
-  - "one locked target of 50 refuses the call"; "1 and 50 targets take the same number of reads": one each of claims, item index, operation keys and releases, and no link record; "an unmarked target takes one read, for update and delete"; "a failed read refuses the update and the delete": `ContentReleases/Release/PersistenceError`
+  - "refuses a delete while Running, for the marked revision, another revision and a ref without a revision": `ContentReleases/Target/Locked`, with and without the license; "allows it in Draft and Scheduled, in a finished release that no retry or undo is changing, and for an unmarked target"; "allows it inside the run scope of that release, but not of another"
+  - "one locked target of 50 refuses the call"; "1 and 50 targets take the same number of reads": one each of claims with markers, item index, operation keys and releases, and no link record; "an unmarked target takes one key-value read, for update and delete, and so do 50"; "a failed read refuses the update and the delete": `ContentReleases/Release/PersistenceError`
+  - Locked by a retry or undo (a marker of `op-1` and release A, link finished, no claim), with and without the license
+    - "refuses an update of the revision in the marker, and allows another revision": `ContentReleases/Target/Locked`; "a redirect is always refused"
+    - "refuses a delete of any revision, and of 50 targets with one marker among them"
+    - "allows both inside the run scope of release A, but not of another"; "allows both once the marker is removed or has expired"
+    - "a marker decides without another read": one `getMany`, no index, operation, release or link read
+    - "**the scope of release A passes although the target is in a Running release B**": marker of A, claim of B, operation key `run:op-2` for B
+    - "a mixed call": one target with a marker inside its scope, one held by a Running release → refused
   - "withdraws after an update of the marked revision", "keeps the record after an update of another revision", "does nothing without the license"
   - "a busy release keeps the record and returns ReleaseBusyError"
   - "resets the check of the release that holds the target": token changed, release record not written, status still `"scheduled"`
   - "resets two releases for two targets with one claims read and one links read" (count the `KeyValueStore.getMany` and `GetEntriesByIds` calls)
-  - "an update by another release withdraws the item": a redirect link (fake handler) in release B, updated inside the scope of A → withdrawn from B, B back to Draft; inside the scope of B → kept
+  - "an update by another release withdraws the item": a redirect link (fake handler) in release B, updated inside the scope of A → withdrawn from B, B back to Draft, also while A has a marker on it; inside the scope of B → kept
   - "a release that has just started counts as Running although its record still says Scheduled": only the operation key `run:op-1` is set → the update and the delete are refused
   - "a run resets the check of other releases only": inside the scope of A, target in A and target in B → only B's token changes
-  - Schedules: "refuses publish and unpublish schedules of any revision": `ContentReleases/Target/InRelease`, nothing reaches the scheduler; "passes targets without an open record", "passes unknown namespaces", "passes without the license"; "refuses without the license while Running"
+  - Schedules: "refuses publish and unpublish schedules of any revision": `ContentReleases/Target/InRelease`, nothing reaches the scheduler; "passes targets without an open record", "passes unknown namespaces", "passes without the license"; "refuses without the license while Running"; "refuses a target that a retry or undo changes, also without an open link and without the license": `ContentReleases/Target/Locked`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement. Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): guard marked content against edits, deletes and schedules`
 
@@ -202,7 +211,7 @@ Decisions:
 ### Task 6: Entry and review event handlers
 
 **Files** (in `packages/content-releases-cms`, one class per file):
-- Create `src/api/features/entryGuards/`: `RefuseUpdateWhileRunning.ts` (`EntryBeforeUpdateEventHandler`), `RefuseDeleteWhileRunning.ts` (`EntryBeforeDeleteEventHandler`: trash and permanent), `RefuseRevisionDeleteWhileRunning.ts` (`EntryRevisionBeforeDeleteEventHandler`), `RefuseDeleteMultipleWhileRunning.ts` (`EntryBeforeDeleteMultipleEventHandler`), `WithdrawOnUpdate.ts` (`EntryAfterUpdateEventHandler`), and check resets on `EntryAfterPublish`, `EntryAfterRepublish`, `EntryAfterUnpublish`, `EntryAfterDelete` (bin and permanent), `EntryRevisionAfterDelete`, `EntryAfterDeleteMultiple`, `EntryAfterRestoreFromBin`, and `EntryRevisionAfterCreate` when `entry.status` is `"published"`; `feature.ts`
+- Create `src/api/features/entryGuards/`: `RefuseUpdateWhileLocked.ts` (`EntryBeforeUpdateEventHandler`), `RefuseDeleteWhileLocked.ts` (`EntryBeforeDeleteEventHandler`: trash and permanent), `RefuseRevisionDeleteWhileLocked.ts` (`EntryRevisionBeforeDeleteEventHandler`), `RefuseDeleteMultipleWhileLocked.ts` (`EntryBeforeDeleteMultipleEventHandler`), `WithdrawOnUpdate.ts` (`EntryAfterUpdateEventHandler`), and check resets on `EntryAfterPublish`, `EntryAfterRepublish`, `EntryAfterUnpublish`, `EntryAfterDelete` (bin and permanent), `EntryRevisionAfterDelete`, `EntryAfterDeleteMultiple`, `EntryAfterRestoreFromBin`, and `EntryRevisionAfterCreate` when `entry.status` is `"published"`; `feature.ts`
 - Create `src/api/features/reviewGuards/`: resets on `ReviewApproved`, `ReviewOverridden`, `ReviewCancelled`, `ReviewStepRejected`, `ReviewStepRestarted` and `ReviewRequested`, for reviews whose `model` starts with `cms.`; `feature.ts`. The handler abstractions are in `@webiny/api-workflows/features/review/<Name>/index.js` (see `activity-log/src/api/features/captureReviewActivity/`)
 - Test: `__tests__/api/guards/entryUpdate.test.ts`, `entryDelete.test.ts`, `entryEvents.test.ts`, `reviewEvents.test.ts`, `schedule.test.ts`
 
@@ -216,6 +225,7 @@ The three delete handlers call `GuardTargetsDelete` and throw its error in the s
   - "while Running the update fails and the entry is unchanged": `error.code` is `ContentReleases/Target/Locked`, the stored title is the old one
   - "while Running the entry cannot be moved to the trash, deleted permanently, also with `force`, or lose a revision, the marked one or another": `ContentReleases/Target/Locked`, everything is still there; "deleting works in Draft and Scheduled, and again when the run has ended"
   - "deleting several entries is refused when one of them is in a Running release": none is deleted
+  - "while a retry or undo changes the entry (a placed marker) the same updates and deletes are refused, and another revision can be edited"; "both work again when the marker is gone"
   - "when the release is busy the save succeeds, the record stays and the check reports editedAfterMarking"
   - "publishing another revision directly keeps the item": a publish item of revision 1 with revision 2 published → check reset, then finding `rollback`, not `alreadyPublished`; an unpublish item with another revision published → no `alreadyUnpublished`
   - "publishing the marked revision directly keeps the item": finding `alreadyPublished`
@@ -223,7 +233,7 @@ The three delete handlers call `GuardTargetsDelete` and throw its error in the s
   - "a new draft revision does not reset the check"
   - "a cancelled review resets the check"; "reviews of `wb.page` are ignored"
   - "a schedule for a marked entry is refused, and works again after withdrawing", through `SchedulePublishEntryUseCase`
-  - "without the license an update leaves the record and passes, and so does a delete; both are refused while Running"
+  - "without the license an update leaves the record and passes, and so does a delete; both are refused while Running and while there is a marker"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then the existing suites of the changed behaviour: `yarn test packages/api-headless-cms-scheduler`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases-cms): react to entry and review changes`
@@ -245,7 +255,7 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
   - "needs View or Manage releases"; "Mark content eligible alone is refused"
   - "never calls the target handler except for the content path": all counts 0
   - Filters: "returns each model and user once with its name"; "a renamed user appears once"; "a user with a name of 300 characters is listed, shortened" (matters on OpenSearch); "ignores records in releases"
-  - Target state: "returns a state for every target in the order asked, null for unmarked ones"; "includes release name, status and run time, also for a user who cannot view releases"; "includes the publishing user's id and name and the marked time"; "the action is null in a release without Release Content"; "canViewRelease follows the permission"; "refuses an anonymous identity"; "100 targets take one claims read, one links read and one releases read"; "101 targets are refused": `ContentReleases/Release/ValidationError`
+  - Target state: "returns a state for every target in the order asked, null for unmarked ones"; "includes release name, status and run time, also for a user who cannot view releases"; "includes the publishing user's id and name and the marked time"; "the action is null in a release without Release Content"; "canViewRelease follows the permission"; "refuses an anonymous identity"; "`lock` names the release and revision of a retry or undo" (a placed marker), for an unmarked target, an eligible one and one in another release, whose own fields stay as they are; "`lock` is null while a release is only Running"; "100 targets take one read of claims with markers, one of links and one of releases", also with locks: the releases of links and markers are read together; "101 targets are refused": `ContentReleases/Release/ValidationError`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Measure.** `eligibleList.test.ts` runs only with `CONTENT_RELEASES_PERF=1` (`describe.skipIf`): it creates 10,000 link records, 500 of them eligible, and prints the time of the first page, a filtered page and the filters. Run it with `yarn test`. The local DynamoDB emulator is not AWS, so also run it against a deployed project before phase 9. Write the numbers here. **If a page takes over 3 seconds, stop and report**; the master plan names this as risk 1 and has no fallback.
@@ -273,7 +283,7 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
 
 - Marking and scheduling the same target in the same moment can both succeed: scheduled actions are entries, and finding those of any revision needs a list, which OpenSearch fills with a delay. The release then runs, and the leftover schedule runs too. The check has no finding for this.
 - CMS reads on DynamoDB are eventually consistent, so a lock does not guarantee that a write of another process milliseconds earlier is visible in a release or link record. One effect: a marker can read a link that was saved moments ago as missing, take over its claim and leave two open records, the older one without a claim. The locks make this need two calls within the replication delay of DynamoDB, right after one another. Claims, tokens, locks, operation keys and markers are not affected (contracts.md, "Consistent reads").
-- "Delete model and entries" stops at the first entry that a Running release holds. Entries deleted before it are gone, and the model stays marked as being deleted until the user cancels the deletion and starts it again.
+- "Delete model and entries" stops at the first entry that is locked by a run, retry or undo. Entries deleted before it are gone, and the model stays marked as being deleted until the user cancels the deletion and starts it again.
 - A delete that passed the guard just before the run started can still finish after the final check. The item then fails as not found.
 
 ## Done when

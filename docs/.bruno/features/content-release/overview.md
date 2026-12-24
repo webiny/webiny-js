@@ -38,7 +38,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- Plan D120 (content is locked during a retry or undo) in `plan.md`, `plans/contracts.md` and the phases, and have it reviewed. Until then the plans cover Running releases only.
+- D120 (content is locked during a retry or undo) is planned. Those changes are still to be reviewed by a subagent that did not write them.
 
 ### Rules for whoever continues
 

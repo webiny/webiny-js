@@ -97,6 +97,7 @@ interface IReleaseTargetHandler {
   - Background operations (run, retry, undo, clone, delete, large adds) are also stored on the release as its active operation. After an expired lock is taken over, only that unfinished operation may continue, and the watchdog resumes it. Interrupted changes to a single item need no resuming; the record order below covers them.
 - **Operation key:** CMS records cannot be read with strong consistency, so an active run, retry or undo is also written to `KeyValueStore`, before the release record. A release counts as busy if either one says so.
 - **Undo and retry against other releases:** a finished release no longer holds claims on its targets. Undo and retry therefore first write an expiring marker per target, and then check whether one of the targets is in a Running release. A starting run does the reverse: it becomes Running first, then reads the markers with `getMany` in its final check, and fails if it finds one. Both checks use strongly consistent reads, so at least one always sees the other. A marker is written only if none exists, has an owner, is renewed like the lock and is removed at the end. A resumed undo or retry repeats both steps.
+- **Content lock during a retry or undo (D120):** the same markers lock the content, by the rules of a Running release. A marker therefore also holds the release and the marked revision. Guards read claim and marker of a target in one `getMany`, so unmarked content costs no extra call. A retry that reverts marks the items it puts back before it touches them, because its release is not Running.
 - **The link record decides** which release an item belongs to. The collection is written before the record when adding, and after it when removing. Collection entries whose record disagrees are ignored.
 - **Edited after marking:** the link record stores when the marked revision was last saved. The check, and the run right before each item, report an error if that time has changed. This catches edits that the automatic withdrawal missed, for example because the lock was busy. The run updates the stored time after its own change, and a resumed run looks at the live state first, because turning a redirect on or off also changes when it was saved.
 - Cloning, deleting and adding many items run in a background task.
@@ -167,14 +168,14 @@ interface ReleaseStepContext {
 
 | Event | Effect on the open link record |
 | --- | --- |
-| Before update | Refused while the release is Running, for the marked revision or redirect. |
-| Before trash, delete, revision delete and bulk delete | Refused while the release is Running, for the whole target and each of its revisions (D118). |
+| Before update | Refused while the release is Running, or while a retry or undo of a finished release changes the target (D120), for the marked revision or redirect. |
+| Before trash, delete, revision delete and bulk delete | Refused in the same cases, for the whole target and each of its revisions (D118). |
 | After update | Record withdrawn, for the marked revision or redirect. |
 | After publish, republish, unpublish, create as published, delete, revision delete, trash, restore from trash; review changed | Check result reset to "not checked". |
 
-A run's own changes are ignored in all rows, for its own release. A run never deletes content.
+The own changes of a run, retry or undo are ignored in all rows, for their own release. None of them deletes content. While a retry or undo changes a target, it cannot be marked, withdrawn or scheduled on its own either. Its open item in another release can still be added, removed, checked and scheduled there; only the final check of that release fails.
 
-**Without a license**, the guards and the schedule refusal let everything through, so content is never stuck behind a hidden feature. Only a release that is already Running keeps its protection. Models and run handlers stay registered. `api-workflows` registers nothing without its own license, so its review lookups and restore scope are optional dependencies.
+**Without a license**, the guards and the schedule refusal let everything through, so content is never stuck behind a hidden feature. Only content that a run, retry or undo is working on keeps its protection. Models and run handlers stay registered. `api-workflows` registers nothing without its own license, so its review lookups and restore scope are optional dependencies.
 
 ### GraphQL
 
@@ -229,7 +230,7 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 | 5. Scheduling | Schedule, cancel, early check, final check, license expiry | A scheduled release runs, and a failing one returns to Draft |
 | 6. Pages and redirects | `content-releases-wb` with the other two target handlers and their guards | The tests of phases 2–5 pass for all three types |
 | 7. Notifications | Six events, in-app and by email | Each event reaches the right people with the right link |
-| 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content, editing and deleting blocked while Running | Screens 1a–1j, 5e |
+| 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content, editing and deleting blocked while Running and during a retry or undo | Screens 1a–1j, 5e |
 | 9. Admin: Releases | Lists, detail, dialogs, picker, progress, settings, role permissions, notification links | Screens 2–8 |
 | 10. Finish | End-to-end tests, performance check, docs | See the risks below |
 

@@ -181,8 +181,8 @@ The stored redirect id is read, never built from the target id, so nothing relie
 ### Task 4: Page, redirect and review event handlers
 
 **Files** (in `packages/content-releases-wb`, one class per file):
-- Create `src/api/features/pageGuards/`: `RefusePageUpdateWhileRunning.ts` (`PageBeforeUpdateEventHandler`), `RefusePageTrashWhileRunning.ts` (`PageBeforeTrashEventHandler`), `RefusePageDeleteWhileRunning.ts` (`PageBeforeDeleteEventHandler`), `RefusePageRevisionDeleteWhileRunning.ts` (`PageRevisionBeforeDeleteEventHandler`), `WithdrawOnPageUpdate.ts` (`PageAfterUpdateEventHandler`), and check resets on `PageAfterPublish`, `PageAfterUnpublish`, `PageAfterTrash`, `PageAfterRestore`, `PageAfterDelete`, `PageRevisionAfterDelete`; `feature.ts`
-- Create `src/api/features/redirectGuards/`: `RefuseRedirectUpdateWhileRunning.ts` (`RedirectBeforeUpdateEventHandler`), `RefuseRedirectDeleteWhileRunning.ts` (`RedirectBeforeDeleteEventHandler`), `WithdrawOnRedirectUpdate.ts` (`RedirectAfterUpdateEventHandler`), a check reset on `RedirectAfterDelete`; `feature.ts`
+- Create `src/api/features/pageGuards/`: `RefusePageUpdateWhileLocked.ts` (`PageBeforeUpdateEventHandler`), `RefusePageTrashWhileLocked.ts` (`PageBeforeTrashEventHandler`), `RefusePageDeleteWhileLocked.ts` (`PageBeforeDeleteEventHandler`), `RefusePageRevisionDeleteWhileLocked.ts` (`PageRevisionBeforeDeleteEventHandler`), `WithdrawOnPageUpdate.ts` (`PageAfterUpdateEventHandler`), and check resets on `PageAfterPublish`, `PageAfterUnpublish`, `PageAfterTrash`, `PageAfterRestore`, `PageAfterDelete`, `PageRevisionAfterDelete`; `feature.ts`
+- Create `src/api/features/redirectGuards/`: `RefuseRedirectUpdateWhileLocked.ts` (`RedirectBeforeUpdateEventHandler`), `RefuseRedirectDeleteWhileLocked.ts` (`RedirectBeforeDeleteEventHandler`), `WithdrawOnRedirectUpdate.ts` (`RedirectAfterUpdateEventHandler`), a check reset on `RedirectAfterDelete`; `feature.ts`
 - Create `src/api/features/reviewGuards/`: resets for the six review events of phase 2, task 6, for reviews whose `model` is `wb.page`; `feature.ts`
 - Test: `__tests__/api/guards/pageUpdate.test.ts`, `pageDelete.test.ts`, `redirectUpdate.test.ts`, `redirectDelete.test.ts`, `events.test.ts`, `reviewEvents.test.ts`, `schedule.test.ts`
 
@@ -196,6 +196,7 @@ Handler abstractions come from `@webiny/api-website-builder/features/pages/<Name
     - "updating a draft in a Scheduled release returns the release to Draft"
     - "while Running the update is refused and the page is unchanged": `UpdatePageUseCase` rejects with `ContentReleases/Target/Locked`; through GraphQL `updatePage` returns the same `error.code`
     - "while Running the page cannot be moved to the trash, deleted permanently, or lose a revision, the marked one or another": the use cases reject with `ContentReleases/Target/Locked`, the page and its revisions are still there; through GraphQL the same `error.code`; "deleting works again when the run has ended"
+    - "while a retry or undo changes the page (a placed marker) the same is refused, and another revision can be edited"
     - "when the release is busy the save succeeds, the record stays and the check reports editedAfterMarking"
     - **"moving a page to the trash keeps it in the release and the check reports it as deleted"**: a Scheduled release stays `"scheduled"`, `checkStatus` is `"notChecked"`; after `checkRelease` it is `"failed"` with finding `deleted`
     - "restoring it from the trash resets the check, which then passes"
@@ -203,13 +204,13 @@ Handler abstractions come from `@webiny/api-website-builder/features/pages/<Name
   - Redirects
     - "any update withdraws it, for a redirect to turn on and for one to turn off": change the target path; change only `isEnabled`; a scheduled enable that ran
     - "when the release is busy the save succeeds, the record stays and the check reports editedAfterMarking", for both actions
-    - "while Running the update is refused": `ContentReleases/Target/Locked`, `isEnabled` unchanged, also through GraphQL; "… and so is deleting it"
+    - "while Running the update is refused": `ContentReleases/Target/Locked`, `isEnabled` unchanged, also through GraphQL; "… and so is deleting it"; "both also while a retry or undo changes it" (a placed marker), and inside the scope of that release the update passes
     - "a change inside the scope of its own release withdraws nothing"; "a change inside the scope of release A withdraws it from release B, and B returns to Draft"
     - "a deleted redirect stays in the release and the check reports `deleted`"
   - "each event resets the check and keeps a Scheduled release Scheduled": table over all reset handlers
   - Reviews: "a cancelled review of `wb.page` resets the check"; "a review of `cms.article` with the same target id does not reset a page"
   - Schedules: "a publish and an unpublish schedule for a marked page is refused, on every revision": `ContentReleases/Target/InRelease`; the same for redirects; "works again after withdrawing"; "a page with its own schedule cannot be marked": `ContentReleases/Target/HasSchedule`
-  - "without the license an update leaves the record and passes, and so does a delete; both are refused while Running"
+  - "without the license an update leaves the record and passes, and so does a delete; both are refused while Running and while there is a marker"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then `packages/api-website-builder-scheduler/__tests__/redirectActionHandlers.test.ts` and `packages/api-website-builder-workflows/__tests__/registration.test.ts`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases-wb): react to page, redirect and review changes`
@@ -242,7 +243,7 @@ interface TargetDriver {
 - [ ] **Step 1: Write the failing tests**; a case that needs revisions, approval or a trash is skipped by `supports`, with the reason in its name
   - Marking (phase 2): "mark, list, withdraw"; "an update withdraws"; "an own schedule prevents marking, a mark prevents scheduling"; "marking another revision keeps the record"; "the marking user needs the right"; "open content has the right path"
   - Releases (phase 3): "add, check, remove"; "an offline item gives `publish`, a live one `unpublish`"; "removed content fails the check with `deleted`"; "an already reached state is a warning"; "a clone keeps the action, and content changed since the run has no `editedAfterMarking`"
-  - Runs (phase 4): "publish and unpublish, then undo restores both"; "the change is attributed to the marking user, not to the user who started the run"; "an item in its target state is skipped"; "a failing item ends as Partially released and retry fixes it"; "with Revert everything the content is back, the release is a Draft and its next check has no `editedAfterMarking`"; "the task is killed between the change and saving its result: undo restores the item"; "an update and a delete while Running are refused"; "undo overwrites a change made after the run, and the preview lists it" (another live state; an edited redirect path is neither listed nor overwritten)
+  - Runs (phase 4): "publish and unpublish, then undo restores both"; "the change is attributed to the marking user, not to the user who started the run"; "an item in its target state is skipped"; "a failing item ends as Partially released and retry fixes it"; "with Revert everything the content is back, the release is a Draft and its next check has no `editedAfterMarking`"; "the task is killed between the change and saving its result: undo restores the item"; "an update and a delete while Running are refused"; "… and during an undo and a retry, for the items they change": tried in the undo of a fake step, and in a step after "Release Content" of the retry; "an undo switches a redirect that is eligible again, and withdraws it"; "undo overwrites a change made after the run, and the preview lists it" (another live state; an edited redirect path is neither listed nor overwritten)
   - Scheduling (phase 5): "a scheduled release runs at its time"; "removed content fails the final check, nothing is changed and the release is a Draft"
   - Mixed release: one publish and one unpublish item of each type → the recorded order of changes is entry publish, entry unpublish, page publish, page unpublish, redirect on, redirect off; `byActionAndType` has six keys with 1 each; the list filter by type returns 2 items per type; the release has `publishCount` 3 and `unpublishCount` 3; before adding, the eligible list with `types` `["wbPage", "wbRedirect"]` returns 4 items
   - "one release holds an entry and a page with the same id": two claims, two records

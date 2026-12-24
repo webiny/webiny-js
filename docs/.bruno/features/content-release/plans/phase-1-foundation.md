@@ -119,7 +119,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
 ### Task 4: Domain classes
 
 **Files:**
-- Create in `src/api/domain/`: `types.ts`, `TargetKey.ts`, `LockKey.ts`, `ReleaseLink.ts`, `ItemCheck.ts`, `ReadinessCheck.ts`, `ContentRelease.ts`, `ReleaseSettings.ts`, `FilterFacet.ts`, `ReleaseTargetHandlers.ts`, `errors/<Class>.ts` (one per row of the error table without a phase)
+- Create in `src/api/domain/`: `types.ts`, `TargetKey.ts`, `TargetMarker.ts`, `LockKey.ts`, `ReleaseLink.ts`, `ItemCheck.ts`, `ReadinessCheck.ts`, `ContentRelease.ts`, `ReleaseSettings.ts`, `FilterFacet.ts`, `ReleaseTargetHandlers.ts`, `errors/<Class>.ts` (one per row of the error table without a phase)
 - Create `src/api/features/targets/ReleaseTargetHandler/abstractions.ts` and `index.ts`
 - Test: `__tests__/api/domain/<Class>.test.ts` for each class
 
@@ -129,6 +129,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
 
 - [ ] **Step 1: Write the failing tests** (no storage, fixed `now`)
   - `TargetKey`: `{ type: "cmsEntry", targetId: "abc" }` → `"cmsEntry:abc"`
+  - `TargetMarker`: `op-1`, `rel-1`, `abc#0002` → `"op-1:rel-1:abc#0002"` and back; "a redirect has no revision": `"op-1:rel-1:"` → `revisionId` null; "a revision id with a colon survives"; "a text without a release is null"
   - `ReleaseLink`
     - "is eligible and open when marked": status `"eligible"`, `releaseId` null, `markedOn` is `now`, user and display data copied, `actionAndType` `"publish:cmsEntry"`
     - "replace keeps the id, status and release, and updates revision, action, user, display data, targetSavedOn and markedOn"
@@ -206,8 +207,8 @@ Copy from `api-workflows/src/features/review/shared/ReviewRepository.ts` (`get`,
 Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValueTaskClaim.ts`. Differences: the tenant-scoped `KeyValueStore`, and an owner token per acquisition (`mdbid()` from `@webiny/utils`) instead of the process id, because two requests can share a process. `KeyValueConditionFailedError` means `false` or `null`, never a failure.
 
 **Interfaces:**
-- Consumes: `KeyValueStore.getMany` (task 2), `TargetKey`, `LockKey` (task 4).
-- Produces: the six key-value repositories in contracts.md. Markers have no caller before phase 4.
+- Consumes: `KeyValueStore.getMany` (task 2), `TargetKey`, `TargetMarker`, `LockKey` (task 4).
+- Produces: the six key-value repositories in contracts.md. The guards of phase 2 read markers, through `TargetClaimRepository.getManyWithMarkers`; nothing places one before phase 4. The two key prefixes are shared constants of the storage folder.
 
 - [ ] **Step 1: Write the failing tests**
   - Claims
@@ -215,6 +216,7 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
     - "an orphaned claim is taken over": claim by `link-1` without a record; `takeOver(key, "link-1", "link-2")` → `true`; `confirm(key, "link-1")` → `false`; `confirm(key, "link-2")` → `true`
     - "two parallel takeovers give one winner"
     - "release leaves someone else's claim": after the takeover, `release(key, "link-1")` succeeds and the claim is still `link-2`
+    - "getManyWithMarkers returns claim, marker, both or nothing, in one read": four targets, one of each kind → three entries, one `KeyValueStore.getMany` call with 8 keys; "an expired marker is absent"
   - Locks
     - "is held by one owner": the second `acquire` returns `null`
     - "separates a release and a link with the same id"
@@ -230,10 +232,10 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
     - "replace fails when the token changed": read T1, `reset`, `replace(id, T1)` → `null`
   - Operation keys: "start is visible to getMany with its type and id"; "start writes only if absent": another operation gets `false` and the key stays, the same operation gets `true`; "finish of another operation keeps the key"; "an expired key is absent"
   - Target markers
-    - "place writes free targets and returns the others": `op-1` holds A; `place([A, B], "op-2")` → `[A]`; `getMany` gives A → `op-1`, B → `op-2`
+    - "place writes free targets and returns the others": `op-1` of `rel-1` holds A; `place([A, B], { operationId: "op-2", releaseId: "rel-2" }, …)` → `[A]`; `getMany` gives A → `op-1`, B → `op-2`, each with its release and the revision of its ref
     - "placing a target twice with the same operation succeeds"; "two operations placing one target in parallel give one owner"
     - "renew extends the lifetime by the given time and returns the targets it no longer holds"; "remove leaves another operation's marker"; "an expired marker can be placed by another operation"
-  - "every repository reads consistently": a `KeyValueStore` decorator records the options; each `getMany` had `consistent: true`
+  - "every repository reads consistently": a `KeyValueStore` decorator records the options; each `getMany`, that of `getManyWithMarkers` included, had `consistent: true`
   - "an undo and a starting run never both pass": claim and item index in place, then 20 rounds of `Promise.all` over steps 1 and 2 of both columns in contracts.md → in every round at least one side sees the other
 - [ ] **Step 2: Run them** with `yarn test`. Expected: FAIL.
 - [ ] **Step 3: Implement.**

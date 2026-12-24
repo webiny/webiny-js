@@ -243,9 +243,9 @@ If V1 or the test of task 4, step 2b, shows a mapping that breaks a filter, a so
 | Page | Must say |
 | --- | --- |
 | Glossary | The terms of spec section 1, the statuses of section 8, "a release is not a transaction" |
-| Mark content | Who can mark, why the action can be disabled and the reason it shows, own schedules, what an edit does, that content can be neither edited nor deleted while its release runs, withdrawing, redirects as on/off |
+| Mark content | Who can mark, why the action can be disabled and the reason it shows, own schedules, what an edit does, that content can be neither edited nor deleted while its release runs, or while a retry or undo of its release changes it, withdrawing, redirects as on/off |
 | Create and run | Items, steps, check results and what blocks, schedule and early check, what returns a Scheduled release to Draft, "If items fail", the global settings with the default steps, the three permissions and that a license is needed |
-| Retry and undo | Both ways to retry and when there is no choice, the undo window, that undo overwrites later changes, "Retry undo" and dismissing its failures; the failure report of a Draft, how long it stays, and that dismissing it removes it for everyone |
+| Retry and undo | Both ways to retry and when there is no choice, the undo window, that undo overwrites later changes, which content is locked meanwhile (from a moment after the click; after a crash for 30 minutes or longer), "Retry undo" and dismissing its failures; the failure report of a Draft, how long it stays, and that dismissing it removes it for everyone |
 | Limits, at the end of the page they belong to | References are not checked; content in the trash is not restored; bulk "select all" can publish marked entries; a page experiment is not handled |
 | Release steps | The guide below |
 

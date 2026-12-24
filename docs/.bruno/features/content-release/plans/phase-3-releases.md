@@ -154,6 +154,7 @@ Locks: link, then release. `ApplyItemChange` does the writes.
   - "adding to a Scheduled release returns it to Draft and keeps the run time"
   - "a Running and a finished release accept no items": `ContentReleases/Release/NotEditable`
   - "an item that is already in a release is refused": `ContentReleases/Link/NotEligible`
+  - "content that a retry or undo of another release changes can still be added and removed" (a placed marker; contracts.md, "Content locked by a retry or undo"): the item check has no finding for it
   - "two releases adding one item at the same moment give one owner": exactly one call succeeds; the link's `releaseId`, the index and both `itemCount`s agree
   - "keeps the action from when it was marked": the revision went live after marking → action still `"publish"`, check has the warning `alreadyPublished`
   - "a removed item is eligible again, with its action and publishing user": `isReplaced` and check cleared, claim still there

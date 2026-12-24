@@ -177,6 +177,12 @@ All are immutable: a change returns a new instance. No setters, no exported func
 
 ```ts
 class TargetKey { static from(ref: Pick<ReleaseTargetRef, "type" | "targetId">): TargetKey; readonly value: string } // "cmsEntry:abc123"
+class TargetMarker {                                                    // the value of a marker; an entry id may contain ":", so `parse` splits at the first two only
+    static of(p: { operationId: string; releaseId: string; revisionId: string | null }): TargetMarker;
+    static parse(value: string): TargetMarker | null;
+    toString(): string;
+    readonly operationId: string; readonly releaseId: string; readonly revisionId: string | null;
+}
 
 interface PublishingUser { id: string; type: string; displayName: string }
 // ReleaseLinkDto, ContentReleaseDto, ItemCheckDto: plain objects with the fields of "Models" or of the class, dates as ISO strings
@@ -338,7 +344,7 @@ Tenant-scoped `KeyValueStore`. Values are scalars, because a conditional write c
 | `contentReleases/item/<linkId>` | release id | `contentReleases/items/<releaseId>` | no |
 | `contentReleases/checkToken/<releaseId>` | random token | – | no |
 | `contentReleases/operation/<releaseId>` | `<type>:<operationId>` | – | `OPERATION_KEY_TTL_MS`, never renewed |
-| `contentReleases/marker/<targetKey>` | id of the undo or retry operation | – | `TARGET_MARKER_TTL_MS` or longer, renewed |
+| `contentReleases/marker/<targetKey>` | `<operationId>:<releaseId>:<revisionId>` of the undo or retry (`TargetMarker`); the revision is empty for redirects | – | `TARGET_MARKER_TTL_MS` or longer, renewed |
 
 - A key is in one collection only, so a link can be indexed under one release at a time. Removing it is conditional on the value, so a late remove cannot take the link out of its new release.
 - The **check token** is how a check is reset without the release's lock. A stored check counts only while its token equals this one. Resetting writes a new token.
@@ -388,13 +394,42 @@ A finished release holds no claims, so undo, retry undo and retry announce thems
 | 2. Read claims → `item/<linkId>` → operation keys and release records | 2. In the final check, read the markers of all its targets |
 | 3. One is Running: remove its own markers, refuse with `ReleaseTargetBusyError` | 3. A marker found: finding `changingElsewhere`, the final check fails |
 
-- A marker is written only if none exists. Its value is the owner, the operation id. A marker of another operation refuses the undo or retry too.
+- A marker is written only if none exists. Its value names the owner, which is the operation with its release, and the marked revision (`link.ref`). A marker of another operation refuses the undo or retry too.
 - The owner renews its markers (see "Lock, markers, watchdog and limits") and removes them all at the end, also on failure. After a crash they expire.
 - A resumed undo or retry repeats steps 1 to 3 before it touches an item: it renews the markers it still owns and places the ones that expired.
 - Markers are placed only when content will change: not for an undo of a run without "Release Content", and not for a retry that starts after it.
-- An automatic revert needs no markers: its release is still Running and holds the claims.
+- The automatic revert of a **run** needs no markers: its release is still Running and holds the claims. The revert of a **retry** does: its release is not Running, and the retry has marked only the failed items, or none when it started after "Release Content". After `beginRevert` is saved and before the first item is put back, the task does steps 1 and 2 for every item the revert will put back. Nothing can be refused any more at that point: blocked items count as a failed undo with `ContentReleases/Target/Busy`, and "Retry undo" covers them.
 
 Phase 1 creates the storage. Phase 4 owns both flows.
+
+### Content locked by a retry or undo (D120)
+
+The marker of a target is also its lock. A target is **locked** while its release is Running, or while it has a marker. There is no other store and no flag on the records.
+
+| Operation | Locked items |
+| --- | --- |
+| retry | those it will handle: failed, or without an outcome |
+| automatic revert of a retry | in addition, those it puts back |
+| undo | those the run changed |
+| retry undo | those still to restore: failed and not dismissed |
+| any of them without "Release Content" | none |
+
+What a marker does to others, with and without the license:
+
+| Caller | Marker on the target |
+| --- | --- |
+| `GuardTargetUpdate` | refused for the revision in the marker |
+| `GuardTargetsDelete` | refused for every revision |
+| `MarkEligible`, `GetMarkingPreview`, `Withdraw` | refused, also when the open link of the target is eligible or in another release |
+| Schedule of the target on its own | refused, also without an open link |
+| `AddItems`, `RemoveItem`, `RemoveEligibility`, `CloneRelease`, "Schedule" and "Check release" of another release | allowed. They change release and link records, not the content. The change of the content resets the check of that release as usual |
+| Final check of another release | fails with `changingElsewhere`, as above. "Run now" is therefore accepted and ends as a Draft with a report |
+| `WithdrawUpdatedTarget`, `ResetTargetsCheck` | ignored: they follow a change that has already happened, also one made by the retry or undo itself |
+
+- Every refusal is `ReleaseTargetLockedError`.
+- **Marker before claim.** `TargetClaimRepository.getManyWithMarkers` returns both in one key-value read. A marker is judged first: inside the run scope of its release the change passes, whatever the claim says; outside it is refused without another read. Only a target without a marker goes on to its claim. Otherwise the undo of release A would fail for a redirect whose other release B is Running for the moment of its final check, which fails because of that marker.
+- The lock lasts until the operation ends. Markers of items that are already done are renewed with the others, also while later steps or step undos run. The operation removes them at every end: finished, refused at the start, or given up.
+- **Known limits.** Content is not locked between the click and the moment when the task has placed the marker of that item: at least `TASK_START_DELAY_SECONDS`, longer for a large release, because each marker is one write. In a retry that reverts, the items that had succeeded are locked only from the start of the revert. A change in that moment is treated like one made before the click. After a crash the lock lasts until the marker expires: `TARGET_MARKER_TTL_MS` (30 minutes) after its last renewal, or that much after the end of the time limit of a step that was being called, 2.5 hours for a limit of 2 hours. The watchdog usually resumes earlier and renews it. When it resumes later, the content is unlocked in between.
 
 ## Repositories (phase 1)
 
@@ -422,6 +457,7 @@ interface IReleaseLinkRepository {
 interface IReleaseSettingsRepository { get(): …<ReleaseSettings>; save(s: ReleaseSettings): …<ReleaseSettings> }
 interface ITargetClaimRepository {
     getMany(keys: TargetKey[]): Promise<Result<Map<string, string>, ReleasePersistenceError>>;     // targetKey -> linkId
+    getManyWithMarkers(keys: TargetKey[]): Promise<Result<Map<string, TargetHold>, ReleasePersistenceError>>;   // targetKey -> hold; one `KeyValueStore.getMany` with both keys of each target; a target with neither is left out
     claim(key: TargetKey, linkId: string): Promise<Result<boolean, ReleasePersistenceError>>;      // false: someone holds it
     takeOver(key: TargetKey, fromLinkId: string, linkId: string): Promise<Result<boolean, ReleasePersistenceError>>;
     confirm(key: TargetKey, linkId: string): Promise<Result<boolean, ReleasePersistenceError>>;    // conditional write, not a read
@@ -449,12 +485,14 @@ interface IReleaseOperationRepository {
     getMany(releaseIds: string[]): Promise<Result<Map<string, Pick<ReleaseOperation, "id" | "type">>, ReleasePersistenceError>>;
     finish(releaseId: string, op: Pick<ReleaseOperation, "id" | "type">): Promise<Result<void, ReleasePersistenceError>>; // not this one: ok
 }
-interface ITargetMarkerRepository {
-    place(keys: TargetKey[], operationId: string, ttlMs: number): Promise<Result<TargetKey[], ReleasePersistenceError>>; // writes only free ones; returns those another operation holds
-    renew(keys: TargetKey[], operationId: string, ttlMs: number): Promise<Result<TargetKey[], ReleasePersistenceError>>; // returns those no longer held
-    getMany(keys: TargetKey[]): Promise<Result<Map<string, string>, ReleasePersistenceError>>;     // targetKey -> operationId
-    remove(keys: TargetKey[], operationId: string): Promise<Result<void, ReleasePersistenceError>>; // not ours: ok
-}   // one write per target, so only in background tasks. `place` accepts a marker it already owns.
+interface TargetHold { linkId: string | null; marker: TargetMarker | null }
+interface MarkerOwner { operationId: string; releaseId: string }
+interface ITargetMarkerRepository {                                                               // the revision in the marker comes from the ref
+    place(refs: ReleaseTargetRef[], owner: MarkerOwner, ttlMs: number): Promise<Result<TargetKey[], ReleasePersistenceError>>; // writes only free ones; returns those another operation holds
+    renew(refs: ReleaseTargetRef[], owner: MarkerOwner, ttlMs: number): Promise<Result<TargetKey[], ReleasePersistenceError>>; // returns those no longer held
+    getMany(keys: TargetKey[]): Promise<Result<Map<string, TargetMarker>, ReleasePersistenceError>>;
+    remove(refs: ReleaseTargetRef[], owner: MarkerOwner): Promise<Result<void, ReleasePersistenceError>>; // not ours: ok
+}   // one write per target, so only in background tasks. `place` accepts a marker it already owns. The link of a finished release never changes its revision, so its ref always gives the same value.
 interface ListLinksParams extends Omit<ListEligibleParams, "where"> { where: ListEligibleParams["where"] & Partial<ListReleaseItemsParams["where"]> & { status?: ReleaseLinkStatus; releaseId?: string } }
 interface LinkFacetWhere { status: ReleaseLinkStatus }
 interface Page<T> { items: T[]; cursor: string | null; hasMoreItems: boolean; totalCount: number } // from CmsEntryMeta; Postgres may cap it
@@ -478,7 +516,7 @@ Token names `"ContentReleases/<Name>"`. "Right" is checked by the use case. "Int
 | `GetEligibleContentFiltersUseCase` | `() → LinkFacets` | view | 2 |
 | `GetTargetsReleaseStateUseCase` | `(refs: ReleaseTargetRef[]) → TargetReleaseState[]`, at most 100 | not anonymous | 2 |
 | `GuardTargetUpdateUseCase` | `(ref: ReleaseTargetRef) → void`, fails with `ReleaseTargetLockedError` | internal | 2 |
-| `GuardTargetsDeleteUseCase` | `(refs: ReleaseTargetRef[]) → void`, fails with `ReleaseTargetLockedError` when one of the targets is locked, whatever the revision in its ref | internal | 2 |
+| `GuardTargetsDeleteUseCase` | `(refs: ReleaseTargetRef[]) → void`, fails with `ReleaseTargetLockedError` when one of the targets is locked, whatever the revision in its ref; both guards: see "The two guards" | internal | 2 |
 | `WithdrawUpdatedTargetUseCase` | `(ref: ReleaseTargetRef) → void` | internal | 2 |
 | `ResetTargetsCheckUseCase` | `(p: { type: ReleaseTargetType; targetIds: string[] }) → void` | internal | 2 |
 | `CreateReleaseUseCase` | `(input: Partial<ReleaseSettingsInput> & { name: string }) → ReleaseView`; refuses a step that is not registered only when the caller gave the steps, never for default steps | manage | 3 |
@@ -532,6 +570,7 @@ interface TargetReleaseState {
     action: ReleaseAction | null; canViewRelease: boolean;
     publishingUser: { id: string; displayName: string } | null; markedOn: string | null;   // for the release bar
     release: { id: string; name: string; status: ReleaseStatus; runAt: string | null } | null;
+    lock: { revisionId: string | null; releaseId: string; releaseName: string } | null;    // a retry or undo of this finished release is changing the target (its marker); null while a release is only Running, which `release` shows. Independent of the open link, which can be missing or in another release
 }
 interface ReleaseView { release: ContentRelease; checkStatus: ReleaseCheckStatus; checkInProgress: boolean }
 interface ListReleasesParams { where: { search?: string; statuses?: ReleaseStatus[] }; sort: "createdOn_DESC" | "createdOn_ASC" | "name_ASC" | "name_DESC" | "runAt_ASC" | "runAt_DESC"; limit: number; after: string | null }
@@ -549,7 +588,12 @@ Filters combine with "and". An empty list filters nothing. A model filter theref
 
 `StartReleaseRun` is the only way into a run. It takes the release lock, does the busy check, checks the license, calls `startRun`, writes the operation key, arms the watchdog, saves, releases the lock and triggers `contentReleasesRun`. With trigger `schedule` it first checks, under the lock and before the busy check, that the release is Scheduled (else `ReleaseStatusError`) and that `dueAt` is the release's current `runAt` (else `ReleaseNotReadyError` with `data.reason` `"otherRunTime"`). The job handler cannot check this: a read before the lock breaks rule 1. Without a valid license it saves `rejectRun` with a report of kind `license` instead and publishes `ReleaseRunFailedEvent`; only the scheduler can get there, because the GraphQL API does not exist without the license. "Run now" on a Scheduled release leaves its scheduler jobs in place: they do nothing for a release that is not Scheduled or has another run time, and the scheduler deletes them after they ran.
 
-**The two guards.** Both refuse only while the release that holds the target is Running, with and without the license, and outside its run scope. `GuardTargetUpdate` applies to the marked revision, `GuardTargetsDelete` to the whole target (D118): it ignores `revisionId`. It takes several targets, because the CMS deletes up to 50 entries at once. It reads the claims, then for claimed targets the release ids from the item index, then the operation keys and the releases: one read each, however many targets there are. It reads no link records, because they can be stale on DynamoDB. `GuardTargetUpdate` also reads the link, for the marked revision. A target without a claim costs one read. When a read of a guard fails, the guard returns that error and the change is refused, as the review guards do. Neither covers a retry or undo of a finished release: that release is not Running.
+**The two guards.** Both refuse while the target is locked, by the Running release that holds it or by the marker of a retry or undo (D120), with and without the license, and outside the run scope of that release. `GuardTargetUpdate` applies to the marked revision, `GuardTargetsDelete` to the whole target (D118): it ignores `revisionId`. It takes several targets, because the CMS deletes up to 50 entries at once.
+
+- First both read claims and markers with one `getManyWithMarkers`. A marker decides alone, see "Content locked by a retry or undo"; it carries the marked revision, because a finished release has no claim that leads to its link.
+- For targets with a claim and no marker follow the release ids from the item index, then the operation keys and the releases: one read each, however many targets there are. `GuardTargetsDelete` reads no link records, because they can be stale on DynamoDB. `GuardTargetUpdate` also reads the link, for the marked revision.
+- A target with neither costs one read, and so does a call with 50 of them: 100 keys, one batch on DynamoDB.
+- When a read of a guard fails, the guard returns that error and the change is refused, as the review guards do.
 
 `ResumeOperation` starts the operation's task again from `ReleaseOperation.input`, which holds the first task input, also for clone, delete and adding items.
 
@@ -565,7 +609,7 @@ Token `"ContentReleases/ReleaseRunScope"`, registered `.inSingletonScope()`, cop
 interface IReleaseRunScope { run<T>(releaseId: string, fn: () => Promise<T>): Promise<T>; isActiveFor(releaseId: string): boolean }
 ```
 
-Guards ignore a change only when the scope is active for the release that holds the target. A run, retry or undo never deletes content; the delete guard follows the same rule all the same. A delete by another step of the run is refused, because such steps run outside the scope. An undo or retry of release A therefore still affects release B: for entries and pages it resets B's check; for a redirect it withdraws the item from B, because turning a redirect on or off is an update.
+Guards ignore a change only when the scope is active for the release that locks the target: the one in its marker, or without a marker the one that holds its claim. A run, retry or undo never deletes content; the delete guard follows the same rule all the same. A delete by another step of the run is refused, because such steps run outside the scope. An undo or retry of release A therefore still affects release B: for entries and pages it resets B's check; for a redirect it withdraws the item from B, because turning a redirect on or off is an update.
 
 ## Events (published through `EventPublisher`)
 
@@ -636,7 +680,7 @@ A crash between 2 and 3 repeats the call with the same state. The state is saved
 - The time limit does not apply to "Release Content". It counts from `startedOn`, waits included. A wait is cut to the time that is left, and the step is called once more at the end of it.
 - `items({ after })` returns the items after that link id, in batches of `CHECK_PASS_SIZE`, ordered by link id as the item index is. A step that needs several calls keeps the last link id in its state.
 - **Giving up** on "Release Content" follows "If items fail", see "Lock, markers, watchdog and limits".
-- **Scope:** only "Release Content" and putting content back run inside `ReleaseRunScope`. Other steps run outside it, so the items stay protected from them too: an update of a marked item is refused, and so is deleting an item, as for everyone else.
+- **Scope:** only "Release Content" and putting content back run inside `ReleaseRunScope`. Other steps run outside it, so locked items stay protected from them too, also during a retry or undo: an update of a marked item is refused, and so is deleting an item, as for everyone else.
 - **Identity:** a step and its undo run inside `withIdentity` of `run.startedBy`, or of `undo.startedBy` for an undo: the user who started or scheduled the run, or started the retry or undo. An `AuthenticatedIdentity` is built from the stored id, type and name, as `ExecuteScheduledActionUseCase` does. Authorization is off, as in every background task.
 
 **How a run ends**
@@ -657,7 +701,7 @@ A crash between 2 and 3 repeats the call with the same state. The state is saved
 
 - The run task takes the lock in its first iteration and keeps it to the end of the operation. The owner token travels in the task input. During an iteration, also inside one long step call, a timer renews it every `LOCK_RENEW_EVERY_MS`, like `ClaimRenewal` in `background-tasks-standalone`. When a renewal finds the lock lost, `isCloseToTimeout()` answers true and the iteration saves nothing more. At the end of an iteration it is extended to the length of the wait plus `TASK_LOCK_TTL_MS`. Before that extension the timer is stopped and a running renewal awaited (`ClaimRenewal.stop()` does not await). Otherwise it can cut the lock to 300 seconds during a wait.
 - **Only one task works.** `ReleaseOperation.attempt` starts at 1; the watchdog raises it when it starts a new task, after the old lock has expired. A task whose input has another attempt stops.
-- Markers (undo and retry) are written rarely, because a release can have thousands of targets and each marker is one write. While content is changed they are renewed at the start of each iteration for `TARGET_MARKER_TTL_MS`, which is longer than an iteration. Before any other step, or its undo, is called for the first time, they are renewed once until the end of its time limit plus `TARGET_MARKER_TTL_MS`. They are removed at the end as usual.
+- Markers (undo and retry) are written rarely, because a release can have thousands of targets and each marker is one write. While content is changed they are renewed at the start of each iteration for `TARGET_MARKER_TTL_MS`, which is longer than an iteration. Before any other step, or its undo, is called for the first time, they are renewed once until the end of its time limit plus `TARGET_MARKER_TTL_MS`. This includes the markers of items that are already done, so the content stays locked until the operation ends (D120). At every end the task reads the markers of all items of the release in batches and removes those it owns; it does not derive them from the outcomes, which have changed by then.
 - Each iteration sets `progressOn` and schedules the watchdog for the end of the wait plus 20 minutes (one iteration can take 15 on AWS). It always uses the target id with `watch` 0, so rescheduling moves the existing job. A watchdog that fires cannot take the moved job with it, because it arms `watch` + 1 before it returns.
 - Every use case that starts an operation, and `ResumeOperation`, schedules watch 0 before saving the release, with the same time as `progressOn`. Otherwise a crash after the save, or a task that never starts, leaves an operation that is never resumed. Phase 4 adds this to the phase 3 use cases.
 - **When the watchdog fires**, it does nothing if its operation is no longer active, or its attempt is **lower** than the stored one. (A resumed attempt arms its watchdog before it saves the raised number.) If the lock is held or `progressOn` is newer than 20 minutes, it schedules itself again with `watch` + 1: the scheduler deletes a job after its handler returns, so the same id would be lost. Otherwise it calls `ResumeOperation`, which takes the free lock, raises `attempt` and starts a new task. After 3 attempts it gives up.
@@ -854,7 +898,7 @@ Classes extend `BaseError`, one per file in `api/domain/errors/`. Phase 1 create
 | `ReleaseTargetNotSupportedError` | `ContentReleases/Target/NotSupported` |
 | `ReleaseTargetNotReadyError` | `ContentReleases/Target/NotReady`, `data.reason`: `"invalid"` or `"notApproved"` |
 | `ReleaseTargetHasScheduleError` | `ContentReleases/Target/HasSchedule`, `data.actionType`: `"publish"` or `"unpublish"`; with both schedules `"publish"` |
-| `ReleaseTargetLockedError` | `ContentReleases/Target/Locked` (release is Running) |
+| `ReleaseTargetLockedError` | `ContentReleases/Target/Locked` (its release is Running, or a retry or undo is changing it), with one message for both: "This content is locked while its release runs." |
 | `ReleaseTargetBusyError` | `ContentReleases/Target/Busy` (being changed by another release) |
 | `ReleaseTargetInReleaseError` | `ContentReleases/Target/InRelease` (scheduling refused) |
 | `ReleaseTargetFailedError` | `ContentReleases/Target/Failed`, wraps a thrown or returned publish error, its code in `data.code` |
@@ -928,7 +972,7 @@ type ContentRelease {
 | `getSettings` | `ContentReleaseSettings` | 1 |
 | `updateSettings(data)` | `ContentReleaseSettings` | 1; `data.steps: [ID!]` from 3 |
 | `getMarkingPreview(target)` | `{ canMark, reason, reasonDetail, action, replaces }` | 2 |
-| `getTargetsReleaseState(targets)` | `[{ type, targetId, linkId, markedRevisionId, markedRevisionNumber, action, canViewRelease, publishingUser { id displayName }, markedOn, release { id name status runAt } }]` | 2 |
+| `getTargetsReleaseState(targets)` | `[{ type, targetId, linkId, markedRevisionId, markedRevisionNumber, action, canViewRelease, publishingUser { id displayName }, markedOn, release { id name status runAt }, lock { revisionId releaseId releaseName } }]` | 2 |
 | `listEligibleContent(where, sort, limit, after)` | `[ContentReleaseItem!]` + `meta` | 2 |
 | `getEligibleContentFilters` | `{ models: [ContentReleasesFacet!]!, users: [ContentReleasesFacet!]! }` | 2 |
 | `markEligible(target)` | `{ item, replaced, actionChanged }` | 2 |
@@ -988,10 +1032,10 @@ Phase 8 creates, in `packages/content-releases`:
   export type { ReleaseAction, ReleaseItemOutcome, ReleaseTargetType, ReleaseUndoOutcome } from "@webiny/content-releases/shared/constants.js";
   ```
 - **Admin extension points** (phase 8, **need approval**; none is a DI token):
-  - `app-website-builder`: `Editor.setReadOnly(source: string, isReadOnly: boolean): void`; the decoratable components `EditRedirectDialogContent` (around the form) and `EditRedirectDialogFooterStart` (left side of the footer, null by default); `canSave: boolean` on `IEditRedirectViewModel`; `RedirectListConfig.Browser.Redirect.Action` becomes decoratable (`"RedirectAction"`), as `Browser.Page.Action` is, so that "Edit" and "Delete" of a redirect can be disabled while its release runs (D118).
+  - `app-website-builder`: `Editor.setReadOnly(source: string, isReadOnly: boolean): void`; the decoratable components `EditRedirectDialogContent` (around the form) and `EditRedirectDialogFooterStart` (left side of the footer, null by default); `canSave: boolean` on `IEditRedirectViewModel`; `RedirectListConfig.Browser.Redirect.Action` becomes decoratable (`"RedirectAction"`), as `Browser.Page.Action` is, so that "Edit" and "Delete" of a redirect can be disabled while it is locked (D118, D120).
   - `app-scheduler`: the decoratable hook `useScheduleDialogNotice(params: { namespace: string; targetId: string; title: string }): React.ReactElement | null`.
 - License flag: `canUseContentReleases(): boolean` on `ILicense` and `WcpContext`, `PROJECT_PACKAGE_FEATURE_NAME.CONTENT_RELEASES = "contentReleases"`, flag `contentReleases` (phase 1). The admin gates with `useFeatureFlags().isEnabled("contentReleases")` (phases 8, 9).
-- `IScheduleActionErrors` gains `inRelease: ReleaseTargetInReleaseError` by module augmentation, as `ApprovedReviewPublishRule/abstractions.ts` does (phase 2).
+- `IScheduleActionErrors` gains `inRelease: ReleaseTargetInReleaseError` and `lockedByRelease: ReleaseTargetLockedError` by module augmentation, as `ApprovedReviewPublishRule/abstractions.ts` does (phase 2).
 - **Publishing without validation** (phase 4, for `restore` only):
 
   ```ts
@@ -1032,3 +1076,4 @@ Run from the repo root. `yarn test` takes one path that contains `packages/`; a 
   - "one step call longer than 300 seconds keeps the lock" (fake timers)
   - "a task killed while reverting continues to revert", for a run and for a retry; "a task killed during a step undo continues with that undo"
   - "a watchdog that finds the lock held is armed again after its job was deleted"
+  - "an undo locks the items the run changed until it ends"; "a retry locks the failed items only"; "a retry that reverts locks the items it puts back"
