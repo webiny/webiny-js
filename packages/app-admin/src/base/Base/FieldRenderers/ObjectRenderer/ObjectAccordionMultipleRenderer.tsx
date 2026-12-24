@@ -7,6 +7,7 @@ import { ListItemRenderer, AddItemButton } from "./ObjectFieldComponents.js";
 import { SortablePresenter } from "~/presentation/sortable/index.js";
 import type { IObjectFieldVM } from "~/features/formModel/index.js";
 import { hasSubtreeFocusRequest } from "~/features/formModel/index.js";
+import { ListAfterItems } from "~/features/formModel/ListSlots.js";
 
 declare module "../../../../features/formModel/abstractions.js" {
     interface IFieldRendererRegistry {
@@ -109,6 +110,7 @@ const ListItems = observer(({ field }: ListItemsProps) => {
             {field.items.map((item, index) => (
                 <ListItemRenderer
                     key={item.key}
+                    field={field}
                     item={item}
                     index={index}
                     total={field.items.length}
@@ -119,6 +121,7 @@ const ListItems = observer(({ field }: ListItemsProps) => {
                     sortable={sortable.getItemProps(index)}
                 />
             ))}
+            <ListAfterItems field={field} />
         </div>
     );
 });

@@ -73,7 +73,7 @@ const AccordionTrigger = () => {
                 {colorMark && (
                     <div
                         style={{ backgroundColor: colorMark }}
-                        className={"block w-[4px] h-[48px] rounded-sm ml-sm"}
+                        className={"block w-[4px] h-[48px] shrink-0 rounded-sm ml-sm"}
                     />
                 )}
                 <div className={"w-full flex justify-between items-center px-md py-sm-extra"}>

@@ -17,6 +17,7 @@ import {
 } from "../bulkActions/feature.js";
 import { RevisionsListFeature } from "../revisionsList/feature.js";
 import { EntrySidebarFeature } from "~/presentation/contentEntries/sidebar/feature.js";
+import { CompareModeFeature } from "../compareMode/feature.js";
 import { CmsTrashBinFeature } from "~/features/contentEntry/trashBin/feature.js";
 import { TableRowMapper } from "./Table/TableRowMapper.js";
 import { ModelLoader } from "./ModelLoader.js";
@@ -48,6 +49,7 @@ export const ContentEntriesView = ({
         // One layout tree per editor: its search, collapsed nodes and selection belong to this form.
         LayoutTreeFeature.register(child);
         RevisionsListFeature.register(child);
+        CompareModeFeature.register(child);
         EntrySidebarFeature.register(child);
         SingletonEditorPresenterFeature.register(child);
         BulkPublishFeature.register(child);

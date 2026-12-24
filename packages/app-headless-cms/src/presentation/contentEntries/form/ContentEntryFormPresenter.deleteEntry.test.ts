@@ -24,6 +24,7 @@ import { DeleteEntryUseCase } from "~/features/contentEntry/deleteEntry/abstract
 import { UpdateRevisionDescriptionUseCase } from "~/features/contentEntry/updateRevisionDescription/abstractions.js";
 import { ContentEntryFormPresenter as Abstraction } from "./abstractions.js";
 import { ContentEntryFormPresenter } from "./ContentEntryFormPresenter.js";
+import { ContentEntryFormFactory } from "./ContentEntryFormFactory.js";
 
 const MODEL = { modelId: "article", singularApiName: "Article" } as CmsModel;
 
@@ -62,6 +63,7 @@ async function setup(deleteEntry: () => DeleteEntryUseCase.Return) {
     container.registerInstance(UnpublishEntryUseCase, { execute: vi.fn() });
     container.registerInstance(DeleteEntryUseCase, { execute: vi.fn(deleteEntry) });
     container.registerInstance(UpdateRevisionDescriptionUseCase, { execute: vi.fn() });
+    container.register(ContentEntryFormFactory);
     container.register(ContentEntryFormPresenter).inSingletonScope();
 
     const presenter = container.resolve(Abstraction);

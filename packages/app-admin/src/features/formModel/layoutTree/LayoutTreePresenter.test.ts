@@ -9,6 +9,7 @@ import type { IFormModel } from "../abstractions.js";
 import type { IFormModelConfig } from "../abstractions.js";
 import { LayoutTreeFeature } from "./feature.js";
 import { LayoutTreePresenter } from "./abstractions.js";
+import type { LayoutTreeChangeKind } from "./LayoutTree.js";
 
 function setup(config: IFormModelConfig): {
     form: IFormModel;
@@ -57,6 +58,67 @@ describe("LayoutTreePresenter", () => {
         presenter.toggle(seoId);
         const names = labels(presenter.vm.items);
         expect(names).toEqual(["Title", { SEO: ["Meta title", "Meta description"] }]);
+    });
+
+    it("shows changes on a collapsed container, and clears them", () => {
+        const { presenter } = setup(seoForm);
+        const seoId = presenter.vm.items[1].id;
+        presenter.toggle(seoId);
+
+        presenter.setChanges(new Map<string, LayoutTreeChangeKind>([["seo.metaTitle", "changed"]]));
+
+        const [title, seo] = presenter.vm.items;
+        expect(title).toMatchObject({ change: undefined, hasChanges: false });
+        expect(seo).toMatchObject({ open: false, change: undefined, hasChanges: true });
+
+        presenter.toggle(seoId);
+        expect(presenter.vm.items[1].children[0]).toMatchObject({
+            change: "changed",
+            hasChanges: true
+        });
+
+        presenter.setChanges(null);
+        expect(presenter.vm.items[1].hasChanges).toBe(false);
+    });
+
+    it("counts the changes inside a container and in the whole tree", () => {
+        const { presenter } = setup(seoForm);
+
+        presenter.setChanges(
+            new Map<string, LayoutTreeChangeKind>([
+                ["title", "changed"],
+                ["seo.metaTitle", "changed"],
+                ["seo.metaDescription", "changed"]
+            ])
+        );
+
+        expect(presenter.vm.items[1]).toMatchObject({ change: undefined, changeCount: 2 });
+        expect(presenter.vm).toMatchObject({ hasChanges: true, changeCount: 3 });
+    });
+
+    it("shows only the changed fields and the containers above them", () => {
+        const { presenter } = setup(seoForm);
+        presenter.setChanges(new Map<string, LayoutTreeChangeKind>([["seo.metaTitle", "changed"]]));
+
+        presenter.setChangedOnly(true);
+        expect(labels(presenter.vm.items)).toEqual([{ SEO: ["Meta title"] }]);
+
+        presenter.setChanges(null);
+        expect(presenter.vm.changedOnly).toBe(false);
+        expect(labels(presenter.vm.items)).toEqual([
+            "Title",
+            { SEO: ["Meta title", "Meta description"] }
+        ]);
+    });
+
+    it("keeps the changes when the tree is disposed and shown again", () => {
+        const { form, presenter } = setup(seoForm);
+        presenter.setChanges(new Map<string, LayoutTreeChangeKind>([["title", "changed"]]));
+
+        presenter.dispose();
+        presenter.setForm(form.vm);
+
+        expect(presenter.vm.items[0]).toMatchObject({ change: "changed", hasChanges: true });
     });
 
     it("filters by the query, opens every container and marks the match", () => {
