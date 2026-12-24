@@ -26,11 +26,16 @@ const VERSION = "6.6.0-alpha.0";
 let tmpDir: string;
 let originalCwd: string;
 
-function createPackage(name: string) {
+function createPackage(name: string, repositoryUrl = "https://github.com/webiny/webiny-js.git") {
     const distDir = path.join(tmpDir, "packages", name, "dist");
     fs.mkdirSync(distDir, { recursive: true });
 
-    const pkgJson = { name: `@webiny/${name}`, version: "0.0.0", webiny: { publishFrom: "dist" } };
+    const pkgJson = {
+        name: `@webiny/${name}`,
+        version: "0.0.0",
+        repository: { type: "git", url: repositoryUrl },
+        webiny: { publishFrom: "dist" }
+    };
     fs.writeFileSync(
         path.join(tmpDir, "packages", name, "package.json"),
         JSON.stringify(pkgJson, null, 2)
@@ -82,6 +87,17 @@ afterEach(() => {
 });
 
 describe("publishPackages", () => {
+    it("should refuse to publish anything when a package points at another repository", async () => {
+        createPackage("api-core");
+        createPackage("app-admin", "https://github.com/someone/fork.git");
+        mockNpm();
+
+        const release = publishPackages({ distTag: "alpha", version: VERSION, logger });
+
+        await expect(release).rejects.toThrow("@webiny/app-admin");
+        expect(publishCalls()).toHaveLength(0);
+    });
+
     it("should publish every non-private package", async () => {
         createPackage("api-core");
         createPackage("app-admin");

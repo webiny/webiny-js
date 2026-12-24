@@ -118,6 +118,7 @@
     "postinstall": "yarn node ./scripts/linkWorkspaces.js && (git config core.hooksPath .githooks || true)",
     "prepublishOnly": "tsx scripts/prepublishOnly/src/index.ts",
     "release": "tsx ./scripts/release/src/index.ts",
+    "release:trust": "tsx ./scripts/release/src/trust.ts",
     "setup-env-files": "node scripts/setupEnvFiles",
     "setup-project": "node scripts/setupProject",
     "system:build": "yarn && yarn ghawac build && yarn webiny sync-dependencies && yarn build",

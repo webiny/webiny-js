@@ -110,6 +110,8 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
         npmReleaseBeta: createJob({
             needs: ["checkComment", "prBranch", "build"],
             name: "NPM release (beta)",
+            // npm trusted publishing: npm exchanges this OIDC token for a short-lived publish token.
+            permissions: { "id-token": "write" },
             outputs: {
                 "beta-version": "${{ steps.release.outputs.beta-version }}"
             },
@@ -218,6 +220,8 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
             needs: ["checkComment", "prBranch", "npmReleaseBeta"],
             name: 'NPM release ("latest" tag)',
             environment: "release",
+            // npm trusted publishing: npm exchanges this OIDC token for a short-lived publish token.
+            permissions: { "id-token": "write" },
             // `WEBINY_BOT_TOKEN`, so the version tag and the GitHub Release show up as webiny-bot.
             env: {
                 GH_TOKEN: WEBINY_BOT_TOKEN,

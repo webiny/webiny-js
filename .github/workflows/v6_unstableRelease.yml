@@ -86,6 +86,10 @@ jobs:
       - constants
       - build
     name: NPM release ("unstable" tag)
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
@@ -132,6 +136,3 @@ jobs:
         working-directory: ${{ github.event.inputs.branch }}
         run: yarn release --type=unstable
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: write
