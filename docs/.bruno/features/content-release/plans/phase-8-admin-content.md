@@ -240,7 +240,7 @@ The revision is the marked one, not the one on the screen. For redirects it is l
 
 - "publishes revision #4" becomes "unpublishes this content", "turns this redirect on" or "turns this redirect off", and is left out when the action is null.
 - **While Running** the bar has no actions. When the marked revision is shown, an info `Alert` says `Name is running. This revision is locked until it finishes.`, for redirects `This redirect is locked …`, also in the redirect dialog. Another revision stays editable, so it gets no alert.
-- **With `state.lock`** the bar has no actions either, also without `hasActions`: it names the release of the lock, and a withdraw button there would mean another release. Withdrawing is in the ⋯ menu and in the lists, and the form stays locked after it. The alert, for the locked revision, says `Name is being retried or undone. This revision is locked until it finishes.`, for redirects `This redirect is locked …`.
+- **With `state.lock`** the bar has no actions either, also without `hasActions`: it names the release of the lock, and a withdraw button there would mean another release. Withdrawing is in the ⋯ menu and in the lists, and the form of the locked revision stays locked after it. The alert, for the locked revision, says `Name is being retried or undone. This revision is locked until it finishes.`, for redirects `This redirect is locked …`.
 - After a run that returned the release to Draft, the item is still in it, and the bar shows the Draft state again.
 - When the bar shows only because publishing is blocked, and the target is not being changed, the detail is `The release will unpublish this content. Withdraw it to publish a revision.`
 - "Withdraw from release" shows with the permission and `canWithdraw`, by the same rule about rights as the menu item, and not while `state.lock` is set.
@@ -488,7 +488,7 @@ export const EditRedirectDialogFooterStart = makeDecoratable("EditRedirectDialog
 
 ## Done when
 
-- [ ] Screens 1a–1j and 5e work for entries, pages and redirects, as in D115 and D118–D120.
+- [ ] Screens 1a–1j and 5e work for entries, pages and redirects, as in D115 and D118–D121.
 - [ ] No combination of review lock and release lock makes a locked form editable (tasks 4, 6, 7).
 - [ ] Without the license, the three editors, the three lists and the schedule dialog render as before.
 - [ ] `yarn check -p` passes for `content-releases`, `content-releases-cms`, `content-releases-wb`, `app-website-builder`, `app-website-builder-workflows` and `app-scheduler`.
