@@ -1,0 +1,35 @@
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { TombstoneVm } from "./abstractions.js";
+
+const RESTORED_ONE_SUFFIX = "is restored with the next sync.";
+const RESTORED_MANY_SUFFIX = "nodes are restored with the next sync.";
+const UNTITLED_NODE = "The node";
+
+export class CopyTombstones {
+    private constructor(
+        private readonly tombstones: EditorNode[],
+        private readonly nodeLabel: (node: EditorNode) => string
+    ) {}
+
+    static from(tombstones: EditorNode[], nodeLabel: (node: EditorNode) => string): CopyTombstones {
+        return new CopyTombstones(tombstones, nodeLabel);
+    }
+
+    toVms(): TombstoneVm[] {
+        return this.tombstones.map(node => {
+            const titleInherited = !node.title?.trim();
+            const title = this.nodeLabel(node);
+            const restorePending = node.restorePending === true;
+            return { id: node.id, title, titleInherited, restorePending };
+        });
+    }
+
+    restoredText(ids: string[]): string {
+        if (ids.length !== 1) {
+            return `${ids.length} ${RESTORED_MANY_SUFFIX}`;
+        }
+        const tombstone = this.toVms().find(item => item.id === ids[0]);
+        const title = tombstone ? tombstone.title : UNTITLED_NODE;
+        return `${title} ${RESTORED_ONE_SUFFIX}`;
+    }
+}

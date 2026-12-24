@@ -1,0 +1,947 @@
+import "@webiny/background-tasks/api/types.js";
+import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { NotifyRecordChangeUseCase } from "@webiny/api-core/features/websockets/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
+import { SyncGroupCopies } from "~/api/features/SyncGroupCopies/abstractions.js";
+import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
+import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
+import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
+import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
+import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions/index.js";
+import { MenuBuilder } from "~/api/features/MenuBuilder/abstractions.js";
+import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
+import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
+import { GroupWatches } from "~/api/features/GroupWatches/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
+import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
+import { SharedReads } from "~/shared/SharedReads.js";
+import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
+import { MenuTreesWatchIds } from "~/api/domain/MenuTreesWatchIds.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
+import { PendingDeletions } from "~/api/domain/PendingDeletions.js";
+import { BuildErrorMessage } from "~/api/domain/BuildErrorMessage.js";
+import { StaleOwnerErrors } from "~/api/domain/StaleOwnerErrors.js";
+import { BuildKeyWinners } from "~/api/domain/BuildKeyWinners.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
+import type { BuildGroupTaskInput } from "./types.js";
+import type { BuildGroupTaskOutput } from "./types.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
+
+type IRunParams = TaskHandler.RunParams<BuildGroupTaskInput, BuildGroupTaskOutput>;
+type IController = IRunParams["controller"];
+
+interface IPassFinished {
+    status: "finished";
+}
+
+interface IPassContinue {
+    status: "continue";
+}
+
+interface IPassReleased {
+    status: "released";
+}
+
+interface IPassFailed {
+    status: "failed";
+    error: NavigationMenuPersistenceError;
+}
+
+type IPassOutcome = IPassFinished | IPassContinue | IPassReleased | IPassFailed;
+
+interface IPassParams {
+    groupKey: string;
+    ownerToken: string;
+    request: NavigationMenuGroupRequest | null;
+    owner: NavigationMenuGroupOwner;
+    // Mutated: built menus are added, menus the sync step published are removed.
+    doneMenuIds: string[];
+    controller: IController;
+}
+
+interface IBuildMenusParams extends IPassParams {
+    group: NavigationMenuGroup;
+    settings: NavigationSettings;
+    published: NavigationMenu[];
+    treeWatchIds: MenuTreesWatchIds;
+}
+
+interface ICleanUpParams extends IPassParams {
+    keys: NavigationMenuBuildKey[];
+    groupBuilds: NavigationMenuBuild[];
+    menuIds: string[];
+}
+
+interface ISettleWatchesParams extends IPassParams {
+    keys: NavigationMenuBuildKey[];
+    published: NavigationMenu[];
+    // All of it was added in this pass.
+    treeWatchIds: MenuTreesWatchIds;
+    // Every tree's ids are known, so an id outside the set is no longer watched.
+    treesComplete: boolean;
+}
+
+interface IRemoveGroupParams extends IPassParams {
+    groupBuilds: NavigationMenuBuild[];
+}
+
+const SAME_LANGUAGE_MESSAGE = "Another menu of this group has the same language.";
+
+class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
+    BuildGroupTaskInput,
+    BuildGroupTaskOutput
+> {
+    public constructor(
+        private readonly owners: GroupOwnerRepository.Interface,
+        private readonly requests: GroupRequestRepository.Interface,
+        private readonly groups: MenuGroupRepository.Interface,
+        private readonly groupMembers: GroupMembersRepository.Interface,
+        private readonly publishedMenus: ListPublishedMenusRepository.Interface,
+        private readonly latestMenus: ListLatestMenusRepository.Interface,
+        private readonly builds: MenuBuildRepository.Interface,
+        private readonly syncStates: SyncStateRepository.Interface,
+        private readonly navigationSettings: GetNavigationSettingsRepository.Interface,
+        private readonly menuBuilder: MenuBuilder.Interface,
+        private readonly fingerprint: BuildFingerprint.Interface,
+        private readonly nodeTypes: NodeTypeRegistry.Interface,
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
+        private readonly syncGroupCopies: SyncGroupCopies.Interface,
+        private readonly groupWatches: GroupWatches.Interface,
+        private readonly notifyRecordChange: NotifyRecordChangeUseCase.Interface,
+        private readonly logger: Logger.Interface
+    ) {}
+
+    public async run(params: IRunParams) {
+        const { input, controller } = params;
+        const { groupKey, ownerToken } = input;
+        let requestId = input.requestId;
+        let doneMenuIds = [...(input.doneMenuIds ?? [])];
+        // Another task took the group over: skip the post-release check.
+        let lostOwnership = false;
+
+        while (input.released !== true) {
+            // The heartbeat update checks the owner token in the same read.
+            const requestResult = await this.requests.get(groupKey);
+            if (requestResult.isFail()) {
+                this.logger.error(
+                    { error: requestResult.error, groupKey },
+                    "Could not read the navigation menu group request."
+                );
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds,
+                    released: false
+                });
+            }
+            const request = requestResult.value;
+
+            const ownerResult = await this.owners.update(
+                groupKey,
+                { heartbeatAt: new Date().toISOString() },
+                ownerToken
+            );
+            if (ownerResult.isFail()) {
+                this.logger.error(
+                    { error: ownerResult.error, groupKey },
+                    "Could not update the navigation menu group owner."
+                );
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds,
+                    released: false
+                });
+            }
+            if (!ownerResult.value) {
+                lostOwnership = true;
+                break;
+            }
+
+            if (request?.requestId !== requestId) {
+                requestId = request?.requestId;
+                doneMenuIds = [];
+            }
+
+            const pass = await this.runPass({
+                groupKey,
+                ownerToken,
+                request,
+                owner: ownerResult.value,
+                doneMenuIds,
+                controller
+            });
+            if (pass.status === "failed") {
+                this.logger.error(
+                    { error: pass.error, groupKey },
+                    "The navigation menu group build pass failed."
+                );
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds,
+                    released: false
+                });
+            }
+            if (pass.status === "released") {
+                lostOwnership = true;
+                break;
+            }
+            if (pass.status === "continue") {
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds,
+                    released: false
+                });
+            }
+
+            const latestResult = await this.requests.get(groupKey);
+            if (latestResult.isFail()) {
+                this.logger.error(
+                    { error: latestResult.error, groupKey },
+                    "Could not read the navigation menu group request."
+                );
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds,
+                    released: false
+                });
+            }
+            if (latestResult.value?.requestId !== requestId) {
+                if (controller.runtime.isCloseToTimeout()) {
+                    // The next iteration sees the changed request and starts a new pass.
+                    return controller.response.continue({
+                        groupKey,
+                        ownerToken,
+                        requestId,
+                        doneMenuIds,
+                        released: false
+                    });
+                }
+                continue;
+            }
+
+            const releasedResult = await this.owners.update(
+                groupKey,
+                { ownerToken: null, buildTaskId: null, handledRequestId: requestId ?? null },
+                ownerToken
+            );
+            if (releasedResult.isFail()) {
+                this.logger.error(
+                    { error: releasedResult.error, groupKey },
+                    "Could not release the navigation menu group."
+                );
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds,
+                    released: false
+                });
+            }
+            if (!releasedResult.value) {
+                lostOwnership = true;
+            }
+            break;
+        }
+
+        // Sent once per run: an iteration that only repeats the post-release check sent it already.
+        if (input.released !== true) {
+            try {
+                await this.notifyRecordChange.execute({
+                    type: NAVIGATION_MENUS_BUILD_RECORD_TYPE,
+                    id: groupKey,
+                    change: "updated",
+                    identityId: controller.state.getTask().createdBy.id
+                });
+            } catch (error) {
+                this.logger.error(
+                    { error, groupKey },
+                    "The navigation menu build message could not be sent."
+                );
+            }
+        }
+        if (lostOwnership) {
+            return controller.response.done();
+        }
+
+        /*
+         * A request stored between the last check and the release found a live owner and started no
+         * task, so start one. On failure, `released: true` makes the next iteration repeat only
+         * this check.
+         */
+        const afterResult = await this.requests.get(groupKey);
+        if (afterResult.isFail()) {
+            this.logger.error(
+                { error: afterResult.error, groupKey },
+                "Could not read the request after a navigation menu group build."
+            );
+            return controller.response.continue({
+                groupKey,
+                ownerToken,
+                requestId,
+                doneMenuIds,
+                released: true
+            });
+        }
+        if (afterResult.value?.requestId !== requestId) {
+            const ownerAfterResult = await this.owners.get(groupKey);
+            if (ownerAfterResult.isFail()) {
+                this.logger.error(
+                    { error: ownerAfterResult.error, groupKey },
+                    "Could not read the owner after a navigation menu group build."
+                );
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds,
+                    released: true
+                });
+            }
+            if (!ownerAfterResult.value?.ownerToken) {
+                const triggered = await this.triggerGroupBuild.execute({
+                    groupKeys: [groupKey]
+                });
+                if (triggered.isFail()) {
+                    this.logger.error(
+                        { error: triggered.error, groupKey },
+                        "Could not start another navigation menu group build."
+                    );
+                    return controller.response.continue({
+                        groupKey,
+                        ownerToken,
+                        requestId,
+                        doneMenuIds,
+                        released: true
+                    });
+                }
+            }
+        }
+
+        return controller.response.done();
+    }
+
+    private async runPass(params: IPassParams): Promise<IPassOutcome> {
+        const { groupKey, request } = params;
+
+        const groupResult = await this.groups.get(groupKey);
+        if (groupResult.isFail()) {
+            return { status: "failed", error: groupResult.error };
+        }
+        const group = groupResult.value;
+
+        const groupBuildsResult = await this.builds.listByGroup(groupKey);
+        if (groupBuildsResult.isFail()) {
+            return { status: "failed", error: groupBuildsResult.error };
+        }
+        const listedBuilds = groupBuildsResult.value;
+
+        if (!group) {
+            // The root was deleted.
+            return this.removeGroup({ ...params, groupBuilds: listedBuilds });
+        }
+
+        const settingsResult = await this.navigationSettings.execute();
+        if (settingsResult.isFail()) {
+            return { status: "failed", error: settingsResult.error };
+        }
+
+        /*
+         * Read by id: the group list can still show a menu that left the group, or not yet show
+         * one.
+         */
+        const membersResult = await this.groupMembers.execute(groupKey);
+        if (membersResult.isFail()) {
+            return { status: "failed", error: membersResult.error };
+        }
+
+        const deleted = request?.deletedMenuIds ?? {};
+        const records = membersResult.value.filter(
+            record => !Object.hasOwn(deleted, record.menuId)
+        );
+        const recordMenuIds = records.map(record => record.menuId);
+        const menuIds = [...new Set(recordMenuIds)];
+
+        const publishedResult = await this.publishedMenus.execute(menuIds);
+        if (publishedResult.isFail()) {
+            return { status: "failed", error: publishedResult.error };
+        }
+        // A menu that cannot be read fails the pass: skipped, it would lose its live build.
+        const publishedMenusResult = StoredMenuReader.toMenus(publishedResult.value);
+        if (publishedMenusResult.isFail()) {
+            return { status: "failed", error: publishedMenusResult.error };
+        }
+        const publishedMenus = publishedMenusResult.value;
+
+        // The build list can lag (OpenSearch), so keys of unpublished menus are read directly.
+        const publishedIdsList = publishedMenus.map(menu => menu.menuId);
+        const publishedIds = new Set(publishedIdsList);
+        const publishedKeyRecordIds = publishedMenus.map(menu =>
+            BuildRecordId.from({ slug: group.slug, language: menu.language }).toString()
+        );
+        const publishedKeyIds = new Set(publishedKeyRecordIds);
+        const copyRecords = records.filter(record => !!record.source);
+        const copyMenuIds = copyRecords.map(record => record.menuId);
+        const copyIds = new Set(copyMenuIds);
+        // A language copy watches its latest tree too, so it is read even when published.
+        const latestMenuIds = menuIds.filter(
+            menuId => !publishedIds.has(menuId) || copyIds.has(menuId)
+        );
+        const latestResult = await this.latestMenus.execute(latestMenuIds);
+        if (latestResult.isFail()) {
+            return { status: "failed", error: latestResult.error };
+        }
+        const latestMenusResult = StoredMenuReader.toMenus(latestResult.value);
+        if (latestMenusResult.isFail()) {
+            return { status: "failed", error: latestMenusResult.error };
+        }
+        const latestMenus = latestMenusResult.value;
+        const candidateKeysById = new Map<string, NavigationMenuBuildKey>();
+        const unpublishedMenus = latestMenus.filter(menu => !publishedIds.has(menu.menuId));
+        for (const menu of unpublishedMenus) {
+            const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
+            const id = BuildRecordId.from(key).toString();
+            if (!publishedKeyIds.has(id)) {
+                candidateKeysById.set(id, key);
+            }
+        }
+        const candidateKeys = [...candidateKeysById.values()];
+        const candidatesResult = await this.builds.getMany(candidateKeys);
+        if (candidatesResult.isFail()) {
+            return { status: "failed", error: candidatesResult.error };
+        }
+        const groupBuildsById = new Map<string, NavigationMenuBuild>();
+        for (const build of [...listedBuilds, ...candidatesResult.value]) {
+            if (build.groupId === groupKey) {
+                const buildRecordId = BuildRecordId.from(build).toString();
+                groupBuildsById.set(buildRecordId, build);
+            }
+        }
+        const groupBuilds = [...groupBuildsById.values()];
+
+        const statesResult = await this.syncStates.getMany([...copyIds]);
+        if (statesResult.isFail()) {
+            return { status: "failed", error: statesResult.error };
+        }
+
+        // Watch before resolving: a target changing during the pass then requests another pass.
+        const copyLatest = latestMenus.filter(menu => copyIds.has(menu.menuId));
+        const watchedBefore = this.collectWatchIds(groupKey, [...publishedMenus, ...copyLatest]);
+        const watchedResult = await this.groupWatches.add({
+            groupKey,
+            ownerToken: params.ownerToken,
+            watchIds: watchedBefore.watchIds
+        });
+        if (watchedResult.isFail()) {
+            return { status: "failed", error: watchedResult.error };
+        }
+        if (watchedResult.value === "released") {
+            return { status: "released" };
+        }
+
+        // Language copies follow their sources before the group is built.
+        const syncResult = await this.syncGroupCopies.execute({
+            groupKey,
+            ownerToken: params.ownerToken,
+            records,
+            published: publishedMenus,
+            states: statesResult.value,
+            builds: groupBuilds,
+            request,
+            owner: params.owner,
+            isCloseToTimeout: () => params.controller.runtime.isCloseToTimeout()
+        });
+        if (syncResult.isFail()) {
+            return { status: "failed", error: syncResult.error };
+        }
+        const sync = syncResult.value;
+
+        // A menu the step published is built again, even when this request built it already.
+        for (const menuId of sync.publishedMenuIds) {
+            const index = params.doneMenuIds.indexOf(menuId);
+            if (index !== -1) {
+                params.doneMenuIds.splice(index, 1);
+            }
+        }
+        if (sync.status === "released") {
+            return { status: "released" };
+        }
+        if (sync.status === "continue") {
+            return { status: "continue" };
+        }
+
+        // The trees the sync step wrote are watched too, for the same reason.
+        const treeWatchIds = this.collectWatchIds(groupKey, [...sync.published, ...sync.latest]);
+        const syncedWatchIds = treeWatchIds.without(watchedBefore);
+        if (syncedWatchIds.length > 0) {
+            const syncedResult = await this.groupWatches.add({
+                groupKey,
+                ownerToken: params.ownerToken,
+                watchIds: syncedWatchIds
+            });
+            if (syncedResult.isFail()) {
+                return { status: "failed", error: syncedResult.error };
+            }
+            if (syncedResult.value === "released") {
+                return { status: "released" };
+            }
+        }
+        const treesComplete =
+            watchedBefore.failures.length === 0 && treeWatchIds.failures.length === 0;
+
+        const { winners: published, losers } = BuildKeyWinners.select(sync.published, group);
+
+        // A build is never saved over a build of another group.
+        const keysById = new Map<string, NavigationMenuBuildKey>();
+        for (const menu of published) {
+            const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
+            const keyRecordId = BuildRecordId.from(key).toString();
+            keysById.set(keyRecordId, key);
+        }
+        const keys = [...keysById.values()];
+
+        const heldResult = await this.builds.getMany(keys);
+        if (heldResult.isFail()) {
+            return { status: "failed", error: heldResult.error };
+        }
+        const conflict = heldResult.value.some(build => build.groupId !== groupKey);
+        if (conflict || params.owner.slugConflict) {
+            const conflictResult = await this.owners.update(
+                groupKey,
+                { slugConflict: conflict, heartbeatAt: new Date().toISOString() },
+                params.ownerToken
+            );
+            if (conflictResult.isFail()) {
+                return { status: "failed", error: conflictResult.error };
+            }
+            if (!conflictResult.value) {
+                return { status: "released" };
+            }
+        }
+        if (conflict) {
+            // Nothing is built, so the builds that stay live keep their watch ids.
+            const settledResult = await this.groupWatches.settle({
+                groupKey,
+                ownerToken: params.ownerToken,
+                watchIds: treeWatchIds.watchIds,
+                remove: false
+            });
+            if (settledResult.isFail()) {
+                return { status: "failed", error: settledResult.error };
+            }
+            if (settledResult.value === "released") {
+                return { status: "released" };
+            }
+            // Deleted menus must not stay live while the conflict lasts.
+            return this.removeDeletedMenus({ ...params, groupBuilds });
+        }
+
+        if (losers.length > 0) {
+            const loserErrors: Record<string, NavigationMenuBuildError> = {};
+            for (const menu of losers) {
+                loserErrors[menu.menuId] = {
+                    message: SAME_LANGUAGE_MESSAGE,
+                    at: new Date().toISOString()
+                };
+            }
+            const loserResult = await this.owners.update(
+                groupKey,
+                { buildErrors: loserErrors, heartbeatAt: new Date().toISOString() },
+                params.ownerToken
+            );
+            if (loserResult.isFail()) {
+                return { status: "failed", error: loserResult.error };
+            }
+            if (!loserResult.value) {
+                return { status: "released" };
+            }
+        }
+
+        const built = await this.buildMenus({
+            ...params,
+            group,
+            settings: settingsResult.value,
+            published,
+            treeWatchIds
+        });
+        if (built.status !== "finished") {
+            return built;
+        }
+
+        const cleaned = await this.cleanUp({
+            ...params,
+            keys,
+            groupBuilds,
+            menuIds
+        });
+        if (cleaned.status !== "finished") {
+            return cleaned;
+        }
+
+        return this.settleWatches({ ...params, keys, published, treeWatchIds, treesComplete });
+    }
+
+    private collectWatchIds(groupKey: string, menus: NavigationMenu[]): MenuTreesWatchIds {
+        const collected = MenuTreesWatchIds.collect(menus, type => this.nodeTypes.get(type));
+        for (const { menuId, error } of collected.failures) {
+            this.logger.error(
+                { error, groupKey, menuId },
+                "The watch ids of a navigation menu could not be collected."
+            );
+        }
+        return collected;
+    }
+
+    private async settleWatches(params: ISettleWatchesParams): Promise<IPassOutcome> {
+        const { groupKey, ownerToken, treeWatchIds, treesComplete } = params;
+
+        // Read from the builds: a continued run did not build every menu itself.
+        const buildsResult = await this.builds.getMany(params.keys);
+        if (buildsResult.isFail()) {
+            return { status: "failed", error: buildsResult.error };
+        }
+        const watchIds = treeWatchIds.withGenerated(buildsResult.value);
+
+        // The trees' own ids were added before the build.
+        const generatedWatchIds = treeWatchIds.generatedOnly(buildsResult.value);
+        if (generatedWatchIds.length > 0) {
+            const addedResult = await this.groupWatches.add({
+                groupKey,
+                ownerToken,
+                watchIds: generatedWatchIds
+            });
+            if (addedResult.isFail()) {
+                return { status: "failed", error: addedResult.error };
+            }
+            if (addedResult.value === "released") {
+                return { status: "released" };
+            }
+        }
+
+        /*
+         * A failed build keeps its old one and its watch ids. Keep this read right before `settle`,
+         * which checks the owner token on the same cached read.
+         */
+        const ownerResult = await this.owners.get(groupKey);
+        if (ownerResult.isFail()) {
+            return { status: "failed", error: ownerResult.error };
+        }
+        const owner = ownerResult.value;
+        if (owner?.ownerToken !== ownerToken) {
+            return { status: "released" };
+        }
+        const hasFailedMenu = params.published.some(menu =>
+            Object.hasOwn(owner.buildErrors, menu.menuId)
+        );
+
+        const settledResult = await this.groupWatches.settle({
+            groupKey,
+            ownerToken,
+            watchIds,
+            remove: treesComplete && !hasFailedMenu
+        });
+        if (settledResult.isFail()) {
+            return { status: "failed", error: settledResult.error };
+        }
+        if (settledResult.value === "released") {
+            return { status: "released" };
+        }
+
+        return { status: "finished" };
+    }
+
+    private async buildMenus(params: IBuildMenusParams): Promise<IPassOutcome> {
+        const { groupKey, ownerToken, group, settings, doneMenuIds, treeWatchIds, controller } =
+            params;
+        const reads = new SharedReads();
+
+        for (const menu of params.published) {
+            if (doneMenuIds.includes(menu.menuId)) {
+                continue;
+            }
+
+            let failure: string | null = null;
+            try {
+                const output = await this.menuBuilder.execute({ menu, settings, reads });
+                const fingerprint = await this.fingerprint.compute(menu);
+
+                const ownerResult = await this.owners.get(groupKey);
+                if (ownerResult.isFail()) {
+                    return { status: "failed", error: ownerResult.error };
+                }
+                if (ownerResult.value?.ownerToken !== ownerToken) {
+                    return { status: "released" };
+                }
+
+                const targetTitles = JSON.stringify(output.targetTitles);
+                const resolvedNodes = FlatNodes.flatten<ResolvedNavigationNode>(output.nodes);
+                const savedResult = await this.builds.save({
+                    slug: group.slug,
+                    language: menu.language,
+                    menuId: menu.menuId,
+                    groupId: groupKey,
+                    fingerprint,
+                    resolvedNodes,
+                    nodeIssues: output.nodeIssues,
+                    generatedWatchIds: output.generatedWatchIds,
+                    targetTitles,
+                    builtAt: new Date().toISOString()
+                });
+                if (savedResult.isFail()) {
+                    failure = savedResult.error.message;
+                } else {
+                    const watchFailure = treeWatchIds.failureOf(menu.menuId);
+                    if (watchFailure) {
+                        failure = BuildErrorMessage.from(watchFailure.error);
+                    }
+                }
+            } catch (error) {
+                failure = BuildErrorMessage.from(error);
+            }
+
+            let ownerPatch: NavigationMenuGroupOwnerPatch;
+            if (failure === null) {
+                ownerPatch = {
+                    buildErrors: { [menu.menuId]: null },
+                    everBuilt: true,
+                    heartbeatAt: new Date().toISOString()
+                };
+            } else {
+                const at = new Date().toISOString();
+                ownerPatch = {
+                    buildErrors: { [menu.menuId]: { message: failure, at } },
+                    heartbeatAt: at
+                };
+            }
+            const ownerResult = await this.owners.update(groupKey, ownerPatch, ownerToken);
+            if (ownerResult.isFail()) {
+                return { status: "failed", error: ownerResult.error };
+            }
+            if (!ownerResult.value) {
+                return { status: "released" };
+            }
+
+            doneMenuIds.push(menu.menuId);
+            if (controller.runtime.isCloseToTimeout()) {
+                return { status: "continue" };
+            }
+        }
+
+        return { status: "finished" };
+    }
+
+    private async cleanUp(params: ICleanUpParams): Promise<IPassOutcome> {
+        const { groupKey, ownerToken, request, owner } = params;
+
+        const passKeyIds = params.keys.map(key => BuildRecordId.from(key).toString());
+        const passKeys = new Set(passKeyIds);
+        const staleBuilds = params.groupBuilds.filter(build => {
+            const buildRecordId = BuildRecordId.from(build).toString();
+            return !passKeys.has(buildRecordId);
+        });
+        const pending = PendingDeletions.of(request, owner);
+
+        // A deleted menu loses its sync state before its builds.
+        const pendingMenuIds = Object.keys(pending);
+        const deletedStatesResult = await this.syncStates.deleteMany(pendingMenuIds);
+        if (deletedStatesResult.isFail()) {
+            return { status: "failed", error: deletedStatesResult.error };
+        }
+
+        const deletedBuildsResult = await this.builds.deleteMany(
+            staleBuilds.map(build => ({ slug: build.slug, language: build.language }))
+        );
+        if (deletedBuildsResult.isFail()) {
+            return { status: "failed", error: deletedBuildsResult.error };
+        }
+
+        /*
+         * Errors of menus that left the group go with them; a member's entry stays while its error
+         * lasts.
+         */
+        const memberIds = new Set(params.menuIds);
+        const buildErrors = StaleOwnerErrors.removals(owner.buildErrors, memberIds);
+        const syncErrors = StaleOwnerErrors.removals(owner.syncErrors, memberIds);
+        const hasStaleErrors =
+            Object.keys(buildErrors).length > 0 || Object.keys(syncErrors).length > 0;
+
+        if (Object.keys(pending).length > 0 || hasStaleErrors) {
+            const handledPatch: NavigationMenuGroupOwnerPatch = {
+                heartbeatAt: new Date().toISOString()
+            };
+            if (Object.keys(pending).length > 0) {
+                handledPatch.deletionsHandledAt = pending;
+            }
+            if (hasStaleErrors) {
+                handledPatch.buildErrors = buildErrors;
+                handledPatch.syncErrors = syncErrors;
+            }
+            const handledResult = await this.owners.update(groupKey, handledPatch, ownerToken);
+            if (handledResult.isFail()) {
+                return { status: "failed", error: handledResult.error };
+            }
+            if (!handledResult.value) {
+                return { status: "released" };
+            }
+        }
+
+        return { status: "finished" };
+    }
+
+    // Sync states go before builds.
+    private async removeDeletedMenus(params: IRemoveGroupParams): Promise<IPassOutcome> {
+        const { groupKey, ownerToken, request, owner, groupBuilds } = params;
+
+        const pending = PendingDeletions.of(request, owner);
+        if (Object.keys(pending).length === 0) {
+            return { status: "finished" };
+        }
+
+        const pendingMenuIds = Object.keys(pending);
+        const deletedStatesResult = await this.syncStates.deleteMany(pendingMenuIds);
+        if (deletedStatesResult.isFail()) {
+            return { status: "failed", error: deletedStatesResult.error };
+        }
+
+        const pendingBuilds = groupBuilds.filter(build => Object.hasOwn(pending, build.menuId));
+        const pendingBuildKeys = pendingBuilds.map(build => ({
+            slug: build.slug,
+            language: build.language
+        }));
+        const deletedBuildsResult = await this.builds.deleteMany(pendingBuildKeys);
+        if (deletedBuildsResult.isFail()) {
+            return { status: "failed", error: deletedBuildsResult.error };
+        }
+
+        const handledResult = await this.owners.update(
+            groupKey,
+            { deletionsHandledAt: pending, heartbeatAt: new Date().toISOString() },
+            ownerToken
+        );
+        if (handledResult.isFail()) {
+            return { status: "failed", error: handledResult.error };
+        }
+        if (!handledResult.value) {
+            return { status: "released" };
+        }
+
+        return { status: "finished" };
+    }
+
+    private async removeGroup(params: IRemoveGroupParams): Promise<IPassOutcome> {
+        const { groupKey, ownerToken, request, owner, groupBuilds } = params;
+
+        const groupBuildMenuIds = groupBuilds.map(build => build.menuId);
+        const deletedMenuIds = Object.keys(request?.deletedMenuIds ?? {});
+        const menuIds = [...new Set([...groupBuildMenuIds, ...deletedMenuIds])];
+
+        const deletedStatesResult = await this.syncStates.deleteMany(menuIds);
+        if (deletedStatesResult.isFail()) {
+            return { status: "failed", error: deletedStatesResult.error };
+        }
+
+        const groupBuildKeys = groupBuilds.map(build => ({
+            slug: build.slug,
+            language: build.language
+        }));
+        const deletedBuildsResult = await this.builds.deleteMany(groupBuildKeys);
+        if (deletedBuildsResult.isFail()) {
+            return { status: "failed", error: deletedBuildsResult.error };
+        }
+
+        const pending = PendingDeletions.of(request, owner);
+        if (Object.keys(pending).length > 0) {
+            const handledResult = await this.owners.update(
+                groupKey,
+                { deletionsHandledAt: pending, heartbeatAt: new Date().toISOString() },
+                ownerToken
+            );
+            if (handledResult.isFail()) {
+                return { status: "failed", error: handledResult.error };
+            }
+            if (!handledResult.value) {
+                return { status: "released" };
+            }
+        }
+
+        const settledResult = await this.groupWatches.settle({
+            groupKey,
+            ownerToken,
+            watchIds: [],
+            remove: true
+        });
+        if (settledResult.isFail()) {
+            return { status: "failed", error: settledResult.error };
+        }
+        if (settledResult.value === "released") {
+            return { status: "released" };
+        }
+
+        return { status: "finished" };
+    }
+}
+
+const BuildGroupTaskHandler = TaskHandler.createImplementation({
+    implementation: BuildGroupTaskHandlerImpl,
+    dependencies: [
+        GroupOwnerRepository,
+        GroupRequestRepository,
+        MenuGroupRepository,
+        GroupMembersRepository,
+        ListPublishedMenusRepository,
+        ListLatestMenusRepository,
+        MenuBuildRepository,
+        SyncStateRepository,
+        GetNavigationSettingsRepository,
+        MenuBuilder,
+        BuildFingerprint,
+        NodeTypeRegistry,
+        TriggerGroupBuild,
+        SyncGroupCopies,
+        GroupWatches,
+        NotifyRecordChangeUseCase,
+        Logger
+    ]
+});
+
+class BuildGroupTaskDefinition implements TaskDefinition.Interface {
+    public readonly id = NAVIGATION_MENUS_BUILD_TASK;
+    public readonly title = "Build Navigation Menu Group";
+    public readonly maxIterations = 50;
+    public readonly isPrivate = true;
+    public readonly databaseLogs = false;
+    public readonly description =
+        "Build every published menu of a navigation menu group and remove stale builds.";
+    public readonly selfCleanup = "always";
+
+    handler = BuildGroupTaskHandler;
+}
+
+export const BuildGroupTask = TaskDefinition.createImplementation({
+    implementation: BuildGroupTaskDefinition,
+    dependencies: []
+});

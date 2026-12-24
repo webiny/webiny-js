@@ -1,0 +1,220 @@
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
+import type { SelectOptionDto } from "@webiny/admin-ui";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
+import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions/index.js";
+import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
+import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
+import { ListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/ListQueryDescription.js";
+import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
+import { NotAvailableOption } from "@webiny/navigation-menus/admin/presentation/ListQuery/NotAvailableOption.js";
+import { ListFormState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormState.js";
+import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
+import { ROOT_FOLDER_ID } from "~/admin/domain/ROOT_FOLDER_ID.js";
+import { WbPageListStoredSort } from "~/admin/domain/WbPageListStoredSort.js";
+import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
+import type { WbPageListErrors } from "./abstractions.js";
+import type { WbPageListFormVm } from "./abstractions.js";
+
+const NODE_TYPE = "wbPageList";
+const FOLDER_TYPE = "wb:page";
+const FOLDER_FIELD = "folderId";
+const ORDER_FIELD = "publishedOn";
+// A Select option cannot have an empty value.
+const ALL_FOLDERS = "__all__";
+
+class WbPageListFormPresenterImpl implements Abstraction.Interface {
+    readonly form = new ListFormState({
+        extractFolder: true,
+        matchFixed: "all",
+        loaded: () => !this.loading && !this.foldersLoading
+    });
+    private loading = false;
+    private describeError: string | null = null;
+    private fields: QueryField[] = [];
+    private maxLimit = 0;
+    private orderAvailable: boolean | null = null;
+    private folders: FolderOption[] = [];
+    private foldersLoading = false;
+    private foldersError: string | null = null;
+    // Each load and `dispose` takes the next number; an older answer is dropped.
+    private describeSequence = 0;
+    private folderSequence = 0;
+
+    constructor(
+        private readonly describeNodeType: DescribeNodeTypeUseCase.Interface,
+        private readonly listFolderOptions: ListFolderOptionsUseCase.Interface
+    ) {
+        makeAutoObservable<
+            WbPageListFormPresenterImpl,
+            | "loading"
+            | "describeError"
+            | "fields"
+            | "maxLimit"
+            | "orderAvailable"
+            | "folders"
+            | "foldersLoading"
+            | "foldersError"
+            | "describeSequence"
+            | "folderSequence"
+            | "describeNodeType"
+            | "listFolderOptions"
+        >(this, {
+            vm: computed,
+            form: false,
+            loading: true,
+            describeError: true,
+            fields: observableRef,
+            maxLimit: true,
+            orderAvailable: true,
+            folders: observableRef,
+            foldersLoading: true,
+            foldersError: true,
+            describeSequence: false,
+            folderSequence: false,
+            describeNodeType: false,
+            listFolderOptions: false
+        });
+    }
+
+    get vm(): WbPageListFormVm {
+        const { extra } = this.form.query;
+        const stored = extra ? extra[FOLDER_FIELD] : undefined;
+        const folderId = typeof stored === "string" ? stored : null;
+        const errors = this.formErrors();
+        return {
+            loading: this.loading,
+            describeError: this.describeError,
+            fields: this.fields,
+            maxLimit: this.maxLimit,
+            folderOptions: this.folderOptions(folderId),
+            folderValue: folderId ?? ALL_FOLDERS,
+            folderError: errors.folder ?? this.foldersError,
+            sort: WbPageListStoredSort.from(this.form.data).sort,
+            errors
+        };
+    }
+
+    init(input: ListFormInput): void {
+        this.form.init(input);
+        void this.loadFields();
+        void this.loadFolders();
+        this.form.keepRows(input);
+    }
+
+    update(input: ListFormInput): void {
+        this.form.update(input);
+    }
+
+    setFolder(folderId: string | null): void {
+        this.form.query.setExtra(folderId ? { [FOLDER_FIELD]: folderId } : null);
+        this.form.writeQuery();
+    }
+
+    selectFolder(value: string): void {
+        this.setFolder(value === ALL_FOLDERS ? null : value);
+    }
+
+    setSort(sort: string): void {
+        if (!WbPageListStoredSort.isSort(sort)) {
+            return;
+        }
+        this.form.write({ ...this.form.data, sort: [sort] });
+    }
+
+    dispose(): void {
+        this.form.dispose();
+        this.describeSequence += 1;
+        this.folderSequence += 1;
+        this.loading = false;
+        this.foldersLoading = false;
+    }
+
+    private folderOptions(folderId: string | null): SelectOptionDto[] {
+        const options = [
+            { label: "All folders", value: ALL_FOLDERS },
+            { label: "Home", value: ROOT_FOLDER_ID },
+            ...this.folders.map(folder => ({ label: folder.label, value: folder.id }))
+        ];
+        if (this.foldersLoading) {
+            return options;
+        }
+        return NotAvailableOption.appendTo(options, folderId ? [folderId] : []);
+    }
+
+    private formErrors(): WbPageListErrors {
+        const where = this.form.whereErrors(this.fields);
+        return {
+            conditions: where.conditions,
+            folder: where.extra,
+            sort: this.sortError(),
+            limit: this.form.limitError(this.maxLimit),
+            raw: where.raw
+        };
+    }
+
+    private sortError(): string | null {
+        const sort = WbPageListStoredSort.from(this.form.data).sort;
+        if (this.orderAvailable === false || (this.orderAvailable && sort === null)) {
+            return ORDER_UNAVAILABLE_TEXT;
+        }
+        return this.form.sortError();
+    }
+
+    private async loadFields(): Promise<void> {
+        this.describeSequence += 1;
+        const sequence = this.describeSequence;
+        this.loading = true;
+        const result = await this.describeNodeType.execute(NODE_TYPE);
+        if (sequence !== this.describeSequence) {
+            return;
+        }
+        runInAction(() => {
+            this.loading = false;
+            if (result.isFail()) {
+                this.describeError = result.error.message;
+                this.fields = [];
+                this.maxLimit = 0;
+                this.orderAvailable = null;
+                return;
+            }
+            const description = ListQueryDescription.parse(result.value);
+            const order = description.fields.find(field => field.id === ORDER_FIELD);
+            const fields = description.fields.filter(
+                field => field.id !== FOLDER_FIELD && field.id !== ORDER_FIELD
+            );
+            this.describeError = null;
+            this.fields = fields;
+            this.maxLimit = description.maxLimit;
+            this.orderAvailable = order?.sortable === true;
+            this.form.query.setFields(fields);
+        });
+    }
+
+    private async loadFolders(): Promise<void> {
+        this.folderSequence += 1;
+        const sequence = this.folderSequence;
+        this.foldersLoading = true;
+        const result = await this.listFolderOptions.execute(FOLDER_TYPE);
+        if (sequence !== this.folderSequence) {
+            return;
+        }
+        runInAction(() => {
+            this.foldersLoading = false;
+            if (result.isFail()) {
+                this.folders = [];
+                this.foldersError = result.error.message;
+                return;
+            }
+            this.folders = result.value;
+            this.foldersError = null;
+        });
+    }
+}
+
+export const WbPageListFormPresenter = Abstraction.createImplementation({
+    implementation: WbPageListFormPresenterImpl,
+    dependencies: [DescribeNodeTypeUseCase, ListFolderOptionsUseCase]
+});

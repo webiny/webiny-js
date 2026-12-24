@@ -74,4 +74,11 @@ describe("contains filter", () => {
             expect(result).toBe(false);
         }
     );
+
+    test("matches ignores null and other non-string array elements instead of throwing", () => {
+        const filter = getFilter();
+
+        expect(filter.matches({ value: [null, undefined], compareValue: "a" })).toBe(false);
+        expect(filter.matches({ value: [null, "abc"], compareValue: "b" })).toBe(true);
+    });
 });

@@ -1,0 +1,146 @@
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { MenuSlug } from "~/admin/domain/MenuSlug.js";
+import type { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import type { IdentifierState } from "./IdentifierState.js";
+
+const CHECK_DEBOUNCE_MS = 300;
+
+interface CheckPending {
+    kind: "pending";
+}
+
+type CheckState = IdentifierState | CheckPending;
+
+export class IdentifierCheck {
+    value = "";
+    edited = false;
+    private current: string | null = null;
+    private groupId: string | null = null;
+    private checkState: CheckState = { kind: "pending" };
+    private timer: ReturnType<typeof setTimeout> | null = null;
+    // An answer of an older sequence is ignored.
+    private sequence = 0;
+    private disposed = false;
+
+    constructor(private readonly checkMenuSlug: CheckMenuSlugUseCase.Interface) {
+        makeAutoObservable<IdentifierCheck, "checkMenuSlug" | "timer" | "sequence" | "disposed">(
+            this,
+            {
+                checkMenuSlug: false,
+                timer: false,
+                sequence: false,
+                disposed: false
+            }
+        );
+    }
+
+    get state(): IdentifierState {
+        if (!this.value) {
+            return { kind: "missing" };
+        }
+        if (!MenuSlug.isValid(this.value)) {
+            return { kind: "invalid" };
+        }
+        if (this.value === this.current) {
+            return { kind: "current" };
+        }
+        return this.checkState.kind === "pending" ? { kind: "checking" } : this.checkState;
+    }
+
+    get available(): boolean {
+        return this.state.kind === "available";
+    }
+
+    reset(value: string, current: string | null, groupId: string | null): void {
+        this.disposed = false;
+        this.edited = false;
+        this.current = current;
+        this.groupId = groupId;
+        this.change(value);
+    }
+
+    set(value: string): void {
+        if (this.disposed) {
+            return;
+        }
+        this.edited = true;
+        this.change(value);
+    }
+
+    followTitle(title: string): void {
+        if (!this.edited) {
+            const slug = MenuSlug.fromTitle(title);
+            this.change(slug);
+        }
+    }
+
+    recheck(): void {
+        if (this.disposed) {
+            return;
+        }
+        this.clearTimer();
+        this.checkState = { kind: "pending" };
+        const sequence = ++this.sequence;
+        if (!MenuSlug.isValid(this.value) || this.value === this.current) {
+            return;
+        }
+        void this.runCheck(this.value, sequence);
+    }
+
+    dispose(): void {
+        this.disposed = true;
+        this.clearTimer();
+        this.sequence++;
+    }
+
+    private change(value: string): void {
+        if (this.disposed) {
+            return;
+        }
+        this.value = value;
+        this.clearTimer();
+        this.checkState = { kind: "pending" };
+        const sequence = ++this.sequence;
+        if (!MenuSlug.isValid(value) || value === this.current) {
+            return;
+        }
+        this.timer = setTimeout(() => {
+            this.timer = null;
+            void this.runCheck(value, sequence);
+        }, CHECK_DEBOUNCE_MS);
+    }
+
+    private async runCheck(slug: string, sequence: number): Promise<void> {
+        let result: Awaited<CheckMenuSlugUseCase.Return>;
+        if (this.groupId) {
+            result = await this.checkMenuSlug.execute(slug, this.groupId);
+        } else {
+            result = await this.checkMenuSlug.execute(slug);
+        }
+        let next: CheckState;
+        if (result.isFail()) {
+            next = { kind: "error", message: result.error.message };
+        } else {
+            const check = result.value;
+            if (check.available) {
+                next = { kind: "available" };
+            } else {
+                next = { kind: "taken", takenByTitle: check.takenByTitle ?? slug };
+            }
+        }
+        if (sequence !== this.sequence) {
+            return;
+        }
+        runInAction(() => {
+            this.checkState = next;
+        });
+    }
+
+    private clearTimer(): void {
+        if (this.timer) {
+            clearTimeout(this.timer);
+            this.timer = null;
+        }
+    }
+}
