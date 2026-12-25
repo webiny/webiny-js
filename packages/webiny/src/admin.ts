@@ -16,7 +16,7 @@ export { createProviderPlugin } from "@webiny/app/core/createProviderPlugin.js";
 export { createProvider } from "@webiny/app/core/createProvider.js";
 export { Provider } from "@webiny/app/core/Provider.js";
 export { Plugin } from "@webiny/app/core/Plugin.js";
-export { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.js";
+export { DiContainerProvider, useContainer } from "@webiny/app/shared/di/DiContainerProvider.js";
 export { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 export { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
 export { DevToolsSection } from "@webiny/app-admin/components/index.js";
