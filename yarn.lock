@@ -14187,7 +14187,7 @@ __metadata:
     typescript: "npm:7.0.2"
     vitest: "npm:^5.1.2"
   peerDependencies:
-    next: ">=15.0.0 <16.0.0"
+    next: ">=15.0.0 <17.0.0"
     react: ">=19.0.0 <20.0.0"
   languageName: unknown
   linkType: soft
@@ -14496,7 +14496,7 @@ __metadata:
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
   peerDependencies:
-    next: ">=15.0.0 <16.0.0"
+    next: ">=15.0.0 <17.0.0"
   languageName: unknown
   linkType: soft
 
