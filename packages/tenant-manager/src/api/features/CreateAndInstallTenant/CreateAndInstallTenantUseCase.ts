@@ -12,6 +12,7 @@ import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
 import { UpdateTenantUseCase } from "../UpdateTenant/abstractions.js";
 import { CreateAndInstallTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
+import { ParentTenantNotFoundError } from "@webiny/api-core/features/tenancy/CreateTenant/errors.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
@@ -103,7 +104,7 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
             parent,
             description: tenant.values.description,
             tags: [],
-            settings: storage.isDefault() ? undefined : { storage: storage.toString() }
+            settings: { storage: storage.toString() }
         });
 
         if (createTenantResult.isFail()) {
@@ -141,14 +142,17 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
     private async storageFor(
         tenant: Tenant,
         parent: string
-    ): Promise<Result<Tenancy.TenantStorageId, TenantStorageNotAvailableError>> {
+    ): Promise<
+        Result<Tenancy.TenantStorageId, TenantStorageNotAvailableError | TenantCreationError>
+    > {
         let creatorStorage: string | undefined;
         if (!TenantInstallStorage.isPickedOnEntry(parent)) {
-            // An unknown parent fails the create; until then, the default storage.
             const creator = await this.coreGetTenantById.execute(parent);
-            creatorStorage = creator.isOk()
-                ? Tenancy.TenantStorageId.forTenant(creator.value).toString()
-                : undefined;
+            if (creator.isFail()) {
+                const notFound = new ParentTenantNotFoundError(tenant.id, parent);
+                return Result.fail(new TenantCreationError(notFound));
+            }
+            creatorStorage = Tenancy.TenantStorageId.forTenant(creator.value).toString();
         }
         const storage = TenantInstallStorage.from(
             { ...tenant.values, parent },

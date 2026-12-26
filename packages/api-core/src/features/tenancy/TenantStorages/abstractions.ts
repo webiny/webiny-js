@@ -50,6 +50,8 @@ export namespace TenantStorageBackend {
 export interface ITenantStorages {
     /** Every storage, the default first. Retired ones included. */
     list(): ITenantStorageDescriptor[];
+    /* The storage that holds root and every tenant's record. */
+    getDefault(): ITenantStorageDescriptor;
     get(id: string): ITenantStorageDescriptor | undefined;
     /** The backend of a storage, or `undefined` when the deploy doesn't declare it. */
     getBackend(id: string): ITenantStorageBackend | undefined;

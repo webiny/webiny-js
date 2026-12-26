@@ -69,10 +69,12 @@ export const decorateClientWithHandler = (
         return originalBatchWrite.apply(client, [params]);
     };
 
+    // @ts-expect-error
     client.update = async params => {
         const cmd = new UpdateCommand(params);
         handler.add(cmd);
-        return originalUpdate(params);
+        // @ts-expect-error
+        return originalUpdate.apply(client, [params]);
     };
 
     return client;

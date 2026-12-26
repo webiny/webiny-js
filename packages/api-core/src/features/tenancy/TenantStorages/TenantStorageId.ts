@@ -1,4 +1,5 @@
 import type { Tenant } from "~/types/tenancy.js";
+import type { TenantSettings } from "~/types/tenancy.js";
 import { DEFAULT_TENANT_STORAGE } from "./DefaultTenantStorage.js";
 import { RootTenantId } from "./RootTenantId.js";
 
@@ -39,6 +40,25 @@ export class TenantStorageId {
         }
         const storage = tenant.settings?.storage;
         return TenantStorageId.from(typeof storage === "string" ? storage : undefined);
+    }
+
+    /* The settings of a tenant's record, naming a storage: the one they already name, else this one. */
+    recordIn(settings: TenantSettings | null | undefined): TenantSettings {
+        if (settings && TenantStorageId.parse(settings.storage)) {
+            return settings;
+        }
+        return { ...settings, storage: this.value };
+    }
+
+    /*
+     * The settings a new tenant's record gets when this is the default storage. Root is always on
+     * it, any other tenant is on the storage its settings name, else on this one.
+     */
+    recordForNew(tenant: { id: string; settings?: TenantSettings }): TenantSettings {
+        if (RootTenantId.isRoot(tenant.id)) {
+            return { ...tenant.settings, storage: this.value };
+        }
+        return { ...this.recordIn(tenant.settings) };
     }
 
     isDefault(): boolean {

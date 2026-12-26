@@ -21,6 +21,7 @@ import {
     TenantScopeRegistration,
     TenantScopes
 } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
 import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abstractions.js";
 import { UserStorageError } from "@webiny/api-core/features/users/shared/errors.js";
 import { Result } from "@webiny/feature/api";
@@ -80,8 +81,10 @@ describe("Admin Users (Cognito): one account across tenants", () => {
         requestContainer.registerInstance(RequestContainer, requestContainer);
         registerApiCoreStorageOperations(requestContainer, storage());
         requestContainer.registerInstance(Logger, new NullLogger());
-        // No root here: the request container stands in for it, and holds the build params' reader.
+        // No root here: the request container stands in for it, and holds the build params' reader
+        // and the deploy's storages.
         BuildParamsFeature.register(requestContainer);
+        requestContainer.register(TenantStorages).inSingletonScope();
         TenantNeutralRequestFeature.register(requestContainer);
         requestContainer.registerInstance(TenantScopeRegistration, {
             register: async scope => {

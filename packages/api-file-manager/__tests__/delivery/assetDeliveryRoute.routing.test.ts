@@ -57,6 +57,10 @@ class MockTenancyStorageOperations implements ITenancyStorageOperations {
         return tenant;
     }
 
+    async recordTenantStorage(tenant: Tenant): Promise<Tenant | null> {
+        return tenant;
+    }
+
     async deleteTenant(): Promise<void> {}
 }
 

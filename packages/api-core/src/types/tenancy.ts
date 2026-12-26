@@ -54,5 +54,11 @@ export interface TenancyStorageOperations {
     listTenants(params?: ListTenantsStorageParams): Promise<Tenant[]>;
     createTenant(data: Tenant): Promise<Tenant>;
     updateTenant(data: Tenant): Promise<Tenant>;
+    /*
+     * Records the storage a tenant runs on, only while its stored record names none: a storage
+     * that is already there is never overwritten. Returns the stored record, `null` when the tenant
+     * is gone.
+     */
+    recordTenantStorage(tenant: Tenant, storage: string): Promise<Tenant | null>;
     deleteTenant(id: string): Promise<void>;
 }

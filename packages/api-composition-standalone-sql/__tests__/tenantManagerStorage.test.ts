@@ -196,16 +196,25 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
     };
 
     /** The core tenants, on SQLite (root's storage, which holds every tenant record). */
-    const coreTenantIds = async (): Promise<string[]> => {
+    const coreTenants = async (): Promise<{ id: string; data: string }[]> => {
         const knex = setup.server.connections.default;
         const table = Object.keys(await listTables(knex)).find(name =>
             name.endsWith("webiny_core_tenants")
         );
-        if (!table) {
-            return [];
-        }
-        const rows = await knex(table).select("id");
-        return rows.map((row: { id: string }) => row.id);
+        return table ? knex(table).select("id", "data") : [];
+    };
+
+    const coreTenantIds = async (): Promise<string[]> => {
+        const rows = await coreTenants();
+        return rows.map(row => row.id);
+    };
+
+    /** The storage each core tenant's record names, exactly as stored. */
+    const recordedStorages = async (): Promise<Record<string, unknown>> => {
+        const rows = await coreTenants();
+        return Object.fromEntries(
+            rows.map(row => [row.id, JSON.parse(row.data).settings?.storage])
+        );
     };
 
     const entryOf = async (tenantId: string) => {
@@ -251,6 +260,24 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
 
             expect((await scopeOf("acme-default")).storage).toBe("default");
             expect((await entryOf("acme-default")).values.extensions.storage).toBe("default");
+        });
+
+        it("records the storage of every tenant, root's and a sub-tenant's included", async () => {
+            setup = await start(true);
+
+            await createTenant({ id: "acme-none", name: "None" });
+            await installTenant("acme-none");
+            await createTenant({ id: "client", name: "Client", extensions: { storage: PG } });
+            await installTenant("client");
+            await createTenant({ id: "client-one", name: "Client one" }, "client");
+            await installTenant("client-one");
+
+            expect(await recordedStorages()).toEqual({
+                root: "default",
+                "acme-none": "default",
+                client: PG,
+                "client-one": PG
+            });
         });
 
         it("refuses a storage that isn't configured or is retired, before creating anything", async () => {

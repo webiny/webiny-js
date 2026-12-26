@@ -35,6 +35,7 @@ import { CreateRoleUseCase } from "~/features/security/roles/CreateRole/index.js
 import { RolesRepository } from "~/features/security/roles/shared/abstractions.js";
 import { AppInstaller, InstallTenantUseCase } from "~/features/tenancy/InstallTenant/index.js";
 import type { ITenantPermission } from "~/features/security/authorization/GroupsTeamsAuthorizer/abstractions.js";
+import { TenantStorageId } from "~/features/tenancy/TenantStorages/index.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
 import type { ApiCoreStorageOperationsBuilder } from "~/types/core.js";
 import type { Tenant, TenancyStorageOperations } from "~/types/tenancy.js";
@@ -84,6 +85,19 @@ class InMemoryTenancyStorageOperations implements TenancyStorageOperations {
     async updateTenant(tenant: Tenant) {
         this.tenants.set(tenant.id, tenant);
         return tenant;
+    }
+
+    async recordTenantStorage(tenant: Tenant, storage: string): Promise<Tenant | null> {
+        const stored = this.tenants.get(tenant.id);
+        if (!stored) {
+            return null;
+        }
+        const recorded = {
+            ...stored,
+            settings: TenantStorageId.from(storage).recordIn(stored.settings)
+        };
+        this.tenants.set(tenant.id, recorded);
+        return recorded;
     }
 
     async deleteTenant(id: string) {

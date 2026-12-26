@@ -25,6 +25,7 @@ import {
     TenantScopesRootFeature,
     TenantStorageNotConfiguredError
 } from "~/features/tenancy/TenantScopes/index.js";
+import { TenantStorageId } from "~/features/tenancy/TenantStorages/index.js";
 import { TenantStorageBackend } from "~/features/tenancy/TenantStorages/index.js";
 import { TenantStorages } from "~/features/tenancy/TenantStorages/index.js";
 import { createDefaultTenantStorageBackend } from "~/features/tenancy/TenantStorages/index.js";
@@ -100,6 +101,19 @@ class InMemoryTenancy implements ITenancyStorageOperations {
     async updateTenant(tenant: Tenant) {
         this.tenants.set(tenant.id, tenant);
         return tenant;
+    }
+
+    async recordTenantStorage(tenant: Tenant, storage: string): Promise<Tenant | null> {
+        const stored = this.tenants.get(tenant.id);
+        if (!stored) {
+            return null;
+        }
+        const recorded = {
+            ...stored,
+            settings: TenantStorageId.from(storage).recordIn(stored.settings)
+        };
+        this.tenants.set(tenant.id, recorded);
+        return recorded;
     }
 
     async deleteTenant(id: string) {

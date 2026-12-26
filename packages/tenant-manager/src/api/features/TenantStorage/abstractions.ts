@@ -54,14 +54,15 @@ export interface TenantStorageUpdateInput {
 
 /**
  * A tenant's storage is chosen before it's installed. Once it is, its data is on that storage, so
- * an update that names another one is refused. An update that names none (an input without
+ * an update that names another one is refused. When the entry names none, the tenant's own record
+ * says which storage it's on. An update that names none (an input without
  * `extensions.storage`, or a form without the picker) keeps the stored one.
  */
 export interface ITenantStorageUpdatePolicy {
     /** The storage the updated entry names: `null` when neither the update nor the entry names one. */
     resolve(
         input: TenantStorageUpdateInput
-    ): Result<TenantStorageId | null, TenantStorageLockedError>;
+    ): Promise<Result<TenantStorageId | null, TenantStorageLockedError>>;
 }
 
 export const TenantStorageUpdatePolicy = createAbstraction<ITenantStorageUpdatePolicy>(

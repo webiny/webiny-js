@@ -21,6 +21,7 @@ const describeBackend = (backend: TenantStorageBackend.Interface): Abstraction_.
  */
 export class TenantStoragesImpl implements Abstraction_.Interface {
     private readonly backends = new Map<string, TenantStorageBackend.Interface>();
+    private readonly defaultBackend: TenantStorageBackend.Interface;
 
     constructor(backends: TenantStorageBackend.Interface[]) {
         // The last registration of an id wins, as with any DI registration.
@@ -28,10 +29,8 @@ export class TenantStoragesImpl implements Abstraction_.Interface {
             this.backends.set(backend.id, backend);
         }
         const defaultId = TenantStorageId.DEFAULT.toString();
-        if (!this.backends.has(defaultId)) {
-            const defaultBackend = createDefaultTenantStorageBackend();
-            this.backends.set(defaultId, defaultBackend);
-        }
+        this.defaultBackend = this.backends.get(defaultId) ?? createDefaultTenantStorageBackend();
+        this.backends.set(defaultId, this.defaultBackend);
     }
 
     list(): Abstraction_.Descriptor[] {
@@ -39,6 +38,10 @@ export class TenantStoragesImpl implements Abstraction_.Interface {
         const defaults = all.filter(storage => storage.isDefault);
         const others = all.filter(storage => !storage.isDefault);
         return [...defaults, ...others];
+    }
+
+    getDefault(): Abstraction_.Descriptor {
+        return describeBackend(this.defaultBackend);
     }
 
     get(id: string): Abstraction_.Descriptor | undefined {
