@@ -1,6 +1,6 @@
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
-import { StepRunReachService } from "@webiny/api-workflows/features/stepRun/StepRunReachService/index.js";
+import { StepRunReachService } from "@webiny/workflows/api/features/stepRun/StepRunReachService/index.js";
 
 type ReachResult = Awaited<ReturnType<StepRunReachService.Interface["reach"]>>;
 

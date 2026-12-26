@@ -6,14 +6,8 @@ import {
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { ObjectStorageContentsReader } from "~/assetDelivery/ObjectStorageContentsReader.js";
 import { ObjectStorage } from "@webiny/api-object-storage";
-
-interface AssetMetadata {
-    id: string;
-    tenant: string;
-    size: number;
-    contentType: string;
-    bucketKey: string;
-}
+import { FileDeliveryMetadata } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
+import type { FileDeliveryMetadataDto } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
 
 class AssetResolverImpl implements AssetResolverAbstraction.Interface {
     constructor(
@@ -28,9 +22,8 @@ class AssetResolverImpl implements AssetResolverAbstraction.Interface {
     ): Promise<AssetFactory.Asset | undefined> {
         const objectKey = this.objectKey.from(request.getKey());
         const fileId = objectKey.id();
-        const result = await this.keyValueStore.get<AssetMetadata>(
-            `FileManager/File/${fileId}/Metadata`
-        );
+        const storeKey = FileDeliveryMetadata.storeKey(fileId);
+        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(storeKey);
 
         if (result.isFail()) {
             return undefined;
@@ -43,7 +36,8 @@ class AssetResolverImpl implements AssetResolverAbstraction.Interface {
             tenant: metadata.tenant,
             size: metadata.size,
             contentType: metadata.contentType,
-            key: metadata.bucketKey
+            key: metadata.bucketKey,
+            userUpload: metadata.userUpload
         });
 
         const contentsReader = ObjectStorageContentsReader.create(this.objectStorage);

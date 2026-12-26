@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { replaceInPath } from "replace-in-path";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
 import { getStandaloneDatabase } from "~/deploy/getStandaloneDbDriver.js";
+import type { StandaloneTenantStorage } from "~/deploy/getStandaloneDbDriver.js";
 import {
     formatStandaloneStoragesLine,
     TENANT_STORAGES_ENV,
@@ -197,7 +198,7 @@ describe("standalone tenant storages", () => {
     });
 
     it("hands the api each storage's connection, with the port its PGlite started on", () => {
-        const storages = [
+        const storages: StandaloneTenantStorage[] = [
             {
                 id: "pg-eu",
                 label: "Postgres EU",

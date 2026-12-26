@@ -1,6 +1,7 @@
 import { createImplementation } from "@webiny/di";
 import { ProjectSdk } from "@webiny/project";
 import { CliParamsService, GetArgvService, GetProjectSdkService } from "~/abstractions/index.js";
+import { isWatchRun } from "~/utils/isWatchRun.js";
 
 export class DefaultGetProjectSdkService implements GetProjectSdkService.Interface {
     constructor(
@@ -17,6 +18,7 @@ export class DefaultGetProjectSdkService implements GetProjectSdkService.Interfa
         return ProjectSdk.init({
             ...argv,
             cwd: cliParams.cwd,
+            watch: isWatchRun(argv),
             logging: {
                 streamToStdout: argv.showLogs,
                 level: argv.logLevel

@@ -1,21 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { autorun } from "mobx";
-import { useFeature, useLocalStorage, useLocalStorageValue } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { GetFrontendSettingsFeature } from "./features/getSettings/feature.js";
-import { CACHE_KEY, settingsCache } from "./features/settingsCache.js";
-
-const CUSTOM_PREVIEW_DOMAIN = "custom_preview_domain";
-const DEFAULT_DOMAIN = "http://localhost:3000";
-
-const normalizePreviewDomain = (domain: string) => domain.replace(/\/+$/, "");
-
-const getCachedDomain = () => {
-    const cached = settingsCache.get(CACHE_KEY);
-    if (!cached) {
-        return null;
-    }
-    return normalizePreviewDomain(cached.domain || DEFAULT_DOMAIN);
-};
+import { PreviewDomainFeature } from "./features/previewDomain/feature.js";
+import { PreviewDomain } from "./domain/PreviewDomain.js";
 
 /**
  * Resolves the domain used to preview pages and entries.
@@ -25,13 +13,10 @@ const getCachedDomain = () => {
  * wait instead of loading a placeholder domain first.
  */
 export const usePreviewDomain = () => {
-    const [settingsDomain, setSettingsDomain] = useState<string | null>(getCachedDomain);
+    const { repository } = useFeature(PreviewDomainFeature);
+    const [domains, setDomains] = useState(() => repository.getDomains());
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
-
-    const localStorage = useLocalStorage();
-    const storedDomain = useLocalStorageValue<string>(CUSTOM_PREVIEW_DOMAIN);
-    const customDomain = storedDomain ? normalizePreviewDomain(storedDomain) : null;
 
     const { useCase: getSettings } = useFeature(GetFrontendSettingsFeature);
 
@@ -50,31 +35,21 @@ export const usePreviewDomain = () => {
 
     useEffect(() => {
         return autorun(() => {
-            const domain = getCachedDomain();
-            if (domain) {
-                setSettingsDomain(domain);
-            }
+            const next = repository.getDomains();
+            // Keep the previous object when nothing changed, so React skips the re-render.
+            setDomains(prev => (prev.equals(next) ? prev : next));
         });
-    }, []);
+    }, [repository]);
 
-    const previewDomain = customDomain ?? settingsDomain ?? "";
-    const isOverridden = Boolean(customDomain && settingsDomain && customDomain !== settingsDomain);
+    const previewDomain = domains.current()?.toString() ?? "";
+    const settingsDomain = domains.setting?.toString() ?? null;
 
-    // Read through a ref, so callers that memoize `setPreviewDomain` still compare against the loaded setting.
-    const settingsDomainRef = useRef(settingsDomain);
-    settingsDomainRef.current = settingsDomain;
+    const setPreviewDomain = useCallback(
+        (domain: string) => repository.setPreviewDomain(PreviewDomain.parse(domain)),
+        [repository]
+    );
 
-    const setPreviewDomain = useCallback((domain: string) => {
-        if (normalizePreviewDomain(domain) === settingsDomainRef.current) {
-            localStorage.remove(CUSTOM_PREVIEW_DOMAIN);
-        } else {
-            localStorage.set(CUSTOM_PREVIEW_DOMAIN, domain);
-        }
-    }, []);
-
-    const unsetPreviewDomain = useCallback(() => {
-        localStorage.remove(CUSTOM_PREVIEW_DOMAIN);
-    }, []);
+    const unsetPreviewDomain = useCallback(() => repository.unsetPreviewDomain(), [repository]);
 
     const retry = useCallback(() => setAttempt(prev => prev + 1), []);
 
@@ -84,7 +59,7 @@ export const usePreviewDomain = () => {
          * The Frontend Domain setting, or `null` while it is still loading.
          */
         settingsDomain,
-        isOverridden,
+        isOverridden: domains.isOverridden(),
         isLoading: !previewDomain && !error,
         error: previewDomain ? null : error,
         setPreviewDomain,

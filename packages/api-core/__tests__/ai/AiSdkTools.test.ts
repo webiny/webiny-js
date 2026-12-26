@@ -93,6 +93,33 @@ const WritingTool = AiSdkToolDefinition.createImplementation({
     dependencies: []
 });
 
+class McpOnlyToolImpl implements AiSdkToolDefinition.Interface {
+    readonly name = "mcpOnly";
+    readonly description = "A tool only MCP clients are offered.";
+    readonly inputSchema = inputSchema;
+    readonly annotations = { readOnlyHint: true };
+    readonly availableIn = ["mcp" as const];
+    readonly handler = FirstHandler;
+}
+
+const McpOnlyTool = AiSdkToolDefinition.createImplementation({
+    implementation: McpOnlyToolImpl,
+    dependencies: []
+});
+
+class EverywhereToolImpl implements AiSdkToolDefinition.Interface {
+    readonly name = "everywhere";
+    readonly description = "A tool that names both surfaces.";
+    readonly inputSchema = inputSchema;
+    readonly availableIn = ["assistant" as const, "mcp" as const];
+    readonly handler = SecondHandler;
+}
+
+const EverywhereTool = AiSdkToolDefinition.createImplementation({
+    implementation: EverywhereToolImpl,
+    dependencies: []
+});
+
 const setup = (options?: AiSdkTools.Options): ToolSet => {
     built.length = 0;
 
@@ -103,6 +130,8 @@ const setup = (options?: AiSdkTools.Options): ToolSet => {
     container.register(SecondTool);
     container.register(ReadOnlyTool);
     container.register(WritingTool);
+    container.register(McpOnlyTool);
+    container.register(EverywhereTool);
     container.register(AiSdkToolsImpl);
 
     return container.resolve(AiSdkTools).getToolSet(options);
@@ -123,7 +152,13 @@ describe("AiSdkTools", () => {
     it("builds the tool set without constructing any handler", () => {
         const toolSet = setup();
 
-        expect(Object.keys(toolSet).sort()).toEqual(["first", "readOnly", "second", "writing"]);
+        expect(Object.keys(toolSet).sort()).toEqual([
+            "everywhere",
+            "first",
+            "readOnly",
+            "second",
+            "writing"
+        ]);
         expect(built).toEqual([]);
     });
 
@@ -151,5 +186,14 @@ describe("AiSdkTools", () => {
 
         // "first" and "second" declare nothing, which counts as writing.
         expect(Object.keys(toolSet)).toEqual(["readOnly"]);
+    });
+
+    it("leaves out a tool offered only to MCP clients, and keeps one that names the assistant", () => {
+        const toolSet = setup();
+
+        expect(toolSet.mcpOnly).toBeUndefined();
+        expect(toolSet.everywhere).toBeDefined();
+        // Read-only or not, an MCP-only tool is never the assistant's.
+        expect(Object.keys(setup({ readOnly: true }))).toEqual(["readOnly"]);
     });
 });

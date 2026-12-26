@@ -156,4 +156,22 @@ describe("CognitoPresenter: signing in to a tenant", () => {
         // The Cognito session is closed, so the user can sign in again.
         expect(amplify.signOut).toHaveBeenCalled();
     });
+
+    it("closes a Cognito session it could not refresh before showing the sign-in form", async () => {
+        // Amplify keeps the stored tokens when a refresh fails for a transient reason. Signing
+        // in later would fail with "There is already a signed in user.".
+        const networkError = new Error("Network error");
+        networkError.name = "NetworkError";
+        amplify.fetchAuthSession.mockRejectedValueOnce(networkError);
+
+        await presenter().init({
+            region: "us-east-1",
+            userPoolId: "us-east-1_pool",
+            clientId: "client"
+        });
+
+        expect(amplify.signOut).toHaveBeenCalledTimes(1);
+        expect(presenter().vm.authState).toBe("signIn");
+        expect(presenter().vm.checkingSession).toBe(false);
+    });
 });

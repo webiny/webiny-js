@@ -8,7 +8,6 @@
     { "path": "../api-headless-cms" },
     { "path": "../api-kernel-core" },
     { "path": "../api-website-builder" },
-    { "path": "../api-workflows" },
     { "path": "../app" },
     { "path": "../app-admin" },
     { "path": "../app-headless-cms" },
@@ -20,15 +19,16 @@
     { "path": "../lexical-converter" },
     { "path": "../project-extensions" },
     { "path": "../utils" },
+    { "path": "../workflows" },
     { "path": "../api-aco" },
     { "path": "../api-graphql" },
     { "path": "../api-headless-cms-testing" },
-    { "path": "../api-headless-cms-workflows" },
     { "path": "../api-mailer" },
     { "path": "../api-websockets" },
     { "path": "../feature-flags" },
     { "path": "../wcp" },
-    { "path": "../website-builder-sdk" }
+    { "path": "../website-builder-sdk" },
+    { "path": "../workflows-cms" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -49,8 +49,6 @@
       "@webiny/api-kernel-core": ["../api-kernel-core/src"],
       "@webiny/api-website-builder/*": ["../api-website-builder/src/*"],
       "@webiny/api-website-builder": ["../api-website-builder/src"],
-      "@webiny/api-workflows/*": ["../api-workflows/src/*"],
-      "@webiny/api-workflows": ["../api-workflows/src"],
       "@webiny/app/*": ["../app/src/*"],
       "@webiny/app": ["../app/src"],
       "@webiny/app-admin/*": ["../app-admin/src/*"],
@@ -73,14 +71,14 @@
       "@webiny/project-extensions": ["../project-extensions/src"],
       "@webiny/utils/*": ["../utils/src/*"],
       "@webiny/utils": ["../utils/src"],
+      "@webiny/workflows/*": ["../workflows/src/*"],
+      "@webiny/workflows": ["../workflows/src"],
       "@webiny/api-aco/*": ["../api-aco/src/*"],
       "@webiny/api-aco": ["../api-aco/src"],
       "@webiny/api-graphql/*": ["../api-graphql/src/*"],
       "@webiny/api-graphql": ["../api-graphql/src"],
       "@webiny/api-headless-cms-testing/*": ["../api-headless-cms-testing/src/*"],
       "@webiny/api-headless-cms-testing": ["../api-headless-cms-testing/src"],
-      "@webiny/api-headless-cms-workflows/*": ["../api-headless-cms-workflows/src/*"],
-      "@webiny/api-headless-cms-workflows": ["../api-headless-cms-workflows/src"],
       "@webiny/api-mailer/*": ["../api-mailer/src/*"],
       "@webiny/api-mailer": ["../api-mailer/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
@@ -90,7 +88,9 @@
       "@webiny/wcp/*": ["../wcp/src/*"],
       "@webiny/wcp": ["../wcp/src"],
       "@webiny/website-builder-sdk/*": ["../website-builder-sdk/src/*"],
-      "@webiny/website-builder-sdk": ["../website-builder-sdk/src"]
+      "@webiny/website-builder-sdk": ["../website-builder-sdk/src"],
+      "@webiny/workflows-cms/*": ["../workflows-cms/src/*"],
+      "@webiny/workflows-cms": ["../workflows-cms/src"]
     }
   }
 }

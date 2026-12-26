@@ -50,6 +50,22 @@ export const FORWARD_HEADERS = [
     "X-Webiny-Debug"
 ];
 
+/**
+ * The OAuth authorization server's endpoints (`@webiny/oauth`): `/oauth/*`, and its metadata at
+ * `/.well-known/oauth-authorization-server`. Served by the API like `/graphql`, never cached. A
+ * project that turns OAuth off still routes them, and the API answers 404.
+ */
+export const OAUTH_PATH_PATTERNS = ["/oauth/*", "/.well-known/oauth-authorization-server*"];
+
+/**
+ * The project's MCP endpoint (`@webiny/mcp-server`): `/mcp`, and its protected resource metadata at
+ * `/.well-known/oauth-protected-resource/mcp`. Served by the API like `/graphql`, never cached, and
+ * not by the `/stream/*` function: CloudFront signs those requests with its own `Authorization`
+ * header, and MCP clients send their token in `Authorization`. A project with MCP off still routes
+ * them, and the API answers 404.
+ */
+export const MCP_PATH_PATTERNS = ["/mcp", "/.well-known/oauth-protected-resource*"];
+
 export const ID_TOKEN_COOKIES = {
     forward: "whitelist",
     whitelistedNames: ["wby-id-token"]

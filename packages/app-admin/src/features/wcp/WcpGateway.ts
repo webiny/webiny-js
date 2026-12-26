@@ -1,6 +1,7 @@
 import { createImplementation } from "@webiny/di";
 import { WcpGateway as WcpGatewayAbstraction } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GetWcpProjectResponse, WcpProjectData } from "./types.js";
 
 const GET_WCP_PROJECT = /* GraphQL */ `
@@ -48,6 +49,10 @@ const GET_WCP_PROJECT = /* GraphQL */ `
                                 enabled
                                 options
                             }
+                            status {
+                                enabled
+                                options
+                            }
                         }
                     }
                 }
@@ -65,18 +70,16 @@ class WcpGraphQLGateway implements WcpGatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async fetchProject(): Promise<WcpProjectData | null> {
-        const response = await this.client.execute<GetWcpProjectResponse>({
-            query: GET_WCP_PROJECT,
-            headers: {
-                "x-tenant": "root"
-            }
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetWcpProjectResponse>({
+                query: GET_WCP_PROJECT,
+                headers: {
+                    "x-tenant": "root"
+                }
+            });
+            return response.wcp.getProject;
         });
-
-        if (response.wcp.getProject.error) {
-            throw new Error(response.wcp.getProject.error.message);
-        }
-
-        return response.wcp.getProject.data;
+        return data;
     }
 }
 

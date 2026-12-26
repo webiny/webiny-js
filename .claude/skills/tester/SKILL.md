@@ -36,10 +36,12 @@ These packages have `storageOps: ["ddb", "ddb-os,ddb"]`:
 - `api-headless-cms-import-export`
 - `api-mailer`
 - `api-scheduler`
-- `api-workflows`
 - `mailer-smtp`
 - `tasks`
 - `testing`
+- `workflows`
+- `workflows-cms`
+- `workflows-wb`
 
 ### Packages that need ONLY `yarn test:os` (no standalone ddb)
 

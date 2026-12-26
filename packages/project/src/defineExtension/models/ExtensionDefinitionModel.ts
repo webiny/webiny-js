@@ -10,11 +10,11 @@ export interface ExtensionDefinitionModelParams<TParamsSchema extends z.ZodTypeA
     paramsSchema?: TParamsSchema | ((ctx: ExtensionInstanceModelContext) => TParamsSchema);
 
     build?(
-        params: z.infer<TParamsSchema>,
+        params: z.output<TParamsSchema>,
         ctx: ExtensionInstanceModelContext
     ): Promise<void> | void;
 
-    validate?(params: z.infer<TParamsSchema>): Promise<void> | void;
+    validate?(params: z.output<TParamsSchema>): Promise<void> | void;
 }
 
 export class ExtensionDefinitionModel<TParamsSchema extends z.ZodTypeAny> {
@@ -25,11 +25,11 @@ export class ExtensionDefinitionModel<TParamsSchema extends z.ZodTypeAny> {
     paramsSchema?: TParamsSchema | ((ctx: ExtensionInstanceModelContext) => TParamsSchema);
 
     build?(
-        params: z.infer<TParamsSchema>,
+        params: z.output<TParamsSchema>,
         ctx: ExtensionInstanceModelContext
     ): Promise<void> | void;
 
-    validate?(params: z.infer<TParamsSchema>): Promise<void> | void;
+    validate?(params: z.output<TParamsSchema>): Promise<void> | void;
 
     constructor(params: ExtensionDefinitionModelParams<TParamsSchema>) {
         this.type = params.type;

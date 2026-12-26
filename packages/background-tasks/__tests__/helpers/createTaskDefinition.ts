@@ -12,6 +12,7 @@ interface TaskParams<T> {
     isPrivate?: boolean;
     selfCleanup?: ISelfCleanup;
     databaseLogs?: boolean;
+    schedule?: TaskDefinition.Schedule;
     run: (params: TaskHandler.RunParams) => T;
     createInputValidation?: TaskHandler.Interface["createInputValidation"];
     onDone?: TaskHandler.Interface["onDone"];
@@ -55,6 +56,7 @@ export function createTaskDefinition<
         isPrivate = params.isPrivate;
         selfCleanup = params.selfCleanup;
         databaseLogs = params.databaseLogs;
+        schedule = params.schedule;
         handler = TestTaskHandler;
     }
 

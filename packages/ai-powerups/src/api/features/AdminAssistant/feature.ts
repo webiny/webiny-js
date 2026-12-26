@@ -4,6 +4,7 @@ import { AdminAssistantConfig } from "./abstractions.js";
 import { AdminAssistantUseCase } from "./AdminAssistantUseCase.js";
 import { AdminAssistantStreamRouteDefinition } from "./AdminAssistantStreamRoute.js";
 import { AdminAssistantCapability } from "./capability.js";
+import { ChatAttachmentPurpose } from "./ChatAttachmentPurpose.js";
 
 /**
  * How many rounds the agent loop may take before it is cut off.
@@ -43,6 +44,8 @@ export const AdminAssistantFeature = createFeature({
         container.register(AdminAssistantCapability);
         container.registerInstance(AdminAssistantConfig, { maxSteps: MAX_STEPS });
         container.register(AdminAssistantUseCase);
+        // Lets a user upload a file into the chat without File Manager.
+        container.register(ChatAttachmentPurpose);
 
         /*
          * Only the definition is registered: the router matches on it and builds the handler it

@@ -1,4 +1,5 @@
 import http from "node:http";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +33,38 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8"
 };
 
+/*
+  The admin loads `/config.json` before it starts. It is served as it is in the build, like any
+  static host would: to point a build at another environment, replace the file.
+  Sent with `no-cache` and an ETag: the browser keeps its copy and gets an empty 304 until the
+  file changes.
+*/
+const RUNTIME_CONFIG_PATH = "/config.json";
+
+function sendRuntimeConfig(req, res) {
+  const filePath = path.join(root, RUNTIME_CONFIG_PATH);
+  let body;
+  try {
+    body = fs.readFileSync(filePath);
+  } catch {
+    res.writeHead(404).end("Not found");
+    return;
+  }
+
+  const hash = crypto.createHash("sha1").update(body).digest("hex");
+  const etag = `"${hash}"`;
+  const headers = { "Cache-Control": "no-cache", ETag: etag };
+
+  if (req.headers["if-none-match"] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+
+  res.writeHead(200, { ...headers, "Content-Type": MIME[".json"] });
+  res.end(body);
+}
+
 function send(res, status, filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const isHtml = ext === ".html";
@@ -46,6 +79,11 @@ function send(res, status, filePath) {
 
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+  if (pathname === RUNTIME_CONFIG_PATH) {
+    sendRuntimeConfig(req, res);
+    return;
+  }
+
   const resolved = path.join(root, pathname);
 
   // Prevent path traversal outside the build root.

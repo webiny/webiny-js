@@ -28,3 +28,4 @@ export * from "./services/PulumiLoginService.js";
 export * from "./services/PulumiSelectStackService.js";
 export * from "./services/StackOutputCacheService.js";
 export * from "./services/WatchedLambdaFunctionsService.js";
+export * from "./services/WatchLocalFilesService.js";

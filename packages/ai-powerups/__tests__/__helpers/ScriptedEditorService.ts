@@ -1,10 +1,10 @@
 import { Result } from "@webiny/feature/api";
-import type { ReviewTargetEditorError } from "@webiny/api-workflows/domain/review/errors.js";
-import type { ReviewTargetEditorService } from "@webiny/api-workflows/features/review/ReviewTargetEditorService/index.js";
+import type { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/errors.js";
+import type { ReviewTargetEditorService } from "@webiny/workflows/api/features/review/ReviewTargetEditorService/index.js";
 import type {
     ReviewTargetContent,
     ReviewTargetEditorReadParams
-} from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
+} from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
 
 export const createTargetContent = (): ReviewTargetContent => {
     return {

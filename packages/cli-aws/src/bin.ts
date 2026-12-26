@@ -17,7 +17,7 @@ import { traceAsync } from "@webiny/project/utils/trace/index.js";
 startTrace("Webiny CLI (aws)");
 
 // Hosting-type marker — lets webiny.config.tsx branch on which CLI is running (e.g. Cognito for AWS,
-// SelfHostedAuth + Admin.ApiUrl for server). Read at build/watch time when the config is evaluated.
+// SelfHostedAuth for server). Read at build/watch time when the config is evaluated.
 process.env.WEBINY_HOSTING_TYPE = "aws";
 
 // Ensure system requirements are met.

@@ -1,0 +1,110 @@
+import { Result } from "@webiny/feature/api";
+import { mdbid } from "@webiny/utils";
+import { GetBoundWorkflowUseCase } from "~/api/features/workflow/GetBoundWorkflow/index.js";
+import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
+import { Review } from "~/api/domain/review/Review.js";
+import { ReviewAlreadyActiveError } from "~/api/domain/review/errors.js";
+import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
+import { ReviewTargetNotFoundError } from "~/api/domain/review/errors.js";
+import { ReviewWorkflowNotFoundError } from "~/api/domain/review/errors.js";
+import { ReviewTargetLoader } from "../ReviewTargetLoader/abstractions.js";
+import { ReviewStepReacher } from "../ReviewStepReacher/abstractions.js";
+import { ReviewSaver } from "../ReviewSaver/abstractions.js";
+import { RequestReviewUseCase as RequestReviewUseCaseAbstraction } from "./abstractions.js";
+
+class RequestReviewUseCaseImpl implements RequestReviewUseCaseAbstraction.Interface {
+    constructor(
+        private getBoundWorkflow: GetBoundWorkflowUseCase.Interface,
+        private reviewRepository: ReviewRepository.Interface,
+        private targetLoaders: ReviewTargetLoader.Interface[],
+        private stepReacher: ReviewStepReacher.Interface,
+        private reviewSaver: ReviewSaver.Interface
+    ) {}
+
+    async execute(
+        input: RequestReviewUseCaseAbstraction.Input
+    ): RequestReviewUseCaseAbstraction.Return {
+        const bound = await this.getBoundWorkflow.execute({ model: input.model });
+        if (bound.isFail()) {
+            return Result.fail(new ReviewPersistenceError(bound.error));
+        }
+        const workflow = bound.value;
+        if (!workflow) {
+            return Result.fail(new ReviewWorkflowNotFoundError({ model: input.model }));
+        }
+
+        const active = await this.reviewRepository.getActiveByTarget({
+            model: input.model,
+            targetRevisionId: input.targetRevisionId
+        });
+        if (active.isFail()) {
+            return Result.fail(active.error);
+        }
+        if (active.value) {
+            return Result.fail(
+                new ReviewAlreadyActiveError({
+                    reviewId: active.value.id,
+                    targetRevisionId: input.targetRevisionId
+                })
+            );
+        }
+
+        const loader = this.targetLoaders.findLast(item => item.canLoad(input.model));
+        let target: ReviewTargetLoader.Target | null = null;
+        if (loader) {
+            try {
+                target = await loader.load({
+                    model: input.model,
+                    targetId: input.targetId,
+                    targetRevisionId: input.targetRevisionId
+                });
+            } catch (error) {
+                return Result.fail(new ReviewPersistenceError(error));
+            }
+        }
+        if (!target) {
+            return Result.fail(
+                new ReviewTargetNotFoundError({
+                    model: input.model,
+                    targetRevisionId: input.targetRevisionId
+                })
+            );
+        }
+
+        const now = new Date().toISOString();
+        const requested = Review.request({
+            id: mdbid(),
+            workflow,
+            model: input.model,
+            targetId: input.targetId,
+            targetRevisionId: input.targetRevisionId,
+            title: target.title,
+            targetContext: target.context,
+            picks: input.picks ?? [],
+            requester: input.actor,
+            now
+        });
+        if (requested.isFail()) {
+            return Result.fail(requested.error);
+        }
+        const review = requested.value;
+
+        const reached = await this.stepReacher.reach({ review, actor: input.actor, now });
+        if (reached.isFail()) {
+            return Result.fail(reached.error);
+        }
+
+        return this.reviewSaver.save(review);
+    }
+}
+
+export const RequestReviewUseCase = RequestReviewUseCaseAbstraction.createImplementation({
+    implementation: RequestReviewUseCaseImpl,
+    dependencies: [
+        GetBoundWorkflowUseCase,
+        ReviewRepository,
+        [ReviewTargetLoader, { multiple: true }],
+        ReviewStepReacher,
+        ReviewSaver
+    ]
+});

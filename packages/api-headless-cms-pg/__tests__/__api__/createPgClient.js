@@ -32,9 +32,13 @@ export async function createKnex() {
 }
 
 export async function dropAllTables(knex) {
-    const result = await knex.raw("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");
-    for (const { tablename } of result.rows) {
-        await knex.raw(`DROP TABLE IF EXISTS "${tablename}" CASCADE`);
+    // The schema the tables are created in: `public`, unless the role's search_path names another
+    // (a database whose roles keep Webiny in a schema of its own).
+    const result = await knex.raw(
+        "SELECT schemaname, tablename FROM pg_tables WHERE schemaname = current_schema()"
+    );
+    for (const { schemaname, tablename } of result.rows) {
+        await knex.raw(`DROP TABLE IF EXISTS "${schemaname}"."${tablename}" CASCADE`);
     }
 }
 

@@ -1,11 +1,11 @@
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
-import type { ReviewData, ReviewStep } from "@webiny/api-workflows/domain/review/types.js";
-import { StepRunner } from "@webiny/api-workflows/features/stepRun/StepRunner/index.js";
-import { StepRunStaleCheckService } from "@webiny/api-workflows/features/stepRun/StepRunStaleCheckService/index.js";
-import type { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
-import { ReviewTargetEditorService } from "@webiny/api-workflows/features/review/ReviewTargetEditorService/index.js";
+import type { ReviewData, ReviewStep } from "@webiny/workflows/api/domain/review/types.js";
+import { StepRunner } from "@webiny/workflows/api/features/stepRun/StepRunner/index.js";
+import { StepRunStaleCheckService } from "@webiny/workflows/api/features/stepRun/StepRunStaleCheckService/index.js";
+import type { WorkflowAiTool } from "@webiny/workflows/api/features/aiTools/WorkflowAiTool/index.js";
+import { ReviewTargetEditorService } from "@webiny/workflows/api/features/review/ReviewTargetEditorService/index.js";
 import type { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
 import { AiStepRunner } from "~/api/features/WorkflowReview/AiStepRunner/AiStepRunner.js";
 import { ScriptedAi } from "./ScriptedAi.js";

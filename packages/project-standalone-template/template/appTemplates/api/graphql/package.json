@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {},
   "dependencies": {
-    "@webiny/api-composition-standalone-sql": "latest",
     "@webiny/api-aco": "latest",
+    "@webiny/api-composition-standalone-sql": "latest",
     "@webiny/api-core": "latest",
     "@webiny/api-file-manager": "latest",
     "@webiny/api-headless-cms": "latest",
@@ -16,8 +16,8 @@
     "@webiny/api-storage-sqlite": "latest",
     "@webiny/api-website-builder": "latest",
     "@webiny/api-websockets": "latest",
-    "@webiny/api-workflows": "latest",
     "@webiny/build-tools": "latest",
+    "@webiny/workflows": "latest",
     "better-sqlite3": "^13.2.0",
     "knex": "^3.3.0"
   }

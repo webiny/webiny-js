@@ -7,8 +7,6 @@ import { ApiBeforeWatch } from "@webiny/project/extensions/index.js";
 import { EnvVar } from "@webiny/project/extensions/index.js";
 import { CiIs } from "@webiny/project/extensions/infra/index.js";
 import { CiIsNot } from "@webiny/project/extensions/infra/index.js";
-import { AdminUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { ApiUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { DiskFileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
@@ -38,14 +36,20 @@ export const Infra = {
     // Kept top-level for backward compatibility (prefer Infra.Crypto.Encryption going forward).
     Encryption,
     EnvVar,
-    // Standalone hosting-type SQL storage (engine-named, like Infra.OpenSearch on AWS).
-    Sqlite,
-    Postgres,
-    // PGlite (Postgres compiled to WebAssembly) that `watch` / `serve` start next to the api: development only.
-    Pglite,
+    /*
+     * The project's main storage, exactly one, under the same names as in a project of any hosting
+     * type. The standalone hosting type has no Core app, so nothing else is here.
+     */
+    Core: {
+        Sqlite,
+        Postgres,
+        // PGlite (Postgres compiled to WebAssembly) that `watch` / `serve` start next to the api:
+        // development only.
+        Pglite
+    },
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * the database picked above (Sqlite, Postgres or Pglite) is the default storage, root's.
+     * the database picked under `Core` is the default storage, root's.
      */
     TenantStorage: {
         Postgres: TenantStoragePostgres,
@@ -60,10 +64,6 @@ export const Infra = {
         Disk: DiskFileStorage,
         S3: S3FileStorage
     },
-    // Standalone hosting-type public API URL (the WEBINY_API_URL env var).
-    ApiUrl,
-    // Standalone hosting-type public Admin app URL (the WEBINY_ADMIN_URL env var).
-    AdminUrl,
     Ci: {
         Is: CiIs,
         IsNot: CiIsNot

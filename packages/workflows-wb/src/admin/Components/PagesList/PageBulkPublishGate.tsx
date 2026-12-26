@@ -1,0 +1,42 @@
+import React from "react";
+import { useEffect } from "react";
+import { useFeature } from "@webiny/app";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { usePageListPresenter } from "@webiny/app-website-builder/presentation/pages/PageList/PageListPresenterProvider.js";
+import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
+import { ListPublishGate } from "@webiny/workflows/admin/review/presentation/listActions/ListPublishGate.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
+import { PageBulkPublishBlocked } from "./PageBulkPublishBlocked.js";
+import { WbListPublishRow } from "~/admin/Components/PagesList/WbListPublishRow.js";
+
+export interface PageBulkPublishGateProps {
+    element: React.ReactElement | undefined;
+}
+
+export const PageBulkPublishGate = createReactiveComponent((props: PageBulkPublishGateProps) => {
+    const listPresenter = usePageListPresenter();
+    const { presenter } = useFeature(BoundWorkflowFeature);
+
+    useEffect(() => {
+        void presenter.load(WB_PAGE_NAMESPACE);
+    }, [presenter]);
+
+    const { rows, selection, pagination } = listPresenter.list.vm;
+    const selectedRows = rows
+        .filter(row => {
+            return selection.selectedIds.has(row.entryId);
+        })
+        .map(WbListPublishRow.fromPage);
+    const reason = ListPublishGate.forSelection({
+        workflowStatus: presenter.vm.status,
+        rows: selectedRows,
+        allSelected: selection.allSelected,
+        hasMore: pagination.hasMore
+    });
+
+    if (reason === null) {
+        return props.element ?? null;
+    }
+
+    return <PageBulkPublishBlocked reason={reason} />;
+});

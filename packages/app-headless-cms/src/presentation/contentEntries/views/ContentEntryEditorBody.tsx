@@ -17,6 +17,7 @@ import { OlderRevisionAlert } from "./OlderRevisionAlert.js";
 import { EntryFormHeaderLeft } from "./EntryFormHeaderLeft.js";
 import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
 import { LayoutPanel } from "./LayoutPanel.js";
+import { EntrySidebar } from "../sidebar/EntrySidebar.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -85,8 +86,9 @@ export const ContentEntryEditorBody = createReactiveComponent(
         } else if (showWizard) {
             content = newEntryWizard;
         } else {
+            const notice = <OlderRevisionAlert />;
             content = (
-                <ContentEntryFormContent width={width}>
+                <ContentEntryFormContent width={width} notice={notice}>
                     <ContentEntryForm />
                 </ContentEntryFormContent>
             );
@@ -111,9 +113,10 @@ export const ContentEntryEditorBody = createReactiveComponent(
                     {showWizard ? null : <LayoutPanel />}
                     <ScrollArea fullScreen={fullScreen} className={"min-w-0 flex-1"}>
                         {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
-                        <OlderRevisionAlert />
                         {content}
                     </ScrollArea>
+                    {/* The wizard takes the whole editor, so the sidebar waits for it. */}
+                    {showWizard ? null : <EntrySidebar />}
                 </div>
                 <RevisionDrawer />
             </Container>

@@ -1,0 +1,10 @@
+# Kept out of the image build. node_modules and .webiny are rebuilt inside the image, and .env holds
+# local secrets that must not end up in an image layer.
+node_modules
+.webiny
+.env
+.env.*
+!.env.example
+.git
+**/dist
+**/*.tsbuildinfo

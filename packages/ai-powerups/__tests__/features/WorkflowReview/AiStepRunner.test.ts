@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { Result } from "@webiny/feature/api";
-import type { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
-import { StepRunFailure } from "@webiny/api-workflows/features/stepRun/StepRunFailure.js";
-import { ReviewTargetEditorError } from "@webiny/api-workflows/domain/review/errors.js";
-import { REJECT_COMMENT_MIN_LENGTH } from "@webiny/api-workflows/domain/review/Review.js";
+import type { WorkflowAiTool } from "@webiny/workflows/api/features/aiTools/WorkflowAiTool/index.js";
+import { StepRunFailure } from "@webiny/workflows/api/features/stepRun/StepRunFailure.js";
+import { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/errors.js";
 import {
     AI_STEP_CONTENT_TOO_LARGE_MESSAGE,
     AI_STEP_MAX_INPUT_CHARACTERS
-} from "@webiny/api-workflows/features/aiTools/constants.js";
-import { AI_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
+} from "@webiny/workflows/api/features/aiTools/constants.js";
 import {
     AiCapabilityDisabledError,
     AiModelNotAvailableError
@@ -37,6 +35,8 @@ interface StopConditionOptions {
 type StopCondition = (options: StopConditionOptions) => boolean | PromiseLike<boolean>;
 import { createAiStepRunnerHarness, GUIDANCE } from "~tests/__helpers/AiStepRunnerHarness.js";
 import { createTargetContent } from "~tests/__helpers/ScriptedEditorService.js";
+import { REJECT_COMMENT_MIN_LENGTH } from "@webiny/workflows/shared/review/constants.js";
+import { AI_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
 
 /** The reason of the `StepRunFailure` a promise rejects with; anything else rethrows. */
 const failureOf = async (promise: Promise<unknown>): Promise<string> => {

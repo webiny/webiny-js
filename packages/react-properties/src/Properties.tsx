@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef } from "re
 import { getUniqueId, toObject } from "./utils.js";
 import { PropertyStore } from "./domain/index.js";
 import { usePropertyPriority } from "./PropertyPriority.js";
+import { usePropertySlotFor } from "./PropertySlot.js";
 
 const PropertiesTargetContext = createContext<string | undefined>(undefined);
 
@@ -30,6 +31,7 @@ interface AddPropertyOptions {
     after?: string;
     before?: string;
     priority?: number;
+    slot?: string;
 }
 
 interface PropertiesContext {
@@ -120,6 +122,18 @@ export function useProperties() {
 
 export function useMaybeProperties() {
     return useContext(PropertiesContext);
+}
+
+/**
+ * The properties a `<Property>` at this point would be added to: the one named by an enclosing
+ * `<ConnectToProperties>`, if it exists, otherwise the nearest `<Properties>`.
+ */
+export function useTargetProperties() {
+    const targetName = useContext(PropertiesTargetContext);
+    const immediateProperties = useMaybeProperties();
+    const ancestorByName = useAncestorByName(targetName);
+
+    return targetName && ancestorByName ? ancestorByName : immediateProperties;
 }
 
 export function useAncestorByName(name: string | undefined) {
@@ -215,6 +229,7 @@ export const Property = ({
     }
 
     const { addProperty, removeProperty, replaceProperty, store: propertyStore } = properties;
+    const slot = usePropertySlotFor(propertyStore);
     const parentId = parent ? parent : root ? "" : parentProperty?.id || "";
     const property = { id: uniqueId, name, value, parent: parentId, array };
 
@@ -237,7 +252,7 @@ export const Property = ({
         const $isFirst = before === "$first";
         const $isLast = after === "$last";
 
-        addProperty({ ...property, $isFirst, $isLast }, { after, before, priority });
+        addProperty({ ...property, $isFirst, $isLast }, { after, before, priority, slot });
 
         return () => {
             // Other mounted <Property> elements may share this ID; the store keeps

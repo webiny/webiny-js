@@ -2,6 +2,9 @@ import React from "react";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
+import { MainStorage } from "@webiny/project/extensions/MainStorage.js";
+import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
+import { AcoPg } from "@webiny/api-aco-pg/project.js";
 
 const sslObjectSchema = z.object({
     rejectUnauthorized: z.boolean().optional().describe("Reject unverified SSL certificates."),
@@ -11,8 +14,8 @@ const sslObjectSchema = z.object({
 });
 
 /**
- * A Postgres server's connection details: the default storage's (`<Infra.Postgres>`) and an extra
- * storage's (`<Infra.TenantStorage.Postgres>`) take the same ones.
+ * A Postgres server's connection details: the default storage's (`<Infra.Core.Postgres>`) and an
+ * extra storage's (`<Infra.TenantStorage.Postgres>`) take the same ones.
  */
 export const postgresConnectionSchema = {
     host: z.string().describe("Postgres server hostname."),
@@ -28,7 +31,12 @@ export const postgresConnectionSchema = {
         .string()
         .optional()
         .describe("Full connection string (overrides host/port/user/password/database)."),
-    applicationName: z.string().optional().describe("Application name for pg_stat_activity."),
+    applicationName: z
+        .string()
+        .optional()
+        .describe(
+            "Application name for pg_stat_activity. Connection poolers such as Supabase's Supavisor drop it at connect."
+        ),
     connectionTimeoutMillis: z.number().optional().describe("Milliseconds to wait for connection."),
     statementTimeout: z.number().optional().describe("Milliseconds before a statement times out."),
     queryTimeout: z.number().optional().describe("Milliseconds before a query times out."),
@@ -57,7 +65,16 @@ export const postgresConnectionSchema = {
         )
 };
 
-const postgresParamsSchema = z.object(postgresConnectionSchema);
+const postgresParamsSchema = z.object({
+    ...postgresConnectionSchema,
+    component: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+            "Internal: set by a Postgres provider's own component that renders this one, e.g. `<Infra.Core.Acme />`, so messages about the main storage name it."
+        )
+});
 
 export type PostgresConnectionParams = z.infer<typeof postgresParamsSchema>;
 
@@ -125,16 +142,17 @@ function optionalString(value: string | number | boolean | undefined): string | 
 export const Postgres = defineExtension({
     type: "Infra/Postgres",
     tags: { runtimeContext: "project", hosting: "standalone" },
-    // The connection only. The API runs the Postgres storage on it; the CMS on Postgres is a module
-    // the project adds (`<HeadlessCmsPg />` from @webiny/api-headless-cms-pg/project).
     description: "Configure the standalone hosting type's Postgres database connection.",
     paramsSchema: postgresParamsSchema,
     render: props => {
         return (
             <>
+                <MainStorage component={props.component ?? "<Infra.Core.Postgres />"} />
                 {Object.entries(toPostgresConnectionEnv(props)).map(([varName, value]) => (
                     <EnvVar key={varName} varName={varName} value={value} />
                 ))}
+                <HeadlessCmsPg />
+                <AcoPg />
             </>
         );
     }

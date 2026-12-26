@@ -18,7 +18,7 @@ import { selfHostedAuth } from "./selfHostedAuth.js";
 const DDL = /^\s*(create|alter|drop|comment)\s/i;
 
 export interface StartedPglite {
-    /** A connection as `createPgConnection` builds it for `<Infra.Pglite>` (one at a time). */
+    /** A connection as `createPgConnection` builds it for `<Infra.Core.Pglite>` (one at a time). */
     knex: Knex;
     /** The statements sent on `knex`. A server started on it clears them once it started. */
     statements: string[];
@@ -27,7 +27,7 @@ export interface StartedPglite {
     stop(): Promise<void>;
 }
 
-/** A fresh in-memory Postgres, served over the wire protocol, as `<Infra.Pglite>` runs it. */
+/** A fresh in-memory Postgres, served over the wire protocol, as `<Infra.Core.Pglite>` runs it. */
 export const startPglite = async (): Promise<StartedPglite> => {
     const db = await PGlite.create();
     const socketServer = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1" });
@@ -95,10 +95,11 @@ export interface RequestOptions {
 
 /**
  * Boots the full standalone server with a default storage and extra PGlite storages, the way a
- * project with `<Infra.Sqlite>` (or `<Infra.Pglite>`) and `<Infra.TenantStorage.Pglite>` runs: one
- * process, one connection per storage. The project's extensions include `<HeadlessCmsPg />` and
- * `<AcoPg />`, which register only in scopes on a Postgres storage. Returns a GraphQL client, each
- * storage's connection (`connections.default`, `connections[id]`), and `close`.
+ * project with `<Infra.Core.Sqlite>` (or `<Infra.Core.Pglite>`) and `<Infra.TenantStorage.Pglite>`
+ * runs: one process, one connection per storage. The project's extensions include
+ * `<HeadlessCmsPg />` and `<AcoPg />`, which register only in scopes on a Postgres storage. Returns
+ * a GraphQL client, each storage's connection (`connections.default`, `connections[id]`), and
+ * `close`.
  */
 export const createMultiStorageServer = async (options: CreateMultiStorageServerOptions) => {
     const started: StartedPglite[] = [];

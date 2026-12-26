@@ -33,17 +33,16 @@ import { getVpcConfigFromExtension } from "~/pulumi/apps/extensions/getVpcConfig
 import { isVpcEnabled } from "~/pulumi/apps/extensions/isVpcEnabled.js";
 import { isWebFunctionEnabled } from "~/pulumi/apps/extensions/isWebFunctionEnabled.js";
 import { getOsConfigFromExtension } from "~/pulumi/apps/extensions/getOsConfigFromExtension.js";
-import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
+import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
 import { projectUsesPostgres } from "~/pulumi/apps/extensions/projectUsesPostgres.js";
 import {
     ApiSchemaSetup,
     getPostgresLambdaEnvFromCore,
-    getPostgresWebFunctionEnv,
     getSchemaSetupServiceManifests,
-    getTenantStoragesLambdaEnvFromCore
+    LAMBDA_RDS_CA_CERTS
 } from "./ApiSchemaSetup.js";
-import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
-import { POSTGRES_DEFAULT_POOL_SIZE } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { ApiTenantStoragesSecret } from "./ApiTenantStoragesSecret.js";
+import { getDeclaredTenantStorages } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { createApiServiceManifests } from "./apiServiceManifests.js";
 import { addDynamoDbOutputs, getDynamoDbLambdaEnv } from "./apiDynamoDb.js";
 import { handleGuardDutyEvents } from "./handleGuardDutyEvents.js";
@@ -69,10 +68,17 @@ export const createApiPulumiApp = () => {
             const pulumiResourceNamePrefix = await sdk.getPulumiResourceNamePrefix();
             const vpcExtensionsConfig = getVpcConfigFromExtension(projectConfig);
             const openSearchExtensionConfig = getOsConfigFromExtension(projectConfig);
-            const postgresConfig = getPostgresConfigFromExtension(projectConfig);
+            const postgresConfig = PostgresDatabaseConfig.fromExtension(projectConfig);
             const usesPostgres = Boolean(postgresConfig);
-            // `<Infra.TenantStorage.AuroraPostgres>`: Postgres storages tenants can be placed on.
-            const hasTenantStorages = getTenantStoragesFromExtension(projectConfig).length > 0;
+            // The Aurora cluster the core app creates. Not an external database: its provider's
+            // extension (an `ApiPulumi` one) gives the functions their connection.
+            const usesCoreCluster = postgresConfig?.usesCoreCluster() === true;
+            // Extra Postgres storages tenants can be placed on: `<Infra.TenantStorage.AuroraPostgres>`
+            // clusters the core creates, and external ones whose provider connects the API.
+            const tenantStorages = getDeclaredTenantStorages(projectConfig);
+            const hasTenantStorages = tenantStorages.length > 0;
+            // The clusters on Amazon RDS among them, verified with the RDS certificates.
+            const hasAuroraTenantStorages = tenantStorages.some(storage => storage.ownsCluster());
 
             let searchEngineParams: typeof openSearchExtensionConfig | null = null;
 
@@ -201,13 +207,19 @@ export const createApiPulumiApp = () => {
                 enabled: vpcEnabled
             });
 
+            // With extra storages: their connections, read by every API function at cold start.
+            // External storages' providers add their own entries (`addTenantStorageEntries`).
+            const tenantStoragesSecret = hasTenantStorages
+                ? app.addModule(ApiTenantStoragesSecret)
+                : null;
+
             // Shared by the buffered `graphql` function and its response-streaming twin: both run the
             // same code bundle, so they must see the same environment.
             const dynamoDbEnv = getDynamoDbLambdaEnv(core, usesPostgres);
             const graphqlEnv = {
                 COGNITO_REGION: getEnvVariableAwsRegion(),
                 COGNITO_USER_POOL_ID: core.cognitoUserPoolId,
-                // The core's DynamoDB tables: none with `<Infra.AuroraPostgres />`.
+                // The core's DynamoDB tables: none with `<Infra.Core.AuroraPostgres />`.
                 ...dynamoDbEnv,
                 OPENSEARCH_ENDPOINT: core.opensearchDomainEndpoint,
 
@@ -223,12 +235,15 @@ export const createApiPulumiApp = () => {
                 // TODO: move to okta plugin
                 OKTA_ISSUER: process.env["OKTA_ISSUER"],
 
-                // With `<Infra.AuroraPostgres />`: the database the API runs on. The
+                // With `<Infra.Core.AuroraPostgres />`: the database the API runs on. The
                 // background-task, fm-download and schema-setup functions copy this function's env.
-                ...(usesPostgres ? getPostgresLambdaEnvFromCore(core) : {}),
+                ...(usesCoreCluster ? getPostgresLambdaEnvFromCore(core) : {}),
 
-                // With `<Infra.TenantStorage.AuroraPostgres>`: the clusters tenants can run on.
-                ...(hasTenantStorages ? getTenantStoragesLambdaEnvFromCore(core) : {})
+                ...tenantStoragesSecret?.env,
+
+                // The plain Lambda functions verify the Aurora clusters among them with it. The web
+                // function's env replaces it with the bundle shipped in its code.
+                ...(hasAuroraTenantStorages ? { NODE_EXTRA_CA_CERTS: LAMBDA_RDS_CA_CERTS } : {})
             };
 
             const graphql = app.addModule(ApiGraphql, { env: graphqlEnv });
@@ -263,12 +278,13 @@ export const createApiPulumiApp = () => {
                     namePrefix: pulumiResourceNamePrefix ?? "",
                     vpc: graphqlWebVpc,
                     // With Postgres, a bigger pool than the plain Lambdas' 1, for each Postgres storage.
-                    env: getPostgresWebFunctionEnv(
-                        postgresConfig ??
-                            (hasTenantStorages
-                                ? { poolSize: POSTGRES_DEFAULT_POOL_SIZE }
-                                : undefined)
-                    )
+                    env: PostgresDatabaseConfig.webFunctionEnv(postgresConfig, {
+                        tenantStorages: hasTenantStorages,
+                        auroraTenantStorages: hasAuroraTenantStorages
+                    }),
+                    // With an external Postgres, no more requests per environment than its pool.
+                    maxConcurrencyPerEnvironment:
+                        PostgresDatabaseConfig.webFunctionConcurrency(postgresConfig)
                 });
                 app.addOutputs({
                     graphqlWebFunctionName: graphqlWeb.fn.output.functionName,
@@ -296,18 +312,19 @@ export const createApiPulumiApp = () => {
             const backgroundTask = app.addModule(ApiBackgroundTask);
             const scheduler = app.addModule(ApiScheduler);
 
-            // With `<Infra.AuroraPostgres />`, every deploy sets the database up and stores the
-            // service manifests: the core's (from its stack output), then the api's own: `api` and
-            // `scheduler` (see below) and any an extension adds with `addServiceManifest`. With a
-            // `<Infra.TenantStorage.AuroraPostgres>`, it sets every storage's cluster up too; on a
-            // DynamoDB default the manifests stay in DynamoDB.
+            // With `<Infra.Core.AuroraPostgres />`, every deploy sets the database up and stores
+            // the service manifests: the core's (from its stack output), then the api's own: `api`
+            // and `scheduler` (see below) and any an extension adds with `addServiceManifest`. With
+            // extra storages, it sets every storage up too; on a DynamoDB default the manifests
+            // stay in DynamoDB.
             const schemaSetup =
                 usesPostgres || hasTenantStorages
                     ? app.addModule(ApiSchemaSetup, {
-                          postgres: usesPostgres ? core : undefined,
-                          tenantStorages: hasTenantStorages
+                          postgres: usesCoreCluster ? core : undefined,
+                          tenantStorages: hasAuroraTenantStorages
                               ? core.apply(output => output.storages)
                               : undefined,
+                          tenantStoragesSecret: tenantStoragesSecret ?? undefined,
                           serviceManifests: usesPostgres
                               ? pulumi
                                     .all([core.serviceManifests, app.getServiceManifests()])
@@ -349,7 +366,7 @@ export const createApiPulumiApp = () => {
                 schedulerLambdaInvokeRole: scheduler.invokeRole.output.arn
             });
 
-            // The core's DynamoDB tables: none with `<Infra.AuroraPostgres />`.
+            // The core's DynamoDB tables: none with `<Infra.Core.AuroraPostgres />`.
             addDynamoDbOutputs(app, core, usesPostgres);
 
             if (schemaSetup) {
@@ -399,7 +416,8 @@ export const createApiPulumiApp = () => {
                 cloudfront,
                 backgroundTask,
                 scheduler,
-                schemaSetup
+                schemaSetup,
+                tenantStoragesSecret
             };
         }
     });
@@ -464,6 +482,33 @@ function createApiGateway(app: PulumiApp, graphql: ApiGraphql, fileManager: ApiF
         "redirects-options": {
             path: "/wb/redirects",
             method: "OPTIONS",
+            function: graphql.functions.graphql.output.arn
+        },
+        // The OAuth authorization server (`@webiny/oauth`). The router matches the method.
+        "oauth-any": {
+            path: "/oauth/{path+}",
+            method: "ANY",
+            function: graphql.functions.graphql.output.arn
+        },
+        "oauth-metadata-get": {
+            path: "/.well-known/oauth-authorization-server",
+            method: "GET",
+            function: graphql.functions.graphql.output.arn
+        },
+        "oauth-metadata-path-get": {
+            path: "/.well-known/oauth-authorization-server/{path+}",
+            method: "GET",
+            function: graphql.functions.graphql.output.arn
+        },
+        // The MCP endpoint (`@webiny/mcp-server`) and its protected resource metadata (RFC 9728).
+        "mcp-any": {
+            path: "/mcp",
+            method: "ANY",
+            function: graphql.functions.graphql.output.arn
+        },
+        "mcp-protected-resource-get": {
+            path: "/.well-known/oauth-protected-resource/{path+}",
+            method: "GET",
             function: graphql.functions.graphql.output.arn
         },
         "files-catch-all": {

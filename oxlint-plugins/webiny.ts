@@ -21,6 +21,25 @@
  *    verify the interface is the correct one (structural typing, generics, and
  *    `X.Interface` vs `IX<T>` aliases make that infeasible without type info).
  *    Imported classes (declaration not visible in the file) are skipped.
+ *
+ * 3. one-import-per-line (fixable)
+ *    An `import` declaration has at most one specifier. The fix splits it into one declaration per specifier.
+ *
+ * 4. no-multiline-ternary
+ *    A `?:` expression must fit on one line. Use `if` statements or an early-return function.
+ *
+ * 5. no-inline-conditional-spread
+ *    Forbids `...(cond ? {...} : {})`, `...(cond && {...})` and `...(x ?? {})` (also under `as`) inside object literals.
+ *
+ * 6. comment-style (fixable)
+ *    `//` runs on adjacent lines become one `/* *\/` block, `/** *\/` is never used, a one-line `/* *\/` becomes `//`,
+ *    and every comment ends with `.`, `?`, `!` or `:`. Directive comments and trailing comments are skipped.
+ *
+ * 7. no-template-classname
+ *    `className` must not be a template literal with expressions or a string concatenation. Use `cn(...)`.
+ *
+ * 8. no-planning-ids
+ *    Forbids private planning ids (`R12`, `D4`, `Q68.5`, `QBZ-7`) in comments and string literals.
  */
 
 function isCreateImplementationCallee(callee: any): boolean {
@@ -180,11 +199,333 @@ const requireImplements = {
     }
 };
 
+const DIRECTIVE =
+    /^\s*(oxlint-|eslint-|@vitest|@ts-|prettier-ignore|istanbul|[#@]__PURE__|@jsx|@license|@preserve|\/\s*<reference)/;
+
+function isDirective(comment: any): boolean {
+    return DIRECTIVE.test(comment.value);
+}
+
+const oneImportPerLine = {
+    meta: {
+        type: "suggestion",
+        fixable: "code",
+        docs: { description: "Allow one specifier per import declaration" },
+        messages: { many: "Import one name per line: split this declaration." },
+        schema: []
+    },
+    create(context: any) {
+        const sourceCode = context.sourceCode;
+        return {
+            ImportDeclaration(node: any) {
+                const specifiers = node.specifiers ?? [];
+                if (specifiers.length < 2) {
+                    return;
+                }
+                const hasAttributes = (node.attributes ?? []).length > 0;
+                context.report({
+                    node,
+                    messageId: "many",
+                    fix: hasAttributes
+                        ? undefined
+                        : (fixer: any) => {
+                              const from = sourceCode.getText(node.source);
+                              const typeKeyword = node.importKind === "type" ? "type " : "";
+                              const lines = specifiers.map((specifier: any) => {
+                                  if (specifier.type === "ImportDefaultSpecifier") {
+                                      return `import ${typeKeyword}${specifier.local.name} from ${from};`;
+                                  }
+                                  if (specifier.type === "ImportNamespaceSpecifier") {
+                                      return `import ${typeKeyword}* as ${specifier.local.name} from ${from};`;
+                                  }
+                                  return `import ${typeKeyword}{ ${sourceCode.getText(specifier)} } from ${from};`;
+                              });
+                              return fixer.replaceText(node, lines.join("\n"));
+                          }
+                });
+            }
+        };
+    }
+};
+
+const noMultilineTernary = {
+    meta: {
+        type: "suggestion",
+        docs: { description: "Disallow ternaries that span more than one line" },
+        messages: { multiline: "Do not wrap a ternary across lines. Use `if` statements instead." },
+        schema: []
+    },
+    create(context: any) {
+        return {
+            ConditionalExpression(node: any) {
+                if (node.loc.start.line !== node.loc.end.line) {
+                    context.report({ node, messageId: "multiline" });
+                }
+            }
+        };
+    }
+};
+
+function isConditionalLike(node: any): boolean {
+    if (!node) {
+        return false;
+    }
+    if (node.type === "ConditionalExpression") {
+        return true;
+    }
+    if (node.type === "LogicalExpression") {
+        return node.left?.type === "ObjectExpression" || node.right?.type === "ObjectExpression";
+    }
+    if (node.type === "TSAsExpression" || node.type === "TSNonNullExpression") {
+        return isConditionalLike(node.expression);
+    }
+    return false;
+}
+
+const noInlineConditionalSpread = {
+    meta: {
+        type: "suggestion",
+        docs: { description: "Disallow conditional spreads inside object literals" },
+        messages: {
+            spread: "Do not spread a conditional inside an object literal. Declare the object, then add the key in an `if`."
+        },
+        schema: []
+    },
+    create(context: any) {
+        return {
+            "ObjectExpression > SpreadElement"(node: any) {
+                if (isConditionalLike(node.argument)) {
+                    context.report({ node, messageId: "spread" });
+                }
+            }
+        };
+    }
+};
+
+function lastTextLine(raw: string): string {
+    const lines = raw.split("\n").map(line => line.replace(/^\s*\*+\s?/, "").trim());
+    for (let i = lines.length - 1; i >= 0; i--) {
+        if (lines[i]) {
+            return lines[i];
+        }
+    }
+    return "";
+}
+
+const commentStyle = {
+    meta: {
+        type: "suggestion",
+        fixable: "code",
+        docs: { description: "Enforce the comment format" },
+        messages: {
+            run: "Use one `/* */` block instead of consecutive `//` lines.",
+            jsdoc: "Do not use `/** */`. Use `//` or `/* */`.",
+            oneLineBlock: "Use `//` for a single-line comment.",
+            period: "End the comment with a period."
+        },
+        schema: []
+    },
+    create(context: any) {
+        const sourceCode = context.sourceCode;
+        const text: string = sourceCode.text;
+
+        function isTrailing(comment: any): boolean {
+            const lineStart = text.lastIndexOf("\n", comment.range[0] - 1) + 1;
+            return text.slice(lineStart, comment.range[0]).trim() !== "";
+        }
+
+        function endsProperly(last: string): boolean {
+            if (/[.?!:]$/.test(last)) {
+                return true;
+            }
+            if (/(;|\{|\}|=>)$/.test(last) || /https?:\/\/\S+$/.test(last)) {
+                return true;
+            }
+            return false;
+        }
+
+        function checkPeriod(comment: any, last: string, insertAt: number) {
+            if (endsProperly(last)) {
+                return;
+            }
+            const fixable = /[A-Za-z0-9)`]$/.test(last);
+            context.report({
+                loc: comment.loc,
+                messageId: "period",
+                fix: fixable
+                    ? (fixer: any) => fixer.insertTextAfterRange([insertAt - 1, insertAt], ".")
+                    : undefined
+            });
+        }
+
+        function blockTextEnd(comment: any): number {
+            const bodyEnd = comment.range[1] - 2;
+            let p = bodyEnd;
+            while (p > comment.range[0] && /\s/.test(text[p - 1])) {
+                p--;
+            }
+            return p;
+        }
+
+        return {
+            "Program:exit"() {
+                const comments: any[] = sourceCode.getAllComments();
+                for (let i = 0; i < comments.length; i++) {
+                    const comment = comments[i];
+                    if (isDirective(comment) || isTrailing(comment)) {
+                        continue;
+                    }
+                    if (comment.type === "Line") {
+                        let j = i;
+                        while (
+                            j + 1 < comments.length &&
+                            comments[j + 1].type === "Line" &&
+                            !isDirective(comments[j + 1]) &&
+                            !isTrailing(comments[j + 1]) &&
+                            comments[j + 1].loc.start.line === comments[j].loc.end.line + 1
+                        ) {
+                            j++;
+                        }
+                        const lastComment = comments[j];
+                        if (j > i) {
+                            const run = comments.slice(i, j + 1);
+                            context.report({
+                                loc: { start: comment.loc.start, end: lastComment.loc.end },
+                                messageId: "run",
+                                fix: (fixer: any) => {
+                                    const indent = " ".repeat(comment.loc.start.column);
+                                    const body = run
+                                        .map((c: any) => `${indent} * ${c.value.trim()}`.trimEnd())
+                                        .join("\n");
+                                    return fixer.replaceTextRange(
+                                        [comment.range[0], lastComment.range[1]],
+                                        `/*\n${body}\n${indent} */`
+                                    );
+                                }
+                            });
+                            i = j;
+                            continue;
+                        }
+                        const last = comment.value.trim();
+                        if (last) {
+                            checkPeriod(
+                                comment,
+                                last,
+                                comment.range[0] + 2 + comment.value.trimEnd().length
+                            );
+                        }
+                        continue;
+                    }
+                    const raw = text.slice(comment.range[0], comment.range[1]);
+                    if (raw.startsWith("/**")) {
+                        context.report({
+                            loc: comment.loc,
+                            messageId: "jsdoc",
+                            fix: (fixer: any) =>
+                                fixer.replaceTextRange(
+                                    [comment.range[0], comment.range[0] + 3],
+                                    "/*"
+                                )
+                        });
+                        continue;
+                    }
+                    if (comment.loc.start.line === comment.loc.end.line) {
+                        context.report({
+                            loc: comment.loc,
+                            messageId: "oneLineBlock",
+                            fix: (fixer: any) =>
+                                fixer.replaceTextRange(comment.range, `// ${comment.value.trim()}`)
+                        });
+                        continue;
+                    }
+                    const last = lastTextLine(raw.slice(2, -2));
+                    if (last) {
+                        checkPeriod(comment, last, blockTextEnd(comment));
+                    }
+                }
+            }
+        };
+    }
+};
+
+const noTemplateClassName = {
+    meta: {
+        type: "suggestion",
+        docs: { description: "Disallow template-literal or concatenated className" },
+        messages: {
+            template: "Compose class names with `cn(...)`, not a template literal or `+`."
+        },
+        schema: []
+    },
+    create(context: any) {
+        return {
+            JSXAttribute(node: any) {
+                if (node.name?.type !== "JSXIdentifier" || node.name.name !== "className") {
+                    return;
+                }
+                const expression = node.value?.expression;
+                if (!expression) {
+                    return;
+                }
+                const isTemplate =
+                    expression.type === "TemplateLiteral" && expression.expressions.length > 0;
+                const isConcat =
+                    expression.type === "BinaryExpression" && expression.operator === "+";
+                if (isTemplate || isConcat) {
+                    context.report({ node, messageId: "template" });
+                }
+            }
+        };
+    }
+};
+
+const PLANNING_ID = /\b(R\d{1,3}[a-z]?|D\d{1,3}|Q\d{1,3}(\.\d+)?|QBZ-\d+)\b/;
+
+const noPlanningIds = {
+    meta: {
+        type: "problem",
+        docs: { description: "Disallow private planning ids in comments and strings" },
+        messages: {
+            id: "Remove the planning id '{{id}}': readers cannot open the planning documents."
+        },
+        schema: []
+    },
+    create(context: any) {
+        function check(loc: any, value: string) {
+            const match = PLANNING_ID.exec(value);
+            if (match) {
+                context.report({ loc, messageId: "id", data: { id: match[0] } });
+            }
+        }
+        return {
+            "Program:exit"() {
+                for (const comment of context.sourceCode.getAllComments()) {
+                    check(comment.loc, comment.value);
+                }
+            },
+            Literal(node: any) {
+                if (typeof node.value === "string") {
+                    check(node.loc, node.value);
+                }
+            },
+            TemplateElement(node: any) {
+                check(node.loc, node.value?.cooked ?? node.value?.raw ?? "");
+            }
+        };
+    }
+};
+
 const plugin = {
     meta: { name: "webiny" },
     rules: {
         "no-inline-class-in-create-implementation": noInlineClass,
-        "require-implements-on-create-implementation": requireImplements
+        "require-implements-on-create-implementation": requireImplements,
+        "one-import-per-line": oneImportPerLine,
+        "no-multiline-ternary": noMultilineTernary,
+        "no-inline-conditional-spread": noInlineConditionalSpread,
+        "comment-style": commentStyle,
+        "no-template-classname": noTemplateClassName,
+        "no-planning-ids": noPlanningIds
     }
 };
 

@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/api";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ConfiguredAiModelsService } from "~/api/features/ConfiguredAiModels/index.js";
 import type { ConfiguredAiModel } from "~/api/features/ConfiguredAiModels/index.js";

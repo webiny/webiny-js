@@ -1,12 +1,11 @@
+import { ReviewActor } from "@webiny/workflows/api/domain/review/ReviewActor.js";
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { StepType } from "@webiny/api-workflows/features/stepTypes/StepType/index.js";
-import { StepRunReachService } from "@webiny/api-workflows/features/stepRun/StepRunReachService/index.js";
-import { WorkflowAiToolRegistryService } from "@webiny/api-workflows/features/aiTools/WorkflowAiToolRegistryService/index.js";
-import { WorkflowValidationError } from "@webiny/api-workflows/domain/workflow/errors.js";
-import { getConfigIssueField } from "@webiny/api-workflows/domain/workflow/getConfigIssueField.js";
-import { AI_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
-import { getAiActor } from "@webiny/api-workflows/domain/ai/getAiActor.js";
+import { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/index.js";
+import { StepRunReachService } from "@webiny/workflows/api/features/stepRun/StepRunReachService/index.js";
+import { WorkflowAiToolRegistryService } from "@webiny/workflows/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
+import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import type { WorkflowStep } from "@webiny/workflows/api/domain/workflow/types.js";
 import {
     AiCapabilityDisabledError,
     AiModelNotAvailableError,
@@ -20,21 +19,26 @@ import {
     AI_CAPABILITY_NOT_AVAILABLE_REASON,
     AI_REVIEW_FAILED_REASON,
     AI_REVIEW_NOT_STARTED_REASON,
+    AI_STEP_CHANGES_REVIEWED_CONTENT_REASON,
     AI_STEP_INVALID_CONFIGURATION_REASON,
     aiModelNotAvailableReason,
     aiToolNotAvailableReason
 } from "../aiFailureReasons.js";
+import { AI_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
 
 const fail = (message: string, stepId: string, field: string) => {
     return Result.fail(new WorkflowValidationError(message, { stepId, field }));
 };
 
-/**
+/*
  * The `ai` step (spec 7.3, R164): the author writes the instructions, picks a model that has a
  * configured connection (D101) and allowlists registered tools. Save-time validation is pure
  * (R165); the model check is the async `checkConfig` hook, which the store runs only for a new or
  * changed step. `reach` mirrors the automation step: every reason that stops the step from running
- * is a fixed text (R170) and the shared `StepRunReachService` does the triggering.
+ * is a fixed text (R170) and the shared `StepRunReachService` does the triggering. A step that
+ * allowlists a tool that changes content is refused when a review step comes before it and none
+ * comes after it, so no content changes after the last human review.
  *
  * Registered by `Extension.ts` together with `AiStepRunner`, last, only when `aiPowerups` and
  * `advancedPublishingWorkflow` are both on (R177, R178).
@@ -52,11 +56,43 @@ class AiStepTypeImpl implements StepType.Interface {
         private logger: Logger.Interface
     ) {}
 
+    private changesContentAfterLastReview(
+        steps: WorkflowStep[],
+        stepId: string,
+        tools: string[]
+    ): boolean {
+        let changesContent = false;
+        for (const name of tools) {
+            if (this.tools.get(name)?.changesContent === true) {
+                changesContent = true;
+            }
+        }
+        if (!changesContent) {
+            return false;
+        }
+
+        const index = steps.findIndex(item => item.id === stepId);
+        let before = false;
+        let after = false;
+        for (let position = 0; position < steps.length; position++) {
+            if (steps[position].type !== REVIEW_STEP_TYPE) {
+                continue;
+            }
+            if (position < index) {
+                before = true;
+            }
+            if (position > index) {
+                after = true;
+            }
+        }
+        return before && !after;
+    }
+
     public async describeAvailability(): Promise<StepType.Availability> {
         return { available: true, unavailableReason: null };
     }
 
-    public validate({ step }: StepType.ValidateParams) {
+    public validate({ step, workflow }: StepType.ValidateParams) {
         const raw =
             typeof step.config === "object" && step.config !== null
                 ? (step.config as Record<string, unknown>)
@@ -92,6 +128,14 @@ class AiStepTypeImpl implements StepType.Interface {
             }
         }
 
+        if (this.changesContentAfterLastReview(workflow.steps, step.id, tools)) {
+            return fail(
+                `Step "${step.title}" can change content after the last review step. Add a review step after it, or remove the tools that change content.`,
+                step.id,
+                "config.tools"
+            );
+        }
+
         // Stored as entered (R165): instructions untouched, model trimmed, tools deduplicated.
         return Result.ok({ ...step, config: { instructions, model, tools } });
     }
@@ -102,7 +146,7 @@ class AiStepTypeImpl implements StepType.Interface {
         const config = aiStepConfigSchema.safeParse(step.config);
         if (!config.success) {
             const [issue] = config.error.issues;
-            const field = getConfigIssueField(issue?.path ?? []);
+            const field = WorkflowValidationError.fieldOf(issue?.path ?? []);
             return fail(`Step "${step.title}" has an invalid AI configuration.`, step.id, field);
         }
 
@@ -140,6 +184,8 @@ class AiStepTypeImpl implements StepType.Interface {
             const missing = config.data.tools.find(name => this.tools.get(name) === null);
             if (missing !== undefined) {
                 failure = aiToolNotAvailableReason(missing);
+            } else if (this.changesContentAfterLastReview(data.steps, step.id, config.data.tools)) {
+                failure = AI_STEP_CHANGES_REVIEWED_CONTENT_REASON;
             } else {
                 try {
                     // Reach resolves the capability (this decrypts the key) only to validate that
@@ -185,7 +231,7 @@ class AiStepTypeImpl implements StepType.Interface {
             review,
             step,
             actor,
-            owner: getAiActor(requester),
+            owner: ReviewActor.aiFor(requester),
             now,
             failure,
             startFailure: AI_REVIEW_NOT_STARTED_REASON

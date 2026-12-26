@@ -41,6 +41,19 @@ const EVENTS: Array<{ transport: string; event: Record<string, any> }> = [
             requestContext: { routeKey: "$connect", connectionId: "abc123", eventType: "CONNECT" }
         }
     },
+    // The constant inputs of the scheduled EventBridge rules in project-aws's `ApiGraphql`.
+    {
+        transport: "EventBridge rule (daily tasks)",
+        event: { source: "webiny.events", "detail-type": "WebinyDailyTasks", detail: {} }
+    },
+    {
+        transport: "EventBridge rule (activity log sweep)",
+        event: {
+            source: "webiny.events",
+            "detail-type": "WebinyActivityLogSweep",
+            detail: {}
+        }
+    },
     {
         transport: "Step Functions background task",
         // The SFN transport wraps the task as `{ name, payload }`; the event type unwraps `payload`.

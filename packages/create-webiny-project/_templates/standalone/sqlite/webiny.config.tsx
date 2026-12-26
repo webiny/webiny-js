@@ -13,7 +13,9 @@ export const Extensions = () => {
         <>
             {/* SQL database. Relative paths resolve against the project root (not the disposable app
                 workspace), so data persists across builds / watch restarts. */}
-            <Infra.Sqlite filename={process.env.WEBINY_SQL_FILENAME || "./.webiny/server.sqlite"} />
+            <Infra.Core.Sqlite
+                filename={process.env.WEBINY_SQL_FILENAME || "./.webiny/server.sqlite"}
+            />
 
             {/* Local file storage for uploaded files. The path resolves like
                 the SQLite file — against the project root — so uploads persist across rebuilds. */}

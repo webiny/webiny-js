@@ -1,0 +1,23 @@
+import { Result } from "@webiny/feature/api";
+import type { Container } from "@webiny/di";
+import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+
+export { throwDeleteTargetReviews } from "./ThrowingDeleteTargetReviews.js";
+
+class FailingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interface {
+    public constructor(private decoratee: DeleteTargetReviewsUseCase.Interface) {}
+
+    public async execute(): DeleteTargetReviewsUseCase.Return {
+        return Result.fail(new ReviewPersistenceError(new Error("Storage is down.")));
+    }
+}
+
+export const failDeleteTargetReviews = (container: Container) => {
+    container.registerDecorator(
+        DeleteTargetReviewsUseCase.createDecorator({
+            decorator: FailingDeleteTargetReviews,
+            dependencies: []
+        })
+    );
+};

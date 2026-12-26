@@ -1,0 +1,86 @@
+import { Result } from "@webiny/feature/api";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { GetBoundWorkflowUseCase } from "~/api/features/workflow/GetBoundWorkflow/index.js";
+import { GetActiveTargetReviewUseCase } from "~/api/features/review/GetActiveTargetReview/index.js";
+import { WorkflowsPermissions } from "~/api/features/permissions/WorkflowsPermissions/index.js";
+import { StepRunScope } from "~/api/features/stepRun/StepRunScope/index.js";
+import { ReviewPublishBlockedError } from "~/api/domain/review/errors.js";
+import { ForcePublishMarkers } from "~/api/features/publishRule/ForcePublishMarkers/index.js";
+import { ScheduledPublishRun } from "~/api/features/publishRule/ScheduledPublishRun/index.js";
+import { ApprovedReviewPublishRule as Abstraction } from "./abstractions.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
+
+class ApprovedReviewPublishRuleImpl implements Abstraction.Interface {
+    public constructor(
+        private getBoundWorkflow: GetBoundWorkflowUseCase.Interface,
+        private getActiveTargetReview: GetActiveTargetReviewUseCase.Interface,
+        private identityContext: IdentityContext.Interface,
+        private workflowsPermissions: WorkflowsPermissions.Interface,
+        private forcePublishMarkers: ForcePublishMarkers.Interface,
+        private scheduledPublishRun: ScheduledPublishRun.Interface,
+        private stepRunScope: StepRunScope.Interface
+    ) {}
+
+    public async check(params: Abstraction.Params): Abstraction.Return {
+        const { namespace, targetRevisionId } = params;
+
+        const bound = await this.getBoundWorkflow.execute({ model: namespace });
+        if (bound.isFail()) {
+            return Result.fail(bound.error);
+        }
+        if (!bound.value) {
+            return Result.ok();
+        }
+
+        let reviewState: ReviewState | null = null;
+        if (params.newRevision !== true) {
+            const review = await this.getActiveTargetReview.execute({
+                model: namespace,
+                targetRevisionId
+            });
+            if (review.isFail()) {
+                return Result.fail(review.error);
+            }
+            reviewState = review.value?.state ?? null;
+        }
+        if (reviewState === "approved" || reviewState === "overridden") {
+            return Result.ok();
+        }
+
+        const identity = this.identityContext.getIdentity();
+        const mayForcePublish =
+            params.allowForcePublish === true &&
+            this.forcePublishMarkers.isOpen() &&
+            !this.scheduledPublishRun.isActive() &&
+            !this.stepRunScope.isActive() &&
+            this.identityContext.isAuthorizationEnabled() &&
+            !identity.isAnonymous() &&
+            (identity.isAdmin() || identity.type === "api-key");
+        if (mayForcePublish && (await this.workflowsPermissions.canForcePublish(namespace))) {
+            this.forcePublishMarkers.mark({ namespace, revisionId: targetRevisionId });
+            return Result.ok();
+        }
+
+        return Result.fail(
+            new ReviewPublishBlockedError({
+                model: namespace,
+                targetRevisionId,
+                workflowId: bound.value.id,
+                reviewState
+            })
+        );
+    }
+}
+
+export const ApprovedReviewPublishRule = Abstraction.createImplementation({
+    implementation: ApprovedReviewPublishRuleImpl,
+    dependencies: [
+        GetBoundWorkflowUseCase,
+        GetActiveTargetReviewUseCase,
+        IdentityContext,
+        WorkflowsPermissions,
+        ForcePublishMarkers,
+        ScheduledPublishRun,
+        StepRunScope
+    ]
+});

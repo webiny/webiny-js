@@ -13,9 +13,9 @@ interface Part {
 }
 
 /*
- * The tool the server's assistant calls to hand over follow-up questions. It is how the answer
- * ends, not work the user asked for, so the live stream never reports it as a tool, and neither does
- * a reopened chat. Mirrors `FOLLOW_UPS_TOOL` in `@webiny/ai-powerups`, which the admin cannot import.
+ * The tool the server's assistant calls to hand over follow-up questions. It is not work the user
+ * asked for, so the live stream never reports it as a tool, and neither does a reopened chat. It can
+ * come before or after the answer text. Mirrors `FOLLOW_UPS_TOOL` in `@webiny/ai-powerups`, which the admin cannot import.
  */
 const FOLLOW_UPS_TOOL = "suggestFollowUps";
 const MAX_FOLLOW_UPS = 3;

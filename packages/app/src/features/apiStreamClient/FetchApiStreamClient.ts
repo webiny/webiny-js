@@ -25,6 +25,7 @@ function joinUrl(base: string, path: string): string {
 async function toRequestError(response: Response): Promise<ApiStreamRequestError> {
     let message = `Request failed with status ${response.status}.`;
     let code: string | undefined;
+    let data: unknown;
 
     try {
         const json = await response.json();
@@ -34,11 +35,12 @@ async function toRequestError(response: Response): Promise<ApiStreamRequestError
         if (json?.code) {
             code = json.code;
         }
+        data = json?.data;
     } catch {
         // Non-JSON error body — keep the status-based message.
     }
 
-    return new ApiStreamRequestError(message, response.status, code);
+    return new ApiStreamRequestError(message, response.status, code, data);
 }
 
 class ApiStreamClientImpl implements ApiStreamClient.Interface {

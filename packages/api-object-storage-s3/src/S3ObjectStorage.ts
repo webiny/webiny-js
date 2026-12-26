@@ -174,6 +174,23 @@ class S3ObjectStorageImpl implements ObjectStorage.Interface {
         return result.Body;
     }
 
+    public async getSize(key: string): Promise<number | null> {
+        const objectKey = this.toObjectKey(key);
+        const command = new HeadObjectCommand({
+            Bucket: this.bucket,
+            Key: objectKey
+        });
+        try {
+            const result = await this.client.send(command);
+            return result.ContentLength ?? 0;
+        } catch (error) {
+            if (isNotFound(error)) {
+                return null;
+            }
+            throw error;
+        }
+    }
+
     public async delete(key: string): Promise<void> {
         const objectKey = this.toObjectKey(key);
         const command = new DeleteObjectCommand({

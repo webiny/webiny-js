@@ -5,7 +5,7 @@ import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports
 import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import type { GuardDutyEvent } from "./types.js";
-import { ObjectKey } from "./ObjectKey.js";
+import { FileObjectKey } from "@webiny/api-file-manager/domain/file/FileObjectKey.js";
 import { GetFileUseCase } from "@webiny/api-file-manager/features/file/GetFile/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
 
@@ -24,7 +24,7 @@ export const processThreatScanResult = async (
         const scanStatus = eventDetail.scanResultDetails.scanResultStatus;
         const s3Object = eventDetail.s3ObjectDetails;
 
-        const fileId = ObjectKey.from(s3Object.objectKey).id();
+        const fileId = FileObjectKey.from(s3Object.objectKey).id();
         const fileResult = await getFile.execute(fileId);
 
         if (fileResult.isFail()) {

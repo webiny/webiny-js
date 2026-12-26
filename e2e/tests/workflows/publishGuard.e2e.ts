@@ -10,6 +10,9 @@ import { recordPageErrorsFromNowOn, takePageErrors } from "../../support/pageErr
 import { publishEntry, schedulePublish } from "./support/publishAttempts.ts";
 import { createTestTeam, deleteTestTeam } from "../../support/team.ts";
 import type { TestTeam } from "../../support/team.ts";
+import { signInAs } from "../../support/signIn.ts";
+import { createReviewCast, deleteReviewCast } from "./support/reviewCast.ts";
+import type { ReviewCast } from "./support/reviewCast.ts";
 import { createTestWorkflow, deleteTestWorkflow } from "./support/workflow.ts";
 import { createRunId } from "../../support/createRunId.ts";
 
@@ -18,6 +21,8 @@ const PUBLISH_BLOCKED = "Workflows/Review/PublishBlocked";
 /*
  * A draft of a model bound to a workflow cannot be published without an approved review: the entry
  * form asks for a review instead, and the API refuses both an immediate and a scheduled publish.
+ * It runs as a user without force publish: full access force publishes, so the admin would not be
+ * blocked.
  *
  * `wcp`: workflows only exist on a licensed project.
  */
@@ -27,7 +32,9 @@ describe(
     () => {
         // Fresh per run, so earlier runs' models and teams never match.
         const runId = createRunId();
+        let admin: ApiSession | null = null;
         let session: ApiSession | null = null;
+        let cast: ReviewCast | null = null;
         let model: TestModel | null = null;
         let team: TestTeam | null = null;
         let workflowId: string | null = null;
@@ -43,21 +50,24 @@ describe(
 
         // The workflow goes first, then the entry, so the model can be deleted.
         afterAll(async () => {
-            if (!session) {
+            if (!admin) {
                 return;
             }
             const problems: (string | null)[] = [];
             if (workflowId) {
-                problems.push(await deleteTestWorkflow(session, workflowId));
+                problems.push(await deleteTestWorkflow(admin, workflowId));
             }
             if (model && entry) {
-                problems.push(await deleteEntryPermanently(session, model, entry));
+                problems.push(await deleteEntryPermanently(admin, model, entry));
             }
             if (model) {
-                problems.push(await deleteTestModel(session, model));
+                problems.push(await deleteTestModel(admin, model));
             }
             if (team) {
-                problems.push(await deleteTestTeam(session, team));
+                problems.push(await deleteTestTeam(admin, team));
+            }
+            if (cast) {
+                problems.push(...(await deleteReviewCast(admin, cast)));
             }
             const failed = problems.filter(Boolean);
             if (failed.length > 0) {
@@ -72,11 +82,13 @@ describe(
         }) => {
             const captured = await captureApiSession(browser);
             await app.open("/");
-            session = await waitForApiSession(captured);
-            model = await createTestModel(session, runId);
-            team = await createTestTeam(session, runId);
-            workflowId = await createTestWorkflow(session, model, team, runId);
-            entry = await createDraftEntry(session, model, `E2E draft ${runId}`);
+            admin = await waitForApiSession(captured);
+            model = await createTestModel(admin, runId);
+            team = await createTestTeam(admin, runId);
+            workflowId = await createTestWorkflow(admin, model, team, runId);
+            entry = await createDraftEntry(admin, model, `E2E draft ${runId}`);
+            cast = await createReviewCast(admin, runId);
+            session = await signInAs({ app, screen, browser }, cast.author);
 
             await app.open(
                 `/cms/content-entries/${model.modelId}?id=${encodeURIComponent(entry.id)}`

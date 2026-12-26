@@ -3,6 +3,7 @@ import type { Container } from "@webiny/di";
 import { Debugger } from "./Debugger.js";
 import { GraphQLDebuggerTransport } from "./GraphQLDebuggerTransport.js";
 import { DebuggerRouteDecorator } from "./DebuggerRouteDecorator.js";
+import { ConsoleCapture } from "./ConsoleCapture.js";
 
 export const DebuggerFeature = createFeature({
     name: "DebuggerFeature",
@@ -15,6 +16,11 @@ export const DebuggerFeature = createFeature({
          * next request.
          */
         container.register(Debugger).inContainerScope();
+        /*
+         * One per process: it wraps the global console once and looks up the request's session
+         * in the async context of each call.
+         */
+        container.register(ConsoleCapture).inSingletonScope();
         container.register(GraphQLDebuggerTransport);
         container.registerDecorator(DebuggerRouteDecorator);
     }

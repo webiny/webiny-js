@@ -8,6 +8,7 @@ import {
     withCommonParams
 } from "./steps/index.js";
 import { ALPHA_SECTION } from "./release/prBodySteps.js";
+import { RELEASE_STATUS_TOKEN } from "./release/prBodySteps.js";
 import { commitLink } from "./release/prBodySteps.js";
 import { installCommand } from "./release/prBodySteps.js";
 import { prBodyEnv } from "./release/prBodySteps.js";
@@ -44,12 +45,10 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
     name: "💬 PR Command - Alpha Release",
     comment:
         "Alpha release has been initiated (for more information, click [here](https://github.com/webiny/webiny-js/actions/runs/${{ github.run_id }})). :sparkles:",
-    workflow: {
-        concurrency: {
-            group: "alpha-release-${{ github.event.issue.number }}",
-            "cancel-in-progress": true
-        }
-    },
+    // Posted as webiny-bot, so the comment and the PR body edits show up as the same account.
+    // The alpha run never edits this comment.
+    commentToken: RELEASE_STATUS_TOKEN,
+    concurrencyGroup: "alpha-release",
     jobs: {
         prBranch: createJob({
             needs: "checkComment",
@@ -99,7 +98,6 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
         npmReleaseAlpha: createJob({
             needs: ["prBranch", "build"],
             name: "NPM release (alpha)",
-            permissions: { "pull-requests": "write" },
             env: {
                 NPM_TOKEN: "${{ secrets.NPM_TOKEN }}",
                 SLACK_RELEASE_CHANNEL_WEBHOOK: "${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}"

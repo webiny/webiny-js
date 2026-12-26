@@ -1,4 +1,5 @@
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { MainStorages } from "@webiny/project/mainStorage/index.js";
 import {
     assertTenantStorageIds,
     type TenantStorageDeclaration
@@ -10,8 +11,9 @@ import { resolvePglite } from "@webiny/project-extensions-standalone/extensions/
 import { type ResolvedPglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { PGLITE_CONNECTION } from "../serve/pgliteConnection.js";
 import { resolveTenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { toPostgresConnectionEnv } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { toTenantStoragePostgresConnectionEnv } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 export type ServerDbDriver = "sqlite" | "postgres";
 
@@ -38,26 +40,18 @@ export interface StandaloneDatabase {
     driver: ServerDbDriver;
     /** The default storage's family, as the storages line shows it. */
     family: "SQLite" | "Postgres" | "PGlite";
-    /** Set for `<Infra.Pglite>`: the database `watch` / `serve` start for the api. */
+    /** Set for `<Infra.Core.Pglite>`: the database `watch` / `serve` start for the api. */
     pglite?: ResolvedPglite;
     /** The extra storages, in the order the config declares them. */
     tenantStorages: StandaloneTenantStorage[];
 }
 
-/** What every PGlite needs to be reached: it accepts any credentials, and one connection at a time. */
-const PGLITE_CONNECTION: Record<string, string> = {
-    WEBINY_PG_HOST: "127.0.0.1",
-    WEBINY_PG_USER: "postgres",
-    WEBINY_PG_PASSWORD: "postgres",
-    WEBINY_PG_DATABASE: "postgres",
-    WEBINY_PG_POOL_MAX: "1"
-};
-
 /**
  * Resolve the standalone databases from the DB infra extensions declared in webiny.config.tsx: the
- * default storage (`<Infra.Sqlite>`, `<Infra.Postgres>` or `<Infra.Pglite>`, exactly one), and the
- * extra storages (`<Infra.TenantStorage.Postgres>`, `<Infra.TenantStorage.Pglite>`, any number, each
- * with an id of its own). Fails loud on a config that can't run.
+ * default storage (`<Infra.Core.Sqlite>`, `<Infra.Core.Postgres>`, `<Infra.Core.Pglite>` or a
+ * Postgres provider's, e.g. `<Infra.Core.Supabase>`; exactly one), and the extra storages
+ * (`<Infra.TenantStorage.Postgres>`, `<Infra.TenantStorage.Pglite>`, any number, each with an id of
+ * its own). Fails loud on a config that can't run.
  *
  * Queried without tags: the Infra.* extensions are project-level, not tagged to a specific app, so an
  * app-scoped config query would filter them out.
@@ -66,25 +60,15 @@ export const getStandaloneDatabase = async (
     getProjectConfigService: GetProjectConfigService.Interface
 ): Promise<StandaloneDatabase> => {
     const projectConfig = await getProjectConfigService.execute();
+    MainStorages.fromProjectConfig(projectConfig).assertOne();
 
     const sqlite = projectConfig.extensionsByType(Sqlite);
     const postgres = projectConfig.extensionsByType(Postgres);
     const pglite = projectConfig.extensionsByType(Pglite);
 
-    const configured = [
-        sqlite.length > 0 ? "<Infra.Sqlite>" : null,
-        postgres.length > 0 ? "<Infra.Postgres>" : null,
-        pglite.length > 0 ? "<Infra.Pglite>" : null
-    ].filter(Boolean);
-
-    if (configured.length === 0) {
+    if (sqlite.length + postgres.length + pglite.length === 0) {
         throw new Error(
-            'No database configured. Add <Infra.Pglite />, <Infra.Postgres ... /> or <Infra.Sqlite filename="..." /> to webiny.config.'
-        );
-    }
-    if (configured.length > 1) {
-        throw new Error(
-            `${configured.join(" and ")} are configured in webiny.config. Configure exactly one database.`
+            'No database configured. Add <Infra.Core.Pglite />, <Infra.Core.Postgres ... /> or <Infra.Core.Sqlite filename="..." /> to webiny.config.'
         );
     }
 
@@ -95,7 +79,7 @@ export const getStandaloneDatabase = async (
             retired: params.retired === true,
             family: "Postgres",
             component: `<Infra.TenantStorage.Postgres id="${params.id}">`,
-            connection: toPostgresConnectionEnv(params)
+            connection: toTenantStoragePostgresConnectionEnv(params)
         })),
         ...projectConfig.extensionsByType(TenantStoragePglite).map(({ params }) => {
             const resolved = resolveTenantStoragePglite(params);

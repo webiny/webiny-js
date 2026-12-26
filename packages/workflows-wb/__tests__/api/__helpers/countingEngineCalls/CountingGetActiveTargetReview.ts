@@ -1,0 +1,23 @@
+import type { Container } from "@webiny/di";
+import { GetActiveTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetActiveTargetReview/index.js";
+import { engineCalls } from "./engineCalls.js";
+
+class CountingGetActiveTargetReview implements GetActiveTargetReviewUseCase.Interface {
+    public constructor(private decoratee: GetActiveTargetReviewUseCase.Interface) {}
+
+    public async execute(
+        input: GetActiveTargetReviewUseCase.Input
+    ): GetActiveTargetReviewUseCase.Return {
+        engineCalls.push("GetActiveTargetReview");
+        return this.decoratee.execute(input);
+    }
+}
+
+export const countGetActiveTargetReviewCalls = (container: Container): void => {
+    container.registerDecorator(
+        GetActiveTargetReviewUseCase.createDecorator({
+            decorator: CountingGetActiveTargetReview,
+            dependencies: []
+        })
+    );
+};

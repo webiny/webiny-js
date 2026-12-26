@@ -184,7 +184,7 @@ describe("reserveDevProxyPorts", () => {
         it("points the admin websocket at itself too", async () => {
             await prepareAndPoint();
 
-            // `<Admin.WebsocketsUrl>` beats the API URL when a project sets it, and pinning it to a
+            // WEBINY_ADMIN_WS_API_URL beats the API URL when a project sets it, and pinning it to a
             // port is the obvious thing to write, so leaving this unset sends the socket elsewhere.
             expect(process.env.WEBINY_ADMIN_WS_API_URL).toBe("/api/ws");
         });
@@ -221,9 +221,8 @@ describe("reserveDevProxyPorts", () => {
         });
 
         it("takes over the admin URLs, because by now the config has already set them", async () => {
-            // `<Admin.ApiUrl>`, when a project renders it, emits an env var, and webiny.config was
-            // evaluated before the command
-            // handler ran, so filling in blanks would never win. Pointing admin anywhere other than
+            // The env, or an `<Infra.EnvVar>` in webiny.config, set these before the command handler
+            // ran, so filling in blanks would never win. Pointing admin anywhere other than
             // the proxy is broken while the proxy is in front, so the proxy owns these; `--no-proxy`
             // is the way out. AWS does the same in SetAdminEnvVarsBeforeWatch.
             process.env.WEBINY_ADMIN_API_URL = "http://localhost:3002";

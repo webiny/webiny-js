@@ -40,6 +40,7 @@ import { PageLayoutFeature } from "~/presentation/pages/PageEditor/PageLayout/fe
 import { PageEditorFeature } from "~/presentation/pages/PageEditor/feature.js";
 import { InsertElementsFeature } from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/feature.js";
 import { ElementSidebarFeature } from "~/BaseEditor/defaultConfig/Sidebar/ElementSidebar/feature.js";
+import { SampleFrontendFeature } from "~/BaseEditor/defaultConfig/Content/SampleFrontend/feature.js";
 import { LayoutsFeature } from "~/features/layouts/index.js";
 import { LayoutsList } from "~/presentation/layouts/LayoutsList/LayoutsList.js";
 import { LayoutsListFeature } from "~/presentation/layouts/LayoutsList/feature.js";
@@ -90,6 +91,7 @@ export const Extension = () => {
             <RegisterFeature feature={PageEditorFeature} />
             <RegisterFeature feature={InsertElementsFeature} />
             <RegisterFeature feature={ElementSidebarFeature} />
+            <RegisterFeature feature={SampleFrontendFeature} />
             <RegisterFeature feature={GetSettingsFeature} />
             <RegisterFeature feature={GetEcommerceSettingsFeature} />
             <RegisterFeature feature={UpdateEcommerceSettingsFeature} />

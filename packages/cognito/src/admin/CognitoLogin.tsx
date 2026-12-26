@@ -17,6 +17,8 @@ export interface CognitoLoginProps {
     region: string;
     userPoolId: string;
     clientId: string;
+    /* The Cognito hosted UI domain. Federated sign-in is off without it. */
+    domain?: string;
 }
 
 export const CognitoLogin = (props: CognitoLoginProps) => {

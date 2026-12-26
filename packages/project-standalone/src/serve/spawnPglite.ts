@@ -76,7 +76,7 @@ export interface CreatePgliteProcessOptions {
 }
 
 /**
- * A PGlite database `<Infra.Pglite>` or `<Infra.TenantStorage.Pglite>` configures, as one more
+ * A PGlite database `<Infra.Core.Pglite>` or `<Infra.TenantStorage.Pglite>` configures, as one more
  * server process next to the api (and the proxy). It is a process of its own, so rebuilding the api,
  * which restarts the api process, leaves the database running.
  *
@@ -110,7 +110,7 @@ export const createPgliteProcess = (
                 stdio: ["ignore", "pipe", "pipe", "ipc"],
                 env: {
                     ...process.env,
-                    WEBINY_PG_PORT: String(port),
+                    WEBINY_PGLITE_PORT: String(port),
                     WEBINY_PGLITE_DATA_DIR: pglite.dataDir
                 }
             });

@@ -13,7 +13,7 @@ import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { AcoHcmsFeature } from "@webiny/api-headless-cms-aco";
 import { HcmsTasksFeature } from "@webiny/api-headless-cms-tasks";
-import { CmsWorkflowsFeature } from "@webiny/api-headless-cms-workflows";
+import { CmsWorkflowsFeature } from "@webiny/workflows-cms/api";
 import { CmsSchedulerFeature } from "@webiny/api-headless-cms-scheduler";
 import { MailerFeature } from "@webiny/api-mailer";
 import { RecordLockingAppFeature } from "@webiny/api-record-locking";
@@ -24,10 +24,10 @@ import { BackgroundTasksFeature } from "@webiny/background-tasks/api";
 import { FileManagerAppFeature } from "@webiny/api-file-manager";
 import { FileManagerAcoFeature } from "@webiny/api-file-manager-aco";
 import { WebsiteBuilderFeature } from "@webiny/api-website-builder";
-import { WebsiteBuilderWorkflowsFeature } from "@webiny/api-website-builder-workflows";
+import { WebsiteBuilderWorkflowsFeature } from "@webiny/workflows-wb/api";
 import { WebsiteBuilderSchedulerFeature } from "@webiny/api-website-builder-scheduler";
 import { WebsocketsFeature } from "@webiny/api-websockets";
-import { WorkflowsFeature } from "@webiny/api-workflows";
+import { WorkflowsFeature } from "@webiny/workflows/api";
 import { SchedulerFeature } from "@webiny/api-scheduler";
 
 /** Installs a hosting-specific transport adapter into the per-request container at its interleave point. */

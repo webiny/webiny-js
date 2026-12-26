@@ -11,20 +11,20 @@
     { "path": "../app-graphql-playground" },
     { "path": "../app-headless-cms" },
     { "path": "../app-headless-cms-scheduler" },
-    { "path": "../app-headless-cms-workflows" },
     { "path": "../app-mailer" },
     { "path": "../app-record-locking" },
     { "path": "../app-scheduler" },
     { "path": "../app-sdk-playground" },
     { "path": "../app-website-builder" },
     { "path": "../app-website-builder-scheduler" },
-    { "path": "../app-website-builder-workflows" },
     { "path": "../app-websockets" },
-    { "path": "../app-workflows" },
     { "path": "../background-tasks" },
     { "path": "../lexical-editor-actions" },
     { "path": "../lexical-theme" },
-    { "path": "../plugins" }
+    { "path": "../plugins" },
+    { "path": "../workflows" },
+    { "path": "../workflows-cms" },
+    { "path": "../workflows-wb" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -51,8 +51,6 @@
       "@webiny/app-headless-cms": ["../app-headless-cms/src"],
       "@webiny/app-headless-cms-scheduler/*": ["../app-headless-cms-scheduler/src/*"],
       "@webiny/app-headless-cms-scheduler": ["../app-headless-cms-scheduler/src"],
-      "@webiny/app-headless-cms-workflows/*": ["../app-headless-cms-workflows/src/*"],
-      "@webiny/app-headless-cms-workflows": ["../app-headless-cms-workflows/src"],
       "@webiny/app-mailer/*": ["../app-mailer/src/*"],
       "@webiny/app-mailer": ["../app-mailer/src"],
       "@webiny/app-record-locking/*": ["../app-record-locking/src/*"],
@@ -65,12 +63,8 @@
       "@webiny/app-website-builder": ["../app-website-builder/src"],
       "@webiny/app-website-builder-scheduler/*": ["../app-website-builder-scheduler/src/*"],
       "@webiny/app-website-builder-scheduler": ["../app-website-builder-scheduler/src"],
-      "@webiny/app-website-builder-workflows/*": ["../app-website-builder-workflows/src/*"],
-      "@webiny/app-website-builder-workflows": ["../app-website-builder-workflows/src"],
       "@webiny/app-websockets/*": ["../app-websockets/src/*"],
       "@webiny/app-websockets": ["../app-websockets/src"],
-      "@webiny/app-workflows/*": ["../app-workflows/src/*"],
-      "@webiny/app-workflows": ["../app-workflows/src"],
       "@webiny/background-tasks/*": ["../background-tasks/src/*"],
       "@webiny/background-tasks": ["../background-tasks/src"],
       "@webiny/lexical-editor-actions/*": ["../lexical-editor-actions/src/*"],
@@ -78,7 +72,13 @@
       "@webiny/lexical-theme/*": ["../lexical-theme/src/*"],
       "@webiny/lexical-theme": ["../lexical-theme/src"],
       "@webiny/plugins/*": ["../plugins/src/*"],
-      "@webiny/plugins": ["../plugins/src"]
+      "@webiny/plugins": ["../plugins/src"],
+      "@webiny/workflows/*": ["../workflows/src/*"],
+      "@webiny/workflows": ["../workflows/src"],
+      "@webiny/workflows-cms/*": ["../workflows-cms/src/*"],
+      "@webiny/workflows-cms": ["../workflows-cms/src"],
+      "@webiny/workflows-wb/*": ["../workflows-wb/src/*"],
+      "@webiny/workflows-wb": ["../workflows-wb/src"]
     }
   }
 }

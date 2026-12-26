@@ -116,6 +116,9 @@ export type ISelfCleanupEvent = "onSuccess" | "onError" | "onAbort";
 
 export type ISelfCleanup = "always" | "never" | ISelfCleanupEvent | ISelfCleanupEvent[];
 
+// A scheduled task must be safe to run more often: the standalone server starts it every 6 hours.
+export type ITaskSchedule = "daily";
+
 export type ITaskLifecycleHook<
     I extends ITaskInput = ITaskInput,
     O extends ITaskOutput = ITaskOutput
@@ -139,6 +142,7 @@ export interface ITaskMetadata {
     databaseLogs?: boolean;
     isPrivate?: boolean;
     selfCleanup?: ISelfCleanup;
+    schedule?: ITaskSchedule;
 }
 
 /**
@@ -250,6 +254,8 @@ export namespace TaskDefinition {
     > = ITaskDefinition<I, O>;
 
     export type Metadata = ITaskMetadata;
+
+    export type Schedule = ITaskSchedule;
 
     export type Handler<
         I extends ITaskInput = ITaskInput,

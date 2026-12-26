@@ -37,6 +37,8 @@ export interface IObjectStorage {
      * in a `for await`), which releases the file or connection.
      */
     getStream(key: string): Promise<AsyncIterable<Uint8Array> | null>;
+    /** The size in bytes of what is stored under `key`, or `null` when nothing is. Reads no bytes. */
+    getSize(key: string): Promise<number | null>;
     /** Removes what is stored under `key`. Removing a missing key is not an error. */
     delete(key: string): Promise<void>;
     /** Removes everything whose key starts with `prefix`. */

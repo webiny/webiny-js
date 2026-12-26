@@ -1,0 +1,139 @@
+import { Result } from "@webiny/feature/api";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { UpdatePageUseCase } from "@webiny/api-website-builder/features/pages/UpdatePage/index.js";
+import { ReviewTargetEditor } from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
+import type { ReviewTargetContent } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorField } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorReadParams } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorUpdateParams } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorUpdateResult } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
+import { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/errors.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
+import { WbPageTargetReader } from "./WbPageTargetReader/index.js";
+import { WbPageAccess } from "./WbPageAccess/index.js";
+import { WbPageEditorFields } from "./WbPageEditorFields.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
+
+class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
+    public constructor(
+        private targets: WbPageTargetReader.Interface,
+        private access: WbPageAccess.Interface,
+        private updatePage: UpdatePageUseCase.Interface,
+        private logger: Logger.Interface
+    ) {}
+
+    public canEdit(model: string): boolean {
+        return model === WB_PAGE_NAMESPACE;
+    }
+
+    public async read(
+        params: ReviewTargetEditorReadParams
+    ): Promise<Result<ReviewTargetContent, ReviewTargetEditorError>> {
+        try {
+            const target = await this.targets.read({
+                model: params.model,
+                targetRevisionId: params.targetRevisionId
+            });
+            if (
+                !target ||
+                target.page.entryId !== params.targetId ||
+                !(await this.access.canRead(target))
+            ) {
+                return Result.fail(new ReviewTargetEditorError("The target was not found."));
+            }
+
+            return Result.ok({
+                title: target.page.properties.title,
+                fields: WbPageEditorFields.from(target.page).list()
+            });
+        } catch (error) {
+            this.logger.error(
+                { err: error, model: params.model, targetId: params.targetId },
+                "Could not read the target for the AI editor."
+            );
+            return Result.fail(new ReviewTargetEditorError("The target could not be read."));
+        }
+    }
+
+    public async update(
+        params: ReviewTargetEditorUpdateParams
+    ): Promise<Result<ReviewTargetEditorUpdateResult, ReviewTargetEditorError>> {
+        const paths = Object.keys(params.values);
+        if (paths.length === 0) {
+            return Result.fail(new ReviewTargetEditorError("No fields were given."));
+        }
+
+        let properties: Record<string, unknown>;
+        try {
+            const target = await this.targets.read({
+                model: params.model,
+                targetRevisionId: params.targetRevisionId
+            });
+            if (
+                !target ||
+                target.page.entryId !== params.targetId ||
+                !(await this.access.canRead(target))
+            ) {
+                return Result.fail(new ReviewTargetEditorError("The target was not found."));
+            }
+
+            const fields = new Map<string, ReviewTargetEditorField>();
+            const editorFields = WbPageEditorFields.from(target.page);
+            for (const field of editorFields.list()) {
+                fields.set(field.path, field);
+            }
+            const problems: string[] = [];
+            for (const path of paths) {
+                const field = fields.get(path);
+                if (!field) {
+                    problems.push(`Unknown field "${path}". Use the paths returned by readTarget.`);
+                } else if (!field.writable) {
+                    problems.push(`The field "${path}" is read-only.`);
+                } else if (!WbPageEditorFields.isValue(path, params.values[path])) {
+                    problems.push(
+                        `The field "${path}" expects ${WbPageEditorFields.describe(path)}.`
+                    );
+                }
+            }
+            if (problems.length > 0) {
+                return Result.fail(new ReviewTargetEditorError(problems.join(" ")));
+            }
+
+            properties = editorFields.toProperties(params.values);
+        } catch (error) {
+            this.logger.error(
+                { err: error, model: params.model, targetId: params.targetId },
+                "Could not read the target for the AI editor."
+            );
+            return Result.fail(new ReviewTargetEditorError("The target could not be read."));
+        }
+
+        try {
+            const result = await this.updatePage.execute(params.targetRevisionId, { properties });
+            if (result.isFail()) {
+                this.logger.error(
+                    {
+                        err: PersistenceError.sourceOf(result.error),
+                        model: params.model,
+                        targetId: params.targetId
+                    },
+                    "Could not update the target from the AI editor."
+                );
+                return Result.fail(new ReviewTargetEditorError("The target could not be updated."));
+            }
+        } catch (error) {
+            this.logger.error(
+                { err: error, model: params.model, targetId: params.targetId },
+                "Could not update the target from the AI editor."
+            );
+            return Result.fail(new ReviewTargetEditorError("The target could not be updated."));
+        }
+
+        return Result.ok({ applied: paths });
+    }
+}
+
+export const WbPageReviewTargetEditor = ReviewTargetEditor.createImplementation({
+    implementation: WbPageReviewTargetEditorImpl,
+    dependencies: [WbPageTargetReader, WbPageAccess, UpdatePageUseCase, Logger]
+});

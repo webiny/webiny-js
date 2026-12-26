@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
-import { StepRunFailure } from "@webiny/api-workflows/features/stepRun/StepRunFailure.js";
-import { STEP_RUN_STALE_CHECK_INTERVAL_MS } from "@webiny/api-workflows/features/stepRun/constants.js";
-import { AI_TOOL_STEP_NOT_RUNNING_MESSAGE } from "@webiny/api-workflows/features/aiTools/constants.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { StepRunFailure } from "@webiny/workflows/api/features/stepRun/StepRunFailure.js";
+import { STEP_RUN_STALE_CHECK_INTERVAL_MS } from "@webiny/workflows/api/features/stepRun/constants.js";
+import { AI_TOOL_STEP_NOT_RUNNING_MESSAGE } from "@webiny/workflows/api/features/aiTools/constants.js";
 import { AI_STEP_ID } from "~tests/__helpers/aiStepFixtures.js";
 import {
     AI_REVIEW_ID,

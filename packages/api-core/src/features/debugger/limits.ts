@@ -14,6 +14,11 @@ export interface IDebuggerLimits {
     stringLength: number;
     /** Maximum items kept from a single array. */
     arrayLength: number;
+    /**
+     * Maximum values walked for a single entry. Bounds the work spent on a wide object, or on an
+     * object reachable through many paths, before the byte cap can be checked.
+     */
+    nodeCount: number;
 }
 
 export const DEFAULT_LIMITS: IDebuggerLimits = {
@@ -22,5 +27,6 @@ export const DEFAULT_LIMITS: IDebuggerLimits = {
     entryCount: 10000,
     depth: 10,
     stringLength: 10000,
-    arrayLength: 100
+    arrayLength: 100,
+    nodeCount: 20000
 };

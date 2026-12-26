@@ -1,19 +1,21 @@
 import React from "react";
 import { AdminUsers } from "@webiny/app-admin";
 import { RegisterFeature } from "@webiny/app-admin";
-import { resolveGraphqlUrl } from "@webiny/app-admin/base/resolveApiUrl.js";
+import { useFeature } from "@webiny/app";
+import { EnvConfigFeature } from "@webiny/app/features/envConfig/feature.js";
+import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/feature.js";
 import { SelfHostedAuthGatewayFeature } from "./gateways/SelfHostedAuthGateway.js";
 import { SelfHostedAuthUseCasesFeature } from "./features/feature.js";
 import { SelfHostedAuthFeature } from "./presentation/feature.js";
 import { SelfHostedLogin } from "./SelfHostedLogin.js";
 
 /*
- * The login screen renders before the user is authenticated, so the endpoint cannot come off
- * EnvConfig the way the rest of the app reads it. `SelfHostedAuthGateway` is configured with the
- * admin's own `resolveGraphqlUrl()` instead of a second copy of the rules, so a relative API URL
- * (what the dev proxy bakes in) resolves the same way here as everywhere else.
+ * `SelfHostedAuthGateway` sends its own requests (the login screen renders before anyone is
+ * authenticated), but takes its endpoint from `EnvConfig` like the rest of the app. The root
+ * container resolves it from `config.json` at startup, so a relative API URL resolves the same way
+ * here as everywhere else.
  *
- * The reset flag arrives as a baked-in env var, and for a related reason: there is no authenticated
+ * The reset flag comes from `config.json`, and for a related reason: there is no authenticated
  * call this screen could make to ask whether the mutations exist. Absent means on, matching the
  * build param the API reads.
  *
@@ -21,14 +23,15 @@ import { SelfHostedLogin } from "./SelfHostedLogin.js";
  */
 
 export const Extension = () => {
-    const passwordResetEnabled = process.env.REACT_APP_SELF_HOSTED_EMAIL_PASSWORD_RESET !== "false";
+    const envConfig = useFeature(EnvConfigFeature);
+    const runtimeConfig = useFeature(RuntimeConfigFeature);
+    const graphqlUrl = envConfig.get("graphqlApiUrl");
+    const passwordReset = runtimeConfig.get("REACT_APP_SELF_HOSTED_EMAIL_PASSWORD_RESET");
+    const passwordResetEnabled = passwordReset !== "false";
 
     return (
         <>
-            <RegisterFeature
-                feature={SelfHostedAuthGatewayFeature}
-                options={{ graphqlUrl: resolveGraphqlUrl() }}
-            />
+            <RegisterFeature feature={SelfHostedAuthGatewayFeature} options={{ graphqlUrl }} />
             <RegisterFeature feature={SelfHostedAuthUseCasesFeature} />
             <RegisterFeature feature={SelfHostedAuthFeature} />
             <SelfHostedLogin passwordResetEnabled={passwordResetEnabled} />

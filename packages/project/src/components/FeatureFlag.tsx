@@ -50,6 +50,12 @@ function CanUseWebhooks({ children }: { children: React.ReactNode }) {
     return flags.isExplicitlyDisabled("webhooks") ? null : <>{children}</>;
 }
 
+/** OAuth is on unless the project sets `oauth: false`, the same as webhooks. */
+function CanUseOAuth({ children }: { children: React.ReactNode }) {
+    const flags = useProjectFeatureFlags();
+    return flags.isExplicitlyDisabled("oauth") ? null : <>{children}</>;
+}
+
 export const FeatureFlag = {
     CanUse,
     CanUseMultiTenancy,
@@ -59,5 +65,6 @@ export const FeatureFlag = {
     CanUseFileManagerThreatDetection,
     CanUseHcmsFieldPermissions,
     CanUseAiPowerups,
-    CanUseWebhooks
+    CanUseWebhooks,
+    CanUseOAuth
 };

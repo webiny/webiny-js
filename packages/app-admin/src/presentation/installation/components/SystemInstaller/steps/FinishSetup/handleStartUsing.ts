@@ -1,8 +1,8 @@
 import { getMachineId } from "@webiny/telemetry/react.js";
+import type { RuntimeConfig } from "@webiny/app/features/runtimeConfig/index.js";
 import type { ISystemInstallerPresenter } from "~/presentation/installation/presenters/SystemInstaller/abstractions.js";
 
-const INSTALL_FINISH_URL =
-    process.env.REACT_APP_WEBINY_INSTALL_FINISH_URL || "https://www.webiny.com/install/finish";
+const DEFAULT_INSTALL_FINISH_URL = "https://www.webiny.com/install/finish";
 
 /**
  * If telemetry is enabled, route the "Start using Webiny" CTA through the
@@ -16,8 +16,8 @@ const INSTALL_FINISH_URL =
  * handoff drops its matching CloudFront restriction, so both halves of the
  * path now work for any host.
  */
-const buildInstallFinishHref = (): string | null => {
-    if (process.env.REACT_APP_WEBINY_TELEMETRY === "false") {
+const buildInstallFinishHref = (config: RuntimeConfig.Interface): string | null => {
+    if (config.get("REACT_APP_WEBINY_TELEMETRY") === "false") {
         return null;
     }
 
@@ -35,14 +35,17 @@ const buildInstallFinishHref = (): string | null => {
         machine_id: machineId,
         return_to: currentUrl
     });
-    return `${INSTALL_FINISH_URL}?${params.toString()}`;
+    const installFinishUrl =
+        config.get("REACT_APP_WEBINY_INSTALL_FINISH_URL") || DEFAULT_INSTALL_FINISH_URL;
+    return `${installFinishUrl}?${params.toString()}`;
 };
 
 export const handleStartUsing = (
-    finishInstallation: ISystemInstallerPresenter["finishInstallation"]
+    finishInstallation: ISystemInstallerPresenter["finishInstallation"],
+    config: RuntimeConfig.Interface
 ) => {
     if (typeof window !== "undefined") {
-        const handoff = buildInstallFinishHref();
+        const handoff = buildInstallFinishHref(config);
         if (handoff) {
             window.location.assign(handoff);
             return;

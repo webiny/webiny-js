@@ -120,6 +120,9 @@ class WcpContextWithFeatureFlagsDecoratorImpl implements WcpContext.Interface {
                             adminAssistant: flags.isEnabled("aiPowerups.adminAssistant")
                                 ? project.package.features.aiPowerups?.options?.adminAssistant
                                 : false,
+                            mcp: flags.isEnabled("aiPowerups.mcp")
+                                ? project.package.features.aiPowerups?.options?.mcp
+                                : false,
                             cms: {
                                 entryGeneration: flags.isEnabled("aiPowerups.cms.entryGeneration")
                                     ? project.package.features.aiPowerups?.options?.cms
@@ -268,6 +271,10 @@ class WcpContextWithFeatureFlagsDecoratorImpl implements WcpContext.Interface {
         );
     }
 
+    canUseAiMcp() {
+        return this.decoratee.canUseAiMcp() && this.featureFlags.get().isEnabled("aiPowerups.mcp");
+    }
+
     canUseAiEntryGeneration() {
         return (
             this.decoratee.canUseAiEntryGeneration() &&
@@ -320,6 +327,10 @@ class WcpContextWithFeatureFlagsDecoratorImpl implements WcpContext.Interface {
 
     canUseLanguages() {
         return this.decoratee.canUseLanguages() && this.featureFlags.get().isEnabled("languages");
+    }
+
+    getProjectStatus() {
+        return this.decoratee.getProjectStatus();
     }
 
     ensureCanUseFeature(featureId: keyof typeof WCP_FEATURE_LABEL) {

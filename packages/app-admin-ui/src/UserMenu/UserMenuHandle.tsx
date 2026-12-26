@@ -1,11 +1,13 @@
 import React from "react";
 import { Avatar, IconButton } from "@webiny/admin-ui";
 import { useIdentity } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { ReactComponent as KeyboardArrowRightIcon } from "@webiny/icons/keyboard_arrow_down.svg";
 import { UserMenuHandleRenderer as UserMenuHandleRendererSpec } from "@webiny/app-admin";
 
 export const UserMenuHandle = UserMenuHandleRendererSpec.createDecorator(() => {
-    return function UserMenuHandle() {
+    // Reactive, so a saved name or avatar shows at once: `Identity.update()` changes the same object.
+    return createReactiveComponent(function UserMenuHandle() {
         const { identity, isAuthenticated } = useIdentity();
 
         if (!isAuthenticated) {
@@ -45,5 +47,5 @@ export const UserMenuHandle = UserMenuHandleRendererSpec.createDecorator(() => {
                 </div>
             </div>
         );
-    };
+    });
 });

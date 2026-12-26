@@ -2,6 +2,7 @@ import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/i
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { MetadataWriter as MetadataWriterAbstraction } from "./abstractions.js";
 import { FileNotAuthorizedError } from "~/domain/file/errors.js";
+import { FileDeliveryMetadata } from "~/domain/file/FileDeliveryMetadata.js";
 
 class MetadataWriterImpl implements MetadataWriterAbstraction.Interface {
     private readonly tenantContext: TenantContext.Interface;
@@ -17,8 +18,9 @@ class MetadataWriterImpl implements MetadataWriterAbstraction.Interface {
 
     public async write(files: MetadataWriterAbstraction.File[]) {
         const writers = files.map(async file => {
-            const key = `FileManager/File/${file.id}/Metadata`;
-            const metadata = this.getMetadata(file);
+            const tenant = this.tenantContext.getTenant();
+            const metadata = FileDeliveryMetadata.for(file, tenant.id);
+            const key = metadata.storeKey;
 
             // Security: metadata is global and keyed only by file id. Never overwrite
             // metadata that belongs to a file in another tenant.
@@ -31,21 +33,11 @@ class MetadataWriterImpl implements MetadataWriterAbstraction.Interface {
                 throw new FileNotAuthorizedError();
             }
 
-            await this.keyValueStore.set(key, metadata);
+            const stored = metadata.toStored();
+            await this.keyValueStore.set(key, stored);
         });
 
         await Promise.all(writers);
-    }
-
-    private getMetadata(file: MetadataWriterAbstraction.File) {
-        const tenant = this.tenantContext.getTenant();
-        return {
-            id: file.id,
-            bucketKey: `tenants/${tenant.id}/files/${file.key}`,
-            tenant: tenant.id,
-            size: file.size,
-            contentType: file.type
-        };
     }
 }
 

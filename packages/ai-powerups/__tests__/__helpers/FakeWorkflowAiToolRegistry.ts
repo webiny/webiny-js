@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Container } from "@webiny/di";
-import { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
-import { WorkflowAiToolRegistryService } from "@webiny/api-workflows/features/aiTools/WorkflowAiToolRegistryService/index.js";
+import { WorkflowAiTool } from "@webiny/workflows/api/features/aiTools/WorkflowAiTool/index.js";
+import { WorkflowAiToolRegistryService } from "@webiny/workflows/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
 
 /** A tool that does nothing: only its name matters to the step type. */
 export const createFakeAiTool = (name: string): WorkflowAiTool.Interface => {

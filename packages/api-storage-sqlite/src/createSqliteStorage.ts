@@ -197,11 +197,11 @@ class SqliteStorage implements SqlStorage {
 }
 
 /**
- * The SQLite storage of the Webiny API, for the standalone server with `<Infra.Sqlite>`. It reads no
- * build params and takes no settings beyond its table prefix and, for an extra storage, its id. As
- * the default storage, it registers in the root only the connection and its settings, and its
- * `SqlSchemaSetupRunner`; its storages register in each tenant scope (`RequestStorage`). As an extra
- * storage, see `SqlStorage.register`.
+ * The SQLite storage of the Webiny API, for the standalone server with `<Infra.Core.Sqlite>`. It
+ * reads no build params and takes no settings beyond its table prefix and, for an extra storage,
+ * its id. As the default storage, it registers in the root only the connection and its settings,
+ * and its `SqlSchemaSetupRunner`; its storages register in each tenant scope (`RequestStorage`). As
+ * an extra storage, see `SqlStorage.register`.
  */
 export function createSqliteStorage(params: CreateSqliteStorageParams): SqlStorage {
     return new SqliteStorage(params);

@@ -1,0 +1,70 @@
+import { ReviewViewerPolicy } from "@webiny/workflows/api/domain/review/ReviewViewerPolicy.js";
+import { Result } from "@webiny/feature/api";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { ListReviewsUseCase } from "@webiny/workflows/api/features/review/ListReviews/index.js";
+import { WbPageReviewReadFilter } from "~/api/features/target/WbPageReviewReadFilter/index.js";
+import { ListWebsiteBuilderPageReviewsUseCase as UseCase } from "./abstractions.js";
+
+class ListWebsiteBuilderPageReviewsUseCaseImpl implements UseCase.Interface {
+    public constructor(
+        private viewer: CurrentReviewViewer.Interface,
+        private listReviews: ListReviewsUseCase.Interface,
+        private readFilter: WbPageReviewReadFilter.Interface
+    ) {}
+
+    public async execute(input: UseCase.Input): UseCase.Return {
+        let viewer: Awaited<CurrentReviewViewer.Return>;
+        try {
+            viewer = await this.viewer.get();
+        } catch (error) {
+            return Result.fail(new ReviewPersistenceError(error));
+        }
+        if (viewer.isFail()) {
+            return Result.fail(viewer.error);
+        }
+        const reviewViewer = viewer.value;
+
+        const readFilter = await this.readFilter.build();
+        if (readFilter.isFail()) {
+            return Result.fail(readFilter.error);
+        }
+        const readable = readFilter.value;
+        if (readable.models.length === 0 && readable.ownOnlyModels.length === 0) {
+            return Result.ok({ items: [], meta: { cursor: null, hasMoreItems: false } });
+        }
+
+        const listed = await this.listReviews.execute({
+            scope: input.scope,
+            viewerUserId: reviewViewer.actor.id,
+            viewerTeamIds: reviewViewer.teamIds,
+            viewerCanReassign: ReviewViewerPolicy.for(reviewViewer).canReassign(),
+            readFilter: readable,
+            where: input.where,
+            sort: input.sort,
+            limit: input.limit,
+            after: input.after
+        });
+        if (listed.isFail()) {
+            return Result.fail(listed.error);
+        }
+
+        return Result.ok({
+            items: listed.value.items.map(review => {
+                return {
+                    review,
+                    flags: ReviewViewerPolicy.for(reviewViewer).flagsFor(
+                        review,
+                        reviewViewer.teamIds
+                    )
+                };
+            }),
+            meta: listed.value.meta
+        });
+    }
+}
+
+export const ListWebsiteBuilderPageReviewsUseCase = UseCase.createImplementation({
+    implementation: ListWebsiteBuilderPageReviewsUseCaseImpl,
+    dependencies: [CurrentReviewViewer, ListReviewsUseCase, WbPageReviewReadFilter]
+});

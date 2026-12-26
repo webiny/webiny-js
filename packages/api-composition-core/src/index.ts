@@ -17,4 +17,5 @@ export {
 } from "./http/index.js";
 export type { IHttpTransportFeature } from "./http/index.js";
 export { registerRootBuildParams } from "./buildParams/registerRootBuildParams.js";
-export { ApiRequestRegistration } from "./requestRegistration/index.js";
+export { ApiRequestRegistration, getRootRequestContainer } from "./requestRegistration/index.js";
+export type { IRootRequestContainer } from "./requestRegistration/index.js";

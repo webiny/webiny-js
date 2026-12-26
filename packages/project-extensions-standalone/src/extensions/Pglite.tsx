@@ -2,7 +2,9 @@ import React from "react";
 import path from "node:path";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
-import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
+import { MainStorage } from "@webiny/project/extensions/MainStorage.js";
+import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
+import { AcoPg } from "@webiny/api-aco-pg/project.js";
 
 /** Where the search for a free port starts when no `port` is configured. */
 export const PGLITE_DEFAULT_PORT = 54320;
@@ -41,18 +43,18 @@ export const resolvePglite = (params: PgliteParams): ResolvedPglite => {
     };
 };
 
-/**
+/*
  * A Postgres database for local development, with nothing to install: `webiny watch` and
  * `webiny-standalone serve` start it next to the api (PGlite, Postgres compiled to WebAssembly,
  * kept in `dataDir` so data survives restarts). Content uses the Postgres-native storage.
  *
  * The api connects to it like to any Postgres server, through the same `WEBINY_PG_*` settings
- * `<Infra.Postgres>` emits, so moving to a real server is a change of extension, not of code. It
- * serves one connection at a time, so the api's pool is limited to one. For production, use
- * `<Infra.Postgres>`.
+ * `<Infra.Core.Postgres>` emits, so moving to a real server is a change of extension, not of code.
+ * It serves one connection at a time, so the api's pool is limited to one. For production, use
+ * `<Infra.Core.Postgres>`. Like it, this brings the Postgres CMS storage and the folder catalog.
  *
- * The port is only known once the database starts (unless configured), so WEBINY_PG_PORT is set then,
- * by `watch` / `serve`, before the api starts, rather than here.
+ * It emits no `WEBINY_PG_*` settings. `watch` / `serve` set the whole connection when they start
+ * the database, because only then is the port known.
  */
 export const Pglite = defineExtension({
     type: "Infra/Pglite",
@@ -60,17 +62,12 @@ export const Pglite = defineExtension({
     description:
         "Run a PGlite database (Postgres compiled to WebAssembly) for the standalone hosting type.",
     paramsSchema,
-    render: props => {
-        const { dataDir } = resolvePglite(props);
+    render: () => {
         return (
             <>
-                <EnvVar varName="WEBINY_PG_HOST" value="127.0.0.1" />
-                {/* PGlite accepts any credentials; the connection factory requires them to be set. */}
-                <EnvVar varName="WEBINY_PG_USER" value="postgres" />
-                <EnvVar varName="WEBINY_PG_PASSWORD" value="postgres" />
-                <EnvVar varName="WEBINY_PG_DATABASE" value="postgres" />
-                <EnvVar varName="WEBINY_PG_POOL_MAX" value="1" />
-                <EnvVar varName="WEBINY_PGLITE_DATA_DIR" value={dataDir} />
+                <MainStorage component="<Infra.Core.Pglite />" />
+                <HeadlessCmsPg />
+                <AcoPg />
             </>
         );
     }

@@ -54,6 +54,7 @@ export const ChatConversation = ({
     onChooseModel
 }: ChatConversationProps) => {
     const { turns, busy, opening, storageError, saveFailure, model, setupRequired } = assistant.vm;
+    const { controlsPending, acceptsFiles } = assistant.vm;
     const scrollRef = useRef<HTMLDivElement>(null);
 
     const ask = (question: string) => assistant.ask(question);
@@ -124,9 +125,12 @@ export const ChatConversation = ({
                     placeholder={placeholderFor(started, setupRequired)}
                     // Asking cannot work until a model is set, so the composer waits for "Try again".
                     disabled={setupRequired}
-                    busy={waiting}
+                    // A control still uploading a file holds the question back until it is done.
+                    busy={waiting || controlsPending}
                     assistantLabel={assistantLabel(model, setupRequired)}
                     onAsk={ask}
+                    // A screen whose controls take files, such as the editors', takes them here too.
+                    onFiles={acceptsFiles ? files => assistant.addFiles(files) : undefined}
                 />
             </SidePanelFooter>
         </>

@@ -3,13 +3,16 @@
  * For example a button that should be present only while a feature is being developed and debugged.
  */
 import React from "react";
+import { useFeature } from "@webiny/app";
+import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/feature.js";
 
 export interface IDeveloperModeProps {
     children: React.ReactNode;
 }
 
 export const DeveloperMode = ({ children }: IDeveloperModeProps) => {
-    if (process.env.WEBINY_ADMIN_DEV_MODE !== "true") {
+    const config = useFeature(RuntimeConfigFeature);
+    if (config.get("WEBINY_ADMIN_DEV_MODE") !== "true") {
         return null;
     }
     return <>{children}</>;

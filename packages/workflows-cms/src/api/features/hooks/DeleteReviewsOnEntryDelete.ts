@@ -1,0 +1,50 @@
+import { EntryAfterDeleteEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
+
+class DeleteReviewsOnEntryDeleteImpl implements EntryAfterDeleteEventHandler.Interface {
+    public constructor(
+        private deleteTargetReviews: DeleteTargetReviewsUseCase.Interface,
+        private logger: Logger.Interface
+    ) {}
+
+    public async handle(event: EntryAfterDeleteEventHandler.Event): Promise<void> {
+        const { model, entry, permanent } = event.payload;
+        if (!permanent) {
+            return;
+        }
+        const namespace = CmsNamespace.forModel(model)?.toString();
+        if (!namespace) {
+            return;
+        }
+
+        try {
+            const deleted = await this.deleteTargetReviews.execute({
+                model: namespace,
+                targetIds: [entry.entryId]
+            });
+            if (deleted.isFail()) {
+                this.logger.error(
+                    {
+                        err: PersistenceError.sourceOf(deleted.error),
+                        model: namespace,
+                        targetId: entry.entryId
+                    },
+                    "Could not delete the reviews of a deleted entry; they are left orphaned."
+                );
+            }
+        } catch (error) {
+            this.logger.error(
+                { err: error, model: namespace, targetId: entry.entryId },
+                "Could not delete the reviews of a deleted entry; they are left orphaned."
+            );
+        }
+    }
+}
+
+export const DeleteReviewsOnEntryDelete = EntryAfterDeleteEventHandler.createImplementation({
+    implementation: DeleteReviewsOnEntryDeleteImpl,
+    dependencies: [DeleteTargetReviewsUseCase, Logger]
+});

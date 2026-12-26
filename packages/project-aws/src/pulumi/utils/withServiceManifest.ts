@@ -65,9 +65,9 @@ export const getSchemaSetupFunctionArn = (
 };
 
 /**
- * With `<Infra.AuroraPostgres />`: stores the manifests in the database by invoking the api app's
- * `schema-setup` function with them (its ARN is in the api stack output). The database is in the
- * VPC's private subnets, where the deploy can't reach it.
+ * With `<Infra.Core.AuroraPostgres />`: stores the manifests in the database by invoking the api
+ * app's `schema-setup` function with them (its ARN is in the api stack output). The database is in
+ * the VPC's private subnets, where the deploy can't reach it.
  *
  * The invocation's input is the manifests and nothing else, so it runs on the first deploy and
  * again only when a manifest changes. Pulumi invokes with the deployer's credentials, so the
@@ -93,7 +93,9 @@ export const invokeSchemaSetupWithManifests = (app: PulumiApp, manifests: Servic
     });
 };
 
-/** Picks where the manifests go: the database with `<Infra.AuroraPostgres />`, else DynamoDB. */
+/**
+ * Picks where the manifests go: the database with `<Infra.Core.AuroraPostgres />`, else DynamoDB.
+ */
 const defaultApplyManifests = async (app: PulumiApp, manifests: ServiceManifest[]) => {
     if (!manifests.length) {
         return;
@@ -111,7 +113,7 @@ const defaultApplyManifests = async (app: PulumiApp, manifests: ServiceManifest[
  * Augment the given app with `addServiceManifest` functionality.
  *
  * Without `applyManifests`, the app publishes its manifests as DynamoDB items, or, with
- * `<Infra.AuroraPostgres />`, through the api app's schema-setup function.
+ * `<Infra.Core.AuroraPostgres />`, through the api app's schema-setup function.
  * @param {PulumiApp} app
  */
 export function withServiceManifest<T extends PulumiApp>(

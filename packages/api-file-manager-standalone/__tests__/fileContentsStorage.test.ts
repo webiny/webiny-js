@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { open, readFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FolderPrefix } from "@webiny/api-file-manager/domain/file/FolderPrefix.js";
 import { ObjectFileContentsStorage } from "~/features/FileContentsStorage/ObjectFileContentsStorage.js";
 import { GetFileContentsByKeyUseCase } from "~/features/GetFileContentsByKey/GetFileContentsByKeyUseCase.js";
 import {
@@ -155,6 +156,39 @@ describe("delete file contents", () => {
 
     it("should succeed when nothing is stored under the key", async () => {
         const result = await createStorage().delete("missing/file.txt");
+
+        expect(result.isOk()).toBe(true);
+    });
+});
+
+describe("delete a folder of file contents", () => {
+    it("should delete everything under the folder and nothing else", async () => {
+        await writeTestFile(
+            `tenants/${TENANT_ID}/files/tmp/2026-12-01/o/1/a.txt`,
+            Buffer.from("a")
+        );
+        await writeTestFile(
+            `tenants/${TENANT_ID}/files/tmp/2026-12-01/o/2/b.txt`,
+            Buffer.from("b")
+        );
+        await writeTestFile(
+            `tenants/${TENANT_ID}/files/tmp/2026-12-02/o/3/c.txt`,
+            Buffer.from("c")
+        );
+        await writeTestFile(`tenants/${TENANT_ID}/files/abc/report.txt`, Buffer.from("d"));
+
+        const result = await createStorage().deletePrefix(FolderPrefix.from("tmp/2026-12-01/"));
+
+        expect(result.isOk()).toBe(true);
+        expect(existsSync(path.join(filesPath(), "tmp", "2026-12-01"))).toBe(false);
+        expect(existsSync(path.join(filesPath(), "tmp", "2026-12-02", "o", "3", "c.txt"))).toBe(
+            true
+        );
+        expect(existsSync(path.join(filesPath(), "abc", "report.txt"))).toBe(true);
+    });
+
+    it("should not fail for a folder with nothing in it", async () => {
+        const result = await createStorage().deletePrefix(FolderPrefix.from("tmp/2026-12-01/"));
 
         expect(result.isOk()).toBe(true);
     });

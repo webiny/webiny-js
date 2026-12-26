@@ -18,6 +18,7 @@ export type KnownFeatureFlag =
     | "aiPowerups.fileManager.imageEnrichment"
     | "aiPowerups.lexicalGeneration"
     | "aiPowerups.adminAssistant"
+    | "aiPowerups.mcp"
     | "aiPowerups.cms.entryGeneration"
     | "aiPowerups.cms.entryComparison"
     | "aiPowerups.cms.entryTranslation"
@@ -26,6 +27,7 @@ export type KnownFeatureFlag =
     | "collaboration.comments"
     | "collaboration.activityLog"
     | "webhooks"
+    | "oauth"
     | "perTenantStorage";
 
 export type FeatureFlagName = KnownFeatureFlag | (string & {});
@@ -121,6 +123,7 @@ export class FeatureFlags {
                       },
                       lexicalGeneration: this.isEnabled("aiPowerups.lexicalGeneration"),
                       adminAssistant: this.isEnabled("aiPowerups.adminAssistant"),
+                      mcp: this.isEnabled("aiPowerups.mcp"),
                       cms: {
                           entryGeneration: this.isEnabled("aiPowerups.cms.entryGeneration"),
                           entryComparison: this.isEnabled("aiPowerups.cms.entryComparison"),
@@ -138,6 +141,7 @@ export class FeatureFlags {
             // Opt-out, not opt-in: `isEnabled` would turn an unset flag into `false` here, and the
             // license decorators rebuild from `toDto()`.
             webhooks: !this.isExplicitlyDisabled("webhooks"),
+            oauth: !this.isExplicitlyDisabled("oauth"),
             perTenantStorage: this.isEnabled("perTenantStorage")
         };
     }

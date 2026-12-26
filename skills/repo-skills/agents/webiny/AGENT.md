@@ -34,12 +34,17 @@ Determine the developer's intent, then load the matching specialist:
   → `get_webiny_agent('website-builder-developer')`
 
 - **AWS infrastructure** — modifying Pulumi programs, Lambda configuration,
-  VPC, OpenSearch, custom domains, deployment, or bundle size limits?
+  VPC, OpenSearch, databases and tenant storages (Aurora, PlanetScale, Supabase),
+  custom domains, deployment, or bundle size limits?
   → `get_webiny_agent('infra-engineer')`
 
 - **Identity providers** — configuring Okta, Auth0, Entra ID, Cognito federation,
   SSO, or authentication flows?
   → `get_webiny_agent('auth-specialist')`
+
+- **Reviewing a change** — reviewing a pull request, a branch, or uncommitted work
+  in this repository?
+  → `get_webiny_agent('code-reviewer')`
 
 ## Direct Skill Fallbacks
 

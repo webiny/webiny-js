@@ -3,6 +3,7 @@ import { ValueFilterFeature } from "@webiny/db-utils";
 import { FilterRegistriesFeature } from "@webiny/api-headless-cms-storage";
 import { PgTableNameResolverConfig } from "~/features/config/PgTableNameResolverConfig.js";
 import { BuildParamsPgStorageConfig } from "~/features/config/pgStorageSettings.js";
+import { FieldValueCompressionFeature } from "@webiny/api-headless-cms-sql/features/fieldValueCompression/feature.js";
 import { TableNameResolverFeature } from "@webiny/api-headless-cms-sql/features/tableNameResolver/feature.js";
 import { GroupSchemaManagerFeature } from "@webiny/api-headless-cms-sql/features/groupSchemaManager/feature.js";
 import { ModelSchemaManagerFeature } from "@webiny/api-headless-cms-sql/features/modelSchemaManager/feature.js";
@@ -30,6 +31,7 @@ export const HeadlessCmsPgFeature = createFeature({
         container.register(BuildParamsPgStorageConfig);
         container.register(PgTableNameResolverConfig);
 
+        FieldValueCompressionFeature.register(container);
         TableNameResolverFeature.register(container);
         ValueFilterFeature.register(container);
         FilterRegistriesFeature.register(container);

@@ -5,7 +5,8 @@ export {
     SQL_SCHEMA_SETUP_EVENT_IDENTIFIER,
     SqlSchemaSetupConnection,
     SqlSchemaSetupInputHandler,
-    SqlSchemaSetupService
+    SqlSchemaSetupService,
+    SchemaSetupUser
 } from "./schemaSetup/index.js";
 export type {
     ISqlSchemaSetupEvent,

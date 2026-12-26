@@ -1,5 +1,6 @@
 export * from "./OpenSearch.js";
 export * from "./AuroraPostgresCluster.js";
+export * from "./ExternalPostgres.js";
 export { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 export { AwsDefaultRegion, AutoInstall } from "@webiny/project-extensions-aws/extensions/index.js";
 export * from "./ProjectAws.js";

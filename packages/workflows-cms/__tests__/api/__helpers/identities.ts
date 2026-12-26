@@ -1,0 +1,52 @@
+import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
+
+export const ADMIN: IdentityData = { id: "id-12345678", type: "admin", displayName: "John Doe" };
+export const REQUESTER: IdentityData = {
+    id: "user-requester",
+    type: "admin",
+    displayName: "Rita Requester"
+};
+export const REVIEWER: IdentityData = {
+    id: "user-reviewer",
+    type: "admin",
+    displayName: "Rob Reviewer"
+};
+export const OTHER_REVIEWER: IdentityData = {
+    id: "user-other-reviewer",
+    type: "admin",
+    displayName: "Olga Reviewer"
+};
+export const READER: IdentityData = { id: "user-reader", type: "admin", displayName: "Rae Reader" };
+export const WRITER: IdentityData = { id: "user-writer", type: "admin", displayName: "Wes Writer" };
+export const REASSIGNER: IdentityData = {
+    id: "user-reassigner",
+    type: "admin",
+    displayName: "Rhea Reassigner"
+};
+export const EDITOR: IdentityData = {
+    id: "user-editor",
+    type: "admin",
+    displayName: "Eddie Editor"
+};
+export const NOBODY: IdentityData = {
+    id: "user-nobody",
+    type: "admin",
+    displayName: "Nora Nobody"
+};
+
+export const createApiKeyIdentity = (permissions: SecurityPermission[]): IdentityData => {
+    return { id: "api-key-1", type: "api-key", displayName: "CI key", permissions };
+};
+
+export const REVIEW_TEAM = "team-1";
+
+export const toActor = (identity: IdentityData): Actor => {
+    return {
+        type: "user",
+        id: identity.id,
+        displayName: identity.displayName,
+        identityType: identity.type
+    };
+};

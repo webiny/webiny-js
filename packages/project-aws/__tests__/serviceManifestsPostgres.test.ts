@@ -137,7 +137,7 @@ beforeEach(() => {
     vi.mocked(projectUsesPostgres).mockReset();
 });
 
-describe("an app's service manifests with <Infra.AuroraPostgres />", () => {
+describe("an app's service manifests with <Infra.Core.AuroraPostgres />", () => {
     it("go to the api's schema-setup function, by its ARN, with only the app's manifests, and no DynamoDB item is written", async () => {
         usePostgres(true);
         const fake = await deployAdmin("https://admin.cloudfront.net");
@@ -214,7 +214,7 @@ describe("an app's service manifests with <Infra.AuroraPostgres />", () => {
     });
 });
 
-describe("an app's service manifests without <Infra.AuroraPostgres />", () => {
+describe("an app's service manifests without <Infra.Core.AuroraPostgres />", () => {
     it("are written as DynamoDB items of the core table, as before, and nothing is invoked", async () => {
         usePostgres(false);
         const fake = createFakeApp();

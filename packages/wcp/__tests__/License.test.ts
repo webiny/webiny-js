@@ -24,6 +24,7 @@ describe("License.canUseAiPowerups", () => {
         ["page translation", { websiteBuilder: { pageTranslation: true } }],
         ["lexical generation", { lexicalGeneration: true }],
         ["admin assistant", { adminAssistant: true }],
+        ["MCP", { mcp: true }],
         ["entry generation", { cms: { entryGeneration: true } }],
         ["entry comparison", { cms: { entryComparison: true } }],
         ["entry translation", { cms: { entryTranslation: true } }]
@@ -37,5 +38,12 @@ describe("License.canUseAiPowerups", () => {
 
     it("no longer counts a remote components option", () => {
         expect(licenseWithAiOptions({ remoteComponents: true }).canUseAiPowerups()).toBe(false);
+    });
+});
+
+describe("License.canUseAiMcp", () => {
+    it("is true only when the license sells MCP", () => {
+        expect(licenseWithAiOptions({ mcp: true }).canUseAiMcp()).toBe(true);
+        expect(licenseWithAiOptions({ adminAssistant: true }).canUseAiMcp()).toBe(false);
     });
 });

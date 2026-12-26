@@ -6,14 +6,22 @@ import { DiskFileStorage } from "@webiny/project-extensions-standalone/extension
 import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 /*
- * `webiny/extensions` exports this `Infra`. The top-level names must keep resolving to the same
- * extensions as their grouped names, so existing webiny.config.tsx files render as before.
+ * `webiny/extensions` exports this `Infra`. The Core app's resources live under `Infra.Core`.
  */
 describe("Infra namespace", () => {
-    it("exposes the same components under Infra.Core and at the top level", () => {
-        expect(Infra.Core.OpenSearch).toBe(Infra.OpenSearch);
-        expect(Infra.Core.DynamoDb.Pitr).toBe(Infra.DynamoDb.Pitr);
-        expect(Infra.Core.S3Bucket.Versioning).toBe(Infra.S3Bucket.Versioning);
+    it("exposes the Core app's resources under Infra.Core", () => {
+        expect(Infra.Core.OpenSearch).toBeDefined();
+        expect(Infra.Core.DynamoDb).toBeDefined();
+        expect(Infra.Core.DynamoDb.Pitr).toBeDefined();
+        expect(Infra.Core.S3Bucket.Versioning).toBeDefined();
+        expect(Infra).not.toHaveProperty("DynamoDb");
+        expect(Infra).not.toHaveProperty("S3Bucket");
+    });
+
+    // The 6.6.0 upgrade renames it in webiny.config.tsx only, and a project can render it from
+    // another file.
+    it("keeps the released Infra.OpenSearch as another name for Infra.Core.OpenSearch", () => {
+        expect(Infra.OpenSearch).toBe(Infra.Core.OpenSearch);
     });
 
     it("exposes the same encryption component under Infra.Crypto and at the top level", () => {

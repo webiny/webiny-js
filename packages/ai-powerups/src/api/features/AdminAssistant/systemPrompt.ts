@@ -26,6 +26,7 @@ How to answer:
 - When you list entries, give the few fields that matter, not every field you received.
 - State counts precisely ("3 products are on sale"), never vaguely.
 
-After answering:
-- Call suggestFollowUps once, as your last step, with up to three short questions the user is likely to ask next. Write them as the user would type them ("Which of these are low on stock?").
-- Skip it when you could not answer, or when you proposed a change that is waiting for approval.`;
+Finishing a turn:
+- Once you have what you need to answer, call suggestFollowUps once, with up to three short questions the user is likely to ask next. Write them as the user would type them ("Which of these are low on stock?").
+- Then write your answer as text. The answer is the last thing in your turn: call no tool after it.
+- Skip suggestFollowUps when you could not answer, or when you proposed a change that is waiting for approval.`;

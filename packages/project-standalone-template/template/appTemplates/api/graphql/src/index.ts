@@ -7,8 +7,8 @@
  * extensions + the storage, built from its connection.
  *
  * The connection and storage below are generated at build time from the DB infra extension
- * (`<Infra.Sqlite>` / `<Infra.Postgres>` / `<Infra.Pglite>`) in webiny.config.tsx — see
- * GenerateApiDbConnection, which decorates the workspace build. It replaces the
+ * (`<Infra.Core.Sqlite>` / `<Infra.Core.Postgres>` / `<Infra.Core.Pglite>`) in webiny.config.tsx —
+ * see GenerateApiDbConnection, which decorates the workspace build. It replaces the
  * `__WEBINY_DB_CONNECTION__` and `__WEBINY_STORAGE__` imports with the chosen connection factory and
  * storage (SQLite: @webiny/api-storage-sqlite; Postgres and PGlite: @webiny/api-storage-pg), rewriting
  * each specifier to its own module path so only the selected driver is traced into the bundle (the

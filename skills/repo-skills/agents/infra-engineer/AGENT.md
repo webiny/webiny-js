@@ -2,10 +2,12 @@
 name: infra-engineer
 description: >
   Infrastructure specialist for Webiny. Handles AWS infrastructure via Pulumi,
-  Lambda configuration, VPC, OpenSearch, custom domains, deployment, bundle
-  size limits, and environment management. Use for any infrastructure work.
+  Lambda configuration, VPC, OpenSearch, databases and tenant storages, custom
+  domains, deployment, bundle size limits, and environment management. Use for
+  any infrastructure work.
 skills:
   - webiny-infrastructure-extensions
+  - webiny-database-storages
   - webiny-local-development
   - webiny-infra-catalog
   - api-bundle-size-limit
@@ -33,6 +35,8 @@ When looking up abstractions in the generated catalog skills, use the
    abstractions (30 abstractions) — import paths and interfaces.
 
 3. **Load supporting skills as needed:**
+   - `webiny-database-storages` for databases (Aurora, PlanetScale, Supabase)
+     and tenant storages (`<Infra.TenantStorage.*>`)
    - `api-bundle-size-limit` for configuring Lambda bundle size limits
    - `webiny-local-development` for deployment commands, environment
      management, watch mode, and debugging

@@ -32,21 +32,20 @@ export const OlderRevisionAlert = observer(() => {
         });
     };
 
+    // No wrapper or padding: the form's notice slot places it, and spaces it from the form.
     return (
-        <div className={"px-lg pt-md"}>
-            <Alert type={"warning"} variant={"subtle"}>
-                {t`You're looking at revision #{currentVersion}. The latest is #{latestVersion} ({link}).`(
-                    {
-                        currentVersion,
-                        latestVersion: latestRevision.meta.version,
-                        link: (
-                            <a href={"#"} onClick={goToLatest}>
-                                {t`go to latest`}
-                            </a>
-                        )
-                    }
-                )}
-            </Alert>
-        </div>
+        <Alert type={"warning"} variant={"subtle"}>
+            {t`You're looking at revision #{currentVersion}. The latest is #{latestVersion} ({link}).`(
+                {
+                    currentVersion,
+                    latestVersion: latestRevision.meta.version,
+                    link: (
+                        <a href={"#"} onClick={goToLatest}>
+                            {t`go to latest`}
+                        </a>
+                    )
+                }
+            )}
+        </Alert>
     );
 });

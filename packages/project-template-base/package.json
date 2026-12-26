@@ -13,13 +13,16 @@
   "description": "Shared base config extensions for Webiny project templates (aws + standalone flavours).",
   "license": "MIT",
   "dependencies": {
+    "@webiny/activity-log": "0.0.0",
     "@webiny/ai-powerups": "0.0.0",
     "@webiny/bug-reporter": "0.0.0",
     "@webiny/collaboration": "0.0.0",
     "@webiny/frontend-settings": "0.0.0",
     "@webiny/languages": "0.0.0",
+    "@webiny/mcp-server": "0.0.0",
     "@webiny/notifications": "0.0.0",
     "@webiny/notifications-integrations": "0.0.0",
+    "@webiny/oauth": "0.0.0",
     "@webiny/tenant-manager": "0.0.0",
     "@webiny/webhooks": "0.0.0",
     "react": "19.3.1"

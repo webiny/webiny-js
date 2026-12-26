@@ -8,7 +8,7 @@ import {
     TaskDataStatus,
     type TaskService
 } from "@webiny/api-core/features/task/TaskService/index.js";
-import type { StepRunTaskInput } from "@webiny/api-workflows/features/stepRun/types.js";
+import type { StepRunTaskInput } from "@webiny/workflows/api/features/stepRun/types.js";
 
 const NOW = "2026-10-14T10:00:00.000Z";
 

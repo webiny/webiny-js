@@ -13,7 +13,8 @@ on:
 
 env:
   NODE_OPTIONS: --max_old_space_size=4096
-  GH_TOKEN: ${{ secrets.GH_TOKEN }}
+  # The GitHub Release is made as webiny-bot. Falls back to GH_TOKEN while that secret is not set.
+  GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
   NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
   YARN_ENABLE_IMMUTABLE_INSTALLS: false
   # Passed through env (not interpolated into `run`) so the input can't inject shell code.
@@ -48,6 +49,8 @@ jobs:
         with:
           ref: v5
           fetch-depth: 0
+          # `yarn release` pushes the version tag with the credentials saved here.
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
 
       - name: Install dependencies
         run: yarn --immutable

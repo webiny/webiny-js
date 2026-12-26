@@ -99,7 +99,7 @@ describe("WorkflowsQuery.listAiModels (R176)", () => {
 
         expect(response.data).toBeNull();
         expect(response.error).toMatchObject({
-            code: "Workflows/Workflow/Persistence",
+            code: "Workflows/Workflow/PersistenceError",
             message: "The workflow could not be read or saved."
         });
     });

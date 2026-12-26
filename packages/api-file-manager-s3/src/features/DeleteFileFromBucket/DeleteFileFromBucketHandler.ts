@@ -4,6 +4,8 @@ import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/ind
 import type { DeleteS3FolderInput } from "~/features/DeleteFileFromBucket/DeleteS3FolderTask.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { FileDeliveryMetadata } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
+import type { FileDeliveryMetadataDto } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
 
 class DeleteFileFromBucketHandlerImpl implements FileAfterDeleteEventHandler.Interface {
     constructor(
@@ -37,8 +39,8 @@ class DeleteFileFromBucketHandlerImpl implements FileAfterDeleteEventHandler.Int
 
         // Delete file metadata
         // Security: metadata is global and keyed only by file id; never delete another tenant's.
-        const metadataKey = `FileManager/File/${file.id}/Metadata`;
-        const existing = await this.keyValueStore.get<{ tenant?: string }>(metadataKey);
+        const metadataKey = FileDeliveryMetadata.storeKey(file.id);
+        const existing = await this.keyValueStore.get<FileDeliveryMetadataDto>(metadataKey);
         if (existing.isOk() && existing.value?.tenant && existing.value.tenant !== tenant.id) {
             return;
         }

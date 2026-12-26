@@ -8,7 +8,10 @@ name: 💬 PR Command - Beta Release
     types:
       - created
 concurrency:
-  group: beta-release-${{ github.event.issue.number }}
+  group: >-
+    ${{ github.event.issue.pull_request && (github.event.comment.body == '/beta'
+    || startsWith(github.event.comment.body, '/beta ')) &&
+    format('beta-release-{0}', github.event.issue.number) || github.run_id }}
   cancel-in-progress: true
 jobs:
   checkComment:
@@ -61,6 +64,7 @@ jobs:
             Beta release has been initiated (for more information, click
             [here](https://github.com/webiny/webiny-js/actions/runs/${{
             github.run_id }})). :sparkles:
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -166,11 +170,6 @@ jobs:
       - prBranch
       - build
     name: NPM release (beta)
-    permissions:
-      contents: read
-      actions: write
-      pull-requests: write
-      issues: write
     outputs:
       beta-version: ${{ steps.release.outputs.beta-version }}
     env:
@@ -244,7 +243,7 @@ jobs:
       - name: Report beta on PR
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -366,6 +365,9 @@ jobs:
             --data "{\"text\":\"${MSG}\"}" \
             "$SLACK_RELEASE_CHANNEL_WEBHOOK"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
   npmReleaseLatest:
     needs:
       - checkComment
@@ -373,15 +375,10 @@ jobs:
       - npmReleaseBeta
     name: NPM release ("latest" tag)
     environment: release
-    permissions:
-      contents: read
-      actions: write
-      pull-requests: write
-      issues: write
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
-      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       SLACK_RELEASE_CHANNEL_WEBHOOK: ${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}
     steps:
@@ -393,11 +390,18 @@ jobs:
           path: ${{ needs.prBranch.outputs.pr-branch }}
           ref: ${{ needs.prBranch.outputs.pr-sha }}
           fetch-depth: 0
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
+      - name: Check webiny-bot token
+        env:
+          WEBINY_BOT_GITHUB_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}
+        run: |-
+          if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then
+            echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The version tag and GitHub Release will be made with GH_TOKEN, as its owner."
+          fi
       - name: Check the branch has not moved since the beta
         id: guard
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -519,7 +523,7 @@ jobs:
       - name: Report release on PR
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -617,7 +621,7 @@ jobs:
       - name: Close patch release PR
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           RELEASE_VERSION: ${{ needs.prBranch.outputs.release-version }}
@@ -635,7 +639,7 @@ jobs:
       - name: Report failed release on PR
         if: failure() && steps.guard.outputs.stale != 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -709,6 +713,9 @@ jobs:
             --data "{\"text\":\"${MSG}\"}" \
             "$SLACK_RELEASE_CHANNEL_WEBHOOK"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
   reportBetaFailure:
     needs:
       - checkComment
@@ -717,15 +724,10 @@ jobs:
       - npmReleaseBeta
     name: Report failed beta on PR
     if: failure()
-    permissions:
-      contents: read
-      actions: write
-      pull-requests: write
-      issues: write
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
       REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.issue.number }}
       COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -758,6 +760,9 @@ jobs:
             echo "No status comment to update."
           fi
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
   notifySlackOnFailure:
     name: Notify Slack on failure
     needs:

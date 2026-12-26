@@ -49,7 +49,7 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
         plugins.push(typeCheckPlugin);
     }
 
-    return /** @type {import("@rsbuild/core").RsbuildConfig} */ ({
+    const rsbuildConfig = /** @type {import("@rsbuild/core").RsbuildConfig} */ ({
         source: { entry: { index: paths.fn.entryFile } },
         // Resolve chunk/asset URLs relative to the running module, not from an absolute root. The
         // server's bg-tasks worker chunk is spawned via `new Worker(new URL("...", import.meta.url))`
@@ -99,13 +99,6 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
                     // export count back to one — silently, with a green build.
                     library: { type: "module" }
                 },
-                ...(enforceMaxBundleSize && {
-                    performance: {
-                        hints: "error",
-                        maxEntrypointSize: maxBundleSize,
-                        maxAssetSize: maxBundleSize
-                    }
-                }),
                 // Both hosting types bundle; externalize only what genuinely can't be bundled.
                 // sharp is a native .node binary; knex statically require()s a driver for every SQL
                 // dialect (bundling pulls in uninstalled ones) and lazily loads only the configured
@@ -145,6 +138,16 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
         mode,
         plugins
     });
+
+    if (enforceMaxBundleSize) {
+        rsbuildConfig.tools.rspack.performance = {
+            hints: "error",
+            maxEntrypointSize: maxBundleSize,
+            maxAssetSize: maxBundleSize
+        };
+    }
+
+    return rsbuildConfig;
 };
 
 const getPaths = (cwd, { web = false } = {}) => {

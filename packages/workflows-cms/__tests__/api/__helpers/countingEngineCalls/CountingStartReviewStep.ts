@@ -1,0 +1,21 @@
+import type { Container } from "@webiny/di";
+import { StartReviewStepUseCase } from "@webiny/workflows/api/features/review/StartReviewStep/index.js";
+import { engineCalls } from "./engineCalls.js";
+
+class CountingStartReviewStep implements StartReviewStepUseCase.Interface {
+    public constructor(private decoratee: StartReviewStepUseCase.Interface) {}
+
+    public async execute(input: StartReviewStepUseCase.Input): StartReviewStepUseCase.Return {
+        engineCalls.push("StartReviewStep");
+        return this.decoratee.execute(input);
+    }
+}
+
+export const countStartReviewStepCalls = (container: Container): void => {
+    container.registerDecorator(
+        StartReviewStepUseCase.createDecorator({
+            decorator: CountingStartReviewStep,
+            dependencies: []
+        })
+    );
+};

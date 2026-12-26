@@ -1,0 +1,39 @@
+import { Result } from "@webiny/feature/api";
+import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewListReadFilterProvider } from "@webiny/workflows/api/features/review/ReviewListReadFilterProvider/index.js";
+import { BindableModel } from "~/api/domain/BindableModel.js";
+import { CmsEntryReviewReadFilter } from "./CmsEntryReviewReadFilter/index.js";
+
+const MODEL_NOT_AUTHORIZED = "Cms/Model/NotAuthorized";
+
+class CmsEntryReviewListReadFilterProviderImpl implements ReviewListReadFilterProvider.Interface {
+    public constructor(
+        private listModels: ListModelsUseCase.Interface,
+        private readFilter: CmsEntryReviewReadFilter.Interface
+    ) {}
+
+    public async build(): ReviewListReadFilterProvider.Return {
+        let models: Awaited<ListModelsUseCase.Return>;
+        try {
+            models = await this.listModels.execute({ includePrivate: false, includePlugins: true });
+        } catch (error) {
+            const persistenceError = new ReviewPersistenceError(error);
+            return Result.fail(persistenceError);
+        }
+        if (models.isFail() && models.error.code !== MODEL_NOT_AUTHORIZED) {
+            const persistenceError = new ReviewPersistenceError(models.error);
+            return Result.fail(persistenceError);
+        }
+        const listedModels = (models.isOk() ? models.value : []).filter(model =>
+            BindableModel.from(model).isBindable()
+        );
+        return this.readFilter.build(listedModels);
+    }
+}
+
+export const CmsEntryReviewListReadFilterProvider =
+    ReviewListReadFilterProvider.createImplementation({
+        implementation: CmsEntryReviewListReadFilterProviderImpl,
+        dependencies: [ListModelsUseCase, CmsEntryReviewReadFilter]
+    });

@@ -2,10 +2,10 @@ import React from "react";
 import { z } from "zod";
 import { ApiExtension, defineExtension } from "@webiny/project/extensions/index.js";
 
-/**
+/*
  * Folder-level permissions on the Postgres CMS storage: a folder catalog kept in the same
- * transaction as folder writes, instead of the task-maintained one. Add it next to
- * `<HeadlessCmsPg />`.
+ * transaction as folder writes, instead of the task-maintained one. Every extension that renders
+ * `<HeadlessCmsPg />` renders it too.
  */
 export const AcoPg = defineExtension({
     type: "Project/AcoPg",

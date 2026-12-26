@@ -7,23 +7,28 @@ import {
     UiService
 } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
-import {
-    getTenantStoragesFromExtension,
-    TENANT_STORAGE_AURORA_POSTGRES
-} from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getDeclaredTenantStorages } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { TenantStorage } from "~/pulumi/apps/extensions/TenantStorage.js";
+import type { TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 
-/** A storage as the core stack output records it (`storages`, see `AddTenantStorages`). */
-export interface DeployedTenantStorage {
-    id: string;
-    retired?: boolean;
-}
+/* The components that declared the given storages, for the message on putting them back. */
+const componentsOf = (storages: TenantStorage[]): string => {
+    return [...new Set(storages.map(storage => storage.component))].join(" or ");
+};
+
+const idsOf = (storages: TenantStorage[]): string => {
+    return storages.map(storage => `\`${storage.id}\``).join(", ");
+};
 
 /**
  * Tenants keep their storage's id in their `settings.storage`, so a storage that disappears from
- * the config would leave them on a database the API no longer knows, and Pulumi would delete it.
+ * the config would leave them on a database the API no longer knows, and Pulumi would delete an
+ * Aurora storage's cluster. Covers every kind of extra storage: Aurora and external alike.
  * Compares the storages the core was deployed with (its `storages` stack output) with the ones the
- * config declares, and stops the deploy, before Pulumi runs, when one that was deployed is missing
- * and wasn't retired when it was deployed. A first deploy, or a core deployed before storages
+ * config declares, and stops the deploy, before Pulumi runs, when one that was deployed and wasn't
+ * retired when it was deployed is missing, or is now declared by another component: an
+ * `<Infra.TenantStorage.AuroraPostgres>` swapped for an external storage of the same id would lose
+ * its cluster just as a removed one does. A first deploy, or a core deployed before storages
  * existed, has nothing to compare.
  *
  * Retiring first is the operator's promise that no tenant runs on the storage any more: there is no
@@ -34,8 +39,8 @@ export interface DeployedTenantStorage {
  * them by hand. The guard says so: in its removal steps, and as a warning when a retired storage is
  * removed in production.
  *
- * Rendered by `ProjectAws`, not by `<Infra.TenantStorage.AuroraPostgres>`, so it still runs when the
- * declaration is deleted.
+ * Rendered by `ProjectAws`, not by a storage component, so it still runs when the declaration is
+ * deleted.
  */
 export class EnsureStoragesNotRemovedImpl implements CoreBeforeDeploy.Interface {
     constructor(
@@ -48,45 +53,61 @@ export class EnsureStoragesNotRemovedImpl implements CoreBeforeDeploy.Interface 
 
     async execute() {
         const output = await this.coreStackOutputService.execute();
-        const deployed = output?.storages as DeployedTenantStorage[] | undefined;
-        if (!Array.isArray(deployed) || !deployed.length) {
+        const outputs = output?.storages as TenantStorageOutput[] | undefined;
+        if (!Array.isArray(outputs) || !outputs.length) {
             return;
         }
+        const deployed = outputs.map(storage => TenantStorage.fromDeployed(storage));
 
         const projectConfig = await this.getProjectConfigService.execute();
-        const declared = new Set(getTenantStoragesFromExtension(projectConfig).map(s => s.id));
+        const declared = new Map(
+            getDeclaredTenantStorages(projectConfig).map(storage => [storage.id, storage])
+        );
 
-        const missing = deployed.filter(storage => !declared.has(storage.id));
-        const removed = missing.filter(storage => storage.retired !== true);
-        if (!removed.length) {
-            await this.warnAboutProtectedClusters(missing);
+        // Missing, or declared by another component: either way its database is no longer this one.
+        const dropped = deployed.filter(storage => !storage.isKeptBy(declared.get(storage.id)));
+        const unretired = dropped.filter(storage => !storage.retired);
+        if (!unretired.length) {
+            await this.warnAboutProtectedClusters(dropped);
             return;
         }
 
-        const ids = removed.map(storage => `\`${storage.id}\``).join(", ");
+        const removed = unretired.filter(storage => !declared.has(storage.id));
+        const reasons = removed.length
+            ? [
+                  removed.length === 1
+                      ? `Storage ${idsOf(removed)} was removed but not retired.`
+                      : `Storages ${idsOf(removed)} were removed but not retired.`
+              ]
+            : [];
+        for (const storage of unretired) {
+            const replacement = declared.get(storage.id);
+            if (replacement) {
+                reasons.push(
+                    `Storage \`${storage.id}\` of ${storage.component} is now declared by ${replacement.component}, but wasn't retired.`
+                );
+            }
+        }
         throw GracefulError.from(
-            new Error(
-                removed.length === 1
-                    ? `Storage ${ids} was removed but not retired.`
-                    : `Storages ${ids} were removed but not retired.`
-            ),
+            new Error(reasons.join(" ")),
             [
                 "Tenants may still run on it: each one keeps its storage's id in its settings.",
                 "",
                 "Your options:",
                 "• To keep it, put its %s back in your %s config file.",
-                "• To remove it, first move its tenants to another storage, mark it %s and deploy, then remove it and deploy again.",
+                "• To remove or replace it, first move its tenants to another storage, mark it %s and deploy, then remove or replace it and deploy again.",
                 "  A retired storage is offered to no new tenant, and its database stays until you remove it.",
                 `  ${PRODUCTION_PROTECTION_NOTE}`
             ].join("\n"),
-            TENANT_STORAGE_AURORA_POSTGRES,
+            componentsOf(unretired),
             "webiny.config.tsx",
             "retired"
         );
     }
 
-    /** Retired storages removed in production: their clusters are still protected. */
-    private async warnAboutProtectedClusters(retired: DeployedTenantStorage[]): Promise<void> {
+    /** Retired storages removed or replaced in production: their clusters are still protected. */
+    private async warnAboutProtectedClusters(dropped: TenantStorage[]): Promise<void> {
+        const retired = dropped.filter(storage => storage.ownsCluster());
         if (!retired.length) {
             return;
         }
@@ -95,7 +116,7 @@ export class EnsureStoragesNotRemovedImpl implements CoreBeforeDeploy.Interface 
         if (!productionEnvironments.includes(env)) {
             return;
         }
-        const ids = retired.map(storage => `\`${storage.id}\``).join(", ");
+        const ids = idsOf(retired);
         this.ui.warning(
             `Removing retired ${retired.length === 1 ? "storage" : "storages"} ${ids}. ${PRODUCTION_PROTECTION_NOTE}`
         );

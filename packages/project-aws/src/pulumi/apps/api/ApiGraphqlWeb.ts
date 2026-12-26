@@ -7,6 +7,15 @@ import type { PulumiAppModule } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
 import { ApiGraphql } from "./ApiGraphql.js";
 
+/**
+ * How many requests one web function environment serves at once, by default. Lambda's own default is
+ * 64. One environment has a fixed 2 GB, and building the GraphQL schema is memory heavy, so start
+ * lower. With Aurora, the web function's connection pool matches it (`POSTGRES_DEFAULT_POOL_SIZE` in
+ * `AuroraPostgresCluster.ts`): change both together. With an external Postgres, the concurrency
+ * follows that database's pool size instead (`maxConcurrencyPerEnvironment` below).
+ */
+export const WEB_FUNCTION_DEFAULT_CONCURRENCY = 16;
+
 export interface GraphqlWebVpc {
     subnetIds: pulumi.Input<pulumi.Input<string>[]>;
     securityGroupIds: pulumi.Input<pulumi.Input<string>[]>;
@@ -28,6 +37,12 @@ interface GraphqlWebParams {
      * both have). The `graphql` Lambda and the functions that copy its env don't get it.
      */
     env?: Record<string, string>;
+    /**
+     * How many requests one environment serves at once. Default: `WEB_FUNCTION_DEFAULT_CONCURRENCY`.
+     * With an external Postgres it's the connection pool's size (see
+     * `PostgresDatabaseConfig.webFunctionConcurrency`).
+     */
+    maxConcurrencyPerEnvironment?: number;
 }
 
 export type ApiGraphqlWeb = PulumiAppModule<typeof ApiGraphqlWeb>;
@@ -175,11 +190,8 @@ export const ApiGraphqlWeb = createAppModule({
                     // `lambda.amazonaws.com`.
                     executionRoleArn: graphql.role.output.arn,
                     timeoutSeconds: 60,
-                    // Default is 64. One environment has a fixed 2 GB, and building the GraphQL schema
-                    // is memory heavy, so start lower. On Postgres, the web function's connection pool
-                    // matches it (`POSTGRES_DEFAULT_POOL_SIZE` in `AuroraPostgresCluster.ts`): change
-                    // both together.
-                    maxConcurrencyPerEnvironment: 16,
+                    maxConcurrencyPerEnvironment:
+                        params.maxConcurrencyPerEnvironment ?? WEB_FUNCTION_DEFAULT_CONCURRENCY,
                     environmentVariables: getWebFunctionEnvVariables(
                         graphqlEnvironment,
                         params.env

@@ -7,6 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { createPgStorage } from "@webiny/api-storage-pg";
+import type { SqlStorage } from "@webiny/api-core-sql";
 import { HeadlessCmsPgExtension } from "@webiny/api-headless-cms-pg";
 import { AcoPgExtension } from "@webiny/api-aco-pg";
 import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
@@ -39,11 +40,16 @@ export interface CreatePgServerOptions {
      * heartbeat, the recoveries) with `vi.advanceTimersByTimeAsync`. The test restores real timers.
      */
     keepFakeTimers?: boolean;
+    /**
+     * Builds the server's storage on the database's connection, before the server starts. Default:
+     * `createPgStorage({ knex })`.
+     */
+    createStorage?: (knex: Knex) => SqlStorage;
 }
 
 /**
  * Boots the full standalone server on the Postgres storage, against a fresh in-memory Postgres
- * (PGlite, as `<Infra.Pglite>` runs it: over the wire protocol, one connection), and returns a
+ * (PGlite, as `<Infra.Core.Pglite>` runs it: over the wire protocol, one connection), and returns a
  * function that sends one GraphQL request to it, the Knex client for checking what was stored, the
  * DDL the server ran since it started (`ddlAfterStart`), and a `close` to shut everything down.
  */
@@ -54,7 +60,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
     const socketServer = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1" });
     await socketServer.start();
 
-    // As `createPgConnection` builds it for `<Infra.Pglite>` (WEBINY_PG_POOL_MAX=1).
+    // As `createPgConnection` builds it for `<Infra.Core.Pglite>` (WEBINY_PG_POOL_MAX=1).
     const knex: Knex = knexLib({
         client: "pg",
         connection: {
@@ -114,7 +120,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
     try {
         server = await createSqlApiHandler({
             extensions: () => [...diskFileStorage, ...selfHostedAuth, ...extensions],
-            storage: createPgStorage({ knex })
+            storage: options.createStorage ? options.createStorage(knex) : createPgStorage({ knex })
         });
     } catch (error) {
         await stopDatabase();

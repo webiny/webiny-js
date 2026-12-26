@@ -16,9 +16,9 @@
  * schema-managed: no request checks for or creates tables.
  */
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
-import { runSqlSchemaSetups } from "@webiny/api-core-sql";
+import { attachSqlConnectionErrorHandlers, runSqlSchemaSetups } from "@webiny/api-core-sql";
 import type { SqlStorage } from "@webiny/api-core-sql";
-import { ApiRequestRegistration } from "@webiny/api-composition-core";
+import { ApiRequestRegistration, getRootRequestContainer } from "@webiny/api-composition-core";
 import {
     createWebinyApiHandler as createBaseHandler,
     type CreateWebinyApiHandlerConfig as BaseConfig
@@ -75,6 +75,19 @@ export function createSqlApiHandler(config: CreateSqlApiHandlerConfig) {
             for (const extra of storages) {
                 extra.register(container);
             }
+            /*
+             * Each storage's connections get their connection type's error handlers, from the
+             * extensions, read in the root's throwaway container with a request's registration
+             * (which the CORS allowed headers share). Before the schema setup below, which is the
+             * first thing that queries the databases, so its connection errors reach them too.
+             */
+            const { container: requestContainer, registrationError } =
+                await getRootRequestContainer(container);
+            attachSqlConnectionErrorHandlers({
+                root: container,
+                requestContainer,
+                registrationError
+            });
             /*
              * Before the server takes traffic: `root` runs before the server is handed back to
              * listen. Each storage's setup container is built as a scope on that storage is

@@ -66,8 +66,9 @@ export class ProjectSdk {
         const env = params.env || "";
         const variant = params.variant || "";
         const region = params.region || "";
+        const watch = params.watch ? "watch" : "";
         const hostingType = register?.name || "";
-        return `${env}:${variant}:${region}:${hostingType}`;
+        return `${env}:${variant}:${region}:${watch}:${hostingType}`;
     }
 
     // Project-related methods.

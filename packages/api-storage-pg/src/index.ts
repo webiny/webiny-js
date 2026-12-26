@@ -8,7 +8,10 @@ export {
 } from "./applyToPgConnectionString.js";
 export type { PgConnectionStringValues } from "./applyToPgConnectionString.js";
 export { readPgConnectionEnv, DEFAULT_PG_RETRY_MS } from "./readPgConnectionEnv.js";
+export { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 export type { PgConnectionEnv } from "./readPgConnectionEnv.js";
+export { PgSchema } from "./PgSchema.js";
+export { assertSetupSchema } from "./assertSetupSchema.js";
 export {
     createPgTenantStorages,
     readTenantStoragesEnv,
@@ -18,3 +21,15 @@ export type {
     CreatePgTenantStoragesParams,
     TenantStorageEnvEntry
 } from "./createPgTenantStorages.js";
+export {
+    withPgConnectionRetry,
+    setPgConnectionErrorHandlers,
+    getPgConnectionErrorHandlers,
+    isPgConnectionError
+} from "./connectionRetry/index.js";
+export type {
+    IPgConnectionErrorHandlers,
+    IPgConnectionRetryEvent,
+    IPgConnectionRetryOptions,
+    PgConnectionRetryEventType
+} from "./connectionRetry/index.js";

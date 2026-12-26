@@ -5,12 +5,11 @@ import { ProjectId } from "./ProjectId.js";
 import { Telemetry } from "./Telemetry.js";
 import { EnvVar } from "./EnvVar.js";
 import { DatabaseSetup } from "./DatabaseSetup.js";
+import { MainStorage } from "./MainStorage.js";
 import { FeatureFlags } from "./FeatureFlags.js";
 import { BugReporter } from "./BugReporter.js";
 import { BuildParam } from "./ApiBuildParam.js";
 import { AdminBuildParam } from "./AdminBuildParam.js";
-import { AdminApiUrl } from "./AdminApiUrl.js";
-import { AdminWebsocketsUrl } from "./AdminWebsocketsUrl.js";
 import { AdminExtension } from "./AdminExtension.js";
 import { ApiExtension } from "./ApiExtension.js";
 import { ApiRoute } from "./api/index.js";
@@ -45,10 +44,9 @@ export { EnvVar };
 export { FeatureFlags };
 export { BugReporter };
 export { DatabaseSetup };
+export { MainStorage };
 export { BuildParam };
 export { AdminBuildParam };
-export { AdminApiUrl };
-export { AdminWebsocketsUrl };
 export { AdminExtension };
 export { ApiExtension };
 
@@ -95,10 +93,9 @@ export const definitions = [
 
     ProductionEnvironments.def,
     DatabaseSetup.def,
+    MainStorage.def,
     BuildParam.def,
     AdminBuildParam.def,
-    AdminApiUrl.def,
-    AdminWebsocketsUrl.def,
     AdminExtension.def,
     ApiExtension.def,
     ApiRoute.def,
@@ -109,5 +106,6 @@ export const definitions = [
 ];
 
 export { Project } from "./Project.js";
+export { ProjectNamespace } from "./ProjectNamespace.js";
 
 export * from "../defineExtension/index.js";

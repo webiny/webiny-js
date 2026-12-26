@@ -14,16 +14,29 @@ import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/ind
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { CanAccessCurrentTenantUseCase } from "@webiny/api-core/features/security/CanAccessCurrentTenant/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { ProjectShutDownError } from "@webiny/api-core/features/wcp/ProjectStatusGuard/index.js";
+import { ProjectLoginBlockedError } from "@webiny/api-core/features/wcp/ProjectStatusGuard/index.js";
 import type { WebsocketsConnectionAuthenticator } from "@webiny/api-websockets-standalone";
+
+type HandshakeRefusal = AuthenticationError | ProjectShutDownError | ProjectLoginBlockedError;
+
+const isHandshakeRefusal = (error: unknown): error is HandshakeRefusal => {
+    return (
+        error instanceof AuthenticationError ||
+        error instanceof ProjectShutDownError ||
+        error instanceof ProjectLoginBlockedError
+    );
+};
 
 /*
  * An `AuthenticationError` refuses the handshake rather than failing it. That includes more than bad
  * tokens: `AuthenticationError.from` wraps every error an authenticator throws, a failed key lookup
- * as well, so the reason is logged here, where it would otherwise be lost.
+ * as well, so the reason is logged here, where it would otherwise be lost. WCP shutting the project
+ * down or blocking its logins refuses it too.
  */
 const refuseOnAuthenticationError = (logger: Logger.Interface) => {
     return (error: unknown): false => {
-        if (!(error instanceof AuthenticationError)) {
+        if (!isHandshakeRefusal(error)) {
             throw error;
         }
         logger.warn({ code: error.code, error: error.message }, "[websockets] handshake refused");

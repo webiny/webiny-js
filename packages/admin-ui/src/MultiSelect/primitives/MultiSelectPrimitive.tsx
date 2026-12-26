@@ -65,7 +65,8 @@ const MultiSelectTrigger = ({
     onValueReset
 }: MultiSelectTriggerProps) => {
     const resetButton = useMemo(() => {
-        if (!hasValue || !displayResetAction) {
+        // The reset icon renders as a span, which `disabled` doesn't stop from clearing the value.
+        if (!hasValue || !displayResetAction || disabled) {
             return undefined;
         }
         return (

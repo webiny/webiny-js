@@ -1,0 +1,130 @@
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
+import { WorkflowEditorToasts } from "~/admin/editor/toasts/abstractions.js";
+import { ExclusionList } from "~/admin/settings/model/list/ExclusionList.js";
+import type { ExclusionsSource } from "~/admin/settings/presentation/exclusionsPage/ExclusionsSource.js";
+import { SettingsSaveError } from "~/admin/settings/presentation/userNames/SettingsSaveError.js";
+import { UpdateWorkflowSettingsUseCase } from "~/admin/settings/useCases/updateWorkflowSettings/abstractions.js";
+import { RemoveExclusionDialogPresenter as Abstraction } from "./abstractions.js";
+import type { RemoveExclusionDialogInitParams } from "./abstractions.js";
+
+const TITLE = "Remove exclusion?";
+const DELETED_USER_BODY = "This user no longer exists, so removing the entry changes nothing else.";
+const REMOVED_TOAST = "Exclusion removed";
+
+const formatBody = (name: string): string => {
+    return `${name} can be assigned automatically again. Nothing changes for work they already hold.`;
+};
+
+class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
+    private source: ExclusionsSource | null = null;
+    private userId: string | null = null;
+    private alert: string | null = null;
+    private removing = false;
+    private runToken = 0;
+
+    constructor(
+        private updateWorkflowSettingsUseCase: UpdateWorkflowSettingsUseCase.Interface,
+        private toasts: WorkflowEditorToasts.Interface
+    ) {
+        makeAutoObservable<
+            RemoveExclusionDialogPresenterImpl,
+            "updateWorkflowSettingsUseCase" | "toasts" | "source" | "runToken"
+        >(this, {
+            updateWorkflowSettingsUseCase: false,
+            toasts: false,
+            source: observableRef,
+            runToken: false
+        });
+    }
+
+    get vm(): Abstraction.ViewModel {
+        return {
+            title: TITLE,
+            body: this.buildBody(),
+            alert: this.alert,
+            removing: this.removing
+        };
+    }
+
+    init(params: RemoveExclusionDialogInitParams): void {
+        this.dispose();
+        this.source = params.source;
+        this.userId = params.userId;
+    }
+
+    async confirm(): Promise<void> {
+        const source = this.source;
+        const userId = this.userId;
+        if (source === null || userId === null || this.removing) {
+            return;
+        }
+        this.alert = null;
+        const list = source.getExclusions();
+        const exclusions = ExclusionList.from(list).remove(userId).toArray();
+        const token = this.runToken;
+        this.removing = true;
+
+        const result = await this.updateWorkflowSettingsUseCase.execute({ exclusions });
+        if (result.isFail()) {
+            if (token === this.runToken) {
+                this.applyFailure(result.error);
+            }
+            return;
+        }
+        const saved = result.value;
+        if (token !== this.runToken) {
+            return;
+        }
+        this.endRemoving();
+        this.toasts.success(REMOVED_TOAST);
+        source.applySaved({ settings: saved, change: "remove", user: null });
+        source.closeDialog();
+    }
+
+    cancel(): void {
+        if (this.removing) {
+            return;
+        }
+        const source = this.source;
+        if (source === null) {
+            return;
+        }
+        source.closeDialog();
+    }
+
+    dispose(): void {
+        this.runToken += 1;
+        this.source = null;
+        this.userId = null;
+        this.alert = null;
+        this.removing = false;
+    }
+
+    private buildBody(): string {
+        const source = this.source;
+        const userId = this.userId;
+        if (source === null || userId === null) {
+            return "";
+        }
+        const name = source.getUserName(userId);
+        if (name.state === "deleted") {
+            return DELETED_USER_BODY;
+        }
+        return formatBody(name.label);
+    }
+
+    private applyFailure(error: UpdateWorkflowSettingsUseCase.Error): void {
+        this.removing = false;
+        this.alert = SettingsSaveError.message(error);
+    }
+
+    private endRemoving(): void {
+        this.removing = false;
+    }
+}
+
+export const RemoveExclusionDialogPresenter = Abstraction.createImplementation({
+    implementation: RemoveExclusionDialogPresenterImpl,
+    dependencies: [UpdateWorkflowSettingsUseCase, WorkflowEditorToasts]
+});

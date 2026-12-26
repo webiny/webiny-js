@@ -1,12 +1,12 @@
-import { Review } from "@webiny/api-workflows/domain/review/Review.js";
-import type { Actor, TargetContext } from "@webiny/api-workflows/domain/review/types.js";
-import { AI_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
+import { Review } from "@webiny/workflows/api/domain/review/Review.js";
+import type { Actor, TargetContext } from "@webiny/workflows/api/domain/review/types.js";
 import type {
     Workflow,
     WorkflowStep,
     WorkflowValues
-} from "@webiny/api-workflows/domain/workflow/types.js";
-import type { StepType } from "@webiny/api-workflows/features/stepTypes/StepType/index.js";
+} from "@webiny/workflows/api/domain/workflow/types.js";
+import type { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/index.js";
+import { AI_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
 
 export const NOW = "2026-10-09T10:00:00.000Z";
 export const ARTICLE_MODEL = "cms.article";
@@ -70,13 +70,17 @@ export interface AiReviewFixtureParams {
     /** The stored config of the AI step; passing the key with `undefined` is a config that is missing. */
     config?: unknown;
     requester?: Actor;
+    /** Steps that come before the AI step in the workflow. */
+    stepsBefore?: WorkflowStep[];
 }
 
 /** Requested, nothing reached: the AI step is the pending first step of a one-step workflow. */
 export const createAiReview = (params: AiReviewFixtureParams = {}): Review => {
     const step = createAiStep("config" in params ? { config: params.config } : {});
+    const steps: WorkflowStep[] = [...(params.stepsBefore ?? []), step];
     const workflow: Workflow = {
         ...createAiWorkflowValues(step),
+        steps,
         createdOn: NOW,
         savedOn: NOW,
         createdBy: { id: "admin", displayName: "Admin", type: "admin" },

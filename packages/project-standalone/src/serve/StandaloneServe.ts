@@ -53,9 +53,9 @@ export class StandaloneServe implements Serve.Interface {
 
         if (serveApi) {
             /*
-             * `<Infra.Pglite>` and each `<Infra.TenantStorage.Pglite>`: start the databases first;
-             * the api waits until they are all ready, then starts with the extra storages in its
-             * environment.
+             * `<Infra.Core.Pglite>` and each `<Infra.TenantStorage.Pglite>`: start the databases
+             * first; the api waits until they are all ready, then starts with the extra storages in
+             * its environment.
              */
             const database = await getStandaloneDatabase(this.getProjectConfigService);
             this.ui.info("%s", formatStandaloneStoragesLine(database));

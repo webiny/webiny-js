@@ -41,4 +41,28 @@ describe("registerHooks", () => {
 
         expect(calls.count).toBe(1);
     });
+
+    // Two components that each render the same hook (e.g. a package's default and storage
+    // components) register it once.
+    it("runs a hook that the config names twice once", async () => {
+        const src = path.join(import.meta.dirname, "registerHooks", "countingHook.ts");
+        const projectExtensions = {
+            extensionsByType: (type: unknown) => {
+                return type === AdminAfterBuildExt
+                    ? [{ params: { src } }, { params: { src } }]
+                    : [];
+            }
+        } as unknown as IProjectConfigModel;
+
+        const container = new Container();
+        container.registerComposite(adminAfterBuild);
+        await registerHooks(container, projectExtensions, project);
+
+        const before = calls.count;
+        await container
+            .resolve(AdminAfterBuild)
+            .execute({ app: "admin" } as AdminAfterBuild.Params);
+
+        expect(calls.count - before).toBe(1);
+    });
 });

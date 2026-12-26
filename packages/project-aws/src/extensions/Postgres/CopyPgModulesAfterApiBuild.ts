@@ -14,7 +14,7 @@ const BUILD_FOLDERS = ["build", "build-web"];
 const WEB_BUILD_FOLDER = "build-web";
 
 /**
- * After `build api` with `<Infra.AuroraPostgres />`: put knex and pg into each bundle's
+ * After `build api` with `<Infra.Core.AuroraPostgres />`: put knex and pg into each bundle's
  * `node_modules`, so the functions that run it can load them, and the RDS CA bundle into
  * `build-web`, so the web function can verify the database's certificate. The api deploy uploads
  * those folders as they are.
@@ -25,7 +25,13 @@ export class CopyPgModulesAfterApiBuildImpl implements ApiAfterBuild.Interface {
         private ui: UiService.Interface
     ) {}
 
+    /** Whether `build-web` gets the RDS CA bundle: always, for a database on Amazon RDS. */
+    protected async shouldCopyRdsCaBundle(): Promise<boolean> {
+        return true;
+    }
+
     async execute() {
+        const copyRdsCaBundle = await this.shouldCopyRdsCaBundle();
         const graphqlFolder = this.getApp.execute("api").paths.workspaceFolder.join("graphql");
 
         for (const buildFolder of BUILD_FOLDERS) {
@@ -46,7 +52,7 @@ export class CopyPgModulesAfterApiBuildImpl implements ApiAfterBuild.Interface {
                 files
             );
 
-            if (buildFolder === WEB_BUILD_FOLDER) {
+            if (buildFolder === WEB_BUILD_FOLDER && copyRdsCaBundle) {
                 fs.copyFileSync(RDS_CA_BUNDLE_SOURCE, path.join(buildDir, RDS_CA_BUNDLE_FILE));
                 this.ui.info("Copied the RDS CA bundle into the API's %s.", buildFolder);
             }

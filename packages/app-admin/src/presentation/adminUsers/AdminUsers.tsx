@@ -21,6 +21,7 @@ import { ResetUserMfaFeature } from "~/features/adminUsers/users/resetUserMfa/in
 import { AdminUsersCapabilitiesFeature } from "~/features/adminUsers/capabilities/index.js";
 import type { AdminUsersCapabilities } from "~/features/adminUsers/capabilities/index.js";
 import { UserFormFeature } from "./userForm/feature.js";
+import { AvatarUploadFeature } from "./avatarUpload/feature.js";
 import { ResetMfaFeature } from "./resetMfa/feature.js";
 import { UsersView } from "./views/Users/UsersView.js";
 import { UserAccountForm } from "./views/Account/index.js";
@@ -64,6 +65,7 @@ const AdminUsersComponent = ({ capabilities = NO_CAPABILITIES }: AdminUsersProps
             <RegisterFeature feature={LinkUserFeature} />
             <RegisterFeature feature={ResetUserMfaFeature} />
             <RegisterFeature feature={UserFormFeature} />
+            <RegisterFeature feature={AvatarUploadFeature} />
             <RegisterFeature feature={ResetMfaFeature} />
             <SecurityPermission />
             <AdminConfig>

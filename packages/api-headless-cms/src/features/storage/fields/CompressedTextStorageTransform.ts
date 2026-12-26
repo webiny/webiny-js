@@ -3,6 +3,11 @@ import { StorageTransform } from "../abstractions/StorageTransform.js";
 import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { TextFieldTypes } from "~/features/modelBuilder/index.js";
 
+/*
+ * Compresses on every storage, without `StorageCompression`: a compressed-text field asks for
+ * compression by its type. Its reads detect a compressed value by the word "compression" in the
+ * text, so a plain value that contains that word would be read wrong if it were stored uncompressed.
+ */
 class CompressedTextStorageTransformImpl implements StorageTransform.Interface<string, string> {
     public readonly fieldType = TextFieldTypes.COMPRESSED;
 

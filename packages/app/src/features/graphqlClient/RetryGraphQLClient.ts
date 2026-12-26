@@ -32,7 +32,8 @@ class RetryGraphQLClientImpl implements GraphQLClient.Interface {
                 if (
                     this.isGraphQLError(error as Error) ||
                     this.isAuthenticationError(error as BaseError) ||
-                    this.isMaintenanceError(error as BaseError)
+                    this.isMaintenanceError(error as BaseError) ||
+                    this.isProjectStatusError(error as BaseError)
                 ) {
                     throw error;
                 }
@@ -57,6 +58,11 @@ class RetryGraphQLClientImpl implements GraphQLClient.Interface {
 
     private isMaintenanceError(error: BaseError): boolean {
         return error.code?.includes("Tenancy/");
+    }
+
+    // WCP shut the project down or blocked its logins: asking again gets the same answer.
+    private isProjectStatusError(error: BaseError): boolean {
+        return error.code?.startsWith("Wcp/ProjectStatus/") ?? false;
     }
 
     private calculateBackoff(attempt: number): number {

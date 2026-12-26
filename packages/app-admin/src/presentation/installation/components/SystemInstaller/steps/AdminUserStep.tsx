@@ -7,6 +7,7 @@ import { Container } from "./Container.js";
 import type { ISystemInstallerPresenter } from "~/presentation/installation/presenters/SystemInstaller/abstractions.js";
 import { useFeature } from "@webiny/app";
 import { PasswordPolicyFeature } from "~/features/adminUsers/passwordPolicy/index.js";
+import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/feature.js";
 
 interface StepProps {
     nextStep: ISystemInstallerPresenter["nextStep"];
@@ -30,13 +31,17 @@ export const AdminUserStep = ({ nextStep }: StepProps) => {
 const AdminUserInputs = () => {
     const form = useForm();
     const { passwordPolicy } = useFeature(PasswordPolicyFeature);
+    const runtimeConfig = useFeature(RuntimeConfigFeature);
 
-    // The install wizard renders BEFORE any auth-provider extension is mounted (it replaces the app
-    // tree), so the installer's app name can't come from DI here — it must be a build-time value.
-    // The submitted data is keyed under this name, becoming `installationInput: [{ app, data }]`, so
-    // it has to match the API-side AppInstaller's `appName`. Defaults to "Cognito" (AWS hosting type);
-    // the self-hosted hosting type sets REACT_APP_AUTH_INSTALLER_APP_NAME="SelfHostedAuth".
-    const appName = process.env.REACT_APP_AUTH_INSTALLER_APP_NAME || "Cognito";
+    /*
+     * The install wizard renders BEFORE any auth-provider extension is mounted (it replaces the app
+     * tree), so the installer's app name can't come from an extension here; it comes from
+     * `config.json`. The submitted data is keyed under this name, becoming
+     * `installationInput: [{ app, data }]`, so it has to match the API-side AppInstaller's
+     * `appName`. Defaults to "Cognito" (AWS hosting type); the self-hosted hosting type sets
+     * REACT_APP_AUTH_INSTALLER_APP_NAME="SelfHostedAuth".
+     */
+    const appName = runtimeConfig.get("REACT_APP_AUTH_INSTALLER_APP_NAME") || "Cognito";
 
     return (
         <Grid>

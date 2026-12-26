@@ -1,0 +1,37 @@
+# Runs this project on one machine with Docker: `docker compose up --build`, then open
+# http://localhost:8080. The Admin and the API share that address; the API is under /api.
+#
+# The API reads its secrets from .env (create-webiny-project wrote random values there). Keep that
+# file, and keep the values stable: a new passphrase makes encrypted data unreadable.
+#
+# For a public server, set WEBINY_PUBLIC_URL in .env to the address people open, for example
+# https://cms.example.com, and put a TLS proxy in front of port 8080.
+
+services:
+    api:
+        build:
+            context: .
+            target: api
+        env_file: .env
+        environment:
+            WEBINY_API_URL: ${WEBINY_PUBLIC_URL:-http://localhost:8080}/api
+            WEBINY_ADMIN_URL: ${WEBINY_PUBLIC_URL:-http://localhost:8080}
+            # The SQLite file and uploaded files, both on the volume below.
+            WEBINY_SQL_FILENAME: /data/webiny.sqlite
+            WEBINY_LOCAL_STORAGE_PATH: /data/storage
+        volumes:
+            - webiny-data:/data
+        restart: unless-stopped
+
+    admin:
+        build:
+            context: .
+            target: admin
+        ports:
+            - "8080:80"
+        depends_on:
+            - api
+        restart: unless-stopped
+
+volumes:
+    webiny-data:

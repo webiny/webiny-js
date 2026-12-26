@@ -1,0 +1,17 @@
+import type { StepRunTaskIdentity } from "~/api/domain/review/types.js";
+import { WorkflowAiTool } from "~/api/features/aiTools/WorkflowAiTool/index.js";
+import { AUTOMATION_STEP_ID } from "./stepRunReviews.js";
+import { createRunningAutomationReview } from "./stepRunReviews.js";
+import { requester } from "./fixtures.js";
+import { toSaveData } from "./fixtures.js";
+
+export const AI_TOOL_TASK: StepRunTaskIdentity = { id: "task-1", createdById: requester.id };
+
+export const createAiToolContext = (): WorkflowAiTool.Context => {
+    const review = toSaveData(createRunningAutomationReview());
+    const step = review.steps.find(candidate => candidate.id === AUTOMATION_STEP_ID);
+    if (!step) {
+        throw new Error("The test review has no step to run.");
+    }
+    return { review, step, requester, task: AI_TOOL_TASK };
+};

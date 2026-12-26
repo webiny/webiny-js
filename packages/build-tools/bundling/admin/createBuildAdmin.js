@@ -1,4 +1,5 @@
 import { createRsbuildConfig } from "./createRsbuildConfig.js";
+import { writeRuntimeConfig } from "./writeRuntimeConfig.js";
 import { printBuildStats } from "../printBuildStats.js";
 
 export const createBuildAdmin =
@@ -15,4 +16,6 @@ export const createBuildAdmin =
         rsbuild.onAfterBuild(printBuildStats({ cwd, label: "admin", extensions: [".js", ".css"] }));
 
         await rsbuild.build();
+
+        writeRuntimeConfig({ outputFolder: rsbuildConfig.output.distPath.root });
     };

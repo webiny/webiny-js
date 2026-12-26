@@ -16,7 +16,13 @@ class BackgroundTaskSettingsModelFactory implements ModelFactory.Interface {
             .titleFieldId("retentionDays")
             .singularApiName("BackgroundTaskSettings")
             .pluralApiName("BackgroundTaskSettings")
-            .tags(["$publishing:false", "$hidden:true", "$collaboration:false"])
+            .tags([
+                "$publishing:false",
+                "$hidden:true",
+                "$collaboration:false",
+                "$layoutPanel:false",
+                "$aiAssistant:false"
+            ])
             .singleEntry();
 
         model.fields(fields => ({

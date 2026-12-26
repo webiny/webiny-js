@@ -8,6 +8,8 @@ export interface AssetData {
     key: string;
     size: number;
     contentType: string;
+    /** From the delivery record: set only on a user's permanent upload. */
+    userUpload?: boolean;
 }
 
 export class Asset {
@@ -44,6 +46,13 @@ export class Asset {
     }
     getContentType() {
         return this.props.contentType;
+    }
+    /**
+     * Whether File Manager holds a record of this file. Only a user's permanent upload has none. A
+     * delivery record that does not say, including every one written before user uploads, has one.
+     */
+    hasFileManagerRecord(): boolean {
+        return this.props.userUpload !== true;
     }
     getExtension() {
         return this.getKey().split(".").pop() ?? "";

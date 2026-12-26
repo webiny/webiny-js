@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AiIssue } from "@webiny/api-workflows/domain/review/types.js";
+import type { AiIssue } from "@webiny/workflows/api/domain/review/types.js";
 import { AI_STEP_MAX_ISSUES } from "./constants.js";
 
 const AI_ISSUE_FIELD_PATH_MAX_LENGTH = 500;

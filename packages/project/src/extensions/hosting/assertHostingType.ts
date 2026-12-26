@@ -10,7 +10,7 @@ const HOSTING_TYPE_LABELS: Record<HostingType, string> = {
  * Throws if the project's hosting type is not the one an extension is for.
  *
  * `webiny/extensions` exposes one set of namespaces for every project, so `Infra.Vpc` can be
- * imported in a standalone project and `Infra.Sqlite` in an AWS one. Rendering either in the
+ * imported in a standalone project and `Infra.Core.Sqlite` in an AWS one. Rendering either in the
  * wrong project throws, instead of the extension being skipped because the hosting package never
  * registered its definition.
  *

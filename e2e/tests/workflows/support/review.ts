@@ -60,11 +60,7 @@ interface ReviewWithFlagsResponse {
     error: WorkflowsError | null;
 }
 
-interface ReviewMutationData {
-    cms: {
-        operation: ReviewResponse;
-    };
-}
+type ReviewMutationData = Record<string, { operation: ReviewResponse }>;
 
 interface TargetReviewData {
     cms: {
@@ -92,13 +88,9 @@ const REVIEW_FIELDS = /* GraphQL */ `
 `;
 
 const REQUEST_REVIEW = /* GraphQL */ `
-    mutation RequestReview($modelId: ID!, $revisionId: ID!, $title: String) {
+    mutation RequestReview($modelId: ID!, $revisionId: ID!) {
         cms {
-            operation: requestCmsEntryReview(
-                modelId: $modelId
-                revisionId: $revisionId
-                title: $title
-            ) {
+            operation: requestCmsEntryReview(modelId: $modelId, revisionId: $revisionId) {
                 data { ${REVIEW_FIELDS} }
                 error { code message }
             }
@@ -108,8 +100,8 @@ const REQUEST_REVIEW = /* GraphQL */ `
 
 const START_STEP = /* GraphQL */ `
     mutation StartStep($reviewId: ID!, $stepId: ID!) {
-        cms {
-            operation: startCmsEntryReviewStep(reviewId: $reviewId, stepId: $stepId) {
+        workflows {
+            operation: startReviewStep(reviewId: $reviewId, stepId: $stepId) {
                 data { ${REVIEW_FIELDS} }
                 error { code message }
             }
@@ -119,12 +111,8 @@ const START_STEP = /* GraphQL */ `
 
 const APPROVE_STEP = /* GraphQL */ `
     mutation ApproveStep($reviewId: ID!, $stepId: ID!, $comment: String) {
-        cms {
-            operation: approveCmsEntryReviewStep(
-                reviewId: $reviewId
-                stepId: $stepId
-                comment: $comment
-            ) {
+        workflows {
+            operation: approveReviewStep(reviewId: $reviewId, stepId: $stepId, comment: $comment) {
                 data { ${REVIEW_FIELDS} }
                 error { code message }
             }
@@ -147,11 +135,12 @@ const GET_TARGET_REVIEW = /* GraphQL */ `
 
 const runReviewMutation = async (
     session: ApiSession,
+    root: "cms" | "workflows",
     query: string,
     variables: Record<string, unknown>
 ): Promise<ReviewAttempt> => {
     const result = await callGraphql<ReviewMutationData>(session, "graphql", query, variables);
-    const response = requireData(result, "review operation").cms.operation;
+    const response = requireData(result, "review operation")[root].operation;
     return {
         review: response.data,
         errorCode: response.error?.code ?? null,
@@ -159,17 +148,15 @@ const runReviewMutation = async (
     };
 };
 
-/** Requests a review of the entry revision, as the session's user. */
+/** Requests a review of the entry revision, as the session's user. The review takes the entry's title. */
 export const requestReview = async (
     session: ApiSession,
     model: TestModel,
-    entry: TestEntry,
-    title: string
+    entry: TestEntry
 ): Promise<ReviewAttempt> => {
-    return runReviewMutation(session, REQUEST_REVIEW, {
+    return runReviewMutation(session, "cms", REQUEST_REVIEW, {
         modelId: model.modelId,
-        revisionId: entry.id,
-        title
+        revisionId: entry.id
     });
 };
 
@@ -178,7 +165,7 @@ export const startStep = async (
     session: ApiSession,
     step: ReviewStepRef
 ): Promise<ReviewAttempt> => {
-    return runReviewMutation(session, START_STEP, { ...step });
+    return runReviewMutation(session, "workflows", START_STEP, { ...step });
 };
 
 /** Approves the step, as the session's user. */
@@ -187,7 +174,7 @@ export const approveStep = async (
     step: ReviewStepRef,
     comment: string | null = null
 ): Promise<ReviewAttempt> => {
-    return runReviewMutation(session, APPROVE_STEP, { ...step, comment });
+    return runReviewMutation(session, "workflows", APPROVE_STEP, { ...step, comment });
 };
 
 /** The review of the entry revision, as the session's user sees it; null when it has none. */

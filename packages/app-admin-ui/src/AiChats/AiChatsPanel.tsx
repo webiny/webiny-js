@@ -32,7 +32,8 @@ const AiChatsPanelBase = ({
     width,
     onClose,
     closeLabel = "Close AI chats",
-    closeIcon
+    closeIcon,
+    frame
 }: AiChatsPanelProps) => {
     const { presenter } = useFeature(AiChatsPanelFeature);
     const { presenter: assistant } = useFeature(AdminAssistantFeature);
@@ -41,8 +42,11 @@ const AiChatsPanelBase = ({
     const aiEnabled = useFeatureFlags().isEnabled("aiPowerups.adminAssistant");
     const { vm } = presenter;
 
-    // A host that passes `onClose` decides when the panel shows.
-    const isOpen = onClose ? true : vm.isOpen;
+    // A host that passes `onClose` or its own frame decides when the panel shows.
+    const isOpen = onClose || frame ? true : vm.isOpen;
+    const Frame = frame ?? SidePanel;
+    // A host's header row is smaller than `SidePanel`'s, so its buttons are a size smaller.
+    const buttonSize = frame ? "sm" : "md";
     if (!aiEnabled || !isOpen) {
         return null;
     }
@@ -58,7 +62,7 @@ const AiChatsPanelBase = ({
         const hasChats = vm.chats.length > 0;
 
         return (
-            <SidePanel
+            <Frame
                 title="AI chats"
                 icon={<Icon icon={<AiIcon />} size="md" label="" color="accent" />}
                 headerEnd={
@@ -103,7 +107,7 @@ const AiChatsPanelBase = ({
                     onDelete={chatId => presenter.remove(chatId)}
                     onLoadMore={() => presenter.loadMore()}
                 />
-            </SidePanel>
+            </Frame>
         );
     }
 
@@ -116,7 +120,7 @@ const AiChatsPanelBase = ({
     }
 
     return (
-        <SidePanel
+        <Frame
             title={vm.conversationTitle}
             onBack={() => presenter.showHistory()}
             backLabel="Back to AI chats"
@@ -124,7 +128,7 @@ const AiChatsPanelBase = ({
                 <>
                     <IconButton
                         variant="ghost"
-                        size="md"
+                        size={buttonSize}
                         icon={<AddIcon />}
                         aria-label="New chat"
                         disabled={busy}
@@ -136,7 +140,7 @@ const AiChatsPanelBase = ({
                             trigger={
                                 <IconButton
                                     variant="ghost"
-                                    size="md"
+                                    size={buttonSize}
                                     icon={<MoreIcon />}
                                     aria-label="Chat options"
                                 />
@@ -164,7 +168,7 @@ const AiChatsPanelBase = ({
                 onStartNew={startNew}
                 onChooseModel={chooseModel}
             />
-        </SidePanel>
+        </Frame>
     );
 };
 

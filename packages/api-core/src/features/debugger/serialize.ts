@@ -17,6 +17,12 @@ export interface ISerializeResult {
 const UNDEFINED = "#[Undefined value]";
 const CIRCULAR = "#[Circular]";
 const DEPTH_LIMIT = "#[Depth limit]";
+const NODE_LIMIT = "#[Node limit]";
+
+interface IWalkBudget {
+    /** Values walked so far, across the whole entry. */
+    nodes: number;
+}
 
 const isPlainValue = (value: unknown): boolean => {
     const type = typeof value;
@@ -42,8 +48,14 @@ const walk = (
     value: unknown,
     limits: IDebuggerLimits,
     seen: WeakSet<object>,
-    depth: number
+    depth: number,
+    budget: IWalkBudget
 ): unknown => {
+    budget.nodes++;
+    if (budget.nodes > limits.nodeCount) {
+        return NODE_LIMIT;
+    }
+
     if (value === undefined) {
         /**
          * Only reached for array elements and for a top-level payload. Object properties holding
@@ -122,7 +134,7 @@ const walk = (
     try {
         if (Array.isArray(value)) {
             const kept = value.slice(0, limits.arrayLength).map(item => {
-                return walk(item, limits, seen, depth + 1);
+                return walk(item, limits, seen, depth + 1, budget);
             });
             if (value.length > limits.arrayLength) {
                 kept.push(`…(${value.length - limits.arrayLength} more items)`);
@@ -138,8 +150,8 @@ const walk = (
                     break;
                 }
                 entries.push([
-                    walk(key, limits, seen, depth + 1),
-                    walk(item, limits, seen, depth + 1)
+                    walk(key, limits, seen, depth + 1, budget),
+                    walk(item, limits, seen, depth + 1, budget)
                 ]);
             }
             return { __type: "Map", entries };
@@ -152,13 +164,22 @@ const walk = (
                     items.push(`…(${value.size - limits.arrayLength} more items)`);
                     break;
                 }
-                items.push(walk(item, limits, seen, depth + 1));
+                items.push(walk(item, limits, seen, depth + 1, budget));
             }
             return { __type: "Set", items };
         }
 
         const result: Record<string, unknown> = {};
         for (const key of Object.keys(value)) {
+            /**
+             * Stop at the first key past the budget. Walking on would add one marker per remaining
+             * key, and an object with a million keys would still produce a million of them.
+             */
+            if (budget.nodes >= limits.nodeCount) {
+                result["…"] = NODE_LIMIT;
+                break;
+            }
+
             /**
              * A getter can throw. One bad property must not take down the whole entry, let alone the
              * request that is being observed.
@@ -182,7 +203,7 @@ const walk = (
                 continue;
             }
 
-            result[key] = walk(item, limits, seen, depth + 1);
+            result[key] = walk(item, limits, seen, depth + 1, budget);
         }
         return result;
     } finally {
@@ -201,7 +222,7 @@ export const serialize = (value: unknown, limits: IDebuggerLimits): ISerializeRe
     let json: string;
 
     try {
-        const walked = walk(value, limits, new WeakSet(), 0);
+        const walked = walk(value, limits, new WeakSet(), 0, { nodes: 0 });
         json = JSON.stringify(walked) ?? JSON.stringify(UNDEFINED);
     } catch (ex) {
         const message = ex instanceof Error ? ex.message : String(ex);

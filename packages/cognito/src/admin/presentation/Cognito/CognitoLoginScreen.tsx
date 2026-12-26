@@ -17,6 +17,7 @@ export interface CognitoLoginScreenProps {
     region: string;
     userPoolId: string;
     clientId: string;
+    domain?: string;
     children: React.ReactNode;
 }
 
@@ -27,7 +28,8 @@ export const CognitoLoginScreen = observer((props: CognitoLoginScreenProps) => {
         presenter.init({
             region: props.region,
             userPoolId: props.userPoolId,
-            clientId: props.clientId
+            clientId: props.clientId,
+            domain: props.domain
         });
     }, []);
 

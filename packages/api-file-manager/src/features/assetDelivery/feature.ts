@@ -13,6 +13,7 @@ import { PrivateFileAssetRequestResolverDecorator } from "./privateFiles/Private
 import { PrivateAuthenticatedAuthorizerImpl } from "./privateFiles/PrivateAuthenticatedAuthorizer.js";
 import { PrivateFilesAssetProcessorDecorator } from "./privateFiles/PrivateFilesAssetProcessor.js";
 import { PrivateAssetDeliveryRouteDefinition } from "./privateFiles/PrivateAssetDeliveryRouteDefinition.js";
+import { TemporaryUploadsAssetRequestResolverDecorator } from "./TemporaryUploadsAssetRequestResolver.js";
 
 export const AssetDeliveryFeature = createFeature({
     name: "AssetDelivery",
@@ -41,5 +42,8 @@ export const AssetDeliveryFeature = createFeature({
             container.register(PrivateAuthenticatedAuthorizerImpl);
             container.registerDecorator(PrivateFilesAssetProcessorDecorator);
         }
+
+        // Last, so it wraps the private files resolver too and sees every resolved key.
+        container.registerDecorator(TemporaryUploadsAssetRequestResolverDecorator);
     }
 });

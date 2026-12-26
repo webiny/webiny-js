@@ -105,6 +105,20 @@ export namespace Debugger {
     export type PayloadFactory = IDebugPayloadFactory;
 }
 
+export interface IConsoleCapture {
+    /**
+     * Runs `callback` with `console` calls logged to the given debugger's session.
+     */
+    run<T>(debuggerService: IDebugger, callback: () => T): T;
+}
+
+/** Logs `console` calls made during a request to that request's debug session. */
+export const ConsoleCapture = createAbstraction<IConsoleCapture>("ConsoleCapture");
+
+export namespace ConsoleCapture {
+    export type Interface = IConsoleCapture;
+}
+
 /** Delivers a finished debug session to a sink. */
 export const DebuggerTransport = createAbstraction<IDebuggerTransport>("DebuggerTransport");
 

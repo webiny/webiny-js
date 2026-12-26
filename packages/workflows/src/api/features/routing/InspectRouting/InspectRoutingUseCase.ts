@@ -1,0 +1,119 @@
+import { ReviewStepConfigReader } from "~/api/domain/workflow/ReviewStepConfigReader.js";
+import { RoutingTrace } from "~/api/domain/routing/RoutingTrace.js";
+import { RoutingCandidates } from "~/api/domain/routing/RoutingCandidates.js";
+import { Result } from "@webiny/feature/api";
+import { INSPECTION_CANDIDATE_LIMIT } from "~/api/constants.js";
+import { reviewStepConfigSchema } from "~/api/domain/workflow/reviewStepConfigSchema.js";
+import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
+import { RULE_TARGET_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
+import { RULES_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
+import { RULE_TARGET_TEAM_OUTSIDE_TEAMS_MESSAGE } from "~/api/domain/workflow/ruleErrorMessages.js";
+import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
+import type { RoutingEvaluation } from "~/api/domain/routing/types.js";
+import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluatorService/index.js";
+import { InspectRoutingUseCase as UseCase } from "./abstractions.js";
+
+class InspectRoutingUseCaseImpl implements UseCase.Interface {
+    constructor(private routing: RoutingEvaluatorService.Interface) {}
+
+    async execute(input: UseCase.Input): UseCase.Return {
+        const withoutTarget = ReviewStepConfigReader.ruleWithoutTarget(input.stepConfig);
+        if (withoutTarget) {
+            return Result.fail(
+                new WorkflowValidationError(ReviewStepConfigReader.ruleTargetMissingMessage(null), {
+                    field: RULE_TARGET_FIELD,
+                    ruleId: withoutTarget.ruleId
+                })
+            );
+        }
+
+        const parsed = reviewStepConfigSchema.safeParse(input.stepConfig);
+        if (!parsed.success) {
+            const [issue] = parsed.error.issues;
+            return Result.fail(
+                new WorkflowValidationError(
+                    `The step configuration is invalid: ${issue?.message ?? "unknown error"}`
+                )
+            );
+        }
+        const problem = ReviewStepConfigReader.problemIn(parsed.data);
+        if (problem?.type === "noTeams") {
+            return Result.fail(
+                new WorkflowValidationError(
+                    "The step configuration is invalid: the step needs at least one team."
+                )
+            );
+        }
+        if (problem?.type === "duplicateRuleId") {
+            return Result.fail(
+                new WorkflowValidationError(
+                    ReviewStepConfigReader.ruleIdDuplicateMessage(null, problem.ruleId),
+                    {
+                        field: RULES_FIELD
+                    }
+                )
+            );
+        }
+        if (problem?.type === "teamTargetOutsideTeams") {
+            return Result.fail(
+                new WorkflowValidationError(RULE_TARGET_TEAM_OUTSIDE_TEAMS_MESSAGE, {
+                    field: RULE_TARGET_FIELD,
+                    ruleId: problem.ruleId
+                })
+            );
+        }
+
+        let evaluated: Result<RoutingEvaluation, RoutingDependencyError>;
+        try {
+            evaluated = await this.routing.evaluate({
+                config: parsed.data,
+                model: input.model,
+                workflowId: null,
+                reviewId: null,
+                stepId: "",
+                requesterId: input.requesterId,
+                pickedUserId: null,
+                folder: input.folder ? { ...input.folder } : null,
+                read: { type: "folder", folderId: input.folder?.id ?? null },
+                now: input.now,
+                explain: true
+            });
+        } catch (error) {
+            return Result.fail(new RoutingDependencyError(error));
+        }
+        if (evaluated.isFail()) {
+            return Result.fail(evaluated.error);
+        }
+        const evaluation = evaluated.value;
+
+        const strategyOrder = evaluation.strategyOrder ?? [];
+        const firstCandidates = strategyOrder.slice(0, INSPECTION_CANDIDATE_LIMIT);
+        const candidateIds = firstCandidates.map(candidate => candidate.id);
+        const narrowedTeamId = RoutingCandidates.narrowedTeamId(
+            parsed.data.assignment.rules,
+            evaluation.ruleId
+        );
+
+        let owner: { id: string; displayName: string } | null = null;
+        if (evaluation.owner) {
+            owner = { id: evaluation.owner.id, displayName: evaluation.owner.displayName };
+        }
+
+        return Result.ok({
+            owner,
+            source: evaluation.source,
+            ruleId: evaluation.ruleId,
+            strategy: evaluation.strategy,
+            trace: RoutingTrace.inspection(evaluation.trace),
+            skipped: evaluation.skipped.map(item => ({ ...item })),
+            narrowedTeamId,
+            candidateIds,
+            candidateCount: strategyOrder.length
+        });
+    }
+}
+
+export const InspectRoutingUseCase = UseCase.createImplementation({
+    implementation: InspectRoutingUseCaseImpl,
+    dependencies: [RoutingEvaluatorService]
+});

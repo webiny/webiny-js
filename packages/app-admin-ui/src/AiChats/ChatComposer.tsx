@@ -12,7 +12,17 @@ export interface ChatComposerProps {
     /** What is answering, e.g. "AI assistant · claude-sonnet-4-5". */
     assistantLabel: string;
     onAsk: (question: string) => void;
+    /**
+     * Takes files the user drops on the question box or pastes into it. Absent, the box ignores
+     * them, and a dropped file does what the browser does with it.
+     */
+    onFiles?: (files: File[]) => void;
 }
+
+/** Whether a drag carries files, rather than text or a link. */
+const carriesFiles = (event: React.DragEvent): boolean => {
+    return Array.from(event.dataTransfer.types).includes("Files");
+};
 
 /**
  * Where the next question is typed. Enter asks, Shift+Enter starts a new line.
@@ -25,9 +35,11 @@ export const ChatComposer = ({
     busy,
     disabled,
     assistantLabel,
-    onAsk
+    onAsk,
+    onFiles
 }: ChatComposerProps) => {
     const [draft, setDraft] = useState("");
+    const [dragging, setDragging] = useState(false);
     const canAsk = !busy && !disabled && draft.trim().length > 0;
 
     const ask = () => {
@@ -49,6 +61,37 @@ export const ChatComposer = ({
         }
     };
 
+    // Text pastes as usual. Only a paste that holds files, such as a copied screenshot, is taken.
+    const onPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+        const files = Array.from(event.clipboardData.files);
+        if (!onFiles || files.length === 0) {
+            return;
+        }
+        event.preventDefault();
+        onFiles(files);
+    };
+
+    const onDragOver = (event: React.DragEvent<HTMLTextAreaElement>) => {
+        if (!onFiles || !carriesFiles(event)) {
+            return;
+        }
+        // Without this the browser opens the file instead of dropping it here.
+        event.preventDefault();
+        setDragging(true);
+    };
+
+    const onDrop = (event: React.DragEvent<HTMLTextAreaElement>) => {
+        setDragging(false);
+        const files = Array.from(event.dataTransfer.files);
+        if (!onFiles || files.length === 0) {
+            return;
+        }
+        event.preventDefault();
+        onFiles(files);
+    };
+
+    const placeholderNow = dragging ? "Drop the files to attach them" : placeholder;
+
     return (
         <>
             <TextareaPrimitive
@@ -61,9 +104,13 @@ export const ChatComposer = ({
                 forwardEventOnChange
                 onChange={event => setDraft(event.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={placeholder}
+                onPaste={onPaste}
+                onDragOver={onDragOver}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                placeholder={placeholderNow}
                 spellCheck={false}
-                className="resize-none"
+                className={dragging ? "resize-none border-accent-default" : "resize-none"}
             />
             <div className="flex items-center justify-end">
                 <Button

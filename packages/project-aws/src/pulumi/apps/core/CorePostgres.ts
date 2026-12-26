@@ -42,8 +42,9 @@ export interface CorePostgresParams {
     getEngineVersion?: () => pulumi.Input<string>;
     /*
      * Put before the name of every resource, so a project can have several clusters: none for the
-     * cluster of `<Infra.AuroraPostgres />`, `storage-<id>-` for each `<Infra.TenantStorage.AuroraPostgres>`.
-     * It is part of the resources' Pulumi names, so it can't change once a cluster is deployed.
+     * cluster of `<Infra.Core.AuroraPostgres />`, `storage-<id>-` for each
+     * `<Infra.TenantStorage.AuroraPostgres>`. It is part of the resources' Pulumi names, so it
+     * can't change once a cluster is deployed.
      */
     namePrefix?: string;
     /* What the secret and the database's AWS descriptions call it. Default: "the Webiny Postgres database". */
@@ -63,7 +64,7 @@ const assumeRolePolicy = (service: string) =>
     });
 
 /**
- * The Postgres database of a project with `<Infra.AuroraPostgres />`: an Aurora PostgreSQL 17
+ * The Postgres database of a project with `<Infra.Core.AuroraPostgres />`: an Aurora PostgreSQL 17
  * Serverless v2 cluster with a writer and `readers` reader instances, and its credentials in a
  * Secrets Manager secret (`{ username, password }`). With `rdsProxy`, an RDS Proxy in front of it,
  * which reads the same secret.

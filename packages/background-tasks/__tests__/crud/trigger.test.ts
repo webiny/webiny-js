@@ -18,6 +18,7 @@ import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { UpdateTaskUseCase } from "~/api/features/UpdateTask/index.js";
 import { CreateTaskUseCase } from "~/api/features/CreateTask/index.js";
+import { DeleteTaskUseCase } from "~/api/features/DeleteTask/index.js";
 import { BackgroundTaskPersistenceError } from "~/api/domain/errors.js";
 
 describe("tasks - trigger crud", () => {
@@ -305,5 +306,55 @@ describe("tasks - trigger crud", () => {
         expect(result.isFail()).toBeTrue();
         expect(result.error.code).toEqual("BackgroundTasks/Task/TriggerError");
         expect(result.error.message).toEqual("After-create handler failed.");
+    });
+
+    it("returns the task when storing its event response throws", async () => {
+        const throwingUpdate = (container: Container) => {
+            container.registerInstance(UpdateTaskUseCase, {
+                execute: async () => {
+                    throw new Error("After-update handler failed.");
+                }
+            });
+        };
+        const definitions = createMockTaskDefinitions();
+        const handler = useRawHandler({
+            plugins: [definitions, throwingUpdate]
+        });
+        const context = await handler.handle();
+
+        const result = await context.container
+            .resolve(TaskService)
+            .trigger({ definition: "myCustomTaskNumber1" });
+
+        expect(result.isOk()).toBeTrue();
+        expect(result.value).toMatchObject({ definitionId: "myCustomTaskNumber1" });
+    });
+
+    it("returns the transport's failure when deleting the unsent task throws", async () => {
+        const failingTransportAndDelete = (container: Container) => {
+            container.registerInstance(TaskTransport, {
+                send: async () => {
+                    throw new Error("Step function is unavailable.");
+                },
+                fetch: async () => null
+            });
+            container.registerInstance(DeleteTaskUseCase, {
+                execute: async () => {
+                    throw new Error("After-delete handler failed.");
+                }
+            });
+        };
+        const definitions = createMockTaskDefinitions();
+        const handler = useRawHandler({
+            plugins: [definitions, failingTransportAndDelete]
+        });
+        const context = await handler.handle();
+
+        const result = await context.container
+            .resolve(TaskService)
+            .trigger({ definition: "myCustomTaskNumber1" });
+
+        expect(result.isFail()).toBeTrue();
+        expect(result.error.message).toEqual("Step function is unavailable.");
     });
 });

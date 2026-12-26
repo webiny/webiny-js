@@ -25,6 +25,10 @@ const BITMAP_ONLY =
  * `PgStorageConfig.bitmapHints` false leaves the planner settings alone. RDS Proxy pins a client
  * to its database connection for the rest of the session after any SET, SET LOCAL included, so
  * behind a proxy the hints cost multiplexing (POC switch, to measure that against the plans).
+ * Supabase's Supavisor in transaction mode doesn't pin: `SET LOCAL` ends with the transaction, and
+ * the next client never sees it. The string must stay free of bind values: Postgres refuses several
+ * statements in one prepared statement. A session `SET` here would leak to other clients (see the
+ * transaction-pooler rules test in `api-core-sql`).
  */
 export interface IPageRow {
     entry_id: string;

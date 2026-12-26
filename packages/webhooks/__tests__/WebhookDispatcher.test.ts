@@ -104,7 +104,8 @@ describe("WebhookDispatcher", () => {
         await dispatcher.dispatch("product.entry.published", { entryId: "abc" });
 
         expect(listRepoMock).toHaveBeenCalledWith({
-            where: { enabled: true, events_contains: "product.entry.published" }
+            where: { enabled: true, events: "product.entry.published" },
+            after: undefined
         });
         expect(createDeliveryMock).toHaveBeenCalledTimes(2);
         expect(triggerMock).toHaveBeenCalledTimes(2);
@@ -187,6 +188,51 @@ describe("WebhookDispatcher", () => {
         await dispatcher.dispatch("product.entry.published", {});
 
         expect(triggerMock).not.toHaveBeenCalled();
+    });
+
+    it("reads every page of subscribed webhooks", async () => {
+        listRepoMock
+            .mockResolvedValueOnce(
+                Result.ok({
+                    items: [makeWebhook("wh-1", "shop-sync", ["product.entry.published"])],
+                    meta: { cursor: "page-2", hasMoreItems: true, totalCount: 2 }
+                })
+            )
+            .mockResolvedValueOnce(
+                Result.ok({
+                    items: [makeWebhook("wh-2", "erp-sync", ["product.entry.published"])],
+                    meta: { cursor: null, hasMoreItems: false, totalCount: 2 }
+                })
+            );
+
+        const dispatcher = container.resolve(WebhookDispatcher);
+
+        await dispatcher.dispatch("product.entry.published", { entryId: "abc" });
+
+        expect(listRepoMock).toHaveBeenCalledTimes(2);
+        expect(listRepoMock).toHaveBeenLastCalledWith({
+            where: { enabled: true, events: "product.entry.published" },
+            after: "page-2"
+        });
+        expect(createDeliveryMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not read the settings when no webhook is subscribed", async () => {
+        const settingsMock = vi.fn();
+        container.registerInstance(GetWebhookSettingsRepository, { execute: settingsMock });
+        listRepoMock.mockResolvedValue(
+            Result.ok({
+                items: [],
+                meta: { cursor: null, hasMoreItems: false, totalCount: 0 }
+            })
+        );
+
+        const dispatcher = container.resolve(WebhookDispatcher);
+
+        await dispatcher.dispatch("product.entry.published", {});
+
+        expect(settingsMock).not.toHaveBeenCalled();
+        expect(createDeliveryMock).not.toHaveBeenCalled();
     });
 
     it("skips when event name is not registered", async () => {

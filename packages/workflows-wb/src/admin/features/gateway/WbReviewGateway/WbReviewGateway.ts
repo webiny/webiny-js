@@ -1,0 +1,149 @@
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import type { ReviewTarget } from "@webiny/workflows/admin/review/domain/types.js";
+import type { ReviewDto } from "@webiny/workflows/admin/review/gateway/dto.js";
+import type { ReviewEnvelope } from "@webiny/workflows/admin/review/gateway/dto.js";
+import type { ReviewListEnvelope } from "@webiny/workflows/admin/review/gateway/dto.js";
+import type { ReviewWithFlagsDto } from "@webiny/workflows/admin/review/gateway/dto.js";
+import type { StepCandidateDto } from "@webiny/workflows/admin/review/gateway/dto.js";
+import type { WorkflowDto } from "@webiny/workflows/admin/review/gateway/dto.js";
+import type { CancelForDeleteParams } from "@webiny/workflows/admin/review/appGateway/IReviewAppGateway.js";
+import type { ListReviewsParams } from "@webiny/workflows/admin/review/appGateway/IReviewAppGateway.js";
+import type { ListStepCandidatesParams } from "@webiny/workflows/admin/review/appGateway/IReviewAppGateway.js";
+import type { RequestReviewParams } from "@webiny/workflows/admin/review/appGateway/IReviewAppGateway.js";
+import type { WorkflowAppKind } from "@webiny/workflows/admin/domain/WorkflowAppKind.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
+import { ReviewAppGateway as GatewayAbstraction } from "@webiny/workflows/admin/review/appGateway/abstractions.js";
+import { WbPageNamespace } from "~/shared/WbPageNamespace.js";
+import type { WbOperationResponse } from "../graphql/WbOperationResponse.js";
+import type { BlockingReviewDto } from "@webiny/workflows/admin/review/gateway/dto.js";
+import { CANCEL_WEBSITE_BUILDER_PAGE_REVIEWS_FOR_DELETE } from "../graphql/cancelWebsiteBuilderPageReviewsForDelete.js";
+import { GET_WEBSITE_BUILDER_PAGE_TARGET_REVIEW } from "../graphql/getWebsiteBuilderPageTargetReview.js";
+import { LIST_WEBSITE_BUILDER_PAGE_REVIEWS } from "../graphql/listWebsiteBuilderPageReviews.js";
+import { LIST_WEBSITE_BUILDER_PAGE_STEP_CANDIDATES } from "../graphql/listWebsiteBuilderPageStepCandidates.js";
+import { LIST_WEBSITE_BUILDER_PAGE_WORKFLOWS } from "../graphql/listWebsiteBuilderPageWorkflows.js";
+import { REQUEST_WEBSITE_BUILDER_PAGE_REVIEW } from "../graphql/requestWebsiteBuilderPageReview.js";
+
+class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
+    public readonly app: WorkflowAppKind = "wb";
+
+    constructor(private client: MainGraphQLClient.Interface) {}
+
+    canHandle(namespace: string): boolean {
+        return namespace === WB_PAGE_NAMESPACE;
+    }
+
+    async listWorkflows(): Promise<ReviewEnvelope<WorkflowDto[]>> {
+        const response = await this.client.execute<
+            WbOperationResponse<"listWebsiteBuilderPageWorkflows", ReviewEnvelope<WorkflowDto[]>>
+        >({
+            query: LIST_WEBSITE_BUILDER_PAGE_WORKFLOWS
+        });
+
+        return response.websiteBuilder.listWebsiteBuilderPageWorkflows;
+    }
+
+    async getTargetReview(
+        target: ReviewTarget
+    ): Promise<ReviewEnvelope<ReviewWithFlagsDto | null>> {
+        WbPageNamespace.assert(target.namespace);
+
+        const response = await this.client.execute<
+            WbOperationResponse<
+                "getWebsiteBuilderPageTargetReview",
+                ReviewEnvelope<ReviewWithFlagsDto | null>
+            >
+        >({
+            query: GET_WEBSITE_BUILDER_PAGE_TARGET_REVIEW,
+            variables: { revisionId: target.targetRevisionId }
+        });
+
+        return response.websiteBuilder.getWebsiteBuilderPageTargetReview;
+    }
+
+    async listStepCandidates(
+        params: ListStepCandidatesParams
+    ): Promise<ReviewEnvelope<StepCandidateDto[]>> {
+        WbPageNamespace.assert(params.target.namespace);
+
+        const response = await this.client.execute<
+            WbOperationResponse<
+                "listWebsiteBuilderPageStepCandidates",
+                ReviewEnvelope<StepCandidateDto[]>
+            >
+        >({
+            query: LIST_WEBSITE_BUILDER_PAGE_STEP_CANDIDATES,
+            variables: {
+                workflowId: params.workflowId,
+                stepId: params.stepId,
+                revisionId: params.target.targetRevisionId
+            }
+        });
+
+        return response.websiteBuilder.listWebsiteBuilderPageStepCandidates;
+    }
+
+    async listReviews(params: ListReviewsParams): Promise<ReviewListEnvelope> {
+        const response = await this.client.execute<
+            WbOperationResponse<"listWebsiteBuilderPageReviews", ReviewListEnvelope>
+        >({
+            query: LIST_WEBSITE_BUILDER_PAGE_REVIEWS,
+            variables: {
+                scope: params.scope,
+                where: {
+                    titleContains: params.where.titleContains,
+                    state: params.where.state
+                },
+                sort: params.sort,
+                limit: params.limit,
+                after: params.after
+            }
+        });
+
+        return response.websiteBuilder.listWebsiteBuilderPageReviews;
+    }
+
+    async requestReview(params: RequestReviewParams): Promise<ReviewEnvelope<ReviewDto>> {
+        WbPageNamespace.assert(params.target.namespace);
+
+        const response = await this.client.execute<
+            WbOperationResponse<"requestWebsiteBuilderPageReview", ReviewEnvelope<ReviewDto>>
+        >({
+            query: REQUEST_WEBSITE_BUILDER_PAGE_REVIEW,
+            variables: {
+                revisionId: params.target.targetRevisionId,
+                picks: params.picks
+            }
+        });
+
+        return response.websiteBuilder.requestWebsiteBuilderPageReview;
+    }
+
+    async listBlockingReviews(): Promise<ReviewEnvelope<BlockingReviewDto[]>> {
+        return { data: [], error: null };
+    }
+
+    async cancelForDelete(params: CancelForDeleteParams): Promise<ReviewEnvelope<ReviewDto[]>> {
+        WbPageNamespace.assert(params.namespace);
+
+        const response = await this.client.execute<
+            WbOperationResponse<
+                "cancelWebsiteBuilderPageReviewsForDelete",
+                ReviewEnvelope<ReviewDto[]>
+            >
+        >({
+            query: CANCEL_WEBSITE_BUILDER_PAGE_REVIEWS_FOR_DELETE,
+            variables: {
+                pageId: params.targetId,
+                revisionId: params.targetRevisionId,
+                action: params.action
+            }
+        });
+
+        return response.websiteBuilder.cancelWebsiteBuilderPageReviewsForDelete;
+    }
+}
+
+export const WbReviewGateway = GatewayAbstraction.createImplementation({
+    implementation: WbReviewGatewayImpl,
+    dependencies: [MainGraphQLClient]
+});

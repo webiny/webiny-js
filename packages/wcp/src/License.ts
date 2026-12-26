@@ -2,6 +2,7 @@ import { getWcpProjectEnvironment } from "./getWcpProjectEnvironment.js";
 import type { DecryptedWcpProjectLicense, ILicense, WcpProject } from "./types.js";
 import { getWcpProjectLicense } from "./licenses.js";
 import { NullLicense } from "./NullLicense.js";
+import { ProjectStatus } from "./ProjectStatus.js";
 import type { WCP_FEATURE_LABEL } from "./index.js";
 
 export class License implements ILicense {
@@ -137,6 +138,10 @@ export class License implements ILicense {
         return this.license.package.features.aiPowerups?.options?.adminAssistant === true;
     }
 
+    canUseAiMcp(): boolean {
+        return this.license.package.features.aiPowerups?.options?.mcp === true;
+    }
+
     canUseAiEntryGeneration(): boolean {
         return this.license.package.features.aiPowerups?.options?.cms?.entryGeneration === true;
     }
@@ -161,6 +166,7 @@ export class License implements ILicense {
             this.canUseAiPageTranslation() ||
             this.canUseAiLexicalGeneration() ||
             this.canUseAiAdminAssistant() ||
+            this.canUseAiMcp() ||
             this.canUseAiEntryGeneration() ||
             this.canUseAiEntryComparison() ||
             this.canUseAiEntryTranslation()
@@ -197,5 +203,10 @@ export class License implements ILicense {
      */
     canUseLanguages(): boolean {
         return this.canUseFeature("multiTenancy");
+    }
+
+    getProjectStatus(): ProjectStatus {
+        const feature = this.license.package?.features?.status;
+        return ProjectStatus.fromFeature(feature);
     }
 }

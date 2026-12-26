@@ -22,7 +22,6 @@
     "@webiny/api-core": "0.0.0",
     "@webiny/api-file-manager-standalone": "0.0.0",
     "@webiny/api-graphql": "0.0.0",
-    "@webiny/api-headless-cms-bulk-actions-standalone": "0.0.0",
     "@webiny/api-kernel-core": "0.0.0",
     "@webiny/api-object-storage": "0.0.0",
     "@webiny/api-scheduler": "0.0.0",

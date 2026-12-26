@@ -8,7 +8,10 @@ name: 💬 PR Command - Alpha Release
     types:
       - created
 concurrency:
-  group: alpha-release-${{ github.event.issue.number }}
+  group: >-
+    ${{ github.event.issue.pull_request && (github.event.comment.body ==
+    '/alpha' || startsWith(github.event.comment.body, '/alpha ')) &&
+    format('alpha-release-{0}', github.event.issue.number) || github.run_id }}
   cancel-in-progress: true
 jobs:
   checkComment:
@@ -59,6 +62,7 @@ jobs:
             Alpha release has been initiated (for more information, click
             [here](https://github.com/webiny/webiny-js/actions/runs/${{
             github.run_id }})). :sparkles:
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -163,10 +167,6 @@ jobs:
       - prBranch
       - build
     name: NPM release (alpha)
-    permissions:
-      contents: read
-      actions: write
-      pull-requests: write
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
@@ -238,7 +238,7 @@ jobs:
       - name: Report alpha on PR
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           ALPHA_VERSION: ${{ steps.release.outputs.alpha-version }}
@@ -313,3 +313,6 @@ jobs:
             --data "{\"text\":\"${MSG}\"}" \
             "$SLACK_RELEASE_CHANNEL_WEBHOOK"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write

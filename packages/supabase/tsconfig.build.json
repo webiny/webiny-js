@@ -1,0 +1,51 @@
+{
+  "extends": "../../tsconfig.build.json",
+  "include": ["src"],
+  "references": [
+    { "path": "../api-aco-pg/tsconfig.build.json" },
+    { "path": "../api-core-sql/tsconfig.build.json" },
+    { "path": "../api-headless-cms-pg/tsconfig.build.json" },
+    { "path": "../feature/tsconfig.build.json" },
+    { "path": "../project/tsconfig.build.json" },
+    { "path": "../project-extensions-aws/tsconfig.build.json" },
+    { "path": "../project-extensions-standalone/tsconfig.build.json" },
+    { "path": "../api-core/tsconfig.build.json" },
+    { "path": "../handler/tsconfig.build.json" },
+    { "path": "../project-aws/tsconfig.build.json" },
+    { "path": "../project-standalone/tsconfig.build.json" },
+    { "path": "../pulumi/tsconfig.build.json" }
+  ],
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "declarationDir": "./dist",
+    "paths": {
+      "~/*": ["./src/*"],
+      "~tests/*": ["./__tests__/*"],
+      "@webiny/api-aco-pg/*": ["../api-aco-pg/src/*"],
+      "@webiny/api-aco-pg": ["../api-aco-pg/src"],
+      "@webiny/api-core-sql/*": ["../api-core-sql/src/*"],
+      "@webiny/api-core-sql": ["../api-core-sql/src"],
+      "@webiny/api-headless-cms-pg/*": ["../api-headless-cms-pg/src/*"],
+      "@webiny/api-headless-cms-pg": ["../api-headless-cms-pg/src"],
+      "@webiny/feature/*": ["../feature/src/*"],
+      "@webiny/feature": ["../feature/src"],
+      "@webiny/project/*": ["../project/src/*"],
+      "@webiny/project": ["../project/src"],
+      "@webiny/project-extensions-aws/*": ["../project-extensions-aws/src/*"],
+      "@webiny/project-extensions-aws": ["../project-extensions-aws/src"],
+      "@webiny/project-extensions-standalone/*": ["../project-extensions-standalone/src/*"],
+      "@webiny/project-extensions-standalone": ["../project-extensions-standalone/src"],
+      "@webiny/api-core/*": ["../api-core/src/*"],
+      "@webiny/api-core": ["../api-core/src"],
+      "@webiny/handler/*": ["../handler/src/*"],
+      "@webiny/handler": ["../handler/src"],
+      "@webiny/project-aws/*": ["../project-aws/src/*"],
+      "@webiny/project-aws": ["../project-aws/src"],
+      "@webiny/project-standalone/*": ["../project-standalone/src/*"],
+      "@webiny/project-standalone": ["../project-standalone/src"],
+      "@webiny/pulumi/*": ["../pulumi/src/*"],
+      "@webiny/pulumi": ["../pulumi/src"]
+    }
+  }
+}

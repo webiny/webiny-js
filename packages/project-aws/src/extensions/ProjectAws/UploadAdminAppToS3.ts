@@ -50,6 +50,14 @@ class UploadAdminAppToS3Impl implements AdminAfterDeploy.Interface {
                     value: "no-cache, no-store, must-revalidate"
                 },
                 {
+                    /*
+                     * The admin's per-environment values: the URL stays, the values change. The
+                     * browser keeps its copy and revalidates it with the ETag S3 sets.
+                     */
+                    pattern: /config\.json/,
+                    value: "no-cache"
+                },
+                {
                     pattern: /robots\.txt/,
                     value: "no-cache, no-store, must-revalidate"
                 },

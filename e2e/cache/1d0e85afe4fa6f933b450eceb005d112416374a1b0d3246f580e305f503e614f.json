@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-04T11:42:56.179Z",
+  "createdAt": "2026-12-25T02:12:48.440Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry \"E2E tenant 1796384556737\" was saved. The URL now has an entry id (?id=6b12a72e4eed1f33d9004367#0001) and the form heading shows the tenant name. I didn't see a confirmation toast, so the saved entry id is the evidence.",
+    "summary": "The tenant \"E2E tenant 1798164749150\" was saved. The URL now carries an entry id (id=6b2dd10e011f7d3833371678#0001), the heading shows the tenant name, and the Name and Description fields hold the entered values.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b12a72e4eed1f33d9004367%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b2dd10e011f7d3833371678%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -127,7 +127,7 @@
         "name": "New Entry"
       }
     ],
-    "endWaitMs": 10098,
+    "endWaitMs": 10097,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

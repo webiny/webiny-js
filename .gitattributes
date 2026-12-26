@@ -37,3 +37,6 @@ Procfile text
 
 *.gitattributes text
 *.gitignore text
+
+# Written by `yarn webiny sync-dependencies`; reviewers and GitHub skip it.
+packages/dependency-versions/references.json linguist-generated
