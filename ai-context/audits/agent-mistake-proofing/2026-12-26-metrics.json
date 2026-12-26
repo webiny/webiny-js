@@ -1,0 +1,14 @@
+{
+  "commit": "bed7f7db26",
+  "duplicateSrcFiles": { "groups": 36, "files": 75 },
+  "testSkipsAndTodos": 31,
+  "cmsFilesImportingCrud": 19,
+  "useSnackbarFiles": 41,
+  "useToastFiles": 60,
+  "containerResolveCallsInSrc": 789,
+  "anyInSrc": 1765,
+  "tsExpectError": 217,
+  "testFilesUnderTestsDirs": 1677,
+  "codeStyleRuleBytes": 62967,
+  "pushSuccessLast50": "8 of 50"
+}
