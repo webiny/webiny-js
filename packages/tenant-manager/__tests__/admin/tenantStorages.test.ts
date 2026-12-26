@@ -16,6 +16,7 @@ import { TenantStorageListPresenter as ListImpl } from "~/admin/TenantStorages/T
 import { TenantStorageFormModifier } from "~/admin/TenantStorages/TenantStorageFormModifier.js";
 import { PER_TENANT_STORAGE_FLAG, TENANT_MODEL_ID } from "~/shared/constants.js";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
+import { TenantContext } from "@webiny/app-admin/features/tenancy/abstractions.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry, CmsModel } from "@webiny/app-headless-cms/types.js";
@@ -80,6 +81,7 @@ const createStorages = (answers: TenantStoragesData[], { flagOn = true } = {}) =
     return {
         list: container.resolve(TenantStorageListPresenter),
         repository: container.resolve(TenantStoragesRepository),
+        featureFlags,
         calls: () => calls,
         turnFlagOn: () => runInAction(() => (flags.perTenantStorage = true))
     };
@@ -151,7 +153,11 @@ describe("Tenant Manager — installing a tenant", () => {
             values: { isInstalled: false, ...values }
         }) as unknown as CmsContentEntry;
 
-    const install = async (tenantId: string, entries: CmsContentEntry[], withStorages = true) => {
+    const install = async (
+        tenantId: string,
+        entries: CmsContentEntry[],
+        { flagOn = true, currentTenant = "root", answer = firstAnswer } = {}
+    ) => {
         const cache = new ListCache<CmsContentEntry>("entryId");
         cache.setItems(entries);
         const installed: string[] = [];
@@ -163,17 +169,21 @@ describe("Tenant Manager — installing a tenant", () => {
             }
         });
         container.registerInstance(ContentEntriesCacheProvider, { get: () => cache });
-        if (withStorages) {
-            const { repository } = createStorages([firstAnswer]);
-            container.registerInstance(TenantStoragesRepository, repository);
-        }
+        const { repository, featureFlags, calls } = createStorages([answer], { flagOn });
+        container.registerInstance(TenantStoragesRepository, repository);
+        container.registerInstance(FeatureFlagsService, featureFlags);
+        container.registerInstance(TenantContext, {
+            getCurrentTenant: () => currentTenant,
+            setTenant: () => {},
+            onTenantChange: () => () => {}
+        });
         container.register(InstallRepositoryImpl);
 
         await container.resolve(InstallTenantRepository).execute(tenantId);
-        return { installed, entry: cache.getItem(item => item.entryId === tenantId)! };
+        return { installed, calls, entry: cache.getItem(item => item.entryId === tenantId)! };
     };
 
-    it("shows the installed tenant's storage on its entry, without loading the storages again", async () => {
+    it("shows the installed tenant's storage on its entry", async () => {
         const { installed, entry: acme } = await install("acme", [
             entry("acme", { extensions: { storage: "local-pg" } }),
             entry("other", { extensions: { storage: "default" } })
@@ -188,7 +198,8 @@ describe("Tenant Manager — installing a tenant", () => {
     });
 
     it("shows root's tenant with no storage on the default one", async () => {
-        const { entry: acme } = await install("acme", [entry("acme", { extensions: {} })]);
+        const { calls, entry: acme } = await install("acme", [entry("acme", { extensions: {} })]);
+        expect(calls()).toBe(1);
         expect(acme.values.extensions.storage).toBe("default");
     });
 
@@ -200,9 +211,53 @@ describe("Tenant Manager — installing a tenant", () => {
         expect(child.values.extensions.storage).toBe("local-pg");
     });
 
+    it("keeps the entry's storage when its creator isn't in the list", async () => {
+        const { calls, entry: child } = await install("client-a-one", [
+            entry("client-a-one", { parent: "client-a", extensions: { storage: "local-pg" } })
+        ]);
+        expect(calls()).toBe(0);
+        expect(child.values.extensions.storage).toBe("local-pg");
+    });
+
+    it("doesn't ask for the storages outside root, where the API refuses to list them", async () => {
+        const { calls, entry: child } = await install(
+            "client-a-one",
+            [
+                entry("client-a", { isInstalled: true, extensions: {} }),
+                entry("client-a-one", { parent: "client-a", extensions: {} })
+            ],
+            { currentTenant: "client-a" }
+        );
+        expect(calls()).toBe(0);
+        expect(child.values).toMatchObject({ isInstalled: true, extensions: { storage: null } });
+    });
+
+    it("shows the picked storage when the default one couldn't be loaded", async () => {
+        const { entry: acme } = await install(
+            "acme",
+            [entry("acme", { extensions: { storage: "local-pg" } })],
+            { answer: { storages: [] } }
+        );
+        expect(acme.values).toMatchObject({
+            isInstalled: true,
+            extensions: { storage: "local-pg" }
+        });
+    });
+
+    it("names no storage when none is picked and the default one couldn't be loaded", async () => {
+        const { entry: acme } = await install("acme", [entry("acme", { extensions: {} })], {
+            answer: { storages: [] }
+        });
+        expect(acme.values).toMatchObject({ isInstalled: true, extensions: { storage: null } });
+    });
+
     it("leaves the entry's storage alone without perTenantStorage", async () => {
-        const { entry: acme } = await install("acme", [entry("acme", { extensions: {} })], false);
-        expect(acme.values).toMatchObject({ isInstalled: true, extensions: {} });
+        const { calls, entry: acme } = await install("acme", [entry("acme", { extensions: {} })], {
+            flagOn: false
+        });
+        expect(calls()).toBe(0);
+        expect(acme.values.isInstalled).toBe(true);
+        expect(acme.values.extensions).toEqual({});
     });
 });
 

@@ -18,7 +18,11 @@ import {
     SqlSchemaSetupRunner,
     type ISqlSchemaSetupRequest
 } from "@webiny/api-core-sql";
-import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import {
+    DefaultTenantStorageRetiredError,
+    TenantStorageBackend
+} from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { createPgStorage } from "~/index.js";
@@ -53,6 +57,13 @@ const startPglite = async () => {
     };
 
     return { knex, port, stop };
+};
+
+/* The transport's root, as far as the storages go: it says which one is the default. */
+const createRoot = (): Container => {
+    const root = new Container();
+    root.register(TenantStorages).inSingletonScope();
+    return root;
 };
 
 /*
@@ -233,7 +244,7 @@ describe("createPgStorage", () => {
         pglite = await startPglite();
         const extra = await startPglite();
         try {
-            const root = new Container();
+            const root = createRoot();
             createPgStorage({ knex: pglite.knex }).register(root);
             createPgStorage({ knex: extra.knex, id: "pg-2", tableNamePrefix: "e" }).register(root);
             const setupConnections: Record<string, Knex[]> = {};
@@ -274,6 +285,76 @@ describe("createPgStorage", () => {
         }
     });
 
+    describe("a tenant storage marked as the default one", () => {
+        afterEach(() => vi.unstubAllEnvs());
+
+        it("registers what a main storage does, under its own id", async () => {
+            const setLoader = vi.spyOn(ServiceDiscovery, "setLoader");
+            pglite = await startPglite();
+            const root = new Container();
+
+            const storage = createPgStorage({
+                knex: pglite.knex,
+                id: "main",
+                label: "Postgres main",
+                isDefault: true
+            });
+            storage.register(root);
+
+            expect(storage).toMatchObject({ id: "main", isDefault: true });
+            expect(root.resolve(KnexClient).client).toBe(pglite.knex);
+            expect(root.resolveAll(RequestStorage)).toHaveLength(1);
+            expect(setLoader).toHaveBeenCalledTimes(1);
+            expect(root.resolve(TenantStorageBackend)).toMatchObject({
+                id: "main",
+                label: "Postgres main",
+                type: "postgres",
+                isDefault: true,
+                // Its tenants always had their storage recorded.
+                holdsUnrecordedTenants: false
+            });
+        });
+
+        it("sets itself up first, on its own settings: never the WEBINY_PG_* ones", async () => {
+            // Settings of a main storage, none of which works here.
+            vi.stubEnv("WEBINY_PG_SCHEMA", "schema_of_a_main_storage");
+            vi.stubEnv("WEBINY_PG_SETUP_HOST", "main-storage.invalid");
+            vi.stubEnv("WEBINY_PG_SETUP_USER", "main_storage_owner");
+            pglite = await startPglite();
+            const extra = await startPglite();
+            try {
+                const root = createRoot();
+                // Registered last, set up first.
+                createPgStorage({ knex: extra.knex, id: "eu" }).register(root);
+                createPgStorage({ knex: pglite.knex, id: "main", isDefault: true }).register(root);
+
+                const results = await runSqlSchemaSetups({
+                    root,
+                    request: {
+                        async register(container, options) {
+                            await registerStorages.register(container, options);
+                            container.register(CmsStep);
+                        }
+                    }
+                });
+
+                expect(results.map(result => result.storage)).toEqual(["main", "eu"]);
+                expect(await listTables(pglite.knex)).toContain("webiny_core_tenants");
+                expect(await listTables(extra.knex)).toContain("webiny_core_tenants");
+            } finally {
+                await extra.stop();
+            }
+        });
+
+        it("can't be retired", async () => {
+            pglite = await startPglite();
+            const { knex } = pglite;
+            expect(() =>
+                createPgStorage({ knex, id: "main", isDefault: true, retired: true })
+            ).toThrow(new DefaultTenantStorageRetiredError("main"));
+        });
+    });
+
     /*
      * A database behind a transaction-mode pooler: the server takes requests on one connection, as
      * the app's role, and sets the schema up on another (the session port, as the schema's owner).
@@ -295,7 +376,7 @@ describe("createPgStorage", () => {
                 const destroy = vi.spyOn(setup.knex, "destroy");
                 const storageQueries: string[] = [];
                 pglite.knex.on("query", (query: { sql: string }) => storageQueries.push(query.sql));
-                const root = new Container();
+                const root = createRoot();
                 createPgStorage({ knex: pglite.knex, setupKnex: () => setup.knex }).register(root);
 
                 const seen: Knex[] = [];
@@ -313,7 +394,7 @@ describe("createPgStorage", () => {
 
         it("runs on the connection the caller hands it, even with `setupKnex`", async () => {
             pglite = await startPglite();
-            const root = new Container();
+            const root = createRoot();
             const setupKnex = vi.fn(() => pglite!.knex);
             createPgStorage({ knex: pglite.knex, setupKnex }).register(root);
 
@@ -346,7 +427,7 @@ describe("createPgStorage", () => {
                 vi.stubEnv(name, value);
             }
             try {
-                const root = new Container();
+                const root = createRoot();
                 createPgStorage({ knex: pglite.knex }).register(root);
 
                 const seen: Knex[] = [];
@@ -366,7 +447,7 @@ describe("createPgStorage", () => {
             pglite = await startPglite();
             vi.stubEnv("WEBINY_PG_SETUP_PORT", "1");
             try {
-                const root = new Container();
+                const root = createRoot();
                 createPgStorage({ knex: pglite.knex, id: "pg-2" }).register(root);
 
                 const seen: Knex[] = [];

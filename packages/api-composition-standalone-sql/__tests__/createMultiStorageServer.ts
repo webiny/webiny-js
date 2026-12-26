@@ -63,12 +63,17 @@ export const startPglite = async (): Promise<StartedPglite> => {
 };
 
 export interface CreateMultiStorageServerOptions {
-    /** The default storage, root's: the SQL test preset's SQLite, or a PGlite of its own. */
-    defaultStorage: "sqlite" | "pglite";
+    /**
+     * The main storage, root's: the SQL test preset's SQLite, or a PGlite of its own. `null`: none,
+     * as a project with tenant storages only has it.
+     */
+    defaultStorage: "sqlite" | "pglite" | null;
     /** The ids of the extra storages, each a PGlite of its own. */
     extraStorages: string[];
     /** The ids of the extra storages that are retired. */
     retired?: string[];
+    /** The extra storage marked as the default one. */
+    flagged?: string;
     /**
      * Builds an extra storage on its database. Default: `createPgStorage` on the database's own
      * connection.
@@ -135,13 +140,13 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
         started.push(database);
         return database;
     };
-    let storage: SqlStorage;
+    let storage: SqlStorage | undefined;
     if (options.defaultStorage === "pglite") {
         const database = await openDatabase("default");
         pglites.default = database;
         connections.default = database.knex;
         storage = createPgStorage({ knex: database.knex });
-    } else {
+    } else if (options.defaultStorage === "sqlite") {
         connections.default = globalThis.__testKnex;
         storage = createSqliteStorage({ knex: globalThis.__testKnex });
     }
@@ -155,7 +160,8 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
                 knex: database.knex,
                 id,
                 label: `PGlite ${id}`,
-                retired: retired.has(id)
+                retired: retired.has(id),
+                isDefault: id === options.flagged
             });
         });
     for (const id of options.extraStorages) {

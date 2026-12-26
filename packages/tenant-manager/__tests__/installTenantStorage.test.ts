@@ -3,6 +3,7 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantStoragesImpl } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { CreateAndInstallTenantUseCase } from "~/api/features/CreateAndInstallTenant/abstractions.js";
 import CreateAndInstallTenantUseCaseImpl from "~/api/features/CreateAndInstallTenant/CreateAndInstallTenantUseCase.js";
@@ -11,7 +12,16 @@ import { UpdateTenantUseCase } from "~/api/features/UpdateTenant/abstractions.js
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { Tenant } from "~/shared/Tenant.js";
 
-const STORAGES = ["default", "local-pg"];
+const STORAGES: Tenancy.TenantStorageBackend.Interface[] = [
+    Tenancy.createDefaultTenantStorageBackend(),
+    {
+        id: "local-pg",
+        label: "Local Postgres",
+        type: "postgres",
+        isDefault: false,
+        registerScope: () => {}
+    }
+];
 
 interface Params {
     parent: string;
@@ -64,9 +74,7 @@ const install = async ({ parent, pickedStorage, records = {} }: Params) => {
     container.registerInstance(IdentityContext, {
         withoutAuthorization: <T>(cb: () => Promise<T>) => cb()
     } as any);
-    container.registerInstance(Tenancy.TenantStorages, {
-        get: (id: string) => (STORAGES.includes(id) ? { id, retired: false } : undefined)
-    } as any);
+    container.registerInstance(Tenancy.TenantStorages, new TenantStoragesImpl(STORAGES));
     container.registerInstance(FeatureFlags, { get: () => ({ isEnabled: () => true }) } as any);
     container.register(CreateAndInstallTenantUseCaseImpl);
 

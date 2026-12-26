@@ -29,7 +29,7 @@ const createStorage = (settings: Tenant["settings"]) => {
         warn,
         recording: new StorageRecordingTenancyStorageOperations({
             storage,
-            defaultStorage: TenantStorageId.from("default"),
+            unrecordedStorage: TenantStorageId.from("default"),
             logger
         })
     };

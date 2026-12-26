@@ -28,6 +28,7 @@ import {
 import { TenantStorageId } from "~/features/tenancy/TenantStorages/index.js";
 import { TenantStorageBackend } from "~/features/tenancy/TenantStorages/index.js";
 import { TenantStorages } from "~/features/tenancy/TenantStorages/index.js";
+import { TenantStorageNotRecordedError } from "~/features/tenancy/TenantStorages/index.js";
 import { createDefaultTenantStorageBackend } from "~/features/tenancy/TenantStorages/index.js";
 import { TenancyStorageOperations } from "~/features/tenancy/shared/storageOperations.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
@@ -185,14 +186,19 @@ const DefaultStorageDecorator = ProbeService.createDecorator({
 
 interface FakeStorage {
     id: string;
+    isDefault: boolean;
     tenancy: InMemoryTenancy;
     keyValue: InMemoryKeyValue;
     /** How many scopes the storage's backend registered into: its connection is opened there. */
     scopes: number;
 }
 
-const createFakeStorage = (id: string, tenancy: InMemoryTenancy): FakeStorage => {
-    return { id, tenancy, keyValue: new InMemoryKeyValue(), scopes: 0 };
+const createFakeStorage = (
+    id: string,
+    tenancy: InMemoryTenancy,
+    isDefault = false
+): FakeStorage => {
+    return { id, isDefault, tenancy, keyValue: new InMemoryKeyValue(), scopes: 0 };
 };
 
 /**
@@ -212,18 +218,26 @@ const createBackend = (
         }));
         container.registerInstance(ProbeEventHandler, { storage: storage.id });
         container.registerInstance(ProbeTask, { storage: storage.id });
-        if (storage.id === "default") {
+        if (storage.isDefault) {
             container.registerDecorator(DefaultStorageDecorator);
         }
     };
 
-    if (storage.id === "default") {
+    if (storage.isDefault) {
+        // A main storage has no id of its own.
+        const id = storage.id === "default" ? undefined : storage.id;
         return {
-            ...createDefaultTenantStorageBackend({ type: "fake" }),
+            ...createDefaultTenantStorageBackend({ id, type: "fake" }),
             registerScope: registerCore
         };
     }
-    return { id: storage.id, label: "Other", type: "fake", registerScope: registerCore };
+    return {
+        id: storage.id,
+        label: "Other",
+        type: "fake",
+        isDefault: false,
+        registerScope: registerCore
+    };
 };
 
 interface ProbeContext {
@@ -236,6 +250,8 @@ type Probe = (ctx: ProbeContext) => Promise<unknown>;
 const createProbeHandler = (
     options: {
         tenants?: Tenant[];
+        /** The default storage's id: a tenant storage's, marked as the default. Default: a main storage. */
+        defaultId?: string;
         /** Runs while each scope registers, after the core features. */
         onRegister?: (scope: Container) => Promise<void>;
     } = {}
@@ -253,7 +269,7 @@ const createProbeHandler = (
         log
     );
     const storages = {
-        default: createFakeStorage("default", tenancy),
+        default: createFakeStorage(options.defaultId ?? "default", tenancy, true),
         // Never read: tenant records are root's data, on the default storage.
         other: createFakeStorage("other", new InMemoryTenancy([], log))
     };
@@ -565,5 +581,95 @@ describe("Per-tenant storage", () => {
             { id: "root", isInstalled: false },
             { id: "root", isInstalled: true }
         ]);
+    });
+});
+
+describe("Per-tenant storage, with a tenant storage as the default one", () => {
+    const MAIN = "main";
+    const createHandler = () => {
+        return createProbeHandler({
+            defaultId: MAIN,
+            tenants: [
+                createTenant("root", { settings: { storage: MAIN } }),
+                createTenant("acme", { settings: { storage: MAIN } }),
+                createTenant("beta", { settings: { storage: "other" } }),
+                createTenant("lost"),
+                createTenant("stale", { settings: { storage: "default" } })
+            ]
+        });
+    };
+
+    it("runs root, and a tenant that names it, on the flagged storage", async () => {
+        const { run, storages } = createHandler();
+
+        const root = await run(null, async ctx => describeScope(ctx.container));
+        const acme = await run("acme", async ctx => describeScope(ctx.container));
+
+        expect(root).toMatchObject({ tenant: "root", storage: MAIN, handlers: [MAIN] });
+        expect(acme).toMatchObject({ tenant: "acme", storage: MAIN, handlers: [MAIN] });
+        expect(storages.other.scopes).toBe(0);
+    });
+
+    it("shares one scope between a tenant's own storage and the same storage asked for by id", async () => {
+        const { run } = createHandler();
+
+        const same = await run("acme", async ctx => {
+            const acme = await getTenant(ctx, "acme");
+            const own = await ctx.tenantScopes.withTenant(acme, async scope => scope);
+            const asked = await ctx.tenantScopes.withTenant(acme, async scope => scope, {
+                storage: MAIN
+            });
+            return own === asked;
+        });
+
+        expect(same).toBe(true);
+    });
+
+    it("sends another storage's catalog and global key-value calls to the flagged one", async () => {
+        const { run, tenancy, storages } = createHandler();
+
+        await run("beta", async ctx => {
+            const records = ctx.container.resolve(TenancyStorageOperations);
+            await records.createTenant(createTenant("gamma", { parent: "beta" }));
+            await ctx.container.resolve(GlobalKeyValueStore).set("claim", "taken");
+        });
+
+        expect(tenancy.tenants.has("gamma")).toBe(true);
+        expect(storages.default.keyValue.records.get("global/claim")).toBe("taken");
+        expect(storages.other.tenancy.tenants.size).toBe(0);
+        expect(storages.other.keyValue.records.size).toBe(0);
+    });
+
+    it.each([
+        [
+            "names no storage",
+            "lost",
+            TenantStorageNotRecordedError,
+            `tenant "lost" names no storage`
+        ],
+        [
+            "names `default`, which no storage here is",
+            "stale",
+            TenantStorageNotConfiguredError,
+            `storage "default" is not configured`
+        ]
+    ])("refuses a tenant that %s, before opening a storage", async (_, id, type, message) => {
+        const { run, storages, tenancy } = createHandler();
+        const settings = { ...tenancy.tenants.get(id)!.settings };
+
+        const result = await run(null, async ctx => {
+            const tenant = await getTenant(ctx, id);
+            const before = storages.default.scopes + storages.other.scopes;
+            const error = await ctx.tenantScopes
+                .withTenant(tenant, async () => null)
+                .catch(error => error);
+            return { error, opened: storages.default.scopes + storages.other.scopes - before };
+        });
+
+        expect(result.error).toBeInstanceOf(type);
+        expect(result.error.message).toContain(message);
+        expect(result.opened).toBe(0);
+        // Nothing guessed a storage for its record either.
+        expect(tenancy.tenants.get(id)!.settings).toEqual(settings);
     });
 });

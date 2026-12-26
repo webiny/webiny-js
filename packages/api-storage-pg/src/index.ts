@@ -12,15 +12,9 @@ export { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 export type { PgConnectionEnv } from "./readPgConnectionEnv.js";
 export { PgSchema } from "./PgSchema.js";
 export { assertSetupSchema } from "./assertSetupSchema.js";
-export {
-    createPgTenantStorages,
-    readTenantStoragesEnv,
-    TENANT_STORAGES_ENV
-} from "./createPgTenantStorages.js";
-export type {
-    CreatePgTenantStoragesParams,
-    TenantStorageEnvEntry
-} from "./createPgTenantStorages.js";
+export { createPgTenantStorages, readTenantStoragesEnv } from "./createPgTenantStorages.js";
+export type { CreatePgTenantStoragesParams } from "./createPgTenantStorages.js";
+export { TENANT_STORAGES_ENV, TenantStorageEnvEntry } from "./TenantStorageEnvEntry.js";
 export {
     withPgConnectionRetry,
     setPgConnectionErrorHandlers,

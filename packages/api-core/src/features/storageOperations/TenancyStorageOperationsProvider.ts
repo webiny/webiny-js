@@ -8,7 +8,6 @@ import {
 import { MissingTenancyStorageOperationsError } from "./errors.js";
 import { tenantNeutralScopeTenant } from "~/features/tenancy/ScopeTenant/scopeTenants.js";
 import { TenantStorages } from "~/features/tenancy/TenantStorages/abstractions.js";
-import { TenantStorageId } from "~/features/tenancy/TenantStorages/TenantStorageId.js";
 import { StorageRecordingTenancyStorageOperations } from "~/features/tenancy/TenantStorages/StorageRecordingTenancyStorageOperations.js";
 import { Logger } from "~/features/logger/index.js";
 
@@ -21,11 +20,16 @@ class TenancyStorageOperationsProviderImpl implements TenancyStorageOperationsPr
     ) {}
 
     create(): TenancyStorageOperations {
-        const { id } = this.tenantStorages.getDefault();
-
+        const storage = this.createStorage();
+        // Without a main storage, no storage is known to hold a tenant whose record names none: the
+        // record stays as it is, and entering the tenant's scope fails.
+        const unrecordedStorage = this.tenantStorages.forUnrecordedTenants();
+        if (!unrecordedStorage) {
+            return storage;
+        }
         return new StorageRecordingTenancyStorageOperations({
-            storage: this.createStorage(),
-            defaultStorage: TenantStorageId.from(id),
+            storage,
+            unrecordedStorage,
             logger: this.logger
         });
     }

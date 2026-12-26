@@ -6,19 +6,11 @@ import {
 } from "@webiny/api-core/features/keyValueStore/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { DeclaredTenantStorages } from "./DeclaredTenantStorages.js";
+import type { DeclaredTenantStoragesRecord } from "./DeclaredTenantStorages.js";
 
 /** Where the declared storages are recorded: root's global key-value store. */
 export const DECLARED_TENANT_STORAGES_KEY = "TenantStorages/Declared";
-
-/** An extra storage, as the server records it at start. */
-export interface DeclaredTenantStorage {
-    id: string;
-    retired: boolean;
-}
-
-interface DeclaredTenantStoragesRecord {
-    storages: DeclaredTenantStorage[];
-}
 
 /**
  * A storage that was declared, and not retired, when the server last started, and is declared no
@@ -43,26 +35,6 @@ export class TenantStorageRemovedError extends Error {
     }
 }
 
-/** The recorded storages that weren't retired and are declared no more. */
-export const findRemovedTenantStorages = (
-    recorded: DeclaredTenantStorage[],
-    declared: DeclaredTenantStorage[]
-): string[] => {
-    const declaredIds = new Set(declared.map(storage => storage.id));
-    return recorded
-        .filter(storage => !storage.retired && !declaredIds.has(storage.id))
-        .map(storage => storage.id);
-};
-
-const sameStorages = (a: DeclaredTenantStorage[], b: DeclaredTenantStorage[]): boolean => {
-    const key = (storages: DeclaredTenantStorage[]) => {
-        return JSON.stringify(
-            [...storages].sort((x, y) => x.id.localeCompare(y.id)).map(s => [s.id, s.retired])
-        );
-    };
-    return key(a) === key(b);
-};
-
 export interface GuardDeclaredTenantStoragesParams {
     /** The root container, with every root registration done. */
     root: Container;
@@ -85,9 +57,7 @@ export async function guardDeclaredTenantStorages(
 ): Promise<void> {
     const { root } = params;
     const [storages] = root.resolveAll(TenantStorages);
-    const declared: DeclaredTenantStorage[] = (storages?.list() ?? [])
-        .filter(storage => !storage.isDefault)
-        .map(storage => ({ id: storage.id, retired: storage.retired }));
+    const declared = DeclaredTenantStorages.from(storages?.list() ?? []);
 
     const request = root.createChildContainer();
     request.registerInstance(RequestContainer, request);
@@ -96,22 +66,19 @@ export async function guardDeclaredTenantStorages(
     await request.resolve(TenantScopes).withRootTenant(async scope => {
         const store = scope.resolve(GlobalKeyValueStore);
         const result = await store.get<DeclaredTenantStoragesRecord>(DECLARED_TENANT_STORAGES_KEY);
-        let recorded: DeclaredTenantStorage[] = [];
-        if (result.isOk()) {
-            recorded = result.value?.storages ?? [];
-        } else if (!(result.error instanceof KeyNotFoundError)) {
+        if (result.isFail() && !(result.error instanceof KeyNotFoundError)) {
             throw result.error;
         }
+        const recorded = DeclaredTenantStorages.fromRecord(result.isOk() ? result.value : null);
 
-        const removed = findRemovedTenantStorages(recorded, declared);
+        const removed = declared.removedSince(recorded);
         if (removed.length > 0) {
             throw new TenantStorageRemovedError(removed);
         }
-        if (sameStorages(recorded, declared)) {
+        if (declared.equals(recorded)) {
             return;
         }
-        const record: DeclaredTenantStoragesRecord = { storages: declared };
-        const written = await store.set(DECLARED_TENANT_STORAGES_KEY, record);
+        const written = await store.set(DECLARED_TENANT_STORAGES_KEY, declared.toRecord());
         if (written.isFail()) {
             throw written.error;
         }

@@ -5,15 +5,17 @@ import { TenantStorageId } from "./TenantStorageId.js";
 
 interface StorageRecordingParams {
     storage: TenancyStorageOperations.Interface;
-    defaultStorage: TenantStorageId;
+    /** The storage of the tenants whose records name none (`TenantStorages.forUnrecordedTenants`). */
+    unrecordedStorage: TenantStorageId;
     logger: Logger.Interface | undefined;
 }
 
 /*
- * The tenant records' storage, whose records always name the storage their tenant runs on. Records
- * written before that was recorded name none. Those tenants all run on the default storage (a tenant
- * on any other has always had it recorded), so the first read by id writes its id to the record. A
- * list can hold the whole tenant catalog, so it only fills the id in and writes nothing.
+ * The tenant records' storage of a project with a main storage, whose records always name the storage
+ * their tenant runs on. Records written before that was recorded name none. Those tenants all run on
+ * the main storage (a tenant on any other has always had it recorded), so the first read by id writes
+ * its id to the record. A list can hold the whole tenant catalog, so it only fills the id in and
+ * writes nothing.
  */
 export class StorageRecordingTenancyStorageOperations
     implements TenancyStorageOperations.Interface
@@ -28,10 +30,10 @@ export class StorageRecordingTenancyStorageOperations
     }
 
     async listTenants(params?: ListTenantsStorageParams): Promise<Tenant[]> {
-        const { storage, defaultStorage } = this.params;
+        const { storage, unrecordedStorage } = this.params;
         const tenants = await storage.listTenants(params);
         return tenants.map(tenant => {
-            return { ...tenant, settings: defaultStorage.recordIn(tenant.settings) };
+            return { ...tenant, settings: unrecordedStorage.recordIn(tenant.settings) };
         });
     }
 
@@ -67,20 +69,20 @@ export class StorageRecordingTenancyStorageOperations
             return tenant ?? null;
         }
 
-        const { storage, defaultStorage, logger } = this.params;
+        const { storage, unrecordedStorage, logger } = this.params;
         try {
-            const stored = await storage.recordTenantStorage(tenant, defaultStorage.toString());
+            const stored = await storage.recordTenantStorage(tenant, unrecordedStorage.toString());
             if (!stored) {
                 return null;
             }
-            return { ...stored, settings: defaultStorage.recordIn(stored.settings) };
+            return { ...stored, settings: unrecordedStorage.recordIn(stored.settings) };
         } catch (error) {
             // The tenant's storage is known even so, and the next read tries the write again.
             logger?.warn(
                 { tenant: tenant.id, error },
                 "[tenancy] Could not record the storage of a tenant."
             );
-            return { ...tenant, settings: defaultStorage.recordIn(tenant.settings) };
+            return { ...tenant, settings: unrecordedStorage.recordIn(tenant.settings) };
         }
     }
 }

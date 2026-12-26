@@ -8,6 +8,7 @@ import {
     TenantScopesUnavailableError
 } from "~/features/tenancy/TenantContext/errors.js";
 import { SingleContainerTenantScopes } from "~/features/tenancy/TenantScopes/SingleContainerTenantScopes.js";
+import { TenantStorages } from "~/features/tenancy/TenantStorages/TenantStorages.js";
 import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import { NoTenantScopesError } from "~/features/tenancy/TenantScopes/errors.js";
@@ -115,6 +116,7 @@ describe("TenantScopes of a single container", () => {
         TenancyFeature.register(container, new MockTenancyStorageOperations());
         container.resolve(TenantContext).setTenant(createTenant("root", null));
         container.registerInstance(RequestContainer, container);
+        container.register(TenantStorages).inSingletonScope();
         container.register(SingleContainerTenantScopes).inSingletonScope();
         tenantScopes = container.resolve(TenantScopes);
     });
@@ -148,6 +150,7 @@ describe("Deprecated TenantContext.with* methods of a single container", () => {
     beforeEach(() => {
         container = new Container();
         container.registerInstance(RequestContainer, container);
+        container.register(TenantStorages).inSingletonScope();
         container.register(SingleContainerTenantScopes).inSingletonScope();
         TenancyFeature.register(container, new MockTenancyStorageOperations());
         tenantContext = container.resolve(TenantContext);

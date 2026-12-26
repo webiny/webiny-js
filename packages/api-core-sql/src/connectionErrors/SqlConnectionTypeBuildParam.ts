@@ -1,7 +1,8 @@
 /*
- * No imports: the project config (`webiny.config.tsx`) imports this module to name the build param,
- * and must not load the API's runtime.
+ * The project config (`webiny.config.tsx`) imports this module to name the build param, and must not
+ * load the API's runtime: import only modules that don't load it either, by their deep path.
  */
+import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
 
 /** What the param is read through: the API's `BuildParams` (`get` gives `null` for a param not set). */
 export interface ISqlConnectionTypeBuildParamsReader {
@@ -18,14 +19,10 @@ export class SqlConnectionTypeBuildParam {
     /** The prefix of the build params that name a storage's connection type. */
     public static readonly PREFIX = "SqlConnectionType/";
 
-    /** The default storage's id (`TenantStorageId.DEFAULT`). */
-    private static readonly DEFAULT_STORAGE_ID = "default";
-
-    /** The param of a storage; no id (or an empty one) is the default storage. */
+    /** The param of a storage; no id (or an empty one) is the project's main storage. */
     public static forStorage(storageId?: string): SqlConnectionTypeBuildParam {
-        return new SqlConnectionTypeBuildParam(
-            storageId || SqlConnectionTypeBuildParam.DEFAULT_STORAGE_ID
-        );
+        const id = TenantStorageId.orMain(storageId || undefined);
+        return new SqlConnectionTypeBuildParam(id.toString());
     }
 
     private constructor(public readonly storageId: string) {}

@@ -4,35 +4,9 @@ import { createPgConnection } from "./createPgConnection.js";
 import { createPgStorage } from "./createPgStorage.js";
 import { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 import { PgSchema } from "./PgSchema.js";
-
-/** The env var the extra storages are read from. `webiny watch` and `serve` set it from the config. */
-export const TENANT_STORAGES_ENV = "WEBINY_TENANT_STORAGES";
-
-/** One extra storage in `WEBINY_TENANT_STORAGES`. */
-export interface TenantStorageEnvEntry {
-    id: string;
-    label: string;
-    retired?: boolean;
-    /** The storage's family. Only `postgres` is read here. */
-    type: string;
-    /**
-     * The storage's connection, under the `WEBINY_PG_*` names `<Infra.Core.Postgres>` uses, with
-     * its schema (`WEBINY_PG_SCHEMA`) and its schema setup's own connection
-     * (`WEBINY_PG_SETUP_HOST`, `_PORT`, `_USER`, `_PASSWORD`) when it has them, as the default
-     * storage's env does.
-     */
-    connection: Record<string, string>;
-}
+import { TENANT_STORAGES_ENV, TenantStorageEnvEntry } from "./TenantStorageEnvEntry.js";
 
 type Env = Record<string, string | undefined>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-};
-
-const isStringRecord = (value: unknown): value is Record<string, string> => {
-    return isRecord(value) && Object.values(value).every(item => typeof item === "string");
-};
 
 /**
  * The extra storages in `WEBINY_TENANT_STORAGES`, checked: a malformed value stops the API with a
@@ -56,22 +30,7 @@ export function readTenantStoragesEnv(env: Env = process.env): TenantStorageEnvE
         throw new Error(`${TENANT_STORAGES_ENV} must be a JSON list of storages.`);
     }
 
-    return parsed.map((entry, index) => {
-        const valid =
-            isRecord(entry) &&
-            typeof entry.id === "string" &&
-            entry.id.length > 0 &&
-            typeof entry.label === "string" &&
-            typeof entry.type === "string" &&
-            (entry.retired === undefined || typeof entry.retired === "boolean") &&
-            isStringRecord(entry.connection);
-        if (!valid) {
-            throw new Error(
-                `${TENANT_STORAGES_ENV}[${index}] must have a string "id", "label" and "type", an optional boolean "retired", and a "connection" of string settings.`
-            );
-        }
-        return entry as unknown as TenantStorageEnvEntry;
-    });
+    return parsed.map((entry, index) => TenantStorageEnvEntry.parse(entry, index));
 }
 
 export interface CreatePgTenantStoragesParams {
@@ -97,7 +56,8 @@ const toConnectionSettings = (env: Env): Record<string, string> => {
 /**
  * The extra Postgres storages of the standalone API, each with its own connection pool, for
  * `createSqlApiHandler({ storages })`. Their connections are read from `WEBINY_TENANT_STORAGES` when
- * the API starts; the default storage's `WEBINY_PG_*` settings never fill in for one.
+ * the API starts; a main storage's `WEBINY_PG_*` settings never fill in for one. An entry with
+ * `default` is the deploy's default storage.
  *
  * A storage whose entry has `WEBINY_PG_SETUP_*` settings runs its schema setup at start on a
  * connection of its own with them (e.g. another port and the role that owns the schema), closed when
@@ -136,7 +96,8 @@ export function createPgTenantStorages(params: CreatePgTenantStoragesParams): Sq
         return createPgStorage({
             id: entry.id,
             label: entry.label,
-            retired: entry.retired === true,
+            retired: entry.isRetired(),
+            isDefault: entry.isDefault(),
             knex: connect(entry.connection),
             setupKnex: setupEnv ? () => connect(toConnectionSettings(setupEnv)) : undefined,
             schema

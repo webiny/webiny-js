@@ -72,7 +72,7 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
             // Mark tenant installed, and exit early. The tenant stays on its storage.
             return this.markTenantInstalled(
                 tenant,
-                Tenancy.TenantStorageId.forTenant(existingTenantResult.value)
+                this.tenantStorages.forTenant(existingTenantResult.value)
             );
         }
 
@@ -152,11 +152,14 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
                 const notFound = new ParentTenantNotFoundError(tenant.id, parent);
                 return Result.fail(new TenantCreationError(notFound));
             }
-            creatorStorage = Tenancy.TenantStorageId.forTenant(creator.value).toString();
+            creatorStorage = this.tenantStorages.forTenant(creator.value).toString();
         }
         const storage = TenantInstallStorage.from(
             { ...tenant.values, parent },
-            creatorStorage
+            {
+                creatorStorage,
+                defaultStorage: Tenancy.TenantStorageId.from(this.tenantStorages.getDefault().id)
+            }
         ).toStorageId();
 
         const declared = this.tenantStorages.get(storage.toString());

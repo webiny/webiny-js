@@ -1,45 +1,35 @@
-import type { Tenant } from "~/types/tenancy.js";
 import type { TenantSettings } from "~/types/tenancy.js";
-import { DEFAULT_TENANT_STORAGE } from "./DefaultTenantStorage.js";
 import { RootTenantId } from "./RootTenantId.js";
 
-/** The id of a storage a tenant's scope runs on. */
+/**
+ * The id of a storage a tenant's scope runs on. An id says nothing about which storage is the
+ * default one: ask `TenantStorages`.
+ */
 export class TenantStorageId {
-    /** The deploy's own storage: root's, and every tenant's that names none. */
-    static readonly DEFAULT = new TenantStorageId(DEFAULT_TENANT_STORAGE);
+    /**
+     * The id of a main storage (`<Infra.Core.DynamoDb />`, `<Infra.Core.Postgres />`, ...), which
+     * has no id of its own.
+     */
+    static readonly MAIN = "default";
 
     private constructor(private readonly value: string) {}
 
-    /** An empty id is the default storage. */
-    static from(value: string | null | undefined): TenantStorageId {
-        if (typeof value !== "string" || value.length === 0) {
-            return TenantStorageId.DEFAULT;
+    static from(value: string): TenantStorageId {
+        const id = TenantStorageId.parse(value);
+        if (!id) {
+            throw new Error("A storage's id can't be empty.");
         }
-        return value === DEFAULT_TENANT_STORAGE
-            ? TenantStorageId.DEFAULT
-            : new TenantStorageId(value);
+        return id;
+    }
+
+    /** The storage declared with this id, or the main storage, which is declared without one. */
+    static orMain(declaredId: string | undefined): TenantStorageId {
+        return TenantStorageId.from(declaredId ?? TenantStorageId.MAIN);
     }
 
     /** The storage a value names, or `null` when it names none (not a string, or empty). */
     static parse(value: unknown): TenantStorageId | null {
-        return typeof value === "string" && value.length > 0 ? TenantStorageId.from(value) : null;
-    }
-
-    /**
-     * The storage a tenant's scope runs on: the one asked for, else the tenant's own
-     * `settings.storage`, else the default. Root always runs on the default storage unless one is
-     * asked for: the deploy fixes it, and every tenant's record is read in root's scope, so root's
-     * own record can't name it.
-     */
-    static forTenant(tenant: Pick<Tenant, "id" | "settings">, requested?: string): TenantStorageId {
-        if (requested) {
-            return TenantStorageId.from(requested);
-        }
-        if (RootTenantId.isRoot(tenant.id)) {
-            return TenantStorageId.DEFAULT;
-        }
-        const storage = tenant.settings?.storage;
-        return TenantStorageId.from(typeof storage === "string" ? storage : undefined);
+        return typeof value === "string" && value.length > 0 ? new TenantStorageId(value) : null;
     }
 
     /* The settings of a tenant's record, naming a storage: the one they already name, else this one. */
@@ -59,10 +49,6 @@ export class TenantStorageId {
             return { ...tenant.settings, storage: this.value };
         }
         return { ...this.recordIn(tenant.settings) };
-    }
-
-    isDefault(): boolean {
-        return this.value === DEFAULT_TENANT_STORAGE;
     }
 
     equals(other: TenantStorageId): boolean {
