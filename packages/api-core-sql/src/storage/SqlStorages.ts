@@ -50,6 +50,14 @@ export class SqlStorages {
         );
     }
 
+    getDefault(): SqlStorage {
+        return this.defaultStorage;
+    }
+
+    getOthers(): SqlStorage[] {
+        return this.others;
+    }
+
     /** The default storage first: the root's connection is there before any other storage registers. */
     inRegistrationOrder(): SqlStorage[] {
         return [this.defaultStorage, ...this.others];

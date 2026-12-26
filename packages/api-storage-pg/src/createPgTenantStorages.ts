@@ -4,34 +4,10 @@ import { createPgConnection } from "./createPgConnection.js";
 import { createPgStorage } from "./createPgStorage.js";
 import { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 import { PgSchema } from "./PgSchema.js";
-import { TENANT_STORAGES_ENV, TenantStorageEnvEntry } from "./TenantStorageEnvEntry.js";
+import { TenantStorageEnv } from "./TenantStorageEnv.js";
+import { TENANT_STORAGES_ENV } from "./TenantStorageEnvEntry.js";
 
 type Env = Record<string, string | undefined>;
-
-/**
- * The extra storages in `WEBINY_TENANT_STORAGES`, checked: a malformed value stops the API with a
- * message naming the variable, rather than a connection error later. Unset or empty means none.
- */
-export function readTenantStoragesEnv(env: Env = process.env): TenantStorageEnvEntry[] {
-    const raw = env[TENANT_STORAGES_ENV];
-    if (!raw) {
-        return [];
-    }
-
-    let parsed: unknown;
-    try {
-        parsed = JSON.parse(raw);
-    } catch (error) {
-        throw new Error(
-            `${TENANT_STORAGES_ENV} isn't valid JSON: ${error instanceof Error ? error.message : String(error)}.`
-        );
-    }
-    if (!Array.isArray(parsed)) {
-        throw new Error(`${TENANT_STORAGES_ENV} must be a JSON list of storages.`);
-    }
-
-    return parsed.map((entry, index) => TenantStorageEnvEntry.parse(entry, index));
-}
 
 export interface CreatePgTenantStoragesParams {
     /**
@@ -40,6 +16,12 @@ export interface CreatePgTenantStoragesParams {
      * a database nobody declared.
      */
     ids: string[];
+    /**
+     * The id of the storage the build has as the default one (marked with `default`). Left out when
+     * the project has a main storage. The env must mark the same one: root would run on another
+     * database otherwise.
+     */
+    defaultId?: string;
     /** Where `WEBINY_TENANT_STORAGES` is read from. Default: `process.env`. */
     env?: Env;
     /** Builds a storage's connection from its settings. Default: `createPgConnection`. */
@@ -65,7 +47,9 @@ const toConnectionSettings = (env: Env): Record<string, string> => {
  * first checks that the schema exists and is the one its session creates tables in.
  */
 export function createPgTenantStorages(params: CreatePgTenantStoragesParams): SqlStorage[] {
-    const entries = readTenantStoragesEnv(params.env);
+    const { env = process.env } = params;
+    const tenantStorages = TenantStorageEnv.parse(env[TENANT_STORAGES_ENV]);
+    const { entries } = tenantStorages;
     const connect =
         params.connect ??
         ((connection: Record<string, string>) => createPgConnection({ env: connection }));
@@ -77,6 +61,8 @@ export function createPgTenantStorages(params: CreatePgTenantStoragesParams): Sq
             );
         }
     }
+
+    tenantStorages.assertDefault(params.defaultId);
 
     return entries.map(entry => {
         if (!params.ids.includes(entry.id)) {

@@ -62,7 +62,7 @@ class EmitDeployEntryImpl implements ApiAfterBuild.Interface {
         // `serve` sets it from the config; `node start.mjs` reads it from the environment.
         if (tenantStorages.length > 0) {
             this.ui.info(
-                "The extra storages' connections are read from %s when the server starts: `webiny-standalone serve` sets it from webiny.config; with `node start.mjs`, set it yourself.",
+                "The tenant storages' connections are read from %s when the server starts: `webiny-standalone serve` sets it from webiny.config; with `node start.mjs`, set it yourself.",
                 TENANT_STORAGES_ENV
             );
         }

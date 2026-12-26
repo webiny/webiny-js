@@ -14,7 +14,8 @@
  * At start, before the server accepts a request, it runs every storage's schema setup
  * (`runSqlSchemaSetups`) on a container built the way a scope on that storage is, so the storage
  * and the modules among the project's extensions set up theirs. Then each storage is
- * schema-managed: no request checks for or creates tables.
+ * schema-managed: no request checks for or creates tables. Last, it checks that the default storage
+ * is still the one the root tenant is on (`DefaultStorageCheck`).
  */
 import {
     attachSqlConnectionErrorHandlers,
@@ -27,6 +28,7 @@ import {
     createWebinyApiHandler as createBaseHandler,
     type CreateWebinyApiHandlerConfig as BaseConfig
 } from "@webiny/api-composition-standalone";
+import { DefaultStorageCheck } from "./defaultStorage/DefaultStorageCheck.js";
 
 export type CreateSqlApiHandlerConfig = Pick<BaseConfig, "extensions"> & {
     /**
@@ -51,7 +53,8 @@ export function createSqlApiHandler(config: CreateSqlApiHandlerConfig) {
              * its `RequestStorage` and its schema setup runner) and each other storage (its backend
              * and its runner).
              */
-            for (const storage of SqlStorages.from(config).inRegistrationOrder()) {
+            const storages = SqlStorages.from(config);
+            for (const storage of storages.inRegistrationOrder()) {
                 storage.register(container);
             }
             /*
@@ -79,6 +82,8 @@ export function createSqlApiHandler(config: CreateSqlApiHandlerConfig) {
                 root: container,
                 request: container.resolve(ApiRequestRegistration)
             });
+            // Before anything reads or writes root's data on the default storage.
+            await DefaultStorageCheck.of(storages).assertUnchanged();
         }
     });
 }

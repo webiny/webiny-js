@@ -14,3 +14,25 @@ describe("TenantStorageId.orMain", () => {
         expect(() => TenantStorageId.orMain("")).toThrow("A storage's id can't be empty.");
     });
 });
+
+describe("TenantStorageId.fromStored", () => {
+    it("is the storage the record names", () => {
+        expect(TenantStorageId.fromStored("eu").toString()).toBe("eu");
+    });
+
+    it.each([undefined, null, ""])("is the main storage when the record names %j", value => {
+        expect(TenantStorageId.fromStored(value).isMain()).toBe(true);
+    });
+});
+
+describe("TenantStorageId.describe", () => {
+    it("names the main storage without an id, and any other storage by its id", () => {
+        const main = TenantStorageId.orMain(undefined);
+        expect(main.isMain()).toBe(true);
+        expect(main.describe()).toBe("the main storage");
+
+        const eu = TenantStorageId.from("eu");
+        expect(eu.isMain()).toBe(false);
+        expect(eu.describe()).toBe('storage "eu"');
+    });
+});

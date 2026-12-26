@@ -1,15 +1,11 @@
 import { z } from "zod";
-import { GracefulError } from "~/GracefulError.js";
 
 /**
- * The id of the deploy's own storage, as the API knows it. The default storage has no component of
- * its own (it's whichever database the config picks), so no `Infra.Core.TenantStorage.*` may take
- * it.
+ * The id of a project's main storage, as the API knows it. A main storage is declared without an id
+ * (`<Infra.Core.DynamoDb />`, `<Infra.Core.Postgres />`, ...), so no `Infra.Core.TenantStorage.*` may
+ * take it. It says nothing about which storage is the default one.
  */
-export const DEFAULT_TENANT_STORAGE_ID = "default";
-
-/** A lowercase slug: letters, digits and single dashes between them. */
-const TENANT_STORAGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const MAIN_STORAGE_ID = "default";
 
 /**
  * The params every `Infra.Core.TenantStorage.*` component takes, next to its connection. A tenant's
@@ -19,7 +15,7 @@ export const tenantStorageIdentitySchema = {
     id: z
         .string()
         .describe(
-            'The storage\'s id, stored in each tenant placed on it. A lowercase slug (e.g. "pg-eu"); never "default", which is the default storage\'s. Can\'t change once tenants run on it.'
+            "The storage's id, stored in each tenant placed on it. A lowercase slug (e.g. \"pg-eu\"); never \"default\", which is a main storage's. It is only a name: it doesn't make the storage the default one. Can't change once tenants run on it."
         ),
     label: z.string().describe("The name the Tenant Manager shows for the storage."),
     retired: z
@@ -27,6 +23,12 @@ export const tenantStorageIdentitySchema = {
         .optional()
         .describe(
             "A retired storage is no longer offered for new tenants, and tenants already on it keep running. Retire a storage before removing its declaration."
+        ),
+    default: z
+        .boolean()
+        .optional()
+        .describe(
+            "Makes this the project's default storage: it holds the root tenant and every tenant's record, and the project declares no main storage. For new projects only: it can't be set, moved or cleared once the project has data. One storage at most, and never a retired one."
         )
 };
 
@@ -35,6 +37,8 @@ export interface TenantStorageDeclaration {
     id: string;
     label: string;
     retired: boolean;
+    /** Marked with `default`: the project's default storage, in place of a main one. */
+    isDefault?: boolean;
     /** The storage's family as a person reads it: "Postgres", "PGlite", "Aurora Postgres". */
     family: string;
     /**
@@ -42,53 +46,3 @@ export interface TenantStorageDeclaration {
      */
     component: string;
 }
-
-/**
- * Every declared storage needs an id of its own that a tenant's `settings.storage` can hold: a
- * lowercase slug, not the default storage's id, and not another storage's. Checked across all
- * `Infra.Core.TenantStorage.*` components, so a Postgres and a PGlite storage can't share one
- * either.
- */
-export const assertTenantStorageIds = (declarations: TenantStorageDeclaration[]): void => {
-    const seen = new Map<string, string>();
-    for (const declaration of declarations) {
-        const { id, component } = declaration;
-        if (id === DEFAULT_TENANT_STORAGE_ID) {
-            throw new GracefulError(
-                `${component} can't use the id "${DEFAULT_TENANT_STORAGE_ID}": it is the default storage's, the database the config picks with its own component. Give the storage another id.`
-            );
-        }
-        if (!TENANT_STORAGE_ID.test(id)) {
-            throw new GracefulError(
-                `${component} has the id "${id}", which isn't a lowercase slug. Use lowercase letters, digits and single dashes, e.g. "pg-eu".`
-            );
-        }
-        const other = seen.get(id);
-        if (other) {
-            throw new GracefulError(
-                `${other} and ${component} both have the id "${id}". Each storage needs an id of its own.`
-            );
-        }
-        seen.set(id, component);
-    }
-};
-
-export interface StoragesLineParams {
-    /** The default storage's family: "SQLite", "DynamoDB + OpenSearch", ... */
-    defaultFamily: string;
-    storages: Pick<TenantStorageDeclaration, "id" | "label" | "retired" | "family">[];
-}
-
-/**
- * The one line the CLI prints at start, so the config's storages can be read at a glance:
- * `Storages: default = SQLite (root); local-pg = PGlite "Local Postgres"`. Retired storages are
- * marked `(retired)`.
- */
-export const formatStoragesLine = (params: StoragesLineParams): string => {
-    const parts = [`${DEFAULT_TENANT_STORAGE_ID} = ${params.defaultFamily} (root)`];
-    for (const storage of params.storages) {
-        const retired = storage.retired ? " (retired)" : "";
-        parts.push(`${storage.id} = ${storage.family} "${storage.label}"${retired}`);
-    }
-    return `Storages: ${parts.join("; ")}`;
-};

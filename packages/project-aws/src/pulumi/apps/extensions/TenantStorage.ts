@@ -68,7 +68,9 @@ export class TenantStorage implements TenantStorageDeclaration {
         public readonly component: string,
         private readonly external: boolean,
         /** Declared Aurora storages only: the cluster the core creates for it. */
-        public readonly cluster: AuroraClusterSettings | undefined
+        public readonly cluster: AuroraClusterSettings | undefined,
+        /** Declared storages only: marked with `default`. */
+        public readonly isDefault: boolean = false
     ) {}
 
     /** An `<Infra.Core.TenantStorage.AuroraPostgres>`, with its cluster's defaults filled in. */
@@ -87,7 +89,8 @@ export class TenantStorage implements TenantStorageDeclaration {
                 maxCapacity: params.maxCapacity ?? POSTGRES_DEFAULT_MAX_CAPACITY,
                 readers: params.readers ?? POSTGRES_DEFAULT_READERS,
                 rdsProxy: params.rdsProxy === true
-            }
+            },
+            params.default === true
         ) as AuroraPostgresTenantStorage;
     }
 
@@ -104,7 +107,8 @@ export class TenantStorage implements TenantStorageDeclaration {
             params.family,
             TenantStorage.currentComponent(params.component),
             true,
-            undefined
+            undefined,
+            params.default === true
         );
     }
 

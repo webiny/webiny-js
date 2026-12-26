@@ -6,9 +6,9 @@ import {
     UiService
 } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
+import { MainStorages } from "@webiny/project/mainStorage/index.js";
 import {
-    assertTenantStorageIds,
-    formatStoragesLine,
+    DeclaredStorages,
     type TenantStorageDeclaration
 } from "@webiny/project/tenantStorages/index.js";
 import { getDeclaredTenantStorages } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
@@ -71,7 +71,7 @@ const assertRolePoliciesSize = (storages: TenantStorage[]): void => {
  * glance (`Storages: default = DynamoDB + OpenSearch (root); pg-eu = Aurora Postgres "Postgres EU"`),
  * and stops the deploy when an extra storage can't be deployed:
  *
- * - an id that isn't a lowercase slug, is `default`, is another storage's (of any kind, Aurora or
+ * - an id that isn't a lowercase slug, is `default` (a main storage's), is another storage's (of any kind, Aurora or
  *   external), or is too long for its AWS resources' names;
  * - for a `<Infra.Core.TenantStorage.AuroraPostgres>`, no network for its cluster: no VPC, or an
  *   existing VPC without `postgresVpcConfig`;
@@ -93,19 +93,20 @@ export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDep
     async execute() {
         const projectConfig = await this.getProjectConfigService.execute();
         const storages = getDeclaredTenantStorages(projectConfig);
+        const declaredStorages = DeclaredStorages.from({
+            mainStorages: MainStorages.fromProjectConfig(projectConfig),
+            tenantStorages: storages
+        });
 
         this.ui.info(
-            formatStoragesLine({
-                defaultFamily: DefaultStorage.fromProjectConfig(projectConfig).family,
-                storages
-            })
+            declaredStorages.describe(DefaultStorage.fromProjectConfig(projectConfig).family)
         );
 
         if (!storages.length) {
             return;
         }
 
-        assertTenantStorageIds(storages);
+        declaredStorages.assertIds();
         assertIdLengths(storages);
         assertSecretSize(storages);
         assertRolePoliciesSize(storages);

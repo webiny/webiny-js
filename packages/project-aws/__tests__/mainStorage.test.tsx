@@ -257,6 +257,67 @@ describe("the main storage of an AWS project", () => {
         });
     });
 
+    /* `default` is refused next to a main storage. Without one, AWS can't deploy it yet. */
+    describe.each(["core", "api"] as const)("deploy %s with a `default` tenant storage", app => {
+        const storage = (id: string, extra: { retired?: boolean } = {}) => (
+            <ExternalTenantStorage
+                key={id}
+                id={id}
+                label={id}
+                family="Acme Postgres"
+                component="<Infra.Core.TenantStorage.Acme>"
+                default
+                {...extra}
+            />
+        );
+
+        it.each([
+            [
+                "next to a main storage",
+                [
+                    <React.Fragment key="main">
+                        <DynamoDb />
+                    </React.Fragment>,
+                    storage("acme-eu")
+                ],
+                'your config declares <Infra.Core.DynamoDb /> and marks tenant storage "acme-eu" with `default`.'
+            ],
+            [
+                "on two storages",
+                [storage("acme-eu"), storage("acme-us")],
+                'both "acme-eu" and "acme-us" are marked with `default`.'
+            ],
+            [
+                "on a retired storage",
+                [storage("acme-eu", { retired: true })],
+                'Tenant storage "acme-eu" is marked with both `default` and `retired`.'
+            ]
+        ])("is refused %s", async (_, config, message) => {
+            const result = await deployApp(app, config, DEPLOYED_DYNAMO_DB);
+            expect(result.message).toContain(message);
+            expect(result.ranPulumi).toBe(false);
+        });
+    });
+
+    it("is refused on a first core deploy next to a `default` tenant storage", async () => {
+        const result = await deployCore(
+            <>
+                <DynamoDb />
+                <ExternalTenantStorage
+                    id="acme-eu"
+                    label="Acme EU"
+                    family="Acme Postgres"
+                    component="<Infra.Core.TenantStorage.Acme>"
+                    default
+                />
+            </>
+        );
+        expect(result.reason).toBe(
+            "Your project config declares a main storage and a default tenant storage."
+        );
+        expect(result.ranPulumi).toBe(false);
+    });
+
     /* DynamoDB and DynamoDB + OpenSearch are two presets, chosen at the first deploy. */
     describe.each(["core", "api"] as const)("deploy %s on a deployed DynamoDB preset", app => {
         const dynamoDb = <DynamoDb />;

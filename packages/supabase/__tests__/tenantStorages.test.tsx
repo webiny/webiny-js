@@ -186,6 +186,12 @@ describe("<Infra.Core.TenantStorage.Supabase>", () => {
             expect(SupabaseTenantStorage.allFromProjectConfig(config)).toEqual([S1]);
         });
 
+        it("passes `default` on when it's set", async () => {
+            const config = await render(<TenantStorageSupabase {...S1_PARAMS} default />);
+            const [declared] = config.extensionsByType(ExternalTenantStorage).map(e => e.params);
+            expect(declared).toMatchObject({ id: "s1", default: true });
+        });
+
         it("registers its definition and the package's deploy steps, with the Postgres CMS and folders", async () => {
             const config = await renderAwsConfig(<TenantStorageSupabase {...S1_PARAMS} />);
             const types = Object.keys(config);

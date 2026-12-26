@@ -68,8 +68,9 @@ export const TenantStoragePlanetScale = defineExtension({
                             id={params.id}
                             label={params.label}
                             // Only when set: a property rendered with an undefined value becomes an
-                            // empty object in the config, which the schema refuses as `retired`.
+                            // empty object in the config, which the schema refuses.
                             {...(params.retired !== undefined && { retired: params.retired })}
+                            {...(params.default !== undefined && { default: params.default })}
                             family={PLANETSCALE_STORAGE_FAMILY}
                             component={PLANETSCALE_TENANT_STORAGE_COMPONENT}
                         />

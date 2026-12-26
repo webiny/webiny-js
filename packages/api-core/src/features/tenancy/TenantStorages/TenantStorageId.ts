@@ -27,6 +27,14 @@ export class TenantStorageId {
         return TenantStorageId.from(declaredId ?? TenantStorageId.MAIN);
     }
 
+    /**
+     * The storage a tenant's stored record names. A record that names none is from before it was
+     * recorded, when there were main storages only, so it is on the main storage.
+     */
+    static fromStored(value: unknown): TenantStorageId {
+        return TenantStorageId.parse(value) ?? new TenantStorageId(TenantStorageId.MAIN);
+    }
+
     /** The storage a value names, or `null` when it names none (not a string, or empty). */
     static parse(value: unknown): TenantStorageId | null {
         return typeof value === "string" && value.length > 0 ? new TenantStorageId(value) : null;
@@ -53,6 +61,16 @@ export class TenantStorageId {
 
     equals(other: TenantStorageId): boolean {
         return this.value === other.value;
+    }
+
+    /** Whether it is a main storage's id, which says nothing about which storage is the default. */
+    isMain(): boolean {
+        return this.value === TenantStorageId.MAIN;
+    }
+
+    /** How a message names the storage: `the main storage`, or `storage "pg-eu"`. */
+    describe(): string {
+        return this.isMain() ? "the main storage" : `storage "${this.value}"`;
     }
 
     toString(): string {

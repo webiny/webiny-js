@@ -32,8 +32,9 @@ export const TenantStorageSupabaseStandalone = (params: TenantStorageSupabasePar
                 id={params.id}
                 label={params.label}
                 // Only when set: a property rendered with an undefined value becomes an empty object
-                // in the config, which the schema refuses as `retired`.
+                // in the config, which the schema refuses.
                 {...(params.retired !== undefined && { retired: params.retired })}
+                {...(params.default !== undefined && { default: params.default })}
                 host={database.poolerHost}
                 port={SUPABASE_TRANSACTION_POOLER_PORT}
                 user={database.poolerUser(database.appRole)}

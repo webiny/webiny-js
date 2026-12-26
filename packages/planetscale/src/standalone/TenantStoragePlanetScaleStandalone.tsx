@@ -31,8 +31,9 @@ export const TenantStoragePlanetScaleStandalone = (params: TenantStoragePlanetSc
                 id={params.id}
                 label={params.label}
                 // Only when set: a property rendered with an undefined value becomes an empty object
-                // in the config, which the schema refuses as `retired`.
+                // in the config, which the schema refuses.
                 {...(params.retired !== undefined && { retired: params.retired })}
+                {...(params.default !== undefined && { default: params.default })}
                 host={database.host}
                 port={PLANETSCALE_PGBOUNCER_PORT}
                 user={database.branchUser(database.appRole)}

@@ -312,6 +312,16 @@ describe("<Infra.Core.TenantStorage.Supabase> in a standalone project", () => {
         expect(s2.retired).toBe(true);
     });
 
+    it("passes `default` on to the server, which then needs no main storage", async () => {
+        const config = await renderStandaloneConfig(
+            <TenantStorageSupabase {...S1_PARAMS} default />
+        );
+        const { database, env } = await storageEntry(config);
+
+        expect(database).toMatchObject({ driver: null, family: null });
+        expect(JSON.parse(env)).toMatchObject([{ id: "s1", default: true }]);
+    });
+
     it("renders none of the AWS deploy steps, only its own standalone checks", async () => {
         const config = await renderStandaloneConfig(<TenantStorageSupabase {...S1_PARAMS} />);
 

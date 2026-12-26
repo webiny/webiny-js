@@ -4,7 +4,7 @@ import { MainStorage } from "~/extensions/MainStorage.js";
 
 /**
  * The main storages a project config declares, on any hosting type, each named as the config
- * declares it. Tenant storages don't count: they go next to any main storage.
+ * declares it. Tenant storages don't count, also the one marked with `default`: `DeclaredStorages` has both.
  *
  * The same component twice is two main storages. One that isn't rendered, e.g. inside an
  * `<Infra.Env.Is>` for another environment, isn't declared.
@@ -39,8 +39,12 @@ export class MainStorages {
         );
     }
 
+    public isEmpty(): boolean {
+        return this.components.length === 0;
+    }
+
     /** Names each component once, and says which ones are repeated. */
-    private describe(): string {
+    public describe(): string {
         return [...new Set(this.components)]
             .map(component => {
                 const count = this.components.filter(other => other === component).length;
