@@ -192,7 +192,7 @@ Decisions:
 | Validation | `ValidateEntryUseCase.execute(model, revisionId, { values: entry.values })` inside `withoutAuthorization`: the use case itself asks for the write right, which marking does not require. |
 | Approval | `[GetBoundWorkflowUseCase, { optional: true }]` and `[ListReviewsByTargetsUseCase, { optional: true }]`, namespace `cms.<modelId>`. No workflow bound, or no workflows license: nothing is missing. Approved means an active review of that revision with state `approved` or `overridden`. A failed lookup is a failure, never "approved". |
 | `check` | grouped by model: `GetEntriesByIdsUseCase` for publish items, `GetLatestEntriesByIdsUseCase` for unpublish items, `GetPublishedEntriesByIdsUseCase` for all, one approval call. `editedAfterMarking` for publish items only, see contracts.md, "`ReleaseTargetHandler`". A model that no longer exists reports `deleted` for its items. |
-| `getLiveState` | `GetPublishedEntriesByIdsUseCase` plus `GetEntriesByIdsUseCase` or `GetLatestEntriesByIdsUseCase`, per model |
+| `getLiveState` | `GetPublishedEntriesByIdsUseCase` plus `GetEntriesByIdsUseCase` or `GetLatestEntriesByIdsUseCase`, per model. `changedBy` and `changedOn` are `revisionLastPublishedBy` and `revisionLastPublishedOn` of the published entry, which is read anyway (contracts.md, "Who changed it"). The entry-level `lastPublishedBy` is not used: storage copies it to other revisions |
 | `getOwnSchedules` | `ListScheduledActionsUseCase` in `withoutAuthorization`, `limit` 10000. One target: `namespace` and `targetId_startsWith: "<entryId>#"`, as `CancelScheduledActionOnEntryDeleteEventHandler.ts`. Several: `namespace_startsWith: "Cms/Entry/"`, matched in memory, so the number of calls does not grow with the items. No scheduler registered: none. |
 | `fromSchedule` | `extractModelIdFromNamespace` from `@webiny/api-headless-cms-scheduler/utils/namespace.js`; entry id from `parseIdentifier` |
 | `getContentPath` | `/cms/content-entries/<modelId>?id=<revisionId>`, both encoded, as `CmsEntryReviewTargetLink.ts` |
@@ -206,6 +206,7 @@ Decisions:
   - "an unpublish item is only checked for existence and being live": entry made invalid and unapproved → no error
   - "50 items of one model need a fixed number of reads": count the calls of the ids use cases for 5 and for 50 items → equal
   - `getLiveState`: live, not live, live in another revision, deleted
+  - `getLiveState`, who and when: "names the user who published the live revision, not the one who saved it or marked another"; "publishing it again names the second user"; "so does an entry created as published"; "a change inside `withIdentity` names that identity"; "a user who was deleted since is still named, without a read of users"; "a user without a name gives `changedBy` null and keeps `changedOn`"; "not live and deleted give null for both"; "the number of reads is the same as before" (the test with 5 and 50 items)
   - `getOwnSchedules`: "finds a schedule on another revision of the entry"; "ignores other entries"
   - `getContentPath`: `{ modelId: "article", revisionId: "abc#0002" }` → `"/cms/content-entries/article?id=abc%230002"`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**

@@ -142,7 +142,10 @@ interface ReleaseLiveState {
     isLive: boolean;                    // redirects: enabled
     liveRevisionId: string | null;      // null for redirects
     savedOn: string | null;             // save time of ref.revisionId, or of the redirect
+    changedBy: PublishingUser | null;   // entries, pages: who published the live revision last; redirects: who saved it last, on or off
+    changedOn: string | null;           // ISO UTC, when that was. Each is null when not known; both are null for an entry or page that is not live, and for deleted content
 }
+type ReleaseSavedState = Omit<ReleaseLiveState, "changedBy" | "changedOn">;   // what the link record stores
 interface OwnSchedule { targetKey: string; actionType: ReleaseAction; scheduledFor: string }
 ```
 
@@ -152,6 +155,7 @@ interface OwnSchedule { targetKey: string; actionType: ReleaseAction; scheduledF
 - `check`, `getLiveState`, `getOwnSchedules`, `apply` and `restore` do not check the current user's rights; the handler wraps its own reads in `withoutAuthorization`.
 - `check`, `getLiveState` and `getOwnSchedules` make a fixed number of calls per model, never one per item. Validation is the exception: it is per publish item.
 - The message of `editedAfterMarking` is the same in every handler: "Edited after it was marked. Withdraw it and mark it eligible again."
+- **Who changed it** (D123). `changedBy` and `changedOn` come from the records that `getLiveState` reads anyway: `revisionLastPublishedBy` and `revisionLastPublishedOn` of the published entry or page, `revisionSavedBy` and `revisionSavedOn` of the redirect. Publishing, republishing and creating as published all set the first two; unpublishing and moving to the trash store neither. The user is a copy inside the entry (id, type, name), so a user who was deleted or renamed since still shows with the name from then, and no user is read. It is null when the CMS stored none, for example for an identity without a name. A run, retry or undo publishes as the publishing user of the item, so a change made by another release names that user.
 - `check` results are findings only; an item with no finding has none in the array.
 - What `apply` skips (phase 4): a publish item only when its own revision is live (`liveRevisionId === ref.revisionId`), an unpublish item only when nothing is live. If another revision was published directly, a publish item replaces it and an unpublish item takes it offline (spec section 2).
 - `editedAfterMarking` compares `savedOn` with `targetSavedOn`. Entries and pages report it for publish items only, because an unpublish item takes whichever revision is live. Redirects report it for both actions (D112). The run applies the same rule right before each item. Switching a redirect changes its save time, and the read after it can still return the old one, so the redirect handler remembers the `savedOn` of its own writes (phase 6).
@@ -564,7 +568,9 @@ interface MarkingPreview {
 }
 interface LinkWithPath { link: ReleaseLink; contentPath: string }
 interface AvailableStep { id: string; label: string; description: string | null }
-interface ChangePreview { total: number; changed: LinkWithPath[]; changedCount: number }   // total: items the operation will change; changedCount: those of them changed since the run, compared as described under "Types"; changed: the first 100
+type ReleaseItemChange = "published" | "unpublished" | "turnedOn" | "turnedOff" | "deleted" | "restored";   // see "What changed" under "Types"
+interface ChangedItem extends LinkWithPath { live: ReleaseLiveState; change: ReleaseItemChange }
+interface ChangePreview { total: number; changed: ChangedItem[]; changedCount: number }   // total: items the operation will change; changedCount: those of them changed since the run, compared as described under "Types"; changed: the first 100
 interface ReleaseUser { id: string; displayName: string }
 interface LinkFacets { models: { id: string; label: string }[]; users: { id: string; label: string }[] }
 interface ListEligibleParams {
@@ -750,10 +756,10 @@ interface ReleaseContentResult {
 interface ReleaseItemError { code: string; message: string }
 interface ReleaseItemRun {                        // ReleaseLink.run
     runId: string;
-    previousState: ReleaseLiveState;              // saved before the change; a retry keeps the first one
+    previousState: ReleaseSavedState;             // saved before the change; a retry keeps the first one
     outcome: ReleaseItemOutcome | null;           // null: started, result not saved yet
     error: ReleaseItemError | null; warning: ReleaseItemError | null;   // warning: live, but an error was reported
-    resultState: ReleaseLiveState | null; finishedOn: string | null;
+    resultState: ReleaseSavedState | null; finishedOn: string | null;
     undo: { operationId: string; outcome: ReleaseUndoOutcome; error: ReleaseItemError | null; finishedOn: string } | null;
 }
 interface ReleaseUndo {
@@ -780,7 +786,18 @@ interface ReleaseFailureReport {
 
 A failure report stays on the release while it is Scheduled and after the schedule is cancelled. The next run start or a dismissal removes it (D115, D117). The admin shows it only while the release is a Draft. A "Schedule" that fails is not a failed run: it is stored as `operationReport` and leaves the failure report alone.
 
-**Comparing live states.** "Changed since the run" (the previews) and "back in its previous state" (undo and revert) never look at `savedOn`. The previews compare `exists`, `isLive` and `liveRevisionId`, undo and revert only the last two. A redirect whose path was edited after the run is therefore not listed as changed: undo writes only `isEnabled` and keeps the new path.
+**Comparing live states.** "Changed since the run" (the previews) and "back in its previous state" (undo and revert) never look at `savedOn`. The previews compare `exists`, `isLive` and `liveRevisionId`, undo and revert only the last two. A redirect whose path was edited after the run is therefore not listed as changed: undo writes only `isEnabled` and keeps the new path. `changedBy` and `changedOn` never count either: publishing the live revision again is no change.
+
+**Stored without the user.** `previousState` and `resultState` are `ReleaseSavedState`: `beginChange` and `finishChange` take a `ReleaseLiveState` and copy only its other five fields. The previews need the user of the current state, which they have just read; the user of an old one is shown nowhere, and a user name would stay in the link records of every finished release.
+
+**What changed** (D123). `ChangedItem.change` compares the state just read (`live`) with the saved one (`resultState`, or `previousState` when there is no result). The server decides, because only it has both. The first row that matches:
+
+| `change` | When |
+| --- | --- |
+| `published`; redirects `turnedOn` | live now, and before nothing or another revision was live. When the content was missing before, only if `changedOn` is later than the `finishedOn` of the item's run |
+| `deleted` | missing now: in the trash, deleted, or only the marked revision of a publish item was deleted |
+| `restored` | missing before, there now. Content from the trash keeps its live revision, whose publishing time is then from before the run |
+| `unpublished`; redirects `turnedOff` | not live now |
 
 `ReleaseOperation.input` holds the first task input. For run, retry, undo and retry undo it also holds `startedBy: PublishingUser`, and for a run `trigger` and `undoWindowMinutes`. `beginRun`, `startRetry` and `startUndo` read them from there; the task ignores them.
 
@@ -858,7 +875,7 @@ The watchdog does nothing when its operation is no longer the active one.
 | `runRelease(id)`, `retryRelease(id, from)`, `undoRelease(id)`, `retryUndo(id)` | `ContentRelease`, with the active operation | 4 |
 | `dismissUndoFailures(id, linkIds, stepIds)` | `ContentRelease` | 4 |
 | `dismissFailureReport(id, createdOn: DateTime!)`; the resolver passes `createdOn.toISOString()` | `ContentRelease` | 4 |
-| `getRetryPreview(id)`, `getUndoPreview(id)` | `ContentReleaseChangePreview` | 4 |
+| `getRetryPreview(id)`, `getUndoPreview(id)` | `ContentReleaseChangePreview`: per changed item what changed, the live revision, by whom and when | 4 |
 | `scheduleRelease(id)`, `cancelSchedule(id)` | `ContentRelease` | 5 |
 
 ```graphql
@@ -872,7 +889,8 @@ type ContentReleaseRun { id: ID!  kind: String!  retryOf: ID  trigger: String!  
 type ContentReleaseStepUndo { id: ID!  label: String!  status: String!  error: ContentReleaseItemError  dismissed: Boolean! }
 type ContentReleaseUndo { startedBy: ContentReleasesUser!  startedOn: DateTime!  finishedOn: DateTime  restored: Int!  unchanged: Int!  failed: Int!  unresolved: Int!  steps: [ContentReleaseStepUndo!]! }
 type ContentReleaseFailureReport { kind: String!  createdOn: DateTime!  runId: ID  stepId: ID  errors: Int  warnings: Int  unavailableStepIds: [ID!]!  error: ContentReleaseItemError  items: [ContentReleaseFailedItem!]!  itemCount: Int! }
-type ContentReleaseChangePreview { total: Int!  changed: [ContentReleaseItem!]!  changedCount: Int! }   # meaning as `ChangePreview`
+type ContentReleaseChangedItem { item: ContentReleaseItem!  change: String!  liveRevisionNumber: Int  changedBy: ContentReleasesUser  changedOn: DateTime }   # `ChangedItem`. liveRevisionNumber: from liveRevisionId; null for redirects and when nothing is live
+type ContentReleaseChangePreview { total: Int!  changed: [ContentReleaseChangedItem!]!  changedCount: Int! }   # meaning as `ChangePreview`
 
 extend type ContentReleaseItem { run: ContentReleaseItemRun }
 extend type ContentRelease {

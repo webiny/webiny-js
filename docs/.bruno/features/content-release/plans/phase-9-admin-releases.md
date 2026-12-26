@@ -8,7 +8,7 @@
 
 **Tech Stack:** React, MobX, `@webiny/admin-ui`, `@webiny/app`, `@webiny/app-admin`, Vitest, `@testing-library/react` with jsdom.
 
-**Spec:** [spec.md](../spec.md) sections 3, 4 (settings, items, delete, clone), 5 (findings), 6 (dialogs, steps, retry), 7 (undo), 8, 9 (in-app rows), 10, 12, and "Design status". Decisions: D49, D51, D54, D55, D57, D58, D61–D63, D65, D68–D74, D76–D82, D84, D92, D100–D113, D115–D119, D122. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md). Screens 2–8 of the design; 2–4 are lists and detail (4g and 4k a Draft with a failure report, 4h a running undo, 4i a failed undo, 4j a Released release with a failed step, 4l check errors and a failed attempt to schedule, 4m the report), 5 the dialogs (5a–5k), 6 empty states, 7a notifications, 8 permissions, 8b the global settings.
+**Spec:** [spec.md](../spec.md) sections 3, 4 (settings, items, delete, clone), 5 (findings), 6 (dialogs, steps, retry), 7 (undo), 8, 9 (in-app rows), 10, 12, and "Design status". Decisions: D49, D51, D54, D55, D57, D58, D61–D63, D65, D68–D74, D76–D82, D84, D92, D100–D113, D115–D119, D122, D123. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md). Screens 2–8 of the design; 2–4 are lists and detail (4g and 4k a Draft with a failure report, 4h a running undo, 4i a failed undo, 4j a Released release with a failed step, 4l check errors and a failed attempt to schedule, 4m the report), 5 the dialogs (5a–5k), 6 empty states, 7a notifications, 8 permissions, 8b the global settings.
 
 ## Global Constraints
 
@@ -98,7 +98,7 @@ Copy `api-workflows/src/features/config/ListWorkflowUsers/ListWorkflowUsersUseCa
 
 **Files:**
 - Modify `src/admin/features/api/ContentReleasesGateway.ts` and its `abstractions.ts`: add one method per operation below; the four of phase 8 stay as they are
-- Create `src/admin/types.ts`: `ReleaseDto`, `ReleaseItemDto`, `ReleaseRunDto`, `ReleaseUndoDto`, `ReleaseFailureReportDto`, `ReleaseChangePreviewDto` and `ReleaseSettingsDto`, field by field as the GraphQL types of contracts.md, statuses typed with `shared/constants.ts`. So `ReleaseFailureReportDto` has `items` and `itemCount`, and `ReleaseSettingsDto` has `steps` with label and `available`
+- Create `src/admin/types.ts`: `ReleaseDto`, `ReleaseItemDto`, `ReleaseRunDto`, `ReleaseUndoDto`, `ReleaseFailureReportDto`, `ReleaseChangePreviewDto` and `ReleaseSettingsDto`, field by field as the GraphQL types of contracts.md, statuses typed with `shared/constants.ts`. So `ReleaseChangePreviewDto` has `changed` with `item`, `change`, `liveRevisionNumber`, `changedBy` and `changedOn`, `ReleaseFailureReportDto` has `items` and `itemCount`, and `ReleaseSettingsDto` has `steps` with label and `available`
 - Create one use case folder per operation in `src/admin/features/` and register them in `src/admin/features/feature.ts`
 - Test: `__tests__/admin/features/releaseUseCases.test.ts`
 
@@ -496,6 +496,7 @@ Summary: the lines of `ItemCounts`; the steps by name in order; "If items fail: 
 
 **Files:**
 - Create in `src/admin/presentation/releaseDetail/components/`: `RunProgressBlock.tsx`, `FailureReportAlert.tsx`, `FailureReportDrawer.tsx`, `RunResultAlert.tsx`, `RunHistory.tsx`, `FailedStepUndoRows.tsx`
+- Create `src/admin/domain/ChangedItemText.ts`, with its test `__tests__/admin/domain/ChangedItemText.test.ts`
 - Create in `src/admin/presentation/releaseDialogs/components/`: `UndoDialog.tsx`, `RetryDialog.tsx`, `ChangedItems.tsx`
 - Modify `ReleaseDialogsPresenter.ts`, `ReleaseDetailPresenter.ts` and its `abstractions.ts`, `ReleaseDetailView.tsx`, `ReleaseItemsTable.tsx`, `ReleaseSettingsReadOnly.tsx`
 - Test: `__tests__/admin/presentation/ReleaseUndoDialogs.test.ts`, `components/RunHistory.test.tsx`, `components/RunProgressBlock.test.tsx`, `components/RunAlerts.test.tsx`, `components/FailureReportDrawer.test.tsx`, `components/UndoFailures.test.tsx`; extend `ReleaseDetailPresenter.test.ts`
@@ -531,7 +532,7 @@ Without "Release Content", texts about content are left out.
 
 **History** (in the panel, newest first, one `Accordion` item per run): kind and trigger, who, start and end, outcome. Inside, per step: state, time range, error, for "Release Content" the counts and the first 100 failed items ("and N more"), then an automatic revert. The undo record of the release is the top entry.
 
-**Undo** (5b), title "Undo <name>?": when the run ended, "Undo is available until <time>" only with a deadline, "N items go back to their state before the run. Items that the run did not change are left alone.", "The undo of these steps runs too, if they have one: …", and the changed items under "2 items changed after the run. Undo can overwrite these changes." ("1 item … this change."). "Can", because an item that was deleted, or is already back in its old state, is not overwritten. Changed means published, unpublished, switched or deleted since; an edited redirect path is not listed, because undo keeps it. Shows the first 100 and "and N more". Buttons: Cancel · Undo release. For a run without "Release Content", and when `total` of the preview is 0, the text about items and the changed items are replaced by "Undo reverses the steps that support it. No content is changed."
+**Undo** (5b), title "Undo <name>?": when the run ended, "Undo is available until <time>" only with a deadline, "N items go back to their state before the run. Items that the run did not change are left alone.", "The undo of these steps runs too, if they have one: …", and the changed items under "2 items changed after the run. Undo can overwrite these changes." ("1 item … this change."). "Can", because an item that was deleted, or is already back in its old state, is not overwritten. Changed means published, unpublished, switched, deleted or restored from the trash since; an edited redirect path is not listed, because undo keeps it. Shows the first 100 and "and N more". Buttons: Cancel · Undo release. For a run without "Release Content", and when `total` of the preview is 0, the text about items and the changed items are replaced by "Undo reverses the steps that support it. No content is changed."
 
 **Retry** (5g, 5k, spec section 6, D119), title "Retry <name>?". The first line says "3 items failed in the last run." or "Build frontend stopped the last run.", and "You can retry until 15:04." only with a deadline. "Last" and not "first": the release can have earlier runs and retries.
 
@@ -543,6 +544,23 @@ Without "Release Content", texts about content are left out.
 What runs, for failed items: "Retries the 3 failed items, then runs Build frontend and Clear cache again."; for a step that stopped: "Runs Build frontend again, then Clear cache." Both name the steps after the one it starts from, and end before "then" when there are none. For failed items "again" is left out when one of those steps has never run. In 5g "Items that succeeded aren't changed." follows. Texts about items are left out without "Release Content" in the steps of the run.
 
 Below, in both cases, the failed items that changed: "1 failed item changed after the run. Retrying can overwrite this change." ("2 failed items … these changes."). "Can", because an item that somebody has published meanwhile is not published again. Buttons: Cancel · Retry.
+
+**Changed items** (`ChangedItems.tsx`, D123), the same list in 5b, 5g and 5k. A row has the title of the content and below it its type and what changed: "Page · Ivan Horvat published #6 at 11:42." `ChangedItemText` (`src/admin/domain/`) builds the sentence from `change`, `liveRevisionNumber`, `changedBy` and `changedOn`:
+
+| `change` | User and time known | No user | No time | Neither |
+| --- | --- | --- | --- | --- |
+| `published`, whether another revision or nothing was live before | "Ivan Horvat published #6 at 11:42." | "#6 was published at 11:42." | "Ivan Horvat published #6." | "#6 was published." |
+| `turnedOn` | "Turned on. Last saved by Ivan Horvat at 11:42." | "Turned on. Last saved at 11:42." | "Turned on. Last saved by Ivan Horvat." | "Turned on." |
+| `turnedOff` | the same with "Turned off." | | | |
+| `unpublished` | "Unpublished." | | | |
+| `deleted` | "Deleted.", or "Revision #5 was deleted." with the number of the item when another revision is live | | | |
+| `restored` | "Restored after it was deleted." | | | |
+
+- "at 11:42" is today; for another day "on Sat, 9 Jan at 10:00", in the browser's time zone.
+- For a redirect the user is the one of the last save, who may have edited only the path after somebody else switched it. The text therefore does not say who switched it.
+- The name is the one stored with the change, so it also shows for a user who was deleted since. There is no lookup and no link.
+- After a run, retry or undo of another release, the user is the publishing user of that item, as everywhere else (spec section 6).
+- The canvas has a second sentence per row, such as "Undo unpublishes #6 and restores #4." It is left out: the result can differ, for example when the old revision was deleted, and the line above the list already says that the changes can be overwritten.
 
 **A failed undo** (4i, D119), also after an automatic revert:
 
@@ -557,6 +575,8 @@ Below, in both cases, the failed items that changed: "1 failed item changed afte
   - Dismissing: "a second Dismiss cannot be clicked while the first is being sent"; "dismissing an item on the second page keeps both pages"; "during a retry undo Dismiss is disabled with the reason"
   - Drawer: "shows Final check as passed, without a time"; "shows 9 changed, 1 failed, 14 not processed, also after an item was removed from the Draft"; "says that a failed item caused the revert, and does not when a step did"; "says that the run was reverted when the first item failed"; "steps that did not run read Not started"; "shows the automatic revert with a failed step undo"; "leaves out Failed items when there are none"; "shows the steps of the run and its failed items"; "shows 100 of 120 check errors and 'and 20 more'"; "names an unavailable step"; "a final check that could not be completed shows its message"
   - History: "groups steps per run, newest first"; "shows 100 of 130 failed items and 'and 30 more'"; "names the user who scheduled a scheduled run"
+  - `ChangedItemText`: one exact string per filled cell of its table; "today shows only the time, another day the date too, in the browser's zone"; "a redirect never says who switched it"; "no text contains null or undefined"
+  - Changed items, in 5b, 5g and 5k: "each row has the title, the type and what changed"; "a user who was deleted since is named, and no user is requested"; "shows 100 of 120 and 'and 20 more'"
   - Undo: "without Release Content it says that no content is changed"; "lists the changed items and says that they can be overwritten"; "a run that changed no item says that no content is changed"; "with the window off it shows no deadline"; "an undo refused because a target is in a Running release shows the message", once as the answer of the mutation and once as `operationReport.error`: `ContentReleases/Target/Busy`
   - Retry: "says what runs again and sends `failure` by default", for failed items and for a stopped step; "offers no choice when the first step is the one to continue from, and sends `failure`" (5g), for failed items and for a first step that stopped; "offers it when Build frontend stopped the release" (5k); "names the steps that follow, and none after the last one"; "does not say again for a step that has never run"; "says that a changed item can be overwritten"; "Run all steps again names the first step, also when it is not Release Content"; "offers it again after a retry that fixed the first step"; "Run all steps again sends `start`"; "a missing step is refused with the message": `ContentReleases/Step/NotAvailable`; "is offered when only a step failed"
   - Failed undo: "Dismiss on an item sends its id": `{ linkIds: ["l1"], stepIds: [] }`; "Dismiss on a step sends its id": `{ linkIds: [], stepIds: ["build"] }`, and its row disappears; "a dismissed item reads Dismissed and has no button"; "a restored item has none"; "a View user sees the errors but no Dismiss"; "a refused dismissal shows the message"; "Retry undo sends one request, also on a double click"; "Retry undo is gone when `undo.unresolved` is 0"

@@ -8,7 +8,7 @@
 
 **Tech Stack:** as phase 3, plus `@webiny/api-scheduler` for the watchdog and `AuthenticatedIdentity` from `@webiny/api-core/features/security/IdentityContext`.
 
-**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94, D100–D112, D115 and D117–D121. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
+**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94, D100–D112, D115, D117–D121 and D123. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
 
 ## Global Constraints
 
@@ -94,7 +94,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
 - `RestorePublishRun` is `{ optional: true }`; without it the entry is published directly.
 
 - [ ] **Step 1: Write the failing tests**
-  - `apply`: "publishes a draft"; "replaces another live revision"; "does nothing when its revision is live": no publish event; "takes any live revision offline": revision 1 marked, revision 2 live → nothing live; "does nothing when nothing is live"
+  - `apply`: "publishes a draft"; "the entry then names the publishing user of the item, not the user who started the run": `getLiveState` gives them as `changedBy`, also after `restore`; "replaces another live revision"; "does nothing when its revision is live": no publish event; "takes any live revision offline": revision 1 marked, revision 2 live → nothing live; "does nothing when nothing is live"
   - "returns invalid, notApproved, not found and failed", one case each with its code
   - "an after-publish handler that throws gives a failed Result, not an exception", and the entry is live
   - "works for a user without any rights, and records that user as publisher": `lastPublishedBy.id` is the identity set with `withIdentity`
@@ -302,7 +302,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
 
 **Files:**
 - Modify `src/api/features/steps/ReleaseContent/ReleaseContentStep.ts`; create `ReleaseItemRunner.ts` next to it (one item)
-- Extend `FakeTargetHandler.ts`: a small world of live states that `apply` and `restore` change, with scripted failures before and after the change; one instance per target type
+- Extend `FakeTargetHandler.ts`: a small world of live states, with `changedBy` and `changedOn`, that `apply` and `restore` change, with scripted failures before and after the change; one instance per target type
 - Test: `__tests__/api/runs/releaseContent.test.ts`, `releaseItem.test.ts`
 
 **Interfaces:** `ReleaseContentStep.Interface` extends `ReleaseStep.Interface`; its context has one more field, `links: RunLinks`, which other steps do not get. Produces: `ReleaseItemRunner.run(p: { link: ReleaseLink; runId: string; chain: string[]; attempts: number }): Promise<Result<ReleaseLink, ReleasePersistenceError>>`. `chain` holds the ids of the run and its retries.
@@ -326,6 +326,7 @@ One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
 
 - [ ] **Step 1: Write the failing tests**
   - "entries, then pages, then redirects, publishes first": six items marked in reverse order → `apply` order by `runOrder`; "items of one group run in the order they were marked"
+  - "the stored states contain no user": neither `previousState` nor `resultState` has `changedBy` or `changedOn`
   - "publishes, unpublishes and stores each result": outcome, `finishedOn`, `previousState`, `resultState`, `runOutcome`; `counts` `{ succeeded: 2, skipped: 0, failed: 0 }`, `total` 2; status `"released"`
   - "skips what is already done": own revision live, and an offline unpublish item → `"skipped"`, `apply` not called; "a different live revision is replaced, not skipped"
   - "each item runs as its publishing user", also "**when that user was deleted**": no user lookup, the entry's publisher and the item show the stored id and name
@@ -416,7 +417,7 @@ class TargetMarkers {
 - Nothing changed yet (no link has a result of this operation, no step of a retry has started) and something is blocked → remove the own markers, `refuseOperation` with the code `ContentReleases/Target/Busy`, end. The release then shows it in `operationReport.error`.
 - Otherwise the operation was interrupted longer than its markers lasted, another release started between two iterations, or a retry reverts. The blocked items fail with `ContentReleases/Target/Busy` and the rest continues; "Retry undo" or another retry covers them. Waiting instead could let two interrupted operations wait for each other.
 
-**Preview:** `total` is the number of items the undo would change. An item has changed when `exists`, `isLive` or `liveRevisionId` differs from `resultState`; `savedOn` does not count (contracts.md, "Types"). One `getLiveState` per handler.
+**Preview:** `total` is the number of items the undo would change. An item has changed when `exists`, `isLive` or `liveRevisionId` differs from `resultState`; `savedOn`, `changedBy` and `changedOn` do not count (contracts.md, "Types"). One `getLiveState` per handler, which also gives the user, the time and the live revision (D123), so nothing else is read. `ChangedItems` sets `change` by the table "What changed" of contracts.md.
 
 - [ ] **Step 1: Write the failing tests**
   - "undoes a Released and a Partially released release": every changed item back, `"reverted"`, `undo.counts`, `startedBy` is the manager while each item is attributed to its publishing user; the status stays `"released"` and `activeOperation` shows progress until the end
@@ -438,6 +439,7 @@ class TargetMarkers {
   - Retry undo: "handles only failed, not dismissed items and steps"; "works after the deadline"; "ends with nothing unresolved when all succeed"; "a deleted previous revision keeps failing and can be dismissed"
   - Dismiss: "an unknown, foreign or restored item, and a step without a failed undo, are refused": `ContentReleases/Release/ValidationError`; "is one write for 100 items"; "after dismissing all, retry undo is refused"
   - Preview: "lists the first 100 changed items and counts all": 120 changed of 150; "reads nothing per item"; "an item deleted since is listed"; "a redirect whose path was edited since is not listed, one that was switched is"
+  - Preview, what changed: "another revision was published": run left #5, now #6 → `"published"`, `live.liveRevisionId` of #6, its user and time; "an unpublished item was published again, also in the same revision" → `"published"`; "unpublished" and "deleted" → no user and no time; "the marked revision was deleted after another one was published" → `"published"`; a redirect switched → `"turnedOn"`, `"turnedOff"`, with the last save (fake redirect); "publishing the live revision again is no change"; "a change by another release is listed with the publishing user of that release's item"; "an unknown user or time is null, and the item is still listed"
   - "all need Manage releases"; "none can start while another operation is active": `Busy`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -457,7 +459,7 @@ class TargetMarkers {
 - "Release Content" handles items that failed or have no outcome, and leaves all others alone. Its counts cover the whole release after the retry.
 - Markers are held for the items it will handle, and only when the retry includes "Release Content". They stay until the retry ends, also after the item has been published.
 - **A retry that reverts** (contracts.md, "Undo and retry against a starting run"): after `beginRevert` is saved, `ContentRestorer` calls `TargetMarkers.hold` with all items it will put back, before the first one, and again in each later iteration before its first item. Without this, items that had succeeded would be neither locked nor visible to a starting run. This also applies when the retry started after "Release Content" and had no markers. Blocked items fail with `ContentReleases/Target/Busy` and stay for "Retry undo". The revert of a run does not do this, because its release is Running.
-- Preview: the items the retry would handle; changed as in task 9, compared with `previousState` when there is no result.
+- Preview: the items the retry would handle; changed as in task 9, with the same `change`, user and time, compared with `previousState` when there is no result.
 - "Revert everything" applies in a retry too: a failed item puts back the whole run, and the release ends as Reverted.
 
 - [ ] **Step 1: Write the failing tests**
@@ -476,7 +478,8 @@ class TargetMarkers {
   - "**a retry that reverts locks the items it puts back, before the first one is changed**", also when it started after Release Content; "an item that is in a Running release by then fails with `ContentReleases/Target/Busy`, the others go back, and Retry undo restores it later"; "nothing is locked afterwards"
   - "an item that fails again keeps the release Partially released, with one event per retry"
   - "is refused while a target is in a Running release": the run history has no new entry, and `operationReport` has the type `"retry"` and the error
-  - Preview: 3 failed items, 1 published since → `total` 3, `changedCount` 1
+  - Preview: 3 failed items, 1 published since → `total` 3, `changedCount` 1, `change` `"published"` with user, time and revision, for the item's own revision and for another one
+  - Preview, an item that failed because it was in the trash: "still there → not listed"; "restored → `restored`, also when an old revision is live again"; "restored and then published → `published`, with the user"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): retry partially released releases`
@@ -495,6 +498,7 @@ class TargetMarkers {
   - "a waiting step shows `waitingUntil`"; "a step's state is in no response": the state value `"secret-build-id"` does not occur in the JSON
   - "`retryRelease` accepts only failure and start"
   - "failed undo": `undo.unresolved` 2, `canRetryUndo` true, `undoDismissed` true for the item after `dismissUndoFailures`
+  - "the previews return what changed": `changed { item { id } change liveRevisionNumber changedBy { id displayName } changedOn }`, for a published item (6, user, time), an unpublished one (null, null, null) and a redirect (null, user, time)
   - "a refused undo shows its error": `operationReport { type error { code } }`
   - "the failure report of a Draft has kind, counts, unavailable steps, failed items and `itemCount`"; "`dismissFailureReport` returns the release without it"
   - "each operation returns the error code of its use case": one call without rights per operation

@@ -39,7 +39,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 ### Still to do in the documents
 
 - The plans were brought in line with the designer's third round (D122), reviewed, and the findings applied.
-- Plan D123 (the undo and retry dialogs show who changed an item, when, and the live revision) in `plans/contracts.md` and phases 2, 4, 6 and 9, and have it reviewed.
+- D123 (the undo and retry dialogs show who changed an item) is planned. Those changes are still to be reviewed by a subagent that did not write them.
 
 ### Rules for whoever continues
 

@@ -69,7 +69,7 @@ interface IReleaseTargetHandler {
     describe(ref: ReleaseTargetRef): Promise<Result<ReleaseTargetDescription, ReleaseTargetError>>;
     /** Batched. Findings for the readiness check. */
     check(items: ReleaseLink[]): Promise<Result<ReleaseFinding[], ReleaseTargetError>>;
-    /** Batched. What is live now, for skipping, saving state and undo. */
+    /** Batched. What is live now, and who made it so where the CMS knows it, for skipping, saving state, undo and the previews. */
     getLiveState(refs: ReleaseTargetRef[]): Promise<Result<ReleaseLiveState[], ReleaseTargetError>>;
     /** Batched. Publish or unpublish schedules the targets already have. */
     getOwnSchedules(refs: ReleaseTargetRef[]): Promise<Result<OwnSchedule[], ReleaseTargetError>>;
@@ -79,7 +79,7 @@ interface IReleaseTargetHandler {
     getContentPath(ref: ReleaseTargetRef): string;
     apply(item: ReleaseLink): Promise<Result<void, ReleaseTargetError>>;
     /** Puts back a saved live state, without validation and approval. */
-    restore(ref: ReleaseTargetRef, state: ReleaseLiveState): Promise<Result<void, ReleaseTargetError>>;
+    restore(ref: ReleaseTargetRef, state: ReleaseSavedState): Promise<Result<void, ReleaseTargetError>>;
 }
 ```
 
@@ -188,7 +188,7 @@ Namespace `contentReleases`, following the existing `data` / `error` / `meta` re
 | `listEligibleContent(where, sort, limit, after)` | Eligible list and picker |
 | `getEligibleContentFilters` | Models and users for the filters |
 | `getTargetsReleaseState(targets)` | Batched state for the editors, list columns and schedule dialog |
-| `getUndoPreview(id)`, `getRetryPreview(id)` | Items changed since the run |
+| `getUndoPreview(id)`, `getRetryPreview(id)` | Items changed since the run: what changed, the live revision, and who did it and when where it is known (D123) |
 | `listUsers(search, ids)` | Names for the "Notify" field; release managers may not be allowed to list users |
 | `getSettings` | Global settings, with the default steps |
 | `getAvailableSteps` | Steps that can be added to a release |
