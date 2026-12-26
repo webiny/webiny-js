@@ -206,7 +206,7 @@ Decisions:
   - "an unpublish item is only checked for existence and being live": entry made invalid and unapproved → no error
   - "50 items of one model need a fixed number of reads": count the calls of the ids use cases for 5 and for 50 items → equal
   - `getLiveState`: live, not live, live in another revision, deleted
-  - `getLiveState`, who and when: "names the user who published the live revision, not the one who saved it or marked another"; "publishing it again names the second user"; "so does an entry created as published"; "a change inside `withIdentity` names that identity"; "a user who was deleted since is still named, without a read of users"; "a user without a name gives `changedBy` null and keeps `changedOn`"; "not live and deleted give null for both"; "the number of reads is the same as before" (the test with 5 and 50 items)
+  - `getLiveState`, who and when: "names the user who published the live revision, not the one who saved it or marked another"; "publishing it again names the second user"; "so does an entry created as published"; "a change inside `withIdentity` names that identity"; "a user who was deleted since is still named, without a read of users"; "a user without a name gives `changedBy` null and keeps `changedOn`", also when the CMS stored the user without one; "not live and deleted give null for both"; "the number of reads is the same as before" (the test with 5 and 50 items)
   - `getOwnSchedules`: "finds a schedule on another revision of the entry"; "ignores other entries"
   - `getContentPath`: `{ modelId: "article", revisionId: "abc#0002" }` → `"/cms/content-entries/article?id=abc%230002"`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**

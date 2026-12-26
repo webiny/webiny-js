@@ -155,7 +155,7 @@ interface OwnSchedule { targetKey: string; actionType: ReleaseAction; scheduledF
 - `check`, `getLiveState`, `getOwnSchedules`, `apply` and `restore` do not check the current user's rights; the handler wraps its own reads in `withoutAuthorization`.
 - `check`, `getLiveState` and `getOwnSchedules` make a fixed number of calls per model, never one per item. Validation is the exception: it is per publish item.
 - The message of `editedAfterMarking` is the same in every handler: "Edited after it was marked. Withdraw it and mark it eligible again."
-- **Who changed it** (D123). `changedBy` and `changedOn` come from the records that `getLiveState` reads anyway: `revisionLastPublishedBy` and `revisionLastPublishedOn` of the published entry or page, `revisionSavedBy` and `revisionSavedOn` of the redirect. Publishing, republishing and creating as published all set the first two; unpublishing and moving to the trash store neither. The user is a copy inside the entry (id, type, name), so a user who was deleted or renamed since still shows with the name from then, and no user is read. It is null when the CMS stored none, for example for an identity without a name. A run, retry or undo publishes as the publishing user of the item, so a change made by another release names that user.
+- **Who changed it** (D123). `changedBy` and `changedOn` come from the records that `getLiveState` reads anyway: `revisionLastPublishedBy` and `revisionLastPublishedOn` of the published entry or page, `revisionSavedBy` and `revisionSavedOn` of the redirect. Publishing, republishing and creating as published all set the first two; unpublishing stores no user or time. The trash has its own fields (`revisionDeletedBy`), but the reads by id leave trashed content out. The user of a restore (`revisionRestoredBy`) is not used. The user is a copy inside the entry (id, type, name), so a user who was deleted or renamed since still shows with the name from then, and no user is read. It is null when the CMS stored none or one without a name; each handler checks this, because the API returns the name as a required field. A run, retry or undo publishes as the publishing user of the item, so a change made by another release names that user.
 - `check` results are findings only; an item with no finding has none in the array.
 - What `apply` skips (phase 4): a publish item only when its own revision is live (`liveRevisionId === ref.revisionId`), an unpublish item only when nothing is live. If another revision was published directly, a publish item replaces it and an unpublish item takes it offline (spec section 2).
 - `editedAfterMarking` compares `savedOn` with `targetSavedOn`. Entries and pages report it for publish items only, because an unpublish item takes whichever revision is live. Redirects report it for both actions (D112). The run applies the same rule right before each item. Switching a redirect changes its save time, and the read after it can still return the old one, so the redirect handler remembers the `savedOn` of its own writes (phase 6).
@@ -568,7 +568,7 @@ interface MarkingPreview {
 }
 interface LinkWithPath { link: ReleaseLink; contentPath: string }
 interface AvailableStep { id: string; label: string; description: string | null }
-type ReleaseItemChange = "published" | "unpublished" | "turnedOn" | "turnedOff" | "deleted" | "restored";   // see "What changed" under "Types"
+type ReleaseItemChange = "published" | "unpublished" | "deleted" | "restored";   // see "What changed" under "Types"
 interface ChangedItem extends LinkWithPath { live: ReleaseLiveState; change: ReleaseItemChange }
 interface ChangePreview { total: number; changed: ChangedItem[]; changedCount: number }   // total: items the operation will change; changedCount: those of them changed since the run, compared as described under "Types"; changed: the first 100
 interface ReleaseUser { id: string; displayName: string }
@@ -794,10 +794,12 @@ A failure report stays on the release while it is Scheduled and after the schedu
 
 | `change` | When |
 | --- | --- |
-| `published`; redirects `turnedOn` | live now, and before nothing or another revision was live. When the content was missing before, only if `changedOn` is later than the `finishedOn` of the item's run |
-| `deleted` | missing now: in the trash, deleted, or only the marked revision of a publish item was deleted |
-| `restored` | missing before, there now. Content from the trash keeps its live revision, whose publishing time is then from before the run |
-| `unpublished`; redirects `turnedOff` | not live now |
+| `published` | live now, and before nothing or another revision was live. When before the content was missing and nothing was live, only if `changedOn` is later than the `finishedOn` of the item's run |
+| `deleted` | there before, missing now: in the trash, deleted, or only the marked revision of a publish item was deleted |
+| `restored` | missing before, and now there or live. Content from the trash keeps its live revision, whose publishing time is then from before the run. A new revision can also get the number of a deleted one that was the latest |
+| `unpublished` | none of the above: something was live before, and nothing is now. It was unpublished, or its live revision was deleted |
+
+"Missing" is `exists`, which for a publish item of an entry or page means the marked revision: another one can be live while it is missing. The codes are the same for every type, so the main package has no branch by type. For a redirect the admin shows `published` as turned on and `unpublished` as turned off.
 
 `ReleaseOperation.input` holds the first task input. For run, retry, undo and retry undo it also holds `startedBy: PublishingUser`, and for a run `trigger` and `undoWindowMinutes`. `beginRun`, `startRetry` and `startUndo` read them from there; the task ignores them.
 
@@ -978,7 +980,7 @@ type ContentReleaseItem {
     action: String  status: String!  publishingUser: ContentReleasesUser!  markedOn: DateTime!
     isReplaced: Boolean!  checkSeverity: String  findings: [ContentReleaseFinding!]!  runOutcome: String
 }
-type ContentReleaseCheck { status: String!  inProgress: Boolean!  checkedOn: DateTime  errors: Int!  warnings: Int!  infos: Int!  unavailableStepIds: [ID!]! }
+type ContentReleaseCheck { status: String!  inProgress: Boolean!  checkedOn: DateTime  errors: Int!  warnings: Int!  infos: Int!  unavailableStepIds: [ID!]! }   # checkedOn: when the stored check completed; null while one runs and after one that did not complete
 type ContentReleaseStep { id: ID!  label: String  description: String  available: Boolean! }   # label: null when not registered
 type ContentReleaseOperation { id: ID!  type: String!  startedOn: DateTime!  done: Int!  total: Int!  stepId: ID  waitingUntil: DateTime }
 type ContentReleaseSkippedItem { title: String!  type: String!  reason: String! }

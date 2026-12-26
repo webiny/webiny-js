@@ -545,17 +545,21 @@ What runs, for failed items: "Retries the 3 failed items, then runs Build fronte
 
 Below, in both cases, the failed items that changed: "1 failed item changed after the run. Retrying can overwrite this change." ("2 failed items … these changes."). "Can", because an item that somebody has published meanwhile is not published again. Buttons: Cancel · Retry.
 
-**Changed items** (`ChangedItems.tsx`, D123), the same list in 5b, 5g and 5k. A row has the title of the content and below it its type and what changed: "Page · Ivan Horvat published #6 at 11:42." `ChangedItemText` (`src/admin/domain/`) builds the sentence from `change`, `liveRevisionNumber`, `changedBy` and `changedOn`:
+**Changed items** (`ChangedItems.tsx`, D123), the same list in 5b, 5g and 5k. A row has the title of the content and below it its type and what changed: "Page · Ivan Horvat published #6 at 11:42." `ChangedItemText` (`src/admin/domain/`) builds the sentence from the item, `change`, `liveRevisionNumber`, `changedBy` and `changedOn`:
 
-| `change` | User and time known | No user | No time | Neither |
-| --- | --- | --- | --- | --- |
-| `published`, whether another revision or nothing was live before | "Ivan Horvat published #6 at 11:42." | "#6 was published at 11:42." | "Ivan Horvat published #6." | "#6 was published." |
-| `turnedOn` | "Turned on. Last saved by Ivan Horvat at 11:42." | "Turned on. Last saved at 11:42." | "Turned on. Last saved by Ivan Horvat." | "Turned on." |
-| `turnedOff` | the same with "Turned off." | | | |
-| `unpublished` | "Unpublished." | | | |
-| `deleted` | "Deleted.", or "Revision #5 was deleted." with the number of the item when another revision is live | | | |
-| `restored` | "Restored after it was deleted." | | | |
+| Case | Text | Without a user |
+| --- | --- | --- |
+| `published`, entry or page, whether another revision or nothing was live before | "Ivan Horvat published #6 at 11:42." | "#6 was published at 11:42." |
+| `published`, redirect | "Turned on. Last saved by Ivan Horvat at 11:42." | "Turned on. Last saved at 11:42." |
+| `unpublished`, redirect | "Turned off. Last saved by Ivan Horvat at 11:42." | "Turned off. Last saved at 11:42." |
+| `unpublished`, entry or page | "No longer live." | |
+| `deleted`, publish item of an entry or page | "Revision #5 was deleted.", with the number of the item | |
+| `deleted`, unpublish item, and every redirect | "Deleted." | |
+| `restored` | "Available again after it was deleted." | |
 
+- Without a time, which only imported content can lack, the text is "#6 was published.", "Turned on." or "Turned off."
+- "No longer live." and not "Unpublished.": the live revision can also have been deleted, and the API cannot tell the two apart.
+- "Revision #5 was deleted." is also true when the whole content was deleted.
 - "at 11:42" is today; for another day "on Sat, 9 Jan at 10:00", in the browser's time zone.
 - For a redirect the user is the one of the last save, who may have edited only the path after somebody else switched it. The text therefore does not say who switched it.
 - The name is the one stored with the change, so it also shows for a user who was deleted since. There is no lookup and no link.
@@ -575,7 +579,7 @@ Below, in both cases, the failed items that changed: "1 failed item changed afte
   - Dismissing: "a second Dismiss cannot be clicked while the first is being sent"; "dismissing an item on the second page keeps both pages"; "during a retry undo Dismiss is disabled with the reason"
   - Drawer: "shows Final check as passed, without a time"; "shows 9 changed, 1 failed, 14 not processed, also after an item was removed from the Draft"; "says that a failed item caused the revert, and does not when a step did"; "says that the run was reverted when the first item failed"; "steps that did not run read Not started"; "shows the automatic revert with a failed step undo"; "leaves out Failed items when there are none"; "shows the steps of the run and its failed items"; "shows 100 of 120 check errors and 'and 20 more'"; "names an unavailable step"; "a final check that could not be completed shows its message"
   - History: "groups steps per run, newest first"; "shows 100 of 130 failed items and 'and 30 more'"; "names the user who scheduled a scheduled run"
-  - `ChangedItemText`: one exact string per filled cell of its table; "today shows only the time, another day the date too, in the browser's zone"; "a redirect never says who switched it"; "no text contains null or undefined"
+  - `ChangedItemText`: one exact string per filled cell of its table, and the three without a time; "a deleted publish item names its revision, whether another one is live or not"; "a deleted unpublish item and a deleted redirect read Deleted"; "today shows only the time, another day the date too, in the browser's zone"; "a redirect never says who switched it"; "no text contains null or undefined"
   - Changed items, in 5b, 5g and 5k: "each row has the title, the type and what changed"; "a user who was deleted since is named, and no user is requested"; "shows 100 of 120 and 'and 20 more'"
   - Undo: "without Release Content it says that no content is changed"; "lists the changed items and says that they can be overwritten"; "a run that changed no item says that no content is changed"; "with the window off it shows no deadline"; "an undo refused because a target is in a Running release shows the message", once as the answer of the mutation and once as `operationReport.error`: `ContentReleases/Target/Busy`
   - Retry: "says what runs again and sends `failure` by default", for failed items and for a stopped step; "offers no choice when the first step is the one to continue from, and sends `failure`" (5g), for failed items and for a first step that stopped; "offers it when Build frontend stopped the release" (5k); "names the steps that follow, and none after the last one"; "does not say again for a step that has never run"; "says that a changed item can be overwritten"; "Run all steps again names the first step, also when it is not Release Content"; "offers it again after a retry that fixed the first step"; "Run all steps again sends `start`"; "a missing step is refused with the message": `ContentReleases/Step/NotAvailable`; "is offered when only a step failed"

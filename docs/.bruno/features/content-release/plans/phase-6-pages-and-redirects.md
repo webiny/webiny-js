@@ -135,7 +135,7 @@ The stored redirect id is read, never built from the target id, so nothing relie
   - "is marked without validation and approval, also while a workflow is bound to pages"
   - `check`: each finding above with code and severity; "a redirect edited after marking is an error for both actions": one to turn on and one to turn off, `targetSavedOn` older → `editedAfterMarking`, severity `error`; "an unchanged one has no such finding"; "never returns `rollback`, `invalid` or `notApproved`"
   - "50 redirects need one read"
-  - `getLiveState`: "names the user who switched it, on and off"; "after a later edit of the path it names that user and time"; "saving without a change keeps both"; "a deleted redirect has neither"
+  - `getLiveState`: "names the user who switched it, on and off"; "after a later edit of the path it names that user and time"; "saving without a change keeps both"; "a user without a name gives `changedBy` null and keeps `changedOn`"; "a deleted redirect has neither"
   - `getOwnSchedules`: "finds enable and disable schedules": `actionType` `"publish"` and `"unpublish"`
   - `fromSchedule`: `("WebsiteBuilder/Type/redirect", "abc#0001")` → `{ type: "wbRedirect", targetId: "abc", revisionId: null, modelId: null }`
   - GraphQL: "the same redirect with and without a revision suffix is one target": `markEligible` with `"abc#0001"`, then `withdraw` with `"abc"` → no record and no claim remain; the same for a page id
