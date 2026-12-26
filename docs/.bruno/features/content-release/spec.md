@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D122 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
+Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D123 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D122) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D123) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -238,7 +238,7 @@ When a step fails, its code decides what happens, separately for each failure:
   - failed and skipped items that did not change are left alone.
 - Undo and automatic revert skip workflow approval and validation, because the restored revision was live right before the run.
 - Undo restores what is live, not the draft state. A revision that has been published stays locked, so editing it later creates a new revision.
-- The confirmation (5b) lists the items that changed after the run. Undo can overwrite those changes.
+- The confirmation (5b) lists the items that changed after the run. Undo can overwrite those changes. For each item, the list says what changed and, where it is known, who did it, when, and which revision is live now. For unpublished or deleted content, user and time are not known. The retry dialog (5g, 5k) does the same.
 - During a retry, undo or automatic revert, the release keeps its status. A second tag shows the activity ("Retrying…", "Undoing…", also for "Retry undo", or "Reverting…"), with the same progress as a run (4e, 4h). The release is locked, and so is the content that the operation can change, by the same rules as while a release is Running (section 2): for a retry the failed items, for an undo the items that the run changed, for a retry undo those still to be restored, and for a retry that reverts everything it puts back, from the start of the revert. The lock starts when the background task has begun, a moment after the click. After a crash it lasts until the operation continues or its lock expires. A retry or undo does not start while one of its targets is in another Running release.
 - A step can define its own undo. After the content is put back, the undo of every step that ran is called, in the order of the step list saved with the run. "Build frontend", for example, builds again with the old content.
 - A step that is no longer available counts as a failed undo. A retry that needs it is refused.
