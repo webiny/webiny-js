@@ -30,7 +30,7 @@ deployment and environment configuration.
 
 3. **Load supporting skills as needed:**
    - `webiny-database-storages` for databases (Aurora, PlanetScale, Supabase)
-     and tenant storages (`<Infra.TenantStorage.*>`)
+     and tenant storages (`<Infra.Core.TenantStorage.*>`)
    - `api-bundle-size-limit` for configuring Lambda bundle size limits
    - `webiny-local-development` for deployment commands, environment
      management, watch mode, and debugging

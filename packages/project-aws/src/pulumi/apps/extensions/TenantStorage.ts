@@ -10,10 +10,13 @@ import type { TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import type { TenantStorageEntry } from "~/pulumi/apps/api/ApiTenantStorages.js";
 import { DefaultStorage } from "./DefaultStorage.js";
 
-/** How `<Infra.TenantStorage.AuroraPostgres>` is named in errors and in the storages line. */
-export const TENANT_STORAGE_AURORA_POSTGRES = "<Infra.TenantStorage.AuroraPostgres>";
+/** How `<Infra.Core.TenantStorage.AuroraPostgres>` is named in errors and in the storages line. */
+export const TENANT_STORAGE_AURORA_POSTGRES = "<Infra.Core.TenantStorage.AuroraPostgres>";
 
-/** The cluster the core creates for an `<Infra.TenantStorage.AuroraPostgres>`, defaults filled in. */
+/**
+ * The cluster the core creates for an `<Infra.Core.TenantStorage.AuroraPostgres>`, defaults filled
+ * in.
+ */
 export interface AuroraClusterSettings {
     minCapacity: number;
     maxCapacity: number;
@@ -21,7 +24,10 @@ export interface AuroraClusterSettings {
     rdsProxy: boolean;
 }
 
-/** An `<Infra.TenantStorage.AuroraPostgres>`: a storage with the cluster the core creates for it. */
+/**
+ * An `<Infra.Core.TenantStorage.AuroraPostgres>`: a storage with the cluster the core creates for
+ * it.
+ */
 export type AuroraPostgresTenantStorage = TenantStorage & {
     readonly cluster: AuroraClusterSettings;
 };
@@ -33,7 +39,7 @@ export type TenantStorageRecord = Pick<
 >;
 
 /**
- * One extra storage tenants can be placed on: an `<Infra.TenantStorage.AuroraPostgres>`, whose
+ * One extra storage tenants can be placed on: an `<Infra.Core.TenantStorage.AuroraPostgres>`, whose
  * cluster the core creates, or an external one (`ExternalTenantStorage`), in a database Webiny
  * doesn't create and whose provider gives the API its connection. Hydrated from the config's
  * declarations (`fromAurora`, `fromExternal`) or from the core stack's `storages` output
@@ -49,20 +55,23 @@ export class TenantStorage implements TenantStorageDeclaration {
     /** The characters a secret's ARN takes in an IAM policy, without the storage's id. */
     private static readonly POLICY_ARN_SIZE = 115;
 
+    /** What a component's name started with before 6.6.0, when they were in `Infra.TenantStorage`. */
+    private static readonly OLD_COMPONENT_PREFIX = /^<Infra\.TenantStorage\./;
+
     private constructor(
         public readonly id: string,
         public readonly label: string,
         public readonly retired: boolean,
         /** The storage's family as a person reads it: "Aurora Postgres", "Supabase". */
         public readonly family: string,
-        /** The component that declares it: `<Infra.TenantStorage.AuroraPostgres>`. */
+        /** The component that declares it: `<Infra.Core.TenantStorage.AuroraPostgres>`. */
         public readonly component: string,
         private readonly external: boolean,
         /** Declared Aurora storages only: the cluster the core creates for it. */
         public readonly cluster: AuroraClusterSettings | undefined
     ) {}
 
-    /** An `<Infra.TenantStorage.AuroraPostgres>`, with its cluster's defaults filled in. */
+    /** An `<Infra.Core.TenantStorage.AuroraPostgres>`, with its cluster's defaults filled in. */
     public static fromAurora(
         params: TenantStorageAuroraPostgresParams
     ): AuroraPostgresTenantStorage {
@@ -82,14 +91,18 @@ export class TenantStorage implements TenantStorageDeclaration {
         ) as AuroraPostgresTenantStorage;
     }
 
-    /** A storage in a database Webiny doesn't create (`ExternalTenantStorage`, a provider's own). */
+    /**
+     * A storage in a database Webiny doesn't create (`ExternalTenantStorage`, a provider's own). A
+     * provider that still passes its component's old name gets the current one, as a deployed
+     * storage does.
+     */
     public static fromExternal(params: ExternalTenantStorageParams): TenantStorage {
         return new TenantStorage(
             params.id,
             params.label,
             params.retired === true,
             params.family,
-            params.component,
+            TenantStorage.currentComponent(params.component),
             true,
             undefined
         );
@@ -98,11 +111,13 @@ export class TenantStorage implements TenantStorageDeclaration {
     /**
      * A storage the core was deployed with. A core deployed before a storage's component and family
      * were recorded had only Aurora storages; an external one recorded without its family is named
-     * by its component.
+     * by its component. A component recorded under its old name gets its current one.
      */
     public static fromDeployed(output: TenantStorageOutput): TenantStorage {
         const external = output.external === true;
-        const component = output.component ?? TENANT_STORAGE_AURORA_POSTGRES;
+        const component = output.component
+            ? TenantStorage.currentComponent(output.component)
+            : TENANT_STORAGE_AURORA_POSTGRES;
         return new TenantStorage(
             output.id,
             output.label,
@@ -112,6 +127,16 @@ export class TenantStorage implements TenantStorageDeclaration {
             external,
             undefined
         );
+    }
+
+    /**
+     * A component by its current name, whether a deployed core recorded it or a provider declares it
+     * by the old one. Compared as written, a storage would look declared by another component when
+     * only the name changed, and the deploy guard's messages would tell people to put back a
+     * component that no longer exists.
+     */
+    private static currentComponent(component: string): string {
+        return component.replace(TenantStorage.OLD_COMPONENT_PREFIX, "<Infra.Core.TenantStorage.");
     }
 
     /** In a database Webiny doesn't create: its provider gives the API its connection. */

@@ -96,9 +96,9 @@ export class StandaloneWatch implements Watch.Interface {
             return [];
         }
         /*
-         * `<Infra.Core.Pglite>` and each `<Infra.TenantStorage.Pglite>`: the databases run next to
-         * the api, each as a process of its own so an api restart on rebuild leaves them running.
-         * The api starts once they all accept connections, with the extra storages in its
+         * `<Infra.Core.Pglite>` and each `<Infra.Core.TenantStorage.Pglite>`: the databases run
+         * next to the api, each as a process of its own so an api restart on rebuild leaves them
+         * running. The api starts once they all accept connections, with the extra storages in its
          * environment. (The storages line is printed by the workspace build,
          * `GenerateApiDbConnection`.)
          */

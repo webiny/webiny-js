@@ -66,7 +66,7 @@ describe("standalone tenant storages", () => {
                 label: "Postgres EU",
                 retired: false,
                 family: "Postgres",
-                component: '<Infra.TenantStorage.Postgres id="pg-eu">',
+                component: '<Infra.Core.TenantStorage.Postgres id="pg-eu">',
                 connection: {
                     WEBINY_PG_HOST: "pg.internal",
                     WEBINY_PG_PORT: "5433",
@@ -81,7 +81,7 @@ describe("standalone tenant storages", () => {
                 label: "Local",
                 retired: false,
                 family: "PGlite",
-                component: '<Infra.TenantStorage.Pglite id="local-pg">',
+                component: '<Infra.Core.TenantStorage.Pglite id="local-pg">',
                 // The port is picked when the database starts.
                 connection: {
                     WEBINY_PG_HOST: "127.0.0.1",
@@ -100,12 +100,12 @@ describe("standalone tenant storages", () => {
         [
             "the default storage's id",
             [{ id: "default", label: "D" }],
-            '<Infra.TenantStorage.Pglite id="default"> can\'t use the id "default"'
+            '<Infra.Core.TenantStorage.Pglite id="default"> can\'t use the id "default"'
         ],
         [
             "an id that isn't a lowercase slug",
             [{ id: "PG_EU", label: "P" }],
-            '<Infra.TenantStorage.Pglite id="PG_EU"> has the id "PG_EU", which isn\'t a lowercase slug'
+            '<Infra.Core.TenantStorage.Pglite id="PG_EU"> has the id "PG_EU", which isn\'t a lowercase slug'
         ],
         ["an id with a trailing dash", [{ id: "pg-", label: "P" }], "which isn't a lowercase slug"]
     ])("refuses %s", async (_, storages, message) => {
@@ -125,7 +125,7 @@ describe("standalone tenant storages", () => {
             "Infra/TenantStorage/Pglite": [{ params: { id: "tenants", label: "B" } }]
         });
         await expect(getStandaloneDatabase(config as any)).rejects.toThrow(
-            '<Infra.TenantStorage.Postgres id="tenants"> and <Infra.TenantStorage.Pglite id="tenants"> both have the id "tenants"'
+            '<Infra.Core.TenantStorage.Postgres id="tenants"> and <Infra.Core.TenantStorage.Pglite id="tenants"> both have the id "tenants"'
         );
     });
 
@@ -204,7 +204,7 @@ describe("standalone tenant storages", () => {
                 label: "Postgres EU",
                 retired: true,
                 family: "Postgres",
-                component: "<Infra.TenantStorage.Postgres>",
+                component: "<Infra.Core.TenantStorage.Postgres>",
                 connection: { WEBINY_PG_HOST: "pg.internal", WEBINY_PG_PORT: "5433" }
             },
             {
@@ -212,7 +212,7 @@ describe("standalone tenant storages", () => {
                 label: "Local",
                 retired: false,
                 family: "PGlite",
-                component: '<Infra.TenantStorage.Pglite id="local-pg">',
+                component: '<Infra.Core.TenantStorage.Pglite id="local-pg">',
                 connection: { WEBINY_PG_HOST: "127.0.0.1" },
                 pglite: { port: null, dataDir: "/data" }
             }
@@ -236,7 +236,7 @@ describe("standalone tenant storages", () => {
         ]);
 
         expect(() => toTenantStoragesEnv(storages)).toThrow(
-            '<Infra.TenantStorage.Pglite id="local-pg"> has no port yet'
+            '<Infra.Core.TenantStorage.Pglite id="local-pg"> has no port yet'
         );
     });
 

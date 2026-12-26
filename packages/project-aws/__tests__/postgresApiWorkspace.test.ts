@@ -31,8 +31,8 @@ describe("the api workspace's entry", () => {
 
     /*
      * The project's database setup (what `<Infra.Core.DynamoDb />` and
-     * `<Infra.Core.AuroraPostgres />` render), its `<Infra.TenantStorage.AuroraPostgres>`s and its
-     * `<Infra.Core.OpenSearch>`.
+     * `<Infra.Core.AuroraPostgres />` render), its `<Infra.Core.TenantStorage.AuroraPostgres>`s and
+     * its `<Infra.Core.OpenSearch>`.
      */
     const useConfig = (
         setupName: string | undefined,
@@ -107,7 +107,7 @@ describe("the api workspace's entry", () => {
         });
     });
 
-    describe("with a <Infra.TenantStorage.AuroraPostgres>", () => {
+    describe("with a <Infra.Core.TenantStorage.AuroraPostgres>", () => {
         const expectEntry = (handlerPackage: string, handler: string, web: string) => {
             const entry = fs.readFileSync(entryOf("api"), "utf8");
             expect(entry).toContain(`from "${handlerPackage}"`);

@@ -79,9 +79,10 @@ export abstract class PostgresDatabaseConfig {
      * its extra storages. Nothing without Postgres.
      *
      * Extra storages need the pool size of each Postgres storage: the default's, else the Aurora
-     * default. `<Infra.TenantStorage.AuroraPostgres>` storages also need the RDS CA bundle, whatever
-     * the default database is (`auroraTenantStorages`, assumed with `tenantStorages` unless it's
-     * `false`); an external storage's provider ships what its database is verified with.
+     * default. `<Infra.Core.TenantStorage.AuroraPostgres>` storages also need the RDS CA bundle,
+     * whatever the default database is (`auroraTenantStorages`, assumed with `tenantStorages`
+     * unless it's `false`); an external storage's provider ships what its database is verified
+     * with.
      */
     public static webFunctionEnv(
         postgres: PostgresDatabaseConfig | undefined,

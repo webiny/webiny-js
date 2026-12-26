@@ -6,7 +6,7 @@ const standalone = createPathResolver(import.meta.dirname);
 
 /**
  * The package's steps in a standalone project. `<Infra.Core.PlanetScale />` and every
- * `<Infra.TenantStorage.PlanetScale>` render them; each reads all of the config's PlanetScale
+ * `<Infra.Core.TenantStorage.PlanetScale>` render them; each reads all of the config's PlanetScale
  * databases itself, and the project SDK registers a step that several components name once.
  *
  * - `ValidatePlanetScaleBeforeApiWatch` and `ValidatePlanetScaleBeforeApiBuild`: before the server is

@@ -50,10 +50,10 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/rend
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 /**
- * `<Infra.TenantStorage.PlanetScale>`: an extra storage tenants can be placed on, in a PlanetScale
- * Postgres branch, next to any default storage. Each storage has a role pair and a schema of its
- * own, so one branch can hold the default storage and a tenant storage (`schema`, default
- * `webiny`).
+ * `<Infra.Core.TenantStorage.PlanetScale>`: an extra storage tenants can be placed on, in a
+ * PlanetScale Postgres branch, next to any default storage. Each storage has a role pair and a
+ * schema of its own, so one branch can hold the default storage and a tenant storage (`schema`,
+ * default `webiny`).
  */
 
 const SUPABASE_PARAMS = {
@@ -65,7 +65,7 @@ const SUPABASE_PARAMS = {
 
 const HOST = "aws-eu-central-1-2.pg.psdb.cloud";
 const BRANCH = "abc123def456";
-const COMPONENT = "<Infra.TenantStorage.PlanetScale>";
+const COMPONENT = "<Infra.Core.TenantStorage.PlanetScale>";
 
 const DEFAULT_PARAMS = {
     host: HOST,
@@ -179,7 +179,7 @@ const policyResources = (policy: string): string[] => {
     );
 };
 
-describe("<Infra.TenantStorage.PlanetScale>", () => {
+describe("<Infra.Core.TenantStorage.PlanetScale>", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -871,7 +871,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "s1".`
+                `<Infra.Core.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "s1".`
             );
         });
 

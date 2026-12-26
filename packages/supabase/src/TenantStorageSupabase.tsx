@@ -39,9 +39,10 @@ import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
  *   every other storage's, the storages line, the removal guard, the API's entry with tenant
  *   storages and knex + pg in its bundles), and nothing in the core app; and the package's deploy
  *   steps (`SupabaseHooks`), which handle every Supabase database of the config at once;
- * - in a standalone project, `TenantStorageSupabaseStandalone`: `<Infra.TenantStorage.Postgres>` on
- *   the transaction pooler, with its schema and the schema setup's own connection, and the same
- *   refusal as the AWS deploy check before the server is watched or built;
+ * - in a standalone project, `TenantStorageSupabaseStandalone`:
+ *   `<Infra.Core.TenantStorage.Postgres>` on the transaction pooler, with its schema and the schema
+ *   setup's own connection, and the same refusal as the AWS deploy check before the server is
+ *   watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage.
  * - in both, `SupabaseConnectionType`: the storage's `SqlConnectionType/<storage id>` build param
  *   names the `supabase` connection type, and an API extension registers it with Webiny's

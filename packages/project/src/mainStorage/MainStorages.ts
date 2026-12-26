@@ -35,7 +35,7 @@ export class MainStorages {
             ].join("\n"),
             this.describe(),
             "webiny.config.tsx",
-            "<Infra.TenantStorage.*>"
+            "<Infra.Core.TenantStorage.*>"
         );
     }
 

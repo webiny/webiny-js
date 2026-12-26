@@ -11,8 +11,8 @@ import { SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
 import { SupabaseStandaloneHooks } from "./SupabaseStandaloneHooks.js";
 
 /**
- * `<Infra.TenantStorage.Supabase>` in a standalone project: the same params and the same role pair as
- * on AWS, as a `<Infra.TenantStorage.Postgres>` the server opens.
+ * `<Infra.Core.TenantStorage.Supabase>` in a standalone project: the same params and the same role
+ * pair as on AWS, as a `<Infra.Core.TenantStorage.Postgres>` the server opens.
  *
  * - Requests of tenants on it go through the transaction pooler (6543) as `<appRole>.<ref>`, with TLS
  *   verified against Supabase's root CA, this package's copy of it.
@@ -22,7 +22,7 @@ import { SupabaseStandaloneHooks } from "./SupabaseStandaloneHooks.js";
  *   exists and is the one its session creates tables in.
  *
  * The passwords go into the storage's `WEBINY_TENANT_STORAGES` entry in the server's env, as
- * `<Infra.TenantStorage.Postgres>`'s does: there are no secrets to read them from.
+ * `<Infra.Core.TenantStorage.Postgres>`'s does: there are no secrets to read them from.
  */
 export const TenantStorageSupabaseStandalone = (params: TenantStorageSupabaseParams) => {
     const database = SupabaseConfig.fromParams(params);

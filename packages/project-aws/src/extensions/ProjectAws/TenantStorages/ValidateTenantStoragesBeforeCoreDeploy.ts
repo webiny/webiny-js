@@ -73,7 +73,7 @@ const assertRolePoliciesSize = (storages: TenantStorage[]): void => {
  *
  * - an id that isn't a lowercase slug, is `default`, is another storage's (of any kind, Aurora or
  *   external), or is too long for its AWS resources' names;
- * - for a `<Infra.TenantStorage.AuroraPostgres>`, no network for its cluster: no VPC, or an
+ * - for a `<Infra.Core.TenantStorage.AuroraPostgres>`, no network for its cluster: no VPC, or an
  *   existing VPC without `postgresVpcConfig`;
  * - more storages than the secret with their connections (64 KB) or the policies of the role that
  *   reads their passwords (10,240 characters) can hold: AWS would refuse the API deploy later, after

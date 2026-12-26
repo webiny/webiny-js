@@ -245,7 +245,7 @@ const S1_PARAMS = {
     migratorRole: "webiny_s1_migrator"
 };
 
-describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
+describe("<Infra.Core.TenantStorage.Supabase> in a standalone project", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -264,7 +264,7 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
         return { database, env: toTenantStoragesEnv(database.tenantStorages) };
     };
 
-    it("renders <Infra.TenantStorage.Postgres> on the transaction pooler as its app role, with Supabase's CA, its schema and the migrator's setup connection", async () => {
+    it("renders <Infra.Core.TenantStorage.Postgres> on the transaction pooler as its app role, with Supabase's CA, its schema and the migrator's setup connection", async () => {
         const config = await renderStandaloneConfig(
             <>
                 <Supabase {...PARAMS} />
@@ -384,7 +384,7 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
                     </>
                 )
             ).rejects.toThrow(
-                '<Infra.Core.Supabase /> and <Infra.TenantStorage.Supabase> "s1" both use the schema "webiny"'
+                '<Infra.Core.Supabase /> and <Infra.Core.TenantStorage.Supabase> "s1" both use the schema "webiny"'
             );
         });
 

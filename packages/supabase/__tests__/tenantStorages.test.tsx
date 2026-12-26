@@ -43,7 +43,7 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/rend
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 /**
- * `<Infra.TenantStorage.Supabase>`: an extra storage tenants can be placed on, in a Supabase
+ * `<Infra.Core.TenantStorage.Supabase>`: an extra storage tenants can be placed on, in a Supabase
  * database, next to any default storage. Each storage has a role pair and a schema of its own, so
  * one Supabase project can hold the default storage and a tenant storage (`schema`, default
  * `webiny`).
@@ -51,7 +51,7 @@ import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 const POOLER = "aws-0-eu-west-1.pooler.supabase.com";
 const REF = "abcdefghijklmnopqrst";
-const COMPONENT = "<Infra.TenantStorage.Supabase>";
+const COMPONENT = "<Infra.Core.TenantStorage.Supabase>";
 
 const DEFAULT_PARAMS = {
     poolerHost: POOLER,
@@ -156,7 +156,7 @@ const policyResources = (policy: string): string[] => {
     );
 };
 
-describe("<Infra.TenantStorage.Supabase>", () => {
+describe("<Infra.Core.TenantStorage.Supabase>", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -633,7 +633,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "s1".`
+                `<Infra.Core.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "s1".`
             );
         });
 

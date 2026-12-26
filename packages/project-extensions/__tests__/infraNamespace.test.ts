@@ -1,9 +1,14 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { TenantStorageSupabase } from "@webiny/supabase";
+import { TenantStoragePlanetScale } from "@webiny/planetscale";
 import { Infra } from "~/namespaces/infra.js";
 import { DiskFileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 /*
  * `webiny/extensions` exports this `Infra`. The Core app's resources live under `Infra.Core`.
@@ -26,6 +31,23 @@ describe("Infra namespace", () => {
 
     it("exposes the same encryption component under Infra.Crypto and at the top level", () => {
         expect(Infra.Crypto.Encryption).toBe(Infra.Encryption);
+    });
+
+    it("exposes every tenant storage under Infra.Core.TenantStorage only", () => {
+        const { TenantStorage } = Infra.Core;
+        expect(Object.keys(TenantStorage).sort()).toEqual([
+            "AuroraPostgres",
+            "Pglite",
+            "PlanetScale",
+            "Postgres",
+            "Supabase"
+        ]);
+        expect(TenantStorage.AuroraPostgres).toBe(TenantStorageAuroraPostgres);
+        expect(TenantStorage.Supabase).toBe(TenantStorageSupabase);
+        expect(TenantStorage.PlanetScale).toBe(TenantStoragePlanetScale);
+        expect(TenantStorage.Postgres).toBe(TenantStoragePostgres);
+        expect(TenantStorage.Pglite).toBe(TenantStoragePglite);
+        expect(Infra).not.toHaveProperty("TenantStorage");
     });
 
     it("exposes one file storage tag per storage under Infra.FileStorage", () => {

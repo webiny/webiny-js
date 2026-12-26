@@ -1,6 +1,6 @@
 /**
  * DI-native API GraphQL handler — DynamoDB default storage, with the Postgres storages tenants can
- * be placed on (`<Infra.TenantStorage.AuroraPostgres>`).
+ * be placed on (`<Infra.Core.TenantStorage.AuroraPostgres>`).
  *
  * `ApplyTenantStoragesApiEntry` copies this file over the api workspace when the project declares a
  * storage. Root and every tenant without `settings.storage` run on the default storage; a tenant

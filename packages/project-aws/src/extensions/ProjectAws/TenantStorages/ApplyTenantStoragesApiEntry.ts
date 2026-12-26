@@ -19,16 +19,16 @@ const ENTRY_FOLDERS: Record<string, string> = {
 };
 
 /**
- * Whether the config declares any extra storage: an `<Infra.TenantStorage.AuroraPostgres>` or an
- * external one (`ExternalTenantStorage`, which a Postgres provider's storage component renders).
+ * Whether the config declares any extra storage: an `<Infra.Core.TenantStorage.AuroraPostgres>` or
+ * an external one (`ExternalTenantStorage`, which a Postgres provider's storage component renders).
  */
 export const hasTenantStorages = (projectConfig: IProjectConfigModel): boolean => {
     return getDeclaredTenantStorages(projectConfig).length > 0;
 };
 
 /**
- * Whether the config declares any `<Infra.TenantStorage.AuroraPostgres>`: a cluster on Amazon RDS,
- * which the functions verify with the RDS certificates.
+ * Whether the config declares any `<Infra.Core.TenantStorage.AuroraPostgres>`: a cluster on Amazon
+ * RDS, which the functions verify with the RDS certificates.
  */
 export const hasAuroraTenantStorages = (projectConfig: IProjectConfigModel): boolean => {
     return getDeclaredTenantStorages(projectConfig).some(storage => storage.ownsCluster());

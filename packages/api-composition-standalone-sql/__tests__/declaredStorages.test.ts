@@ -11,9 +11,9 @@ import { createStorageProbe } from "./storageProbe.js";
 import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
 
 /**
- * The storages a project declares with `<Infra.TenantStorage.*>`, as the standalone server gets
- * them: their connections from `WEBINY_TENANT_STORAGES` (`createPgTenantStorages`, what the generated
- * entry calls), and the guard against removing one that tenants may still run on.
+ * The storages a project declares with `<Infra.Core.TenantStorage.*>`, as the standalone server
+ * gets them: their connections from `WEBINY_TENANT_STORAGES` (`createPgTenantStorages`, what the
+ * generated entry calls), and the guard against removing one that tenants may still run on.
  */
 
 const PG = "pg-b";

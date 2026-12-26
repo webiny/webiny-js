@@ -69,13 +69,6 @@ export const Infra = {
     // Kept top-level for backward compatibility (prefer Infra.Crypto.Encryption going forward).
     Encryption,
     Vpc,
-    /*
-     * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * the main storage, root's, is a component of `Core` (`Infra.Core.DynamoDb`, say).
-     */
-    TenantStorage: {
-        AuroraPostgres: TenantStorageAuroraPostgres
-    },
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
     OpenSearch,
@@ -132,6 +125,13 @@ export const Infra = {
         DynamoDb,
         // An Aurora cluster Webiny creates.
         AuroraPostgres,
+        /*
+         * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra
+         * storage; the main storage, root's, is one of the components above.
+         */
+        TenantStorage: {
+            AuroraPostgres: TenantStorageAuroraPostgres
+        },
         // Adds to `Infra.Core.DynamoDb`; no storage of its own.
         OpenSearch,
         S3Bucket

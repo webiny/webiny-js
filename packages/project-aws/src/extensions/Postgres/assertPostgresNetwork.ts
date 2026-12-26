@@ -17,7 +17,7 @@ export interface AssertPostgresNetworkParams {
 
 /**
  * Stops `deploy core` when an Aurora cluster has no network to go into. Shared by
- * `<Infra.Core.AuroraPostgres />` and `<Infra.TenantStorage.AuroraPostgres>`:
+ * `<Infra.Core.AuroraPostgres />` and `<Infra.Core.TenantStorage.AuroraPostgres>`:
  *
  * - no VPC: the database sits in private subnets, and the functions reach it, and Secrets Manager,
  *   from inside the VPC. Production environments get a VPC by default, so this only asks for

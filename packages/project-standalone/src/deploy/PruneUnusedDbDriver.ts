@@ -15,7 +15,7 @@ import { getStandaloneDatabase, type StandaloneDatabase } from "./getStandaloneD
  * and copies BOTH drivers into build/node_modules. Only the configured factories are imported by the
  * api entry, so a driver no storage uses is dead weight. Remove it — a Postgres build ships no
  * `better-sqlite3`, a SQLite build no `pg`, unless it declares an extra storage
- * (`<Infra.TenantStorage.*>`, always Postgres): then it keeps both.
+ * (`<Infra.Core.TenantStorage.*>`, always Postgres): then it keeps both.
  *
  * Runs after CopyExternalDependencies (which does the nft copy). The package sets below are each
  * driver's own dependency closure; the two never overlap, so removing the unused one is safe.

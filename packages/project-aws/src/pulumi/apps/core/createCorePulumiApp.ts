@@ -227,9 +227,10 @@ export function createCorePulumiApp() {
                 : null;
 
             /*
-             * With a `<Infra.TenantStorage.AuroraPostgres>` on a DynamoDB default storage, the API
-             * functions reach both from the VPC. The DynamoDB gateway endpoint keeps the DynamoDB
-             * traffic off the NAT gateway. `useVpcEndpoints` adds it with the other endpoints.
+             * With a `<Infra.Core.TenantStorage.AuroraPostgres>` on a DynamoDB default storage, the
+             * API functions reach both from the VPC. The DynamoDB gateway endpoint keeps the
+             * DynamoDB traffic off the NAT gateway. `useVpcEndpoints` adds it with the other
+             * endpoints.
              */
             const usesVpcEndpoints =
                 typeof vpcExtensionsConfig === "object" &&

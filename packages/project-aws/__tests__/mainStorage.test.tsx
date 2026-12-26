@@ -45,7 +45,7 @@ const TenantStorage = () => (
         id="acme-eu"
         label="Acme EU"
         family="Acme Postgres"
-        component="<Infra.TenantStorage.Acme>"
+        component="<Infra.Core.TenantStorage.Acme>"
     />
 );
 
@@ -414,7 +414,7 @@ describe("the main storage of an AWS project", () => {
                 expect(result.message).toContain(
                     `your config declares ${first[0]} and ${second[0]}.`
                 );
-                expect(result.message).toContain("<Infra.TenantStorage.*>");
+                expect(result.message).toContain("<Infra.Core.TenantStorage.*>");
                 expect(result.ranPulumi).toBe(false);
             }
         });

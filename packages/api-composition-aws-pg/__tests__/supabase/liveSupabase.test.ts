@@ -593,10 +593,10 @@ describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
 );
 
 /**
- * A Supabase default storage and a `<Infra.TenantStorage.Supabase>` on the same Supabase project,
- * each in its own schema with its own role pair, with the settings the package deploys and nothing
- * injected: it runs only when `WEBINY_TEST_SUPABASE_TENANT_STORAGE` is set. The process env holds
- * the default's (`toLambdaEnv` plus the schema-setup function's `toSchemaSetupEnv`) and
+ * A Supabase default storage and a `<Infra.Core.TenantStorage.Supabase>` on the same Supabase
+ * project, each in its own schema with its own role pair, with the settings the package deploys and
+ * nothing injected: it runs only when `WEBINY_TEST_SUPABASE_TENANT_STORAGE` is set. The process env
+ * holds the default's (`toLambdaEnv` plus the schema-setup function's `toSchemaSetupEnv`) and
  * `WEBINY_TENANT_STORAGES` with the storage's entry (`SupabaseTenantStorage.toEntry`), the CA at its
  * local path. Both schemas must hold no Webiny tables when it starts.
  */

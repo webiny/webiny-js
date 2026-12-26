@@ -276,7 +276,7 @@ const S1_PARAMS = {
     migratorRole: "webiny_s1_migrator"
 };
 
-describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
+describe("<Infra.Core.TenantStorage.PlanetScale> in a standalone project", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -295,7 +295,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
         return { database, env: toTenantStoragesEnv(database.tenantStorages) };
     };
 
-    it("renders <Infra.TenantStorage.Postgres> on PgBouncer as its app role, with TLS, its schema and the migrator's direct setup connection", async () => {
+    it("renders <Infra.Core.TenantStorage.Postgres> on PgBouncer as its app role, with TLS, its schema and the migrator's direct setup connection", async () => {
         const config = await renderStandaloneConfig(
             <>
                 <PlanetScale {...PARAMS} />
@@ -419,7 +419,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
                     </>
                 )
             ).rejects.toThrow(
-                '<Infra.Core.PlanetScale /> and <Infra.TenantStorage.PlanetScale> "s1" both use the schema "webiny"'
+                '<Infra.Core.PlanetScale /> and <Infra.Core.TenantStorage.PlanetScale> "s1" both use the schema "webiny"'
             );
         });
 

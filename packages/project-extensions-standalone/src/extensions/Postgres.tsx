@@ -15,7 +15,7 @@ const sslObjectSchema = z.object({
 
 /**
  * A Postgres server's connection details: the default storage's (`<Infra.Core.Postgres>`) and an
- * extra storage's (`<Infra.TenantStorage.Postgres>`) take the same ones.
+ * extra storage's (`<Infra.Core.TenantStorage.Postgres>`) take the same ones.
  */
 export const postgresConnectionSchema = {
     host: z.string().describe("Postgres server hostname."),

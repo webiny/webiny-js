@@ -95,11 +95,11 @@ export interface RequestOptions {
 
 /**
  * Boots the full standalone server with a default storage and extra PGlite storages, the way a
- * project with `<Infra.Core.Sqlite>` (or `<Infra.Core.Pglite>`) and `<Infra.TenantStorage.Pglite>`
- * runs: one process, one connection per storage. The project's extensions include
- * `<HeadlessCmsPg />` and `<AcoPg />`, which register only in scopes on a Postgres storage. Returns
- * a GraphQL client, each storage's connection (`connections.default`, `connections[id]`), and
- * `close`.
+ * project with `<Infra.Core.Sqlite>` (or `<Infra.Core.Pglite>`) and
+ * `<Infra.Core.TenantStorage.Pglite>` runs: one process, one connection per storage. The project's
+ * extensions include `<HeadlessCmsPg />` and `<AcoPg />`, which register only in scopes on a
+ * Postgres storage. Returns a GraphQL client, each storage's connection (`connections.default`,
+ * `connections[id]`), and `close`.
  */
 export const createMultiStorageServer = async (options: CreateMultiStorageServerOptions) => {
     const started: StartedPglite[] = [];

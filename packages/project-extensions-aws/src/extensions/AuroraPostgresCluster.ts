@@ -32,7 +32,7 @@ const capacitySchema = (min: number, minMessage?: string) =>
 
 /*
  * The settings of `<Infra.Core.AuroraPostgres />`, which projects set.
- * `<Infra.TenantStorage.AuroraPostgres>` takes the same ones for its cluster.
+ * `<Infra.Core.TenantStorage.AuroraPostgres>` takes the same ones for its cluster.
  */
 export const auroraPostgresShape = {
     minCapacity: capacitySchema(0)

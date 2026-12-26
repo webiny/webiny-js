@@ -395,7 +395,7 @@ describe("deploy core with <Infra.Core.PlanetScale />", () => {
                 ])
             );
             expect(result.message).toBe(
-                `<Infra.Core.PlanetScale /> and <Infra.TenantStorage.PlanetScale> "s1" both use the schema "webiny" of the PlanetScale branch "${BRANCH}". Their tenants' data would mix: give each storage a schema of its own (\`schema\`), with a role pair of its own.`
+                `<Infra.Core.PlanetScale /> and <Infra.Core.TenantStorage.PlanetScale> "s1" both use the schema "webiny" of the PlanetScale branch "${BRANCH}". Their tenants' data would mix: give each storage a schema of its own (\`schema\`), with a role pair of its own.`
             );
         });
 
@@ -416,7 +416,7 @@ describe("deploy core with <Infra.Core.PlanetScale />", () => {
                 ])
             );
             expect(result.message).toContain(
-                `<Infra.TenantStorage.PlanetScale> "s1" and <Infra.TenantStorage.PlanetScale> "s2" both use the schema "webiny_s1"`
+                `<Infra.Core.TenantStorage.PlanetScale> "s1" and <Infra.Core.TenantStorage.PlanetScale> "s2" both use the schema "webiny_s1"`
             );
         });
     });

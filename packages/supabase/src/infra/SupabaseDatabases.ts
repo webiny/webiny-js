@@ -11,8 +11,8 @@ interface SupabaseDatabaseUse {
 
 /**
  * The Supabase databases a project uses: the `<Infra.Core.Supabase />` database and each
- * `<Infra.TenantStorage.Supabase>`'s. The AWS check before `deploy core` and the standalone checks
- * before the server is watched or built refuse them when they aren't apart (`assertApart`).
+ * `<Infra.Core.TenantStorage.Supabase>`'s. The AWS check before `deploy core` and the standalone
+ * checks before the server is watched or built refuse them when they aren't apart (`assertApart`).
  */
 export class SupabaseDatabases {
     private constructor(private readonly uses: SupabaseDatabaseUse[]) {}

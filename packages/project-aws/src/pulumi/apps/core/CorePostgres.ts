@@ -43,7 +43,7 @@ export interface CorePostgresParams {
     /*
      * Put before the name of every resource, so a project can have several clusters: none for the
      * cluster of `<Infra.Core.AuroraPostgres />`, `storage-<id>-` for each
-     * `<Infra.TenantStorage.AuroraPostgres>`. It is part of the resources' Pulumi names, so it
+     * `<Infra.Core.TenantStorage.AuroraPostgres>`. It is part of the resources' Pulumi names, so it
      * can't change once a cluster is deployed.
      */
     namePrefix?: string;

@@ -17,10 +17,11 @@ import {
 } from "./pgTenantStorage.js";
 
 /**
- * A DynamoDB + OpenSearch deploy with one `<Infra.TenantStorage.AuroraPostgres>`: one handler, root
- * on DynamoDB + OpenSearch (the default storage), tenant B on the Postgres storage (PGlite here) because its
- * `settings.storage` names it. The deploy sets the storage's schema up with the schema-setup event,
- * which a DynamoDB + OpenSearch handler answers once a Postgres storage is declared.
+ * A DynamoDB + OpenSearch deploy with one `<Infra.Core.TenantStorage.AuroraPostgres>`: one handler,
+ * root on DynamoDB + OpenSearch (the default storage), tenant B on the Postgres storage (PGlite
+ * here) because its `settings.storage` names it. The deploy sets the storage's schema up with the
+ * schema-setup event, which a DynamoDB + OpenSearch handler answers once a Postgres storage is
+ * declared.
  */
 
 const PG = "pg-1";

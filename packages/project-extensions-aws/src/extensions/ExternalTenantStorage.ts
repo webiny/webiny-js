@@ -14,7 +14,7 @@ export const externalTenantStorageParamsSchema = z.object({
         .string()
         .min(1)
         .describe(
-            "How a project config declares the storage, e.g. `<Infra.TenantStorage.Acme>`, for the deploy's messages about it."
+            "How a project config declares the storage, e.g. `<Infra.Core.TenantStorage.Acme>`, for the deploy's messages about it."
         )
 });
 

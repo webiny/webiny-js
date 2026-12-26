@@ -76,10 +76,10 @@ export const ProjectAws = () => {
             <CoreBeforeDeploy src={p("ProjectAws/WarnOnDefaultStorageChange.js")} />
 
             {/*
-             * Tenant storages (<Infra.TenantStorage.AuroraPostgres>): rendered here, once, and each
-             * hook reads every declaration from the config. The guard runs even when a declaration is
-             * deleted, and the output it compares with is written on every deploy. Without
-             * declarations, only the storages line is printed and an empty list is written.
+             * Tenant storages (<Infra.Core.TenantStorage.AuroraPostgres>): rendered here, once, and
+             * each hook reads every declaration from the config. The guard runs even when a
+             * declaration is deleted, and the output it compares with is written on every deploy.
+             * Without declarations, only the storages line is printed and an empty list is written.
              */}
             <CoreBeforeDeploy
                 src={p("ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js")}

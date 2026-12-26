@@ -10,8 +10,8 @@ import { PlanetScaleConfig } from "~/infra/PlanetScaleConfig.js";
 import { PlanetScaleStandaloneHooks } from "./PlanetScaleStandaloneHooks.js";
 
 /**
- * `<Infra.TenantStorage.PlanetScale>` in a standalone project: the same params and the same role
- * pair as on AWS, as a `<Infra.TenantStorage.Postgres>` the server opens.
+ * `<Infra.Core.TenantStorage.PlanetScale>` in a standalone project: the same params and the same
+ * role pair as on AWS, as a `<Infra.Core.TenantStorage.Postgres>` the server opens.
  *
  * - Requests of tenants on it go through the branch's PgBouncer (6432) as `<appRole>.<branch id>`.
  * - Its schema setup, which the server runs at start, goes to the database directly (5432) as
@@ -21,7 +21,7 @@ import { PlanetScaleStandaloneHooks } from "./PlanetScaleStandaloneHooks.js";
  *   exists and is the one its session creates tables in.
  *
  * The passwords go into the storage's `WEBINY_TENANT_STORAGES` entry in the server's env, as
- * `<Infra.TenantStorage.Postgres>`'s does: there are no secrets to read them from.
+ * `<Infra.Core.TenantStorage.Postgres>`'s does: there are no secrets to read them from.
  */
 export const TenantStoragePlanetScaleStandalone = (params: TenantStoragePlanetScaleParams) => {
     const database = PlanetScaleConfig.fromParams(params);

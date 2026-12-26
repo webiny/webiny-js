@@ -23,10 +23,10 @@ const addEnv = (fn: LambdaFunction, variables: Record<string, pulumi.Input<strin
 
 /**
  * Connects the api app to the project's PlanetScale databases: `<Infra.Core.PlanetScale />`'s
- * (`database`, the default storage) and each `<Infra.TenantStorage.PlanetScale>`'s (`storages`),
- * in any mix with DynamoDB, Aurora and other providers' storages. The api app adds the API's
- * functions and the schema-setup function with no PlanetScale env; this runs after its program,
- * before any resource is created, and:
+ * (`database`, the default storage) and each `<Infra.Core.TenantStorage.PlanetScale>`'s
+ * (`storages`), in any mix with DynamoDB, Aurora and other providers' storages. The api app adds
+ * the API's functions and the schema-setup function with no PlanetScale env; this runs after its
+ * program, before any resource is created, and:
  *
  * - creates two secrets per database with its roles' passwords (`createPlanetScaleSecrets`);
  * - with `<Infra.Core.PlanetScale />`, gives every API function the branch's PgBouncer as its app
@@ -119,7 +119,7 @@ export const addPlanetScaleToApi = (
 
 /**
  * The api app's Pulumi part of `<Infra.Core.PlanetScale />` and
- * `<Infra.TenantStorage.PlanetScale>`.
+ * `<Infra.Core.TenantStorage.PlanetScale>`.
  */
 export class PlanetScaleApiPulumiImpl implements ApiPulumi.Interface {
     constructor(private getProjectConfigService: GetProjectConfigService.Interface) {}

@@ -58,9 +58,9 @@ export interface ICoreOutput {
      */
     serviceManifests: ServiceManifest[] | undefined;
     /*
-     * Every `<Infra.TenantStorage.AuroraPostgres>`, with its cluster's connection outputs, then every
-     * external storage, with `external: true` and none. An empty list without declarations; absent on
-     * a core deployed before tenant storages existed.
+     * Every `<Infra.Core.TenantStorage.AuroraPostgres>`, with its cluster's connection outputs,
+     * then every external storage, with `external: true` and none. An empty list without
+     * declarations; absent on a core deployed before tenant storages existed.
      */
     storages: TenantStorageOutput[] | undefined;
 }

@@ -8,12 +8,12 @@ import { SCHEMA_NAME_PATTERN } from "@webiny/project-extensions-standalone/exten
 /** The type `<Infra.Core.PlanetScale />` records its params under in the project config. */
 export const PLANETSCALE_EXTENSION_TYPE = "Infra/PlanetScale";
 
-/** The type each `<Infra.TenantStorage.PlanetScale>` records its params under. */
+/** The type each `<Infra.Core.TenantStorage.PlanetScale>` records its params under. */
 export const PLANETSCALE_TENANT_STORAGE_EXTENSION_TYPE = "Infra/TenantStorage/PlanetScale";
 
 /* How the two components are named in the deploy's messages. */
 export const PLANETSCALE_COMPONENT = "<Infra.Core.PlanetScale />";
-export const PLANETSCALE_TENANT_STORAGE_COMPONENT = "<Infra.TenantStorage.PlanetScale>";
+export const PLANETSCALE_TENANT_STORAGE_COMPONENT = "<Infra.Core.TenantStorage.PlanetScale>";
 
 /** How a deploy names the default storage, e.g. in its storages line. */
 export const PLANETSCALE_STORAGE_FAMILY = "PlanetScale Postgres";
@@ -57,8 +57,8 @@ const roleName = (defaultName: string, what: string) =>
 
 /*
  * How a PlanetScale Postgres branch is reached and logged into: the default storage's
- * (`<Infra.Core.PlanetScale />`) and each extra storage's (`<Infra.TenantStorage.PlanetScale>`)
- * alike.
+ * (`<Infra.Core.PlanetScale />`) and each extra storage's
+ * (`<Infra.Core.TenantStorage.PlanetScale>`) alike.
  */
 const planetScaleConnectionShape = {
     host: z

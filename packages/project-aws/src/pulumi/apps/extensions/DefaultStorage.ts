@@ -75,7 +75,7 @@ export class DefaultStorage {
             DefaultStorage.dynamoDbLinesToAdd(projectConfig, deployed),
             "webiny.config.tsx",
             "<Infra.Core.OpenSearch />",
-            "<Infra.TenantStorage.*>"
+            "<Infra.Core.TenantStorage.*>"
         );
     }
 

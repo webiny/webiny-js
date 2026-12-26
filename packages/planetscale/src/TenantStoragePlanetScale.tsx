@@ -42,7 +42,7 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  *   storages and knex + pg in its bundles), and nothing in the core app; and the package's deploy
  *   steps (`PlanetScaleHooks`), which handle every PlanetScale database of the config at once;
  * - in a standalone project, `TenantStoragePlanetScaleStandalone`:
- *   `<Infra.TenantStorage.Postgres>` on PgBouncer, with its schema and the schema setup's own
+ *   `<Infra.Core.TenantStorage.Postgres>` on PgBouncer, with its schema and the schema setup's own
  *   connection, and the same refusal as the AWS deploy check before the server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage.
  * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build

@@ -18,8 +18,8 @@ import { toTenantStoragePostgresConnectionEnv } from "@webiny/project-extensions
 export type ServerDbDriver = "sqlite" | "postgres";
 
 /**
- * An extra storage tenants can be placed on (`<Infra.TenantStorage.Postgres>`,
- * `<Infra.TenantStorage.Pglite>`). Every one is Postgres to the api.
+ * An extra storage tenants can be placed on (`<Infra.Core.TenantStorage.Postgres>`,
+ * `<Infra.Core.TenantStorage.Pglite>`). Every one is Postgres to the api.
  */
 export interface StandaloneTenantStorage extends TenantStorageDeclaration {
     /**
@@ -27,7 +27,7 @@ export interface StandaloneTenantStorage extends TenantStorageDeclaration {
      * storage's has no port until its database starts, unless one is configured.
      */
     connection: Record<string, string>;
-    /** Set for `<Infra.TenantStorage.Pglite>`: the database `watch` / `serve` start for it. */
+    /** Set for `<Infra.Core.TenantStorage.Pglite>`: the database `watch` / `serve` start for it. */
     pglite?: ResolvedPglite;
 }
 
@@ -50,8 +50,8 @@ export interface StandaloneDatabase {
  * Resolve the standalone databases from the DB infra extensions declared in webiny.config.tsx: the
  * default storage (`<Infra.Core.Sqlite>`, `<Infra.Core.Postgres>`, `<Infra.Core.Pglite>` or a
  * Postgres provider's, e.g. `<Infra.Core.Supabase>`; exactly one), and the extra storages
- * (`<Infra.TenantStorage.Postgres>`, `<Infra.TenantStorage.Pglite>`, any number, each with an id of
- * its own). Fails loud on a config that can't run.
+ * (`<Infra.Core.TenantStorage.Postgres>`, `<Infra.Core.TenantStorage.Pglite>`, any number, each
+ * with an id of its own). Fails loud on a config that can't run.
  *
  * Queried without tags: the Infra.* extensions are project-level, not tagged to a specific app, so an
  * app-scoped config query would filter them out.
@@ -78,7 +78,7 @@ export const getStandaloneDatabase = async (
             label: params.label,
             retired: params.retired === true,
             family: "Postgres",
-            component: `<Infra.TenantStorage.Postgres id="${params.id}">`,
+            component: `<Infra.Core.TenantStorage.Postgres id="${params.id}">`,
             connection: toTenantStoragePostgresConnectionEnv(params)
         })),
         ...projectConfig.extensionsByType(TenantStoragePglite).map(({ params }) => {
@@ -88,7 +88,7 @@ export const getStandaloneDatabase = async (
                 label: params.label,
                 retired: params.retired === true,
                 family: "PGlite",
-                component: `<Infra.TenantStorage.Pglite id="${params.id}">`,
+                component: `<Infra.Core.TenantStorage.Pglite id="${params.id}">`,
                 connection: {
                     ...PGLITE_CONNECTION,
                     ...(resolved.port !== null ? { WEBINY_PG_PORT: String(resolved.port) } : {})

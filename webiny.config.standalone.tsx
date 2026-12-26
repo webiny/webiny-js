@@ -79,7 +79,7 @@ export const StandaloneExtensions = () => {
                 second PGlite that `webiny watch` starts next to the default database, so root runs
                 on SQLite (or whichever database is picked above) and tenants on Postgres. */}
             {process.env.WEBINY_PGLITE_STORAGE === "1" ? (
-                <Infra.TenantStorage.Pglite
+                <Infra.Core.TenantStorage.Pglite
                     id="local-pg"
                     label="Local Postgres"
                     dataDir="./.webiny/pglite-tenants"

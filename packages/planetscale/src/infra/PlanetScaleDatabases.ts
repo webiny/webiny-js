@@ -11,8 +11,8 @@ interface PlanetScaleDatabaseUse {
 
 /**
  * The PlanetScale databases a project uses: the `<Infra.Core.PlanetScale />` database and each
- * `<Infra.TenantStorage.PlanetScale>`'s. The AWS checks before a deploy and the standalone checks
- * before the server is watched or built refuse them when they aren't apart (`assertApart`).
+ * `<Infra.Core.TenantStorage.PlanetScale>`'s. The AWS checks before a deploy and the standalone
+ * checks before the server is watched or built refuse them when they aren't apart (`assertApart`).
  */
 export class PlanetScaleDatabases {
     private constructor(private readonly uses: PlanetScaleDatabaseUse[]) {}

@@ -128,10 +128,10 @@ const registerStorages = async (
 /**
  * The extra Postgres storages of the API on AWS, for the `tenantStorages` of the DynamoDB, DynamoDB +
  * OpenSearch and Postgres handlers: each an Aurora cluster the deploy provisions
- * (`<Infra.TenantStorage.AuroraPostgres>`), or a database the project connects to that a provider's
- * extension adds. Their connections are read once, as the API starts, from the Secrets Manager secret
- * the deploy keeps them in (`WEBINY_TENANT_STORAGES_SECRET_ARN` and `_VERSION` on every API function),
- * or from an inline `WEBINY_TENANT_STORAGES`, which wins: a JSON list of
+ * (`<Infra.Core.TenantStorage.AuroraPostgres>`), or a database the project connects to that a
+ * provider's extension adds. Their connections are read once, as the API starts, from the Secrets
+ * Manager secret the deploy keeps them in (`WEBINY_TENANT_STORAGES_SECRET_ARN` and `_VERSION` on
+ * every API function), or from an inline `WEBINY_TENANT_STORAGES`, which wins: a JSON list of
  * `{ id, label, retired, type, connection }`, where `connection` holds the storage's `WEBINY_PG_*`
  * settings (its proxy or writer host, its writer host, its secret's ARN, its `WEBINY_PG_SCHEMA`).
  * Neither set, or an empty list: no extra storage.

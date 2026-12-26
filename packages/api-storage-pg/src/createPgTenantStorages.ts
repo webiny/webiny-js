@@ -76,9 +76,9 @@ export function readTenantStoragesEnv(env: Env = process.env): TenantStorageEnvE
 
 export interface CreatePgTenantStoragesParams {
     /**
-     * The ids of the storages the build declares (`<Infra.TenantStorage.*>`). Each must be in the
-     * env, and the env may hold no other: a storage the build doesn't know would put tenants on a
-     * database nobody declared.
+     * The ids of the storages the build declares (`<Infra.Core.TenantStorage.*>`). Each must be in
+     * the env, and the env may hold no other: a storage the build doesn't know would put tenants on
+     * a database nobody declared.
      */
     ids: string[];
     /** Where `WEBINY_TENANT_STORAGES` is read from. Default: `process.env`. */
@@ -121,7 +121,7 @@ export function createPgTenantStorages(params: CreatePgTenantStoragesParams): Sq
     return entries.map(entry => {
         if (!params.ids.includes(entry.id)) {
             throw new Error(
-                `${TENANT_STORAGES_ENV} has storage "${entry.id}", which webiny.config doesn't declare. Declare it with <Infra.TenantStorage.*> and build again.`
+                `${TENANT_STORAGES_ENV} has storage "${entry.id}", which webiny.config doesn't declare. Declare it with <Infra.Core.TenantStorage.*> and build again.`
             );
         }
         if (entry.type !== "postgres") {

@@ -76,9 +76,9 @@ export interface CreatePgliteProcessOptions {
 }
 
 /**
- * A PGlite database `<Infra.Core.Pglite>` or `<Infra.TenantStorage.Pglite>` configures, as one more
- * server process next to the api (and the proxy). It is a process of its own, so rebuilding the api,
- * which restarts the api process, leaves the database running.
+ * A PGlite database `<Infra.Core.Pglite>` or `<Infra.Core.TenantStorage.Pglite>` configures, as one
+ * more server process next to the api (and the proxy). It is a process of its own, so rebuilding
+ * the api, which restarts the api process, leaves the database running.
  *
  * The port is picked when the process starts and handed to the runner in its environment, and to
  * `onPort`, which puts it where the api reads it: the api is spawned after every database is ready,

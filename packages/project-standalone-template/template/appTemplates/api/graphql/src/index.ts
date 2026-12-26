@@ -16,9 +16,9 @@
  * import the real package here so the template parses, lints, and passes dependency checks before
  * substitution.
  *
- * `__WEBINY_TENANT_STORAGES__` becomes the extra storages declared with `<Infra.TenantStorage.*>`
- * (`createPgTenantStorages` from @webiny/api-storage-pg, which reads their connections from
- * `WEBINY_TENANT_STORAGES` at start), or `[]` when none are declared.
+ * `__WEBINY_TENANT_STORAGES__` becomes the extra storages declared with
+ * `<Infra.Core.TenantStorage.*>` (`createPgTenantStorages` from @webiny/api-storage-pg, which reads
+ * their connections from `WEBINY_TENANT_STORAGES` at start), or `[]` when none are declared.
  */
 import { createSqlApiHandler } from "@webiny/api-composition-standalone-sql";
 import { __WEBINY_DB_CONNECTION__ } from "@webiny/api-storage-sqlite";

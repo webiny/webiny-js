@@ -3,7 +3,8 @@ import { GracefulError } from "~/GracefulError.js";
 
 /**
  * The id of the deploy's own storage, as the API knows it. The default storage has no component of
- * its own (it's whichever database the config picks), so no `Infra.TenantStorage.*` may take it.
+ * its own (it's whichever database the config picks), so no `Infra.Core.TenantStorage.*` may take
+ * it.
  */
 export const DEFAULT_TENANT_STORAGE_ID = "default";
 
@@ -11,7 +12,7 @@ export const DEFAULT_TENANT_STORAGE_ID = "default";
 const TENANT_STORAGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * The params every `Infra.TenantStorage.*` component takes, next to its connection. A tenant's
+ * The params every `Infra.Core.TenantStorage.*` component takes, next to its connection. A tenant's
  * `settings.storage` stores the `id`, so it can't change once a tenant runs on it.
  */
 export const tenantStorageIdentitySchema = {
@@ -36,14 +37,17 @@ export interface TenantStorageDeclaration {
     retired: boolean;
     /** The storage's family as a person reads it: "Postgres", "PGlite", "Aurora Postgres". */
     family: string;
-    /** The component that declares it, for error messages: `<Infra.TenantStorage.Postgres>`. */
+    /**
+     * The component that declares it, for error messages: `<Infra.Core.TenantStorage.Postgres>`.
+     */
     component: string;
 }
 
 /**
  * Every declared storage needs an id of its own that a tenant's `settings.storage` can hold: a
  * lowercase slug, not the default storage's id, and not another storage's. Checked across all
- * `Infra.TenantStorage.*` components, so a Postgres and a PGlite storage can't share one either.
+ * `Infra.Core.TenantStorage.*` components, so a Postgres and a PGlite storage can't share one
+ * either.
  */
 export const assertTenantStorageIds = (declarations: TenantStorageDeclaration[]): void => {
     const seen = new Map<string, string>();

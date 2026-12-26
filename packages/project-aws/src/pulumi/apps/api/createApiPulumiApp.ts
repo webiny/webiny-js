@@ -73,8 +73,9 @@ export const createApiPulumiApp = () => {
             // The Aurora cluster the core app creates. Not an external database: its provider's
             // extension (an `ApiPulumi` one) gives the functions their connection.
             const usesCoreCluster = postgresConfig?.usesCoreCluster() === true;
-            // Extra Postgres storages tenants can be placed on: `<Infra.TenantStorage.AuroraPostgres>`
-            // clusters the core creates, and external ones whose provider connects the API.
+            // Extra Postgres storages tenants can be placed on:
+            // `<Infra.Core.TenantStorage.AuroraPostgres>` clusters the core creates, and external
+            // ones whose provider connects the API.
             const tenantStorages = getDeclaredTenantStorages(projectConfig);
             const hasTenantStorages = tenantStorages.length > 0;
             // The clusters on Amazon RDS among them, verified with the RDS certificates.

@@ -60,8 +60,8 @@ export const addCoreVpcEndpoints = (app: PulumiApp, params: CoreVpcEndpointsPara
 /**
  * The DynamoDB gateway endpoint: DynamoDB traffic from the private subnets goes to it instead of
  * through the NAT gateway. Gateway endpoints cost nothing. Added by `<Infra.Vpc useVpcEndpoints />`,
- * and on a DynamoDB default storage with a `<Infra.TenantStorage.AuroraPostgres>`, whose API functions
- * run in the VPC.
+ * and on a DynamoDB default storage with a `<Infra.Core.TenantStorage.AuroraPostgres>`, whose API
+ * functions run in the VPC.
  */
 export const addDynamoDbGatewayEndpoint = (
     app: PulumiApp,
