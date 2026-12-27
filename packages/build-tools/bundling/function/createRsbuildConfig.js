@@ -99,6 +99,15 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
                     // export count back to one — silently, with a green build.
                     library: { type: "module" }
                 },
+                // Output is ESM (`output.module`), where `__dirname`/`__filename` don't exist. Some
+                // bundled deps reference them at module load — e.g. puppeteer-core pulls in
+                // @puppeteer/browsers → yargs, which reads `__dirname` and throws
+                // "__dirname is not defined in ES module scope", crashing the whole handler on init.
+                // "node-module" makes rspack derive both from `import.meta.url` instead.
+                node: {
+                    __dirname: "node-module",
+                    __filename: "node-module"
+                },
                 // Both hosting types bundle; externalize only what genuinely can't be bundled.
                 // sharp is a native .node binary; knex statically require()s a driver for every SQL
                 // dialect (bundling pulls in uninstalled ones) and lazily loads only the configured
@@ -131,7 +140,22 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
                     new rspack.IgnorePlugin({
                         resourceRegExp: /^@node-rs\/xxhash$/,
                         contextRegExp: /[\\/]@redis[\\/]client[\\/]/
-                    })
+                    }),
+                    // `ws`'s optional native `utf-8-validate` (text-frame validation): ignored for the
+                    // same reason as bufferutil above — a stubbed module would be called and crash.
+                    new rspack.IgnorePlugin({ resourceRegExp: /^utf-8-validate$/ })
+                ],
+                // bree's root-jobs loader does `await import(importUrl)` on a path it builds at runtime,
+                // which rspack can't resolve statically, so it reports a critical dependency. That import
+                // sits behind `if (this.config.root && ...)` (node_modules/bree/src/index.js), and
+                // BreeSchedulerService constructs Bree with `root: false` — the branch never runs, and
+                // nothing is missing from the bundle. Matched narrowly so a genuine expression-based
+                // import anywhere else still gets reported.
+                ignoreWarnings: [
+                    {
+                        module: /node_modules[\\/]bree[\\/]/,
+                        message: /Critical dependency: the request of a dependency is an expression/
+                    }
                 ]
             }
         },
