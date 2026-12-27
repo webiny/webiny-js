@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { useFeature } from "@webiny/app-admin";
 import { ContentEntryListConfig } from "@webiny/app-headless-cms";
 import type { TenantEntry } from "~/admin/types.js";
@@ -11,10 +11,6 @@ const { useTableRow, isFolderRow } = ContentEntryListConfig.Browser.Table.Column
 export const TenantStorageCell = () => {
     const { row } = useTableRow<TenantEntry>();
     const { listPresenter } = useFeature(TenantStoragesFeature);
-
-    useEffect(() => {
-        listPresenter.init();
-    }, []);
 
     if (isFolderRow(row)) {
         return <>{"-"}</>;

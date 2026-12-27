@@ -176,8 +176,9 @@ the default storage's pool.
   deploy refuses a longer list before it creates anything.
 - **Schema setup refuses to run** when the schema doesn't exist, or when the session would put tables
   in another schema, so tables never land in `public` by mistake.
-- The Tenant Manager offers storages only with the `perTenantStorage` feature flag. A tenant's own
-  record stays in the default storage; its data goes to its storage's schema.
+- With more than one storage declared, root's Tenant Manager asks for the storage of every new tenant.
+  It preselects none, and a tenant without one can't be installed. A tenant's own record stays in the
+  default storage; its data goes to its storage's schema.
 - Every storage counts against its Supabase project's limits (below): on the smallest compute, one
   project realistically holds the default and one or two storages.
 

@@ -280,8 +280,9 @@ default storage's pool.
 - **About 38 PlanetScale and Supabase storages fit in one project on AWS.** AWS allows 10,240
   characters of inline policy per role, and the shared role names two secrets for each of them. The
   deploy refuses a longer list before it creates anything.
-- The Tenant Manager offers storages only with the `perTenantStorage` feature flag. A tenant's own
-  record stays in the default storage; its data goes to its storage's schema.
+- With more than one storage declared, root's Tenant Manager asks for the storage of every new tenant.
+  It preselects none, and a tenant without one can't be installed. A tenant's own record stays in the
+  default storage; its data goes to its storage's schema.
 - Retire a storage (`retired`) before removing its declaration: the deploy refuses to go on when a
   storage that wasn't retired disappears.
 

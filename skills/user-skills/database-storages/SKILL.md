@@ -6,21 +6,21 @@ description: >
   Supabase, Aurora Postgres, a Postgres server or PGlite. Use this skill when the developer wants to
   add, change, retire or remove a tenant storage, place tenants on separate databases, connect Webiny to
   PlanetScale or Supabase, declare several storages at once, set up their database roles and
-  passwords, make a tenant storage the project's default storage (the `default` prop), or turn on the
-  Tenant Manager's storage picker (perTenantStorage). Also relevant for
+  passwords, make a tenant storage the project's default storage (the `default` prop), or pick a
+  tenant's storage in the Tenant Manager. Also relevant for
   Infra.Core.DynamoDb, Infra.Core.PlanetScale, Infra.Core.Supabase, Infra.Core.AuroraPostgres,
   Infra.Core.Sqlite, Infra.Core.Postgres, Infra.Core.Pglite, Infra.Core.TenantStorage.PlanetScale,
   Infra.Core.TenantStorage.Supabase, Infra.Core.TenantStorage.AuroraPostgres, planetscale-roles.sql,
   supabase-roles.sql, multi-tenant data isolation, and errors like "declares no main storage",
-  "storage is not configured", "was removed but not retired" or "Moving the default storage isn't
-  supported yet".
+  "storage is not configured", "was removed but not retired", "Select a storage for tenant" or
+  "Moving the default storage isn't supported yet".
 ---
 
 # Database Storages
 
 ## TL;DR
 
-A project has one **default storage** (`<Infra.Core.DynamoDb />` on AWS, unless it runs on Postgres; `<Infra.Core.Sqlite>`, say, in a standalone project) and any number of **extra tenant storages**, all declared in `webiny.config.tsx`. A new project can declare tenant storages only, and mark one of them with `default`. No storage is implied: what the config declares is what's deployed. Extra ones are `<Infra.Core.TenantStorage.PlanetScale>`, `<Infra.Core.TenantStorage.Supabase>`, `<Infra.Core.TenantStorage.AuroraPostgres>` (AWS), `<Infra.Core.TenantStorage.Postgres>` and `<Infra.Core.TenantStorage.Pglite>` (standalone), in any mix. For PlanetScale and Supabase, first run the package's roles SQL once per storage, with **a schema and a role pair of its own for each**, and read the passwords from env vars whose names **don't start with `WEBINY_`**. Turn on the `perTenantStorage` feature flag so the Tenant Manager offers the storages, then deploy.
+A project has one **default storage** (`<Infra.Core.DynamoDb />` on AWS, unless it runs on Postgres; `<Infra.Core.Sqlite>`, say, in a standalone project) and any number of **extra tenant storages**, all declared in `webiny.config.tsx`. A new project can declare tenant storages only, and mark one of them with `default`. No storage is implied: what the config declares is what's deployed. Extra ones are `<Infra.Core.TenantStorage.PlanetScale>`, `<Infra.Core.TenantStorage.Supabase>`, `<Infra.Core.TenantStorage.AuroraPostgres>` (AWS), `<Infra.Core.TenantStorage.Postgres>` and `<Infra.Core.TenantStorage.Pglite>` (standalone), in any mix. For PlanetScale and Supabase, first run the package's roles SQL once per storage, with **a schema and a role pair of its own for each**, and read the passwords from env vars whose names **don't start with `WEBINY_`**. Then deploy. With more than one storage declared, root's Tenant Manager asks for the storage of every new tenant by itself: there is nothing to turn on.
 
 ## The default storage
 
@@ -62,7 +62,7 @@ The main storages:
 ```
 
 - One storage at most has `default`, never next to a main storage, and never on a `retired` one.
-- Only the prop makes a storage the default one. The `id` is just a name: `id="main"` without `default` is an ordinary tenant storage.
+- Only the prop makes a storage the default one. The `id` is just a name, for the Tenant Manager and the tenants' records: `id="main"` without `default` is an ordinary tenant storage.
 - **It can't be set, moved or cleared once the project has data**, and the storage's `id` can't change, nor can the storage be retired, removed or replaced with another kind. Nothing is moved or deleted: put the config back, as the message says.
 - On AWS, a core or API deploy compares the config with the default storage the core was deployed with, and refuses any change before Pulumi runs.
 - A standalone server reads every declared database at start, and refuses to start when root is on another storage.
@@ -184,17 +184,22 @@ PLANETSCALE_S1_MIGRATOR_PASSWORD=
 
 ### 6. Deploy
 
-AWS: `yarn webiny deploy` (all apps, so the storage picker reaches the Admin app too). Every deploy runs the schema setup, which creates Webiny's tables, in every declared storage. Standalone: restart the server, which runs the schema setup when it starts.
+AWS: `yarn webiny deploy core`, then `yarn webiny deploy api`, or `yarn webiny deploy` for all apps. The Admin app reads the storages from the API, so adding one needs no Admin deploy. Every deploy runs the schema setup, which creates Webiny's tables, in every declared storage. Standalone: restart the server, which runs the schema setup when it starts.
 
-## Turning on the storage picker
+## Picking a tenant's storage
 
-Tenants need multi-tenancy, which is part of the project's Webiny licence. With this flag, root's Tenant Manager shows a Storage select on the Tenant form (the default storage preselected; retired storages labelled "(retired)" and refused when the tenant is installed), a Storage column and root's storage:
+Tenants need multi-tenancy, which is part of the project's Webiny licence. There is no flag for the picker: the number of declared storages decides, retired ones included.
 
-```tsx
-<Project.FeatureFlags features={{ perTenantStorage: true }} />
-```
+- **One storage:** nothing to pick. The Tenant Manager shows no storage anywhere, and every new tenant goes on it.
+- **More than one:** the Tenant form gets a **Storage** field, the list a Storage column, and the sidebar's tenant menu a line with root's storage. The field starts empty and is required: no storage is preselected, not even the default one. "Default (…)" in a label only says which storage holds root.
 
-If the config already renders `<Project.FeatureFlags>`, add the flag to it. The flag only gates that UI: declarations and routing work without it, and a tenant already on an extra storage keeps running there when the flag is off. A tenant created by a sub-tenant goes on its creator's storage. Once installed, a tenant's storage can't be changed.
+Rules:
+
+- A tenant root creates through GraphQL or the SDK names its storage in `extensions.storage`. Without one, installing it is refused: "Select a storage for tenant …". The entry itself can be saved, and the storage set later.
+- Retired storages are labelled "(retired)" and refused when the tenant is installed.
+- A tenant created by a sub-tenant goes on its creator's storage. Sub-tenants have no picker.
+- Code that calls core's `CreateTenantUseCase` picks the storage with `settings.storage`. Without it, the tenant goes on the default storage.
+- Every tenant's core record names its storage, and once installed it can't be changed. Tenants installed while the project had one storage show it as soon as a second one is declared.
 
 ## Full Examples
 
@@ -205,7 +210,7 @@ Five PlanetScale storages in five schemas of one branch, created in a loop, next
 ```tsx
 // webiny.config.tsx
 import React from "react";
-import { Infra, Project } from "webiny/extensions";
+import { Infra } from "webiny/extensions";
 import { Cognito } from "@webiny/cognito";
 
 const planetScaleStorages = [1, 2, 3, 4, 5];
@@ -213,8 +218,6 @@ const planetScaleStorages = [1, 2, 3, 4, 5];
 export const Extensions = () => {
   return (
     <>
-      <Project.FeatureFlags features={{ perTenantStorage: true }} />
-
       <Infra.Aws.DefaultRegion name={"eu-central-1"} />
       <Infra.Core.DynamoDb />
       {/* Only the Aurora storage needs the VPC. */}
@@ -349,12 +352,13 @@ Skipping step 1 is refused. On AWS, `EnsureStoragesNotRemoved` (a `CoreBeforeDep
 | "… both use the schema …" or "… both use the role …"                                 | Two storages share a schema or a role in one branch or project. Give each its own (step 2)                                                                |
 | "… isn't a lowercase slug" or "… is longer than 20 characters"                       | Change the `id`, before any tenant runs on the storage                                                                                                    |
 | "Storage `x` was removed but not retired."                                           | Put the declaration back with `retired`, deploy, clear its tenants, then remove it                                                                        |
+| "Select a storage for tenant "x" before installing it!"                              | More than one storage is declared and the tenant names none. Pick one in its Storage field, or set `extensions.storage`                                   |
 | "storage `x` is not configured" (`TenantStorageNotConfiguredError`), at runtime      | A tenant's `settings.storage` names a storage the deploy no longer declares. Declare it again                                                             |
 
 ## Quick Reference
 
 ```
-Import:           import { Infra, Project } from "webiny/extensions";
+Import:           import { Infra } from "webiny/extensions";
 Default storage:  <Infra.Core.DynamoDb /> (AWS), <Infra.Core.PlanetScale>, <Infra.Core.Supabase> or <Infra.Core.AuroraPostgres />
                   Standalone only: <Infra.Core.Sqlite>, <Infra.Core.Postgres> or <Infra.Core.Pglite>
                   With OpenSearch: <Infra.Core.DynamoDb /> and <Infra.Core.OpenSearch enabled />
@@ -362,7 +366,7 @@ Default storage:  <Infra.Core.DynamoDb /> (AWS), <Infra.Core.PlanetScale>, <Infr
 Extra storages:   <Infra.Core.TenantStorage.PlanetScale | Supabase | AuroraPostgres | Postgres | Pglite>
 Roles SQL:        node_modules/@webiny/planetscale/infra/planetscale-roles.sql
                   node_modules/@webiny/supabase/infra/supabase-roles.sql
-Storage picker:   <Project.FeatureFlags features={{ perTenantStorage: true }} />
+Storage picker:   in the Tenant Manager by itself, with more than one storage declared
 Deploy:           yarn webiny deploy
 ```
 

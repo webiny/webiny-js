@@ -10,7 +10,8 @@ import type {
     TenantNotChildError,
     TenantPersistenceError,
     TenantModelNotFoundError,
-    TenantStorageNotAvailableError
+    TenantStorageNotAvailableError,
+    TenantStorageNotSelectedError
 } from "../../domain/errors.js";
 
 /**
@@ -30,6 +31,7 @@ export interface ICreateAndInstallTenantUseCaseErrors {
     tenantUpdate: TenantUpdateError;
     modelNotFoundError: TenantModelNotFoundError;
     storageNotAvailable: TenantStorageNotAvailableError;
+    storageNotSelected: TenantStorageNotSelectedError;
 }
 
 type UseCaseError =

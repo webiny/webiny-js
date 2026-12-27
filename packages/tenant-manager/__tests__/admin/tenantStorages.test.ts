@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { observable, runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
@@ -14,9 +13,7 @@ import {
 import { TenantStoragesRepository as RepositoryImpl } from "~/admin/TenantStorages/TenantStoragesRepository.js";
 import { TenantStorageListPresenter as ListImpl } from "~/admin/TenantStorages/TenantStorageListPresenter.js";
 import { TenantStorageFormModifier } from "~/admin/TenantStorages/TenantStorageFormModifier.js";
-import { PER_TENANT_STORAGE_FLAG, TENANT_MODEL_ID } from "~/shared/constants.js";
-import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
-import { TenantContext } from "@webiny/app-admin/features/tenancy/abstractions.js";
+import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry, CmsModel } from "@webiny/app-headless-cms/types.js";
@@ -53,20 +50,12 @@ const firstAnswer: TenantStoragesData = {
     ]
 };
 
-const createStorages = (answers: TenantStoragesData[], { flagOn = true } = {}) => {
+const oneStorage: TenantStoragesData = { storages: [firstAnswer.storages[0]] };
+
+const createStorages = (answer: TenantStoragesData) => {
     let calls = 0;
-    // Observable, like the admin's: the flags can arrive after the header mounts.
-    const flags = observable({ perTenantStorage: flagOn });
-    const featureFlags = {
-        getFlags: () => ({
-            isEnabled: (name: string) => name === PER_TENANT_STORAGE_FLAG && flags.perTenantStorage
-        }),
-        isLoaded: () => true,
-        loadFlags: async () => {}
-    } as unknown as FeatureFlagsService.Interface;
     const gateway: TenantStoragesGateway.Interface = {
         listStorages: async () => {
-            const answer = answers[Math.min(calls, answers.length - 1)];
             calls++;
             return answer;
         }
@@ -74,39 +63,64 @@ const createStorages = (answers: TenantStoragesData[], { flagOn = true } = {}) =
 
     const container = new Container();
     container.registerInstance(TenantStoragesGateway, gateway);
-    container.registerInstance(FeatureFlagsService, featureFlags);
     container.register(RepositoryImpl).inSingletonScope();
     container.register(ListImpl);
 
     return {
         list: container.resolve(TenantStorageListPresenter),
         repository: container.resolve(TenantStoragesRepository),
-        featureFlags,
-        calls: () => calls,
-        turnFlagOn: () => runInAction(() => (flags.perTenantStorage = true))
+        calls: () => calls
     };
 };
 
 describe("Tenant Manager — Storage column", () => {
-    it("names each tenant's storage from its entry, and root on the default storage", async () => {
-        const { list, repository } = createStorages([firstAnswer]);
+    it("is there only when the deploy has more than one storage", async () => {
+        const many = createStorages(firstAnswer);
+        many.list.init();
+        expect(many.list.vm.hasStorageChoice).toBe(false);
+        await many.repository.load();
+        expect(many.list.vm.hasStorageChoice).toBe(true);
+        expect(many.calls()).toBe(1);
 
-        list.init();
-        expect(list.labelFor("acme", "local-pg")).toBe("");
+        const one = createStorages(oneStorage);
+        await one.repository.load();
+        expect(one.list.vm.hasStorageChoice).toBe(false);
+    });
+
+    it("counts a retired storage", async () => {
+        const [main, , retired] = firstAnswer.storages;
+        const { list, repository } = createStorages({ storages: [main, retired] });
+        await repository.load();
+        expect(list.vm.hasStorageChoice).toBe(true);
+    });
+
+    it("names each tenant's storage from its entry, and root on the default storage", async () => {
+        const { list, repository } = createStorages(firstAnswer);
+        const acme = { id: "acme", isInstalled: true, storage: "local-pg" };
+
+        expect(list.labelFor(acme)).toBe("");
         await repository.load();
 
-        expect(list.labelFor("root")).toBe("Default (SQLite)");
-        expect(list.labelFor("acme", "local-pg")).toBe("Local Postgres");
-        expect(list.labelFor("legacy", "old-pg")).toBe("Old Postgres (retired)");
-        expect(list.labelFor("lost", "gone-pg")).toBe("gone-pg (not configured)");
-        // No storage on the entry: the default storage.
-        expect(list.labelFor("new-one", null)).toBe("Default (SQLite)");
+        expect(list.labelFor({ id: "root", isInstalled: true })).toBe("Default (SQLite)");
+        expect(list.labelFor(acme)).toBe("Local Postgres");
+        expect(list.labelFor({ ...acme, storage: "old-pg" })).toBe("Old Postgres (retired)");
+        expect(list.labelFor({ ...acme, storage: "gone-pg" })).toBe("gone-pg (not configured)");
+    });
+
+    it("never assumes the default storage for a tenant that names none", async () => {
+        const { list, repository } = createStorages(firstAnswer);
+        await repository.load();
+
+        expect(list.labelFor({ id: "new", isInstalled: false, storage: null })).toBe(
+            "Not selected"
+        );
+        expect(list.labelFor({ id: "acme", isInstalled: true, storage: null })).toBe("");
     });
 });
 
-describe("Tenant Manager — root's storage in the header's tenant tooltip", () => {
+describe("Tenant Manager — root's storage in the sidebar's tenant menu", () => {
     it("shows root's storage when root is the current tenant", async () => {
-        const { list, repository, calls } = createStorages([firstAnswer]);
+        const { list, repository, calls } = createStorages(firstAnswer);
 
         list.initRootStorage("root");
         expect(list.vm.rootStorageLabel).toBeNull();
@@ -116,8 +130,36 @@ describe("Tenant Manager — root's storage in the header's tenant tooltip", () 
         expect(list.vm.rootStorageLabel).toBe("Default (SQLite)");
     });
 
+    it("follows the storage marked as the default one, whatever its id", async () => {
+        const { list, repository } = createStorages({
+            storages: [
+                { ...firstAnswer.storages[1], id: "eu", label: "Europe" },
+                {
+                    ...firstAnswer.storages[1],
+                    id: "main",
+                    label: "Default (Postgres)",
+                    isDefault: true
+                }
+            ]
+        });
+
+        list.initRootStorage("root");
+        await repository.load();
+
+        expect(list.vm.rootStorageLabel).toBe("Default (Postgres)");
+    });
+
+    it("shows nothing when the deploy has one storage", async () => {
+        const { list, repository } = createStorages(oneStorage);
+
+        list.initRootStorage("root");
+        await repository.load();
+
+        expect(list.vm.rootStorageLabel).toBeNull();
+    });
+
     it("shows nothing, and loads nothing, in a sub-tenant", async () => {
-        const { list, repository, calls } = createStorages([firstAnswer]);
+        const { list, repository, calls } = createStorages(firstAnswer);
 
         list.initRootStorage("acme");
 
@@ -125,23 +167,6 @@ describe("Tenant Manager — root's storage in the header's tenant tooltip", () 
         // Loaded for another reason (the Storage column), still not shown.
         await repository.load();
         expect(list.vm.rootStorageLabel).toBeNull();
-    });
-
-    it("waits for perTenantStorage, then loads", async () => {
-        const { list, repository, calls, turnFlagOn } = createStorages([firstAnswer], {
-            flagOn: false
-        });
-
-        list.initRootStorage("root");
-        expect(calls()).toBe(0);
-        expect(list.vm.rootStorageLabel).toBeNull();
-
-        turnFlagOn();
-        expect(repository.isLoading()).toBe(true);
-        await repository.load();
-
-        expect(calls()).toBe(1);
-        expect(list.vm.rootStorageLabel).toBe("Default (SQLite)");
     });
 });
 
@@ -153,11 +178,7 @@ describe("Tenant Manager — installing a tenant", () => {
             values: { isInstalled: false, ...values }
         }) as unknown as CmsContentEntry;
 
-    const install = async (
-        tenantId: string,
-        entries: CmsContentEntry[],
-        { flagOn = true, currentTenant = "root", answer = firstAnswer } = {}
-    ) => {
+    const install = async (tenantId: string, entries: CmsContentEntry[]) => {
         const cache = new ListCache<CmsContentEntry>("entryId");
         cache.setItems(entries);
         const installed: string[] = [];
@@ -169,18 +190,10 @@ describe("Tenant Manager — installing a tenant", () => {
             }
         });
         container.registerInstance(ContentEntriesCacheProvider, { get: () => cache });
-        const { repository, featureFlags, calls } = createStorages([answer], { flagOn });
-        container.registerInstance(TenantStoragesRepository, repository);
-        container.registerInstance(FeatureFlagsService, featureFlags);
-        container.registerInstance(TenantContext, {
-            getCurrentTenant: () => currentTenant,
-            setTenant: () => {},
-            onTenantChange: () => () => {}
-        });
         container.register(InstallRepositoryImpl);
 
         await container.resolve(InstallTenantRepository).execute(tenantId);
-        return { installed, calls, entry: cache.getItem(item => item.entryId === tenantId)! };
+        return { installed, entry: cache.getItem(item => item.entryId === tenantId)! };
     };
 
     it("shows the installed tenant's storage on its entry", async () => {
@@ -197,12 +210,6 @@ describe("Tenant Manager — installing a tenant", () => {
         });
     });
 
-    it("shows root's tenant with no storage on the default one", async () => {
-        const { calls, entry: acme } = await install("acme", [entry("acme", { extensions: {} })]);
-        expect(calls()).toBe(1);
-        expect(acme.values.extensions.storage).toBe("default");
-    });
-
     it("shows a sub-tenant's tenant on its creator's storage", async () => {
         const { entry: child } = await install("client-a-one", [
             entry("client-a", { isInstalled: true, extensions: { storage: "local-pg" } }),
@@ -212,50 +219,17 @@ describe("Tenant Manager — installing a tenant", () => {
     });
 
     it("keeps the entry's storage when its creator isn't in the list", async () => {
-        const { calls, entry: child } = await install("client-a-one", [
+        const { entry: child } = await install("client-a-one", [
             entry("client-a-one", { parent: "client-a", extensions: { storage: "local-pg" } })
         ]);
-        expect(calls()).toBe(0);
-        expect(child.values.extensions.storage).toBe("local-pg");
-    });
-
-    it("doesn't ask for the storages outside root, where the API refuses to list them", async () => {
-        const { calls, entry: child } = await install(
-            "client-a-one",
-            [
-                entry("client-a", { isInstalled: true, extensions: {} }),
-                entry("client-a-one", { parent: "client-a", extensions: {} })
-            ],
-            { currentTenant: "client-a" }
-        );
-        expect(calls()).toBe(0);
-        expect(child.values).toMatchObject({ isInstalled: true, extensions: { storage: null } });
-    });
-
-    it("shows the picked storage when the default one couldn't be loaded", async () => {
-        const { entry: acme } = await install(
-            "acme",
-            [entry("acme", { extensions: { storage: "local-pg" } })],
-            { answer: { storages: [] } }
-        );
-        expect(acme.values).toMatchObject({
+        expect(child.values).toMatchObject({
             isInstalled: true,
             extensions: { storage: "local-pg" }
         });
     });
 
-    it("names no storage when none is picked and the default one couldn't be loaded", async () => {
-        const { entry: acme } = await install("acme", [entry("acme", { extensions: {} })], {
-            answer: { storages: [] }
-        });
-        expect(acme.values).toMatchObject({ isInstalled: true, extensions: { storage: null } });
-    });
-
-    it("leaves the entry's storage alone without perTenantStorage", async () => {
-        const { calls, entry: acme } = await install("acme", [entry("acme", { extensions: {} })], {
-            flagOn: false
-        });
-        expect(calls()).toBe(0);
+    it("names no storage when the entry names none, as with one storage", async () => {
+        const { entry: acme } = await install("acme", [entry("acme", { extensions: {} })]);
         expect(acme.values.isInstalled).toBe(true);
         expect(acme.values.extensions).toEqual({});
     });
@@ -272,6 +246,7 @@ describe("Tenant Manager — the Tenant form's storage", () => {
             fields: fields => ({
                 name: fields.text(),
                 isInstalled: fields.boolean(),
+                parent: fields.text(),
                 extensions: fields.object().fields(inner => ({ storage: inner.text() }))
             })
         });
@@ -291,5 +266,36 @@ describe("Tenant Manager — the Tenant form's storage", () => {
         form.setData({ name: "Acme", isInstalled: true, extensions: { storage: "local-pg" } });
         expect(storage.disabled).toBe(true);
         expect(form.field("name").disabled).toBe(false);
+    });
+
+    it("requires a new tenant's storage, and preselects none", async () => {
+        const form = createTenantForm();
+        const storage = form.field("extensions.storage");
+        form.setData({ name: "New", isInstalled: false });
+
+        expect(storage.getValue() ?? null).toBeNull();
+        expect(await form.submit()).toBe(false);
+        expect(storage.vm.validation).toMatchObject({
+            isValid: false,
+            message: "Select a storage."
+        });
+
+        storage.setValue("local-pg");
+        expect(await form.submit()).toMatchObject({ extensions: { storage: "local-pg" } });
+    });
+
+    it("doesn't ask for the storage of an installed tenant", async () => {
+        const form = createTenantForm();
+        form.setData({ name: "Acme", isInstalled: true, extensions: { storage: null } });
+
+        expect(await form.submit()).toBeTruthy();
+    });
+
+    it("shows the storage of a sub-tenant's tenant read-only: it's its creator's", async () => {
+        const form = createTenantForm();
+        form.setData({ name: "Sub", isInstalled: false, parent: "acme", extensions: {} });
+
+        expect(form.field("extensions.storage").disabled).toBe(true);
+        expect(await form.submit()).toBeTruthy();
     });
 });

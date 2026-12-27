@@ -215,7 +215,7 @@ A tenant scope runs on its tenant's storage: the one core `settings.storage` nam
 | `ListTenantsUseCase`            | `@webiny/tenant-manager/api/features/ListTenants/abstractions.js`            |
 | `DeleteTenantEntryUseCase`      | `@webiny/tenant-manager/api/features/DeleteTenantEntry/abstractions.js`      |
 
-The Tenant Manager runs on root: every tenant's entry lives in root's CMS (with a hidden `parent`), and the use cases check access in the caller's own scope, then read and write root's CMS. Every tenant manages all its descendants. With the `perTenantStorage` flag, root's admin offers a storage per tenant (`extensions.storage`); install copies it into core `settings.storage`, and it can't change afterwards.
+The Tenant Manager runs on root: every tenant's entry lives in root's CMS (with a hidden `parent`), and the use cases check access in the caller's own scope, then read and write root's CMS. Every tenant manages all its descendants. When the project declares more than one storage, root picks each new tenant's (`extensions.storage`, required to install it); install copies it into core `settings.storage`, and it can't change afterwards.
 
 ### webiny/api/cms/entry
 

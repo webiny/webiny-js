@@ -582,6 +582,13 @@ Injectable factories that transform raw input into domain `CmsEntry` objects. Li
 - **Import:** `import { CreateAndInstallTenantUseCase } from "packages/tenant-manager/src/api/features/CreateAndInstallTenant/abstractions.js"`
 - **Interface Type:** See `packages/tenant-manager/src/api/features/CreateAndInstallTenant/abstractions.ts`
 - **Usage:** Create and install a tenant in one operation
+- **Storage:** with more than one storage declared (retired ones count), the entry of a tenant root created must name its storage in `extensions.storage`; without one the install fails with `TenantManager/Storage/NotSelected`, before anything is created. With one storage there is no `extensions.storage` field, and the tenant goes on that storage. A sub-tenant's tenant always goes on its creator's.
+
+### TenantEntryStorages
+
+- **Import:** `import { TenantEntryStorages } from "packages/tenant-manager/src/api/features/TenantStorage/abstractions.js"`
+- **Interface Type:** See `packages/tenant-manager/src/api/features/TenantStorage/abstractions.ts`
+- **Usage:** `nameIn(model, entries)` fills in `extensions.storage` on tenant entries that don't name one: an installed tenant's from its core record, a sub-tenant's new tenant's from its creator's. Decorators of the CMS read use cases (`ListLatestEntriesUseCase`, `GetLatestEntriesByIdsUseCase`, `GetEntriesByIdsUseCase`) call it, so the Admin, GraphQL and the SDK read the same value. It never writes.
 
 ---
 

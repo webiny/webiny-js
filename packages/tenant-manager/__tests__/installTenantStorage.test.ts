@@ -4,7 +4,6 @@ import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantStoragesImpl } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
-import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { CreateAndInstallTenantUseCase } from "~/api/features/CreateAndInstallTenant/abstractions.js";
 import CreateAndInstallTenantUseCaseImpl from "~/api/features/CreateAndInstallTenant/CreateAndInstallTenantUseCase.js";
 import { GetTenantByIdUseCase } from "~/api/features/GetTenantById/abstractions.js";
@@ -26,12 +25,15 @@ const STORAGES: Tenancy.TenantStorageBackend.Interface[] = [
 interface Params {
     parent: string;
     pickedStorage?: string;
+    /** The storages the deploy declares. Default: two. */
+    storages?: Tenancy.TenantStorageBackend.Interface[];
     /** The storages in the records of the tenants that exist. */
     records?: Record<string, string>;
 }
 
 /** Installs the tenant `acme`, and returns what the core tenant was created with. */
-const install = async ({ parent, pickedStorage, records = {} }: Params) => {
+const install = async (params: Params) => {
+    const { parent, pickedStorage, storages = STORAGES, records = {} } = params;
     const entry = Tenant.from({
         id: "acme",
         values: {
@@ -45,6 +47,8 @@ const install = async ({ parent, pickedStorage, records = {} }: Params) => {
     });
     const createTenant = vi.fn(async (_input: { settings?: unknown }) => Result.ok({ id: "acme" }));
 
+    const updateTenant = vi.fn(async (_id: string, _input: unknown) => Result.ok(entry));
+
     const container = new Container();
     container.registerInstance(TenantAccess, {
         canCreate: async () => Result.ok(),
@@ -54,9 +58,7 @@ const install = async ({ parent, pickedStorage, records = {} }: Params) => {
     container.registerInstance(GetTenantByIdUseCase, {
         execute: async () => Result.ok(entry)
     } as any);
-    container.registerInstance(UpdateTenantUseCase, {
-        execute: async () => Result.ok(entry)
-    } as any);
+    container.registerInstance(UpdateTenantUseCase, { execute: updateTenant } as any);
     container.registerInstance(Tenancy.GetTenantByIdUseCase, {
         execute: async (id: string) => {
             if (!records[id]) {
@@ -74,21 +76,48 @@ const install = async ({ parent, pickedStorage, records = {} }: Params) => {
     container.registerInstance(IdentityContext, {
         withoutAuthorization: <T>(cb: () => Promise<T>) => cb()
     } as any);
-    container.registerInstance(Tenancy.TenantStorages, new TenantStoragesImpl(STORAGES));
-    container.registerInstance(FeatureFlags, { get: () => ({ isEnabled: () => true }) } as any);
+    container.registerInstance(Tenancy.TenantStorages, new TenantStoragesImpl(storages));
     container.register(CreateAndInstallTenantUseCaseImpl);
 
     const result = await container.resolve(CreateAndInstallTenantUseCase).execute("acme");
-    return { result, createTenant, settings: createTenant.mock.calls[0]?.[0].settings };
+    return {
+        result,
+        createTenant,
+        updateTenant,
+        settings: createTenant.mock.calls[0]?.[0].settings
+    };
 };
 
 describe("Tenant manager: the storage a tenant is installed on", () => {
-    it("is always passed on, the default storage included", async () => {
-        const none = await install({ parent: "root" });
-        expect(none.settings).toEqual({ storage: "default" });
+    it("is the one root picked, and is always passed on", async () => {
+        const main = await install({ parent: "root", pickedStorage: "default" });
+        expect(main.settings).toEqual({ storage: "default" });
 
-        const picked = await install({ parent: "root", pickedStorage: "local-pg" });
-        expect(picked.settings).toEqual({ storage: "local-pg" });
+        const other = await install({ parent: "root", pickedStorage: "local-pg" });
+        expect(other.settings).toEqual({ storage: "local-pg" });
+    });
+
+    it("isn't assumed when root picked none: nothing is created", async () => {
+        const { result, createTenant } = await install({ parent: "root" });
+
+        expect(result.error?.code).toBe("TenantManager/Storage/NotSelected");
+        expect(result.error?.message).toBe(
+            'Select a storage for tenant "acme" before installing it!'
+        );
+        expect(createTenant).not.toHaveBeenCalled();
+    });
+
+    it("is the deploy's only one when there is nothing to pick", async () => {
+        const { settings, updateTenant } = await install({
+            parent: "root",
+            storages: [{ ...STORAGES[1], isDefault: true }]
+        });
+
+        expect(settings).toEqual({ storage: "local-pg" });
+        expect(updateTenant).toHaveBeenCalledWith("acme", {
+            status: "enabled",
+            isInstalled: true
+        });
     });
 
     it("is its creator's when a sub-tenant created it", async () => {

@@ -8,7 +8,8 @@ import type {
     TenantNotAuthorizedError,
     TenantNotFoundError,
     TenantPersistenceError,
-    TenantStorageNotAvailableError
+    TenantStorageNotAvailableError,
+    TenantStorageNotSelectedError
 } from "~/admin/domain/errors.js";
 
 // Use Case
@@ -18,6 +19,7 @@ export interface IInstallTenantErrors {
     notAuthorized: TenantNotAuthorizedError;
     installation: TenantInstallationError;
     storageNotAvailable: TenantStorageNotAvailableError;
+    storageNotSelected: TenantStorageNotSelectedError;
     persistence: TenantPersistenceError;
     modelNotFound: TenantModelNotFoundError;
     domain: DomainError;
@@ -45,6 +47,7 @@ export interface IInstallTenantRepositoryErrors {
     notAuthorized: TenantNotAuthorizedError;
     installation: TenantInstallationError;
     storageNotAvailable: TenantStorageNotAvailableError;
+    storageNotSelected: TenantStorageNotSelectedError;
     persistence: TenantPersistenceError;
     modelNotFound: TenantModelNotFoundError;
     domain: DomainError;

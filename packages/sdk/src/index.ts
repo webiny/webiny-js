@@ -41,7 +41,10 @@ export type { PublishEntryRevisionParams } from "./methods/cms/publishEntryRevis
 export type { UnpublishEntryRevisionParams } from "./methods/cms/unpublishEntryRevision.js";
 
 // Export TenantManager types.
-export type { CreateTenantInput } from "./methods/tenantManager/tenantManagerTypes.js";
+export type {
+    CreateTenantExtensions,
+    CreateTenantInput
+} from "./methods/tenantManager/tenantManagerTypes.js";
 
 // Export types from tenantManager methods.
 export type { CreateTenantParams } from "./methods/tenantManager/createTenant.js";

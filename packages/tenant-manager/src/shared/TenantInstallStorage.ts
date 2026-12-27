@@ -4,18 +4,20 @@ import type { TenantValues } from "./Tenant.js";
 
 type TenantInstallSource = Pick<TenantValues, "parent" | "extensions">;
 
-interface TenantInstallStorages<TDefault extends TenantStorageId | null> {
+type TenantInstallState = Partial<Pick<TenantValues, "parent" | "isInstalled">>;
+
+interface TenantInstallStorages {
     /** The storage the tenant's creator runs on, when root didn't create it. */
     creatorStorage?: string | null;
-    /** The deploy's default storage; `null` when it isn't known (the admin couldn't load it). */
-    defaultStorage: TDefault;
+    /** The deploy's storage, when it declares just one (see `TenantStorageChoice`). */
+    onlyStorage?: string | null;
 }
 
 /**
  * The storage a new tenant is installed on. Root picks it for the tenants it creates: the one
- * their entry names (`extensions.storage`). A tenant created by any other tenant goes on its
- * creator's storage, whatever its entry says: only root's admin has the picker. When none is named,
- * it goes on the default storage.
+ * their entry names (`extensions.storage`), or the deploy's only one. A tenant created by any other
+ * tenant goes on its creator's storage, whatever its entry says: only root's admin has the picker.
+ * A storage nobody picked is never assumed.
  */
 export class TenantInstallStorage {
     private constructor(private readonly storage: TenantStorageId) {}
@@ -29,27 +31,25 @@ export class TenantInstallStorage {
     }
 
     /**
+     * Whether the tenant's storage can still be picked on its entry: root created it, and it isn't
+     * installed yet.
+     */
+    static isStillToBePicked({ parent, isInstalled }: TenantInstallState): boolean {
+        return isInstalled !== true && TenantInstallStorage.isPickedOnEntry(parent);
+    }
+
+    /**
      * @param tenant the new tenant's entry values (an entry with no parent is root's).
-     * @returns `null` only when none is named and the default storage isn't known.
+     * @returns `null` when no storage is picked, or the creator's isn't known.
      */
     static from(
         tenant: TenantInstallSource,
-        storages: TenantInstallStorages<TenantStorageId>
-    ): TenantInstallStorage;
-    static from(
-        tenant: TenantInstallSource,
-        storages: TenantInstallStorages<TenantStorageId | null>
-    ): TenantInstallStorage | null;
-    static from(
-        tenant: TenantInstallSource,
-        { creatorStorage, defaultStorage }: TenantInstallStorages<TenantStorageId | null>
+        { creatorStorage, onlyStorage }: TenantInstallStorages
     ): TenantInstallStorage | null {
-        const named = TenantStorageId.parse(
-            TenantInstallStorage.isPickedOnEntry(tenant.parent)
-                ? tenant.extensions?.storage
-                : creatorStorage
-        );
-        const storage = named ?? defaultStorage;
+        const named = TenantInstallStorage.isPickedOnEntry(tenant.parent)
+            ? tenant.extensions?.storage || onlyStorage
+            : creatorStorage;
+        const storage = TenantStorageId.parse(named);
         return storage ? new TenantInstallStorage(storage) : null;
     }
 

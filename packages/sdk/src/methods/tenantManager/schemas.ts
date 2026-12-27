@@ -6,7 +6,8 @@ export const createTenantSchema = z.object({
     data: z.object({
         id: z.string().optional(),
         name: z.string().min(1, "name is required"),
-        description: z.string().optional()
+        description: z.string().optional(),
+        extensions: z.looseObject({ storage: z.string().optional() }).optional()
     })
 });
 

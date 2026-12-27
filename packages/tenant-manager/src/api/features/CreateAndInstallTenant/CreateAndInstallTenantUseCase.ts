@@ -2,21 +2,21 @@ import { Result } from "@webiny/feature/api";
 import { EntryId } from "@webiny/api-headless-cms/domain/contentEntry/EntryId.js";
 import { Tenant } from "~/shared/Tenant.js";
 import { TenantInstallStorage } from "~/shared/TenantInstallStorage.js";
+import { TenantStorageChoice } from "~/shared/TenantStorageChoice.js";
 import {
     TenantCreationError,
     TenantInstallationError,
     TenantStorageNotAvailableError,
+    TenantStorageNotSelectedError,
     TenantUpdateError
 } from "../../domain/errors.js";
 import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
-import { UpdateTenantUseCase } from "../UpdateTenant/abstractions.js";
+import { UpdateTenantUseCase, type UpdateTenantInput } from "../UpdateTenant/abstractions.js";
 import { CreateAndInstallTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
 import { ParentTenantNotFoundError } from "@webiny/api-core/features/tenancy/CreateTenant/errors.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
-import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
-import { PER_TENANT_STORAGE_FLAG } from "~/shared/constants.js";
 
 class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
     constructor(
@@ -32,8 +32,7 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
         private coreDeleteTenant: Tenancy.DeleteTenantUseCase.Interface,
         private coreInstallTenant: Tenancy.InstallTenantUseCase.Interface,
         private tenantStorages: Tenancy.TenantStorages.Interface,
-        private identityContext: IdentityContext.Interface,
-        private featureFlags: FeatureFlags.Interface
+        private identityContext: IdentityContext.Interface
     ) {}
 
     async execute(tenantId: string): Promise<Result<Tenant, UseCaseAbstraction.Error>> {
@@ -136,14 +135,17 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
     }
 
     /**
-     * The storage a new tenant goes on (see `TenantInstallStorage`). It must be declared, and not
-     * retired.
+     * The storage a new tenant goes on (see `TenantInstallStorage`). It must be picked when there is
+     * a choice, declared, and not retired.
      */
     private async storageFor(
         tenant: Tenant,
         parent: string
     ): Promise<
-        Result<Tenancy.TenantStorageId, TenantStorageNotAvailableError | TenantCreationError>
+        Result<
+            Tenancy.TenantStorageId,
+            TenantStorageNotAvailableError | TenantStorageNotSelectedError | TenantCreationError
+        >
     > {
         let creatorStorage: string | undefined;
         if (!TenantInstallStorage.isPickedOnEntry(parent)) {
@@ -154,13 +156,15 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
             }
             creatorStorage = this.tenantStorages.forTenant(creator.value).toString();
         }
-        const storage = TenantInstallStorage.from(
+        const onlyStorage = this.storageChoice().getOnlyStorage();
+        const installStorage = TenantInstallStorage.from(
             { ...tenant.values, parent },
-            {
-                creatorStorage,
-                defaultStorage: Tenancy.TenantStorageId.from(this.tenantStorages.getDefault().id)
-            }
-        ).toStorageId();
+            { creatorStorage, onlyStorage }
+        );
+        if (!installStorage) {
+            return Result.fail(new TenantStorageNotSelectedError(tenant.id));
+        }
+        const storage = installStorage.toStorageId();
 
         const declared = this.tenantStorages.get(storage.toString());
         if (!declared) {
@@ -175,16 +179,13 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
     }
 
     private async markTenantInstalled(tenant: Tenant, storage: Tenancy.TenantStorageId) {
-        // Update tenant entry to mark as installed. With the picker on, the entry also shows the
-        // storage the tenant was installed on (a sub-tenant's tenant goes on its creator's).
-        const mirrorStorage = this.featureFlags.get().isEnabled(PER_TENANT_STORAGE_FLAG);
-        const updateResult = await this.updateTenantUseCase.execute(tenant.id, {
-            status: "enabled",
-            isInstalled: true,
-            ...(mirrorStorage && {
-                extensions: { ...tenant.values.extensions, storage: storage.toString() }
-            })
-        });
+        // Update tenant entry to mark as installed. When there is a choice of storages, the entry
+        // also shows the one the tenant was installed on.
+        const input: UpdateTenantInput = { status: "enabled", isInstalled: true };
+        if (this.storageChoice().isNeeded()) {
+            input.extensions = { ...tenant.values.extensions, storage: storage.toString() };
+        }
+        const updateResult = await this.updateTenantUseCase.execute(tenant.id, input);
 
         if (updateResult.isFail()) {
             return Result.fail(new TenantUpdateError(updateResult.error));
@@ -192,6 +193,10 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
 
         // Return updated tenant
         return Result.ok(updateResult.value);
+    }
+
+    private storageChoice(): TenantStorageChoice {
+        return TenantStorageChoice.among(this.tenantStorages.list());
     }
 }
 
@@ -208,7 +213,6 @@ export default UseCaseAbstraction.createImplementation({
         Tenancy.DeleteTenantUseCase,
         Tenancy.InstallTenantUseCase,
         Tenancy.TenantStorages,
-        IdentityContext,
-        FeatureFlags
+        IdentityContext
     ]
 });

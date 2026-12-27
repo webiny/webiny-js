@@ -149,8 +149,8 @@ describe("Tenant Manager — storages and the tenant switcher's list", () => {
                 listStorages: {
                     data: null,
                     error: {
-                        code: "TenantManager/Storage/Disabled",
-                        message: "Choosing a tenant's storage is not enabled (perTenantStorage)!"
+                        code: "Security/Identity/NotAuthorized",
+                        message: "Not authorized!"
                     }
                 }
             }
@@ -160,7 +160,7 @@ describe("Tenant Manager — storages and the tenant switcher's list", () => {
         const result = await repository.load();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.is("TenantManager/Storage/Disabled")).toBe(true);
+        expect(result.error!.is("Security/Identity/NotAuthorized")).toBe(true);
         expect(repository.getError()).toBe(result.error);
         expect(repository.isLoading()).toBe(false);
         expect(repository.getData()).toBeUndefined();

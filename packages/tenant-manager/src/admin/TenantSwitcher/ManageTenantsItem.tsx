@@ -23,13 +23,17 @@ export const ManageTenantsItem = TenantSwitcherManageItem.createDecorator(() => 
         const { listPresenter } = useFeature(TenantStoragesFeature);
         const currentTenantId = identity.currentTenant.id;
 
+        const canUseMultiTenancy = featureFlags.isEnabled("multiTenancy");
+        const managesTenants = isRootAdmin(identity, canUseMultiTenancy);
+
         // This item mounts when the menu opens. Root's storage line shows once the storages load.
         useEffect(() => {
-            listPresenter.initRootStorage(currentTenantId);
-        }, [currentTenantId]);
+            if (managesTenants) {
+                listPresenter.initRootStorage(currentTenantId);
+            }
+        }, [managesTenants, currentTenantId]);
 
-        const canUseMultiTenancy = featureFlags.isEnabled("multiTenancy");
-        if (!isRootAdmin(identity, canUseMultiTenancy)) {
+        if (!managesTenants) {
             return null;
         }
 
