@@ -12,7 +12,7 @@ import {
 } from "./constants.js";
 
 /**
- * The web function's origin and behaviors: `/graphql`, `/cms*`, the OAuth and MCP endpoints without
+ * The web function's origin and behaviors: `/graphql`, `/cms*`, `/_webiny/*`, the OAuth and MCP endpoints without
  * caching, and `/wb/*` with caching keyed on the auth headers. `<Api.Route>` paths are added to these later, by
  * `addWebRouteBehavior`, with `routeCachePolicyId`.
  */
@@ -126,7 +126,19 @@ export function createWebRouting(app: PulumiApp, graphqlWeb: ApiGraphqlWeb) {
     });
 
     const behaviors: OrderedCacheBehavior[] = [];
-    for (const pathPattern of ["/graphql", "/cms*", ...OAUTH_PATH_PATTERNS, ...MCP_PATH_PATTERNS]) {
+    /*
+     * `/_webiny/*`: the prefix for HTTP routes an extension registers in code (`HttpRouteDefinition`)
+     * rather than through `<Api.Route>`, which adds its own behavior per path. Without this behavior
+     * they fall through to the default (file download) origin, which runs without the API's context
+     * and answers 404 to every one of them.
+     */
+    for (const pathPattern of [
+        "/graphql",
+        "/cms*",
+        "/_webiny/*",
+        ...OAUTH_PATH_PATTERNS,
+        ...MCP_PATH_PATTERNS
+    ]) {
         behaviors.push({
             compress: true,
             allowedMethods: ALL_METHODS,
