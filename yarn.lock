@@ -10339,6 +10339,7 @@ __metadata:
     "@webiny/feature": "npm:0.0.0"
     "@webiny/feature-flags": "npm:0.0.0"
     "@webiny/handler": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
     "@webiny/wcp": "npm:0.0.0"
     jsonwebtoken: "npm:^9.0.3"
     knex: "npm:^3.3.0"
@@ -12676,6 +12677,20 @@ __metadata:
     execa: "npm:^10.2.1"
     rimraf: "npm:^6.1.6"
     typescript: "npm:^7.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@webiny/data-pipeline@workspace:packages/data-pipeline":
+  version: 0.0.0-use.local
+  resolution: "@webiny/data-pipeline@workspace:packages/data-pipeline"
+  dependencies:
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
 
@@ -22825,7 +22840,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rimraf@npm:^6.1.6":
+"rimraf@npm:^6.1.4, rimraf@npm:^6.1.6":
   version: 6.1.6
   resolution: "rimraf@npm:6.1.6"
   dependencies:
@@ -24876,7 +24891,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@npm:7.1.2, typescript@npm:^7.1.2":
+"typescript@npm:7.1.2, typescript@npm:^7.0.2, typescript@npm:^7.1.2":
   version: 7.1.2
   resolution: "typescript@npm:7.1.2"
   dependencies:
@@ -24950,7 +24965,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@patch:typescript@npm%3A7.1.2#optional!builtin<compat/typescript>, typescript@patch:typescript@npm%3A^7.1.2#optional!builtin<compat/typescript>":
+"typescript@patch:typescript@npm%3A7.1.2#optional!builtin<compat/typescript>, typescript@patch:typescript@npm%3A^7.0.2#optional!builtin<compat/typescript>, typescript@patch:typescript@npm%3A^7.1.2#optional!builtin<compat/typescript>":
   version: 7.1.2
   resolution: "typescript@patch:typescript@npm%3A7.1.2#optional!builtin<compat/typescript>::version=7.1.2&hash=3bafbf"
   dependencies:

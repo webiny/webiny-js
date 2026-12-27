@@ -53,6 +53,7 @@
     "@webiny/feature": "0.0.0",
     "@webiny/feature-flags": "0.0.0",
     "@webiny/handler": "0.0.0",
+    "@webiny/utils": "0.0.0",
     "@webiny/wcp": "0.0.0",
     "jsonwebtoken": "^9.0.3",
     "knex": "^3.3.0",

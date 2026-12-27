@@ -1,0 +1,30 @@
+import { createAbstraction } from "@webiny/feature/api";
+
+interface IRecordInfo {
+    type: string;
+    id: string;
+}
+
+interface IScanner<TRecord = unknown, TShard = unknown> {
+    /*
+     * A continued run finds its shard by position, so every call must return the same shards in the
+     * same order, or records are skipped.
+     */
+    listShards(): Promise<TShard[]>;
+    /*
+     * With `after`, a cursor from `cursorAfter`, it yields only the records that come after that one.
+     * The order must be the same on every scan, or a continued run skips records.
+     */
+    scan(shard: TShard, after?: string): AsyncIterable<TRecord>;
+    /* Needed only by runs that save their place. */
+    cursorAfter?(record: TRecord): string;
+    /* What the reports of unmatched records say. `type` is counted, so it must not be unique. */
+    describe?(record: TRecord): IRecordInfo;
+}
+
+export const Scanner = createAbstraction<IScanner>("DataPipeline/Scanner");
+
+export namespace Scanner {
+    export type Interface<TRecord = unknown, TShard = unknown> = IScanner<TRecord, TShard>;
+    export type RecordInfo = IRecordInfo;
+}
