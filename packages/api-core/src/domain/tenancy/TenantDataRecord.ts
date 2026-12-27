@@ -1,5 +1,9 @@
 import type { TenantDataKind } from "./TenantDataKind.js";
 
+interface SingleOptions {
+    skipped?: boolean;
+}
+
 interface CreateParams<TData> {
     cursor: string;
     type: string;
@@ -34,8 +38,9 @@ export class TenantDataRecord<TData = unknown> {
     static single<TData>(
         kind: TenantDataKind,
         cursor: string,
-        data: TData
+        data: TData,
+        { skipped = false }: SingleOptions = {}
     ): TenantDataRecord<TData> {
-        return TenantDataRecord.create({ cursor, type: kind.id, items: 1, skipped: false, data });
+        return TenantDataRecord.create({ cursor, type: kind.id, items: 1, skipped, data });
     }
 }

@@ -1,5 +1,5 @@
 import type { Knex } from "knex";
-import { IndexOrderedQuery } from "~/features/schema/IndexOrderedQuery.js";
+import { IndexOrderedQuery } from "@webiny/api-core-sql/query/IndexOrderedQuery.js";
 import { SqlFragment } from "~/features/search/SqlFragment.js";
 
 /*

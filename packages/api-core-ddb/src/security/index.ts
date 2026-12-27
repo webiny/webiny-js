@@ -7,6 +7,7 @@ import type {
 } from "@webiny/api-core/types/security.js";
 import WebinyError from "@webiny/error";
 import { createApiKeyEntity, createRoleEntity, createTeamEntity } from "./definitions/entities.js";
+import { CorePartitionKey } from "~/domain/CorePartitionKey.js";
 import { createTable, type IEntityQueryOneParams, sortItems } from "@webiny/db-dynamodb";
 
 export const createStorageOperations = (
@@ -31,7 +32,7 @@ export const createStorageOperations = (
     };
 
     const createApiKeyKeys = ({ id, tenant }: Pick<StorageApiKey, "id" | "tenant">) => ({
-        PK: `T#${tenant}#API_KEY#${id}`,
+        PK: CorePartitionKey.apiKey(tenant, id).toString(),
         SK: `A`,
         GSI_TENANT: tenant,
         TYPE: "security.apiKey"
@@ -49,7 +50,7 @@ export const createStorageOperations = (
     });
 
     const createRoleKeys = (role: Pick<StorageRole, "tenant" | "id">) => ({
-        PK: `T#${role.tenant}#ROLE#${role.id}`,
+        PK: CorePartitionKey.role(role.tenant, role.id).toString(),
         SK: `A`
     });
 
@@ -61,7 +62,7 @@ export const createStorageOperations = (
     });
 
     const createTeamKeys = (team: Pick<StorageTeam, "tenant" | "id">) => ({
-        PK: `T#${team.tenant}#TEAM#${team.id}`,
+        PK: CorePartitionKey.team(team.tenant, team.id).toString(),
         SK: `A`
     });
 

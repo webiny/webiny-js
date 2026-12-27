@@ -1,12 +1,13 @@
-import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import { StoredKeyValue } from "@webiny/api-core/domain/keyValueStore/StoredKeyValue.js";
+import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import type { IStoreValue } from "~/features/DeleteModelTask/types.js";
 
 /**
  * A single key per tenant holds the map of models currently being deleted (modelId -> record). The
  * api-core key-value store is get/set/delete only (no prefix scan), so we keep ONE map entry and
- * enumerate in memory rather than one entry per model. Tenant isolation comes from the store scope.
+ * enumerate in memory rather than one entry per model.
  */
-const STORE_KEY = "cmsModelsBeingDeleted";
+const STORE_KEY = StoredKeyValue.MODELS_BEING_DELETED;
 
 type StoreMap = Record<string, IStoreValue>;
 
@@ -27,23 +28,18 @@ export interface IDeleteModelStore {
 }
 
 /**
- * Delete-model tracking store, backed by the flavour-agnostic api-core key-value store (registered
- * by both the DynamoDB and SQL cores). Replaces the old `@webiny/db` `DbInstance.store`.
+ * Delete-model tracking store, in the current tenant's own key-value store. When a tenant is copied to
+ * another storage, `StoredKeyValue` in api-core leaves the entry behind, like the tenant's tasks.
  */
-export const createDeleteModelStore = (
-    store: GlobalKeyValueStore.Interface,
-    tenant: string
-): IDeleteModelStore => {
-    const options = { scope: tenant };
-
+export const createDeleteModelStore = (store: KeyValueStore.Interface): IDeleteModelStore => {
     const readMap = async (): Promise<StoreMap> => {
-        const result = await store.get<StoreMap>(STORE_KEY, options);
+        const result = await store.get<StoreMap>(STORE_KEY);
         // A missing key is a failed Result (KeyNotFound) — treat as an empty map.
         return result.isFail() ? {} : (result.value ?? {});
     };
 
     const writeMap = (map: StoreMap): Promise<void> => {
-        return store.set(STORE_KEY, map, options).then(() => undefined);
+        return store.set(STORE_KEY, map).then(() => undefined);
     };
 
     return {

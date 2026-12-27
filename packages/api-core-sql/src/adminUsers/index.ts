@@ -11,28 +11,7 @@ import WebinyError from "@webiny/error";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import type { TableManager } from "~/TableManager.js";
 import { sortItems } from "~/sortItems.js";
-
-const TABLE_NAME = "webiny_core_admin_users";
-
-interface IAdminUserRow {
-    id: string;
-    tenant: string;
-    email: string;
-    data: string;
-}
-
-const userToRow = (user: AdminUser): IAdminUserRow => {
-    return {
-        id: user.id,
-        tenant: user.tenant,
-        email: user.email,
-        data: JSON.stringify(user)
-    };
-};
-
-const rowToUser = <TUser extends AdminUser = AdminUser>(row: IAdminUserRow): TUser => {
-    return JSON.parse(row.data) as TUser;
-};
+import { AdminUsersTable } from "./AdminUsersTable.js";
 
 interface CreateStorageOperationsParams {
     knex: Knex;
@@ -51,40 +30,13 @@ export const createStorageOperations = (
         return { ...user, tenant: scopeTenant.getId() };
     };
 
-    // The user→tenant index: finds every tenant's record of one user.
-    const idIndexName = `${tableManager.resolve(TABLE_NAME)}_id_index`;
-
-    const ensureTable = tableManager.define(
-        TABLE_NAME,
-        table => {
-            table.text("id").notNullable();
-            table.text("tenant").notNullable();
-            table.text("email").notNullable();
-            table.text("data").notNullable();
-
-            table.primary(["tenant", "id"]);
-            table.unique(["tenant", "email"]);
-            table.index(["id"], idIndexName);
-        },
-        async (knex, tableName) => {
-            // Tables created before the index existed.
-            await knex.raw("CREATE INDEX IF NOT EXISTS ?? ON ?? (??)", [
-                idIndexName,
-                tableName,
-                "id"
-            ]);
-        }
-    );
-
-    const query = () => {
-        return knex<IAdminUserRow>(tableManager.resolve(TABLE_NAME));
-    };
+    const users = new AdminUsersTable(knex, tableManager);
 
     return {
         async getUser<TUser extends AdminUser = AdminUser>(
             params: StorageOperationsGetUserParams
         ): Promise<TUser | null> {
-            await ensureTable();
+            await users.ensure();
 
             const {
                 where: { id, email }
@@ -93,17 +45,22 @@ export const createStorageOperations = (
 
             try {
                 if (id) {
-                    const row = await query().where("tenant", tenant).andWhere("id", id).first();
+                    const row = await users
+                        .query()
+                        .where("tenant", tenant)
+                        .andWhere("id", id)
+                        .first();
 
-                    return row ? rowToUser<TUser>(row) : null;
+                    return row ? users.toRecord<TUser>(row) : null;
                 }
 
-                const row = await query()
+                const row = await users
+                    .query()
                     .where("tenant", tenant)
                     .andWhere("email", email as string)
                     .first();
 
-                return row ? rowToUser<TUser>(row) : null;
+                return row ? users.toRecord<TUser>(row) : null;
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not load user.",
@@ -122,12 +79,12 @@ export const createStorageOperations = (
                 return [];
             }
 
-            await ensureTable();
+            await users.ensure();
 
             try {
-                const rows = await query().where("id", id).whereIn("tenant", tenants);
+                const rows = await users.query().where("id", id).whereIn("tenant", tenants);
 
-                return rows.map(row => rowToUser<TUser>(row));
+                return rows.map(row => users.toRecord<TUser>(row));
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not load user across tenants.",
@@ -141,14 +98,14 @@ export const createStorageOperations = (
         async listUserRecords<TUser extends AdminUser = AdminUser>(
             params: StorageOperationsListUserRecordsParams
         ): Promise<TUser[]> {
-            await ensureTable();
+            await users.ensure();
 
             const { id } = params;
 
             try {
-                const rows = await query().where("id", id);
+                const rows = await users.query().where("id", id);
 
-                return rows.map(row => rowToUser<TUser>(row));
+                return rows.map(row => users.toRecord<TUser>(row));
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not list user records.",
@@ -161,14 +118,14 @@ export const createStorageOperations = (
         async listUsers<TUser extends AdminUser = AdminUser>(
             params: StorageOperationsListUsersParams
         ): Promise<TUser[]> {
-            await ensureTable();
+            await users.ensure();
 
             const { where, sort } = params;
 
             try {
-                const rows = await query().where("tenant", scopeTenant.getId());
+                const rows = await users.query().where("tenant", scopeTenant.getId());
 
-                let items = rows.map(row => rowToUser<TUser>(row));
+                let items = rows.map(row => users.toRecord<TUser>(row));
 
                 items = sortItems(items, sort);
 
@@ -197,11 +154,11 @@ export const createStorageOperations = (
             user: TUser;
         }): Promise<TUser> {
             user = inScope(user);
-            await ensureTable();
+            await users.ensure();
 
             try {
-                const row = userToRow(user);
-                await query().insert(row);
+                const row = users.toRow(user);
+                await users.query().insert(row);
 
                 return user;
             } catch (err) {
@@ -219,11 +176,15 @@ export const createStorageOperations = (
             user: TUser;
         }): Promise<TUser> {
             user = inScope(user);
-            await ensureTable();
+            await users.ensure();
 
             try {
-                const row = userToRow(user);
-                await query().where("tenant", user.tenant).andWhere("id", user.id).update(row);
+                const row = users.toRow(user);
+                await users
+                    .query()
+                    .where("tenant", user.tenant)
+                    .andWhere("id", user.id)
+                    .update(row);
 
                 return user;
             } catch (err) {
@@ -241,10 +202,10 @@ export const createStorageOperations = (
             user: TUser;
         }): Promise<void> {
             user = inScope(user);
-            await ensureTable();
+            await users.ensure();
 
             try {
-                await query().where("tenant", user.tenant).andWhere("id", user.id).delete();
+                await users.query().where("tenant", user.tenant).andWhere("id", user.id).delete();
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not delete user.",

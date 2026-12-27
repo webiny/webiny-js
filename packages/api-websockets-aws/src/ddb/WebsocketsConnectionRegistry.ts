@@ -9,6 +9,8 @@ const GSI1_PK = "WS#CONNECTIONS#IDENTITY";
 const GSI2_PK = "WS#CONNECTIONS#TENANT";
 
 export class WebsocketsConnectionRegistry implements ConnectionRegistry.Interface {
+    public static readonly PARTITION_KEY = PK;
+
     private readonly entity;
 
     public constructor(documentClient: DynamoDBDocument) {

@@ -5,7 +5,7 @@ import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { CompressionFeature } from "@webiny/utils/features/compression/feature.js";
 import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "@webiny/api-composition-aws-pg";
 import { createAwsDdbApiHandler } from "~/createWebinyApiHandler.js";
-import { cmsCopyProbe } from "../tenantCopy/contract/cmsCopyProbe.js";
+import { createCopyProbe } from "../tenantCopy/contract/copyProbe.js";
 import { entryShapeProbe } from "./entryShapeProbe.js";
 import { createGraphql } from "./pgTenantStorage.js";
 import { grantFullAccess } from "./pgTenantStorage.js";
@@ -117,7 +117,7 @@ describe("the stored data of an entry on DynamoDB and on Postgres", () => {
                     grantFullAccess,
                     storageProbe,
                     entryShapeProbe,
-                    cmsCopyProbe
+                    createCopyProbe()
                 ] as never,
             documentClient: getDocumentClient(),
             tenantStorages: pgTenantStorages({ [PG]: pglite })

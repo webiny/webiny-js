@@ -14,6 +14,7 @@ import { BoundedDelete } from "~/features/schema/BoundedDelete.js";
 import { ScopeRegistry } from "~/features/scopes/abstractions.js";
 import { SearchIndexer } from "~/features/search/abstractions.js";
 import { SqlFragment } from "~/features/search/SqlFragment.js";
+import { TenantEntries } from "./abstractions.js";
 
 const INSERT_BATCH = 100;
 /* Rows per table: a call takes seconds at most, also when they're large. */
@@ -31,6 +32,7 @@ class PgEntriesWriterImpl implements TenantDataWriter.Interface<StoredEntryData>
     public constructor(
         private readonly knex: KnexClient.Interface,
         private readonly schema: PgSchema.Interface,
+        private readonly tenantEntries: TenantEntries.Interface,
         private readonly scopes: ScopeRegistry.Interface,
         private readonly indexer: SearchIndexer.Interface,
         private readonly modelsFetcher: ModelsFetcher.Interface,
@@ -76,16 +78,11 @@ class PgEntriesWriterImpl implements TenantDataWriter.Interface<StoredEntryData>
         });
     }
 
-    public async count(): Promise<Record<string, number>> {
+    public async count(
+        params: TenantDataWriter.CountParams
+    ): Promise<TenantDataWriter.CountResult> {
         await this.schema.ensure();
-        const { entries } = this.schema.getTables();
-        const rows: { model_id: string; count: string }[] = await this.knex
-            .client(entries)
-            .select("model_id")
-            .count({ count: "*" })
-            .where("tenant", this.scopeTenant.getId())
-            .groupBy("model_id");
-        return Object.fromEntries(rows.map(row => [row.model_id, Number(row.count)]));
+        return this.tenantEntries.countRevisions(params);
     }
 
     private async getModels(): Promise<Map<string, CmsModel>> {
@@ -168,6 +165,7 @@ export const PgEntriesWriter = TenantDataWriter.createImplementation({
     dependencies: [
         KnexClient,
         PgSchema,
+        TenantEntries,
         ScopeRegistry,
         SearchIndexer,
         ModelsFetcher,

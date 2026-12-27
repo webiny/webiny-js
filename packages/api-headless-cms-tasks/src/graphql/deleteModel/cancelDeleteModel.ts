@@ -10,7 +10,7 @@ import { getStatus } from "~/graphql/deleteModel/status.js";
 import { assertModelDeletable } from "~/graphql/deleteModel/assertModelDeletable.js";
 import type { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import type { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import type { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import type { KeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import type { GetTaskUseCase } from "@webiny/background-tasks/api";
 import type { AbortTaskUseCase } from "@webiny/background-tasks/api";
 import { TaskNotFoundError } from "@webiny/background-tasks/api";
@@ -18,7 +18,7 @@ import { TaskNotFoundError } from "@webiny/background-tasks/api";
 export interface ICancelDeleteModelParams {
     readonly getModel: GetModelUseCase.Interface;
     readonly accessControl: AccessControl.Interface;
-    readonly keyValueStore: GlobalKeyValueStore.Interface;
+    readonly keyValueStore: KeyValueStore.Interface;
     readonly getTask: GetTaskUseCase.Interface;
     readonly abortTask: AbortTaskUseCase.Interface;
     readonly modelId: string;
@@ -37,7 +37,7 @@ export const cancelDeleteModel = async (
 
     await assertModelDeletable({ accessControl, model });
 
-    const store = createDeleteModelStore(keyValueStore, model.tenant);
+    const store = createDeleteModelStore(keyValueStore);
     const existing = await store.get(model.modelId);
     const taskId = existing?.task;
 

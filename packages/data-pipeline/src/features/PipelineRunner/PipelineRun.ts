@@ -1,9 +1,11 @@
 import { generateId } from "@webiny/utils";
 import type { PipelineRunner } from "./abstractions.js";
 import { Batch } from "./Batch.js";
+import { PipelineCheckpointNotUsableError } from "./errors.js";
 import type { MergeGroup } from "./MergeGroup.js";
 import { RecordDisposition } from "~/domain/pipeline/RecordDisposition.js";
 import { RunStats } from "~/domain/pipeline/RunStats.js";
+import { ScannedUpTo } from "~/domain/pipeline/ScannedUpTo.js";
 import { ShardPlace } from "~/domain/pipeline/ShardPlace.js";
 import type { DroppedRecordLog } from "~/features/DroppedRecordLog/index.js";
 import type { PipelineLogger } from "~/features/PipelineLogger/index.js";
@@ -76,8 +78,9 @@ export class PipelineRun {
         }
         const index = this.groups.findIndex(group => group.id === from.mergeGroupId);
         if (index === -1) {
-            throw new Error(
-                `PipelineRunner: can't continue from "${from.mergeGroupId}", because no such pipelines are registered.`
+            throw new PipelineCheckpointNotUsableError(
+                from.mergeGroupId,
+                "no such pipelines are registered"
             );
         }
         return index;
@@ -102,8 +105,9 @@ export class PipelineRun {
 
         const shards = await group.scanner.listShards();
         if (from && !from.matches(shards.length)) {
-            throw new Error(
-                `PipelineRunner: can't continue "${group.id}": it had ${from.totalSegments} shards, and now it has ${shards.length}.`
+            throw new PipelineCheckpointNotUsableError(
+                group.id,
+                `it had ${from.totalSegments} shards, and now it has ${shards.length}`
             );
         }
 
@@ -138,19 +142,25 @@ export class PipelineRun {
         let batch = this.createBatch();
         let hasWrittenBatch = false;
 
-        for await (const record of scanner.scan(shard, from.cursor ?? undefined)) {
-            batch.countRecord(scanner.sizeOf?.(record) ?? 0);
-            await this.runRecord(group, record, batch);
-            if (!batch.isFull()) {
-                continue;
+        for await (const scanned of scanner.scan(shard, from.cursor ?? undefined)) {
+            const isRecord = !(scanned instanceof ScannedUpTo);
+            if (isRecord) {
+                batch.countRecord(scanner.sizeOf?.(scanned) ?? 0);
+                await this.runRecord(group, scanned, batch);
+                if (!batch.isFull()) {
+                    continue;
+                }
             }
 
-            await this.flush(group, batch, segment);
-            shardStats.addAll(batch.stats);
-            batch = this.createBatch();
-            hasWrittenBatch = true;
+            // Before a place without records, the batch can be empty, or not full.
+            if (!batch.isEmpty()) {
+                await this.flush(group, batch, segment);
+                shardStats.addAll(batch.stats);
+                batch = this.createBatch();
+                hasWrittenBatch = true;
+            }
 
-            const cursor = scanner.cursorAfter?.(record) ?? null;
+            const cursor = isRecord ? (scanner.cursorAfter?.(scanned) ?? null) : scanned.cursor;
             const stopped = await this.savePlace(group, from.at(cursor));
             if (stopped) {
                 return stopped;

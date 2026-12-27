@@ -24,11 +24,13 @@ export const toCredential = (row: ICredentialRow): StorageCredential => {
 };
 
 export interface ICredentialsTable {
+    /* With the storage's prefix. */
+    readonly name: string;
     ensure(): Promise<void>;
-    query(): Knex.QueryBuilder<ICredentialRow>;
+    query(db?: Knex): Knex.QueryBuilder<ICredentialRow>;
 }
 
-/** The credentials table, shared by the four operations that read and write it. */
+/** The credentials table, shared by everything that reads and writes it. */
 export const CredentialsTable = createAbstraction<ICredentialsTable>(
     "SelfHostedAuth/Sql/CredentialsTable"
 );
@@ -39,10 +41,14 @@ export namespace CredentialsTable {
 }
 
 export class KnexCredentialsTable implements ICredentialsTable {
+    public readonly name: string;
+
     constructor(
         private knex: Knex,
         private tableManager: TableManager
-    ) {}
+    ) {
+        this.name = tableManager.resolve(TABLE_NAME);
+    }
 
     async ensure(): Promise<void> {
         await this.tableManager.ensure(TABLE_NAME, t => {
@@ -56,8 +62,8 @@ export class KnexCredentialsTable implements ICredentialsTable {
         });
     }
 
-    query(): Knex.QueryBuilder<ICredentialRow> {
-        return this.knex<ICredentialRow>(this.tableManager.resolve(TABLE_NAME));
+    query(db: Knex = this.knex): Knex.QueryBuilder<ICredentialRow> {
+        return db<ICredentialRow>(this.name);
     }
 }
 

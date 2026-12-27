@@ -1,3 +1,4 @@
+import { ScannedUpTo } from "@webiny/data-pipeline";
 import type { Scanner } from "@webiny/data-pipeline";
 import type { CopySource } from "./CopySource.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
@@ -15,12 +16,23 @@ export class TenantDataScanner implements Scanner.Interface<TenantDataRecord, st
         return [this.kind.id];
     }
 
-    public async *scan(_shard: string, after?: string): AsyncIterable<TenantDataRecord> {
+    public async *scan(
+        _shard: string,
+        after?: string
+    ): AsyncIterable<TenantDataRecord | ScannedUpTo> {
         let next = after ?? null;
         do {
-            const page = await this.source.read(this.kind, { after: next, ...this.pageSize });
+            const page = await this.source.read(this.kind, {
+                after: next,
+                now: new Date(),
+                ...this.pageSize
+            });
             yield* page.records;
             next = page.next;
+            // A storage can read a lot before it finds the tenant's next record.
+            if (page.records.length === 0 && next !== null) {
+                yield ScannedUpTo.create(next);
+            }
         } while (next !== null);
     }
 

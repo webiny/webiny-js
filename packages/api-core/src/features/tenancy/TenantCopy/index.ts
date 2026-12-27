@@ -1,8 +1,13 @@
 export { DerivedTenantData } from "./abstractions.js";
 export { TenantCopier } from "./abstractions.js";
 export { TenantCopyGuard } from "./abstractions.js";
+export { TenantDataConflictFinder } from "./abstractions.js";
 export { TenantDataReader } from "./abstractions.js";
 export { TenantDataWriter } from "./abstractions.js";
+export { UnrecognisedRecordsFinder } from "./abstractions.js";
+export { TenantCopyCheckpointNotUsableError } from "./errors.js";
+export { TenantCopyConflictsError } from "./errors.js";
+export { TenantCopyDiffersError } from "./errors.js";
 export { TenantCopyFailedError } from "./errors.js";
 export { TenantCopySourceNotSupportedError } from "./errors.js";
 export { TenantCopyTargetInUseError } from "./errors.js";

@@ -9,4 +9,5 @@ export { PipelineBuilder } from "./PipelineBuilder.js";
 export type { PipelineBuilderConfig } from "./PipelineBuilder.js";
 export { RecordDisposition } from "./RecordDisposition.js";
 export type { RunStatsData } from "./RunStats.js";
+export { ScannedUpTo } from "./ScannedUpTo.js";
 export type { ShardPlaceData } from "./ShardPlace.js";

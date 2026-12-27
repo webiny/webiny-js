@@ -13,6 +13,7 @@ import type {
 } from "@webiny/api-aco/types.js";
 import { executeWithRetry } from "@webiny/utils";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import { FlpPartitionKey } from "~/domain/FlpPartitionKey.js";
 
 export interface StorageOperationsConfig {
     documentClient: DynamoDBDocument;
@@ -258,7 +259,7 @@ export class FolderLevelPermissionsStorageOperations implements AcoFolderLevelPe
 
     private createKeys({ id, tenant }: CreateKeysParams) {
         return {
-            PK: `T#${tenant}#FLP#${id}`,
+            PK: FlpPartitionKey.from(tenant, id).toString(),
             SK: `A`,
             TYPE: "aco.flp"
         };

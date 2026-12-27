@@ -1,16 +1,20 @@
+import { PipelineCheckpointNotUsableError } from "@webiny/data-pipeline";
 import { PipelineRunnerFactory } from "@webiny/data-pipeline";
 import { Result } from "@webiny/feature/api";
 import { TenantCopier as CopierAbstraction } from "./abstractions.js";
 import { TenantCopyGuard } from "./abstractions.js";
 import { CopyScope } from "./CopyScope.js";
 import { CopySource } from "./CopySource.js";
-import { CopyStep } from "./CopyStep.js";
 import { CopyTarget } from "./CopyTarget.js";
+import { TenantCopyCheckpointNotUsableError } from "./errors.js";
+import { TenantCopyConflictsError } from "./errors.js";
+import { TenantCopyDiffersError } from "./errors.js";
 import { TenantCopyFailedError } from "./errors.js";
 import { TenantCopySourceNotSupportedError } from "./errors.js";
 import { TenantCopyTargetInUseError } from "./errors.js";
 import { TenantCopyTargetNotSupportedError } from "./errors.js";
 import { TenantCopyTenantNotFoundError } from "./errors.js";
+import { TenantCopyRun } from "./TenantCopyRun.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
 import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
 
@@ -20,6 +24,12 @@ const DEFAULT_BATCH_SIZE = 50;
  * a batch are in memory a few times over, in a process that can have as little as 1 GB.
  */
 const DEFAULT_MAX_BATCH_BYTES = 10 * 1024 * 1024;
+
+const START: CopierAbstraction.Checkpoint = {
+    stage: "check",
+    place: null,
+    stats: { transferred: {}, blackholed: {}, unmatched: {} }
+};
 
 class TenantCopierImpl implements CopierAbstraction.Interface {
     public constructor(
@@ -32,19 +42,26 @@ class TenantCopierImpl implements CopierAbstraction.Interface {
         try {
             return await this.run(params);
         } catch (error) {
-            // The guard's errors, which `CopyTarget` throws to end the run.
+            // Thrown to end the run where it is.
             if (
                 error instanceof TenantCopyTargetInUseError ||
-                error instanceof TenantCopyTenantNotFoundError
+                error instanceof TenantCopyTenantNotFoundError ||
+                error instanceof TenantCopyConflictsError ||
+                error instanceof TenantCopyDiffersError ||
+                error instanceof TenantCopyCheckpointNotUsableError
             ) {
                 return Result.fail(error);
+            }
+            if (error instanceof PipelineCheckpointNotUsableError) {
+                const { mergeGroupId } = error.data;
+                return Result.fail(new TenantCopyCheckpointNotUsableError(mergeGroupId));
             }
             return Result.fail(new TenantCopyFailedError(error as Error));
         }
     }
 
     private async run(params: CopierAbstraction.Params): CopierAbstraction.Return {
-        const { tenant, from, afterBatch } = params;
+        const { tenant, from = START, afterBatch } = params;
         const { batchSize = DEFAULT_BATCH_SIZE, maxBatchBytes = DEFAULT_MAX_BATCH_BYTES } = params;
         const sourceScope = new CopyScope(this.tenantScopes, tenant, params.source);
         const targetScope = new CopyScope(this.tenantScopes, tenant, params.target);
@@ -55,14 +72,17 @@ class TenantCopierImpl implements CopierAbstraction.Interface {
         if (kinds.isFail()) {
             return Result.fail(kinds.error);
         }
+        await target.assertNotInUse();
 
-        const runner = this.runners.create();
-        for (const kind of kinds.value) {
-            const step = new CopyStep(kind, source, target);
-            runner.register(...step.createPipelines({ limit: batchSize, maxBytes: maxBatchBytes }));
-        }
-        const options = { from, flushEvery: batchSize, maxBatchBytes, afterBatch };
-        return Result.ok(await runner.run(options));
+        const copyRun = new TenantCopyRun({
+            source,
+            target,
+            kinds: kinds.value,
+            pageSize: { limit: batchSize, maxBytes: maxBatchBytes },
+            runner: this.runners.create(),
+            afterBatch
+        });
+        return Result.ok(await copyRun.execute(from));
     }
 
     private async getKindsToCopy(
@@ -77,7 +97,7 @@ class TenantCopierImpl implements CopierAbstraction.Interface {
         if (writable.isEmpty() || !notWritable.isEmpty()) {
             return Result.fail(new TenantCopyTargetNotSupportedError(params.target, notWritable));
         }
-        const notReadable = writable.missingFrom(readable);
+        const notReadable = writable.missingFrom(readable).withoutOptional();
         if (!notReadable.isEmpty()) {
             return Result.fail(new TenantCopySourceNotSupportedError(params.source, notReadable));
         }

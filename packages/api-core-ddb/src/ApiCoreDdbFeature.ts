@@ -2,6 +2,7 @@ import { createFeature } from "@webiny/feature/api";
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { ApiCoreStorageOperationsFactory, TenancyStorageOperationsFactory } from "@webiny/api-core";
 import { createApiCoreDdb } from "./createApiCoreDdb.js";
+import { DdbCoreTenantCopyFeature } from "./tenantCopy/feature.js";
 import { createStorageOperations as createTenancyStorageOperations } from "./tenancy/index.js";
 
 export interface ApiCoreDdbConfig {
@@ -22,5 +23,6 @@ export const ApiCoreDdbFeature = createFeature<ApiCoreDdbConfig>({
         container.registerInstance(TenancyStorageOperationsFactory, {
             create: () => createTenancyStorageOperations({ documentClient })
         });
+        DdbCoreTenantCopyFeature.register(container);
     }
 });

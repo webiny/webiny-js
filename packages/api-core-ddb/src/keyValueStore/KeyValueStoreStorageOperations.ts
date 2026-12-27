@@ -19,20 +19,6 @@ const nowInSeconds = (): number => {
     return Math.floor(Date.now() / 1000);
 };
 
-/*
- * DynamoDB keeps `expiresAt` in whole seconds. Rounded up, a record never counts as expired before
- * the time it was given; rounded down, an `exists: false` write could take it over up to a
- * second early.
- */
-const toEpochSeconds = (date: Date): number => {
-    return Math.ceil(date.getTime() / 1000);
-};
-
-const isExpired = (expiresAt: unknown): boolean => {
-    const ttl = Number(expiresAt);
-    return Boolean(ttl) && ttl <= nowInSeconds();
-};
-
 const isConditionFailed = (error: unknown): boolean => {
     return (error as { name?: unknown })?.name === "ConditionalCheckFailedException";
 };
@@ -97,20 +83,16 @@ export class KeyValueStoreStorageOperations {
         this.client = dynamoDbClient;
     }
 
-    private createScopedKey(key: string, scope: string): string {
-        return `${scope}:${key}`;
-    }
-
     async get(key: string, scope: string): Promise<KeyValueRecord | null> {
         try {
-            const scopedKey = this.createScopedKey(key, scope);
+            const scopedKey = this.table.createScopedKey(key, scope);
             const entry = await this.entity.get(this.table.createKeys({ scopedKey }));
 
             if (!entry) {
                 return null;
             }
 
-            if (isExpired(entry.expiresAt)) {
+            if (this.table.hasExpired(entry.expiresAt, new Date())) {
                 return null;
             }
 
@@ -135,13 +117,15 @@ export class KeyValueStoreStorageOperations {
         options?: IKeyValueStoreSetOptions
     ): Promise<boolean> {
         try {
-            const scopedKey = this.createScopedKey(key, scope);
+            const scopedKey = this.table.createScopedKey(key, scope);
             const keys = this.table.createKeys({ scopedKey });
 
             const item: IGlobalEntityAttributes<KeyValueRecord> = {
                 ...keys,
                 TYPE: "KeyValueStore",
-                expiresAt: options?.expiresAt ? toEpochSeconds(options.expiresAt) : undefined,
+                expiresAt: options?.expiresAt
+                    ? this.table.toExpiresAt(options.expiresAt)
+                    : undefined,
                 data: {
                     key,
                     value,
@@ -194,7 +178,7 @@ export class KeyValueStoreStorageOperations {
 
     async delete(key: string, scope: string, options?: IKeyValueDeleteOptions): Promise<boolean> {
         try {
-            const scopedKey = this.createScopedKey(key, scope);
+            const scopedKey = this.table.createScopedKey(key, scope);
             const keys = this.table.createKeys({ scopedKey });
             const condition = toCondition(options?.condition);
             if (!condition) {
@@ -254,6 +238,7 @@ export class KeyValueStoreStorageOperations {
             const page = items.slice(0, limit);
             // A key DynamoDB holds as "" comes back as null from the entity.
             const keyOf = (item: (typeof items)[number]) => item.data.key ?? "";
+            const now = new Date();
 
             let lastKey: string | null = null;
             if (items.length > limit) {
@@ -265,7 +250,7 @@ export class KeyValueStoreStorageOperations {
 
             return {
                 items: page
-                    .filter(item => !isExpired(item.expiresAt))
+                    .filter(item => !this.table.hasExpired(item.expiresAt, now))
                     .map(item => ({ key: keyOf(item), value: item.data.value })),
                 lastKey
             };
@@ -285,7 +270,7 @@ export class KeyValueStoreStorageOperations {
      */
     private createStartKey(params: { key: string; scope: string; collection: string }) {
         const { key, scope } = params;
-        const scopedKey = this.createScopedKey(key, scope);
+        const scopedKey = this.table.createScopedKey(key, scope);
         const tableKeys = this.table.createKeys({ scopedKey });
         const listKeys = this.table.createListKeys(params);
 

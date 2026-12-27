@@ -3,7 +3,7 @@ import type { Knex } from "knex";
 import { RootTenantId } from "@webiny/api-core/features/tenancy/TenantStorages/RootTenantId.js";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
 import { createStorageOperations as createTenancyStorageOperations } from "~/tenancy/index.js";
-import { ROLES_TABLE } from "~/security/index.js";
+import { RolesTable } from "~/security/RolesTable.js";
 import { TableManager } from "~/TableManager.js";
 import type { SqlStorage } from "./types.js";
 
@@ -37,7 +37,7 @@ export class SqlStorageContents {
 
     /** Whether tenants other than root were installed in this database. */
     async hasOtherTenants(): Promise<boolean> {
-        const role = await this.knex(this.tableManager.resolve(ROLES_TABLE))
+        const role = await this.knex(this.tableManager.resolve(RolesTable.NAME))
             .whereNot("tenant", RootTenantId.VALUE)
             .first("tenant");
         return Boolean(role);

@@ -10,7 +10,12 @@ export interface TenantDataPageSize {
 export interface TenantDataPageParams extends TenantDataPageSize {
     /* The last record of the page before, or `null` for the first page. */
     after: string | null;
+    /* Records that have expired by then are skipped. */
+    now: Date;
 }
+
+/* Everything in one page. */
+export const WHOLE_KIND: TenantDataPageSize = { limit: Infinity, maxBytes: Infinity };
 
 export class TenantDataPage<TData = unknown> {
     private constructor(

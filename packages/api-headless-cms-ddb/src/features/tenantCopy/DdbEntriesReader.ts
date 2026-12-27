@@ -6,7 +6,9 @@ import { TenantDataPageReader } from "@webiny/api-core/features/tenancy/TenantCo
 import { CMS_ENTRIES } from "@webiny/api-headless-cms/domain/tenantCopy/index.js";
 import { StoredEntry } from "@webiny/api-headless-cms/domain/tenantCopy/index.js";
 import type { StoredEntryData } from "@webiny/api-headless-cms/domain/tenantCopy/index.js";
+import { DynamoDBClient } from "@webiny/db-dynamodb";
 import { CopiedEntryEntity } from "./abstractions.js";
+import { EntryRevisionsCounter } from "./EntryRevisionsCounter.js";
 import { EntryItems } from "~/domain/EntryItems.js";
 import type { EntryItem } from "~/domain/EntryItems.js";
 import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
@@ -29,6 +31,7 @@ class DdbEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData
     public readonly kind = CMS_ENTRIES;
 
     public constructor(
+        private readonly db: DynamoDBClient.Interface,
         private readonly entity: CopiedEntryEntity.Interface,
         private readonly compression: CompressionHandler.Interface,
         private readonly scopeTenant: ScopeTenant.Interface
@@ -37,15 +40,27 @@ class DdbEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData
     public async read({
         after,
         limit,
-        maxBytes
+        maxBytes,
+        now
     }: TenantDataReader.Params): Promise<TenantDataReader.Page<StoredEntryData>> {
         const { ids, isLastPage } = await this.listEntryIds(after, limit);
-        const now = new Date();
         const pageReader = new TenantDataPageReader(async ids => {
             const records = await Promise.all(ids.map(id => this.readEntry(id, now)));
             return records.filter(record => record !== null);
         });
         return pageReader.read({ cursors: ids, isLastPage, maxBytes });
+    }
+
+    public async count({
+        after,
+        now
+    }: TenantDataReader.CountParams): Promise<TenantDataReader.CountResult> {
+        const counter = new EntryRevisionsCounter({
+            client: this.db.client,
+            tableName: this.entity.table.name,
+            tenant: this.scopeTenant.getId()
+        });
+        return counter.countPage(after, now);
     }
 
     /* Every entry has exactly one item for its latest revision, so those items list the entries. */
@@ -98,5 +113,5 @@ class DdbEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData
 
 export const DdbEntriesReader = TenantDataReader.createImplementation({
     implementation: DdbEntriesReaderImpl,
-    dependencies: [CopiedEntryEntity, CompressionHandler, ScopeTenant]
+    dependencies: [DynamoDBClient, CopiedEntryEntity, CompressionHandler, ScopeTenant]
 });

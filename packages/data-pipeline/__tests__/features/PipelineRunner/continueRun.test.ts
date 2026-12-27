@@ -124,6 +124,32 @@ describe("PipelineRunner — a run that stops and continues", () => {
         ]);
     });
 
+    it("saves its place after a part of the source without records", async () => {
+        const createGapRun = () => {
+            const setup = createRunnerSetup(createRecords("a", 6));
+            [0, 1, 3, 5].forEach(index => (setup.scanner.records[index].type = "gap"));
+            setup.runner.register(setup.createBuilder("first").build());
+            return setup;
+        };
+        const cursors: unknown[] = [];
+        const written: unknown[] = [];
+        let from: PipelineRunner.Checkpoint | undefined;
+        let result: PipelineRunner.RunResult;
+        do {
+            const { runner, processor } = createGapRun();
+            result = await runner.run({ from, flushEvery: 100, afterBatch: async () => "stop" });
+            written.push(...processor.writtenIds);
+            if (result.checkpoint) {
+                from = saveAndLoad(result.checkpoint);
+                cursors.push(from.shard?.cursor);
+            }
+        } while (result.checkpoint && cursors.length < MAX_RUNS);
+
+        expect(cursors).toEqual(["a0", "a1", "a3", "a5"]);
+        expect(written).toEqual(["a2", "a4"]);
+        expect(result.stats.transferred).toEqual({ first: 2 });
+    });
+
     it("repeats only the batch that wasn't saved, after a crash", async () => {
         const crashed = createRunInProcess();
         let saved: PipelineRunner.Checkpoint | undefined;
@@ -208,7 +234,7 @@ describe("PipelineRunner — a run that stops and continues", () => {
         const resharded = createRunInProcess();
         resharded.scanner.shardSize = 100;
         await expect(resharded.runner.run({ from })).rejects.toThrow(
-            /can't continue "first": it had 3 shards, and now it has 1/
+            /can't continue from "first": it had 3 shards, and now it has 1/
         );
         expect(resharded.processor.executed).toEqual([]);
     });

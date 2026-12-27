@@ -12,8 +12,16 @@ export class TenantDataKinds {
         return this.kinds.length === 0;
     }
 
+    has(kind: TenantDataKind): boolean {
+        return this.kinds.some(own => own.equals(kind));
+    }
+
     missingFrom(other: TenantDataKinds): TenantDataKinds {
         return new TenantDataKinds(this.kinds.filter(kind => !other.has(kind)));
+    }
+
+    withoutOptional(): TenantDataKinds {
+        return new TenantDataKinds(this.kinds.filter(kind => !kind.isOptional));
     }
 
     ids(): string[] {
@@ -38,9 +46,5 @@ export class TenantDataKinds {
             waiting = waiting.filter(kind => kind !== next);
         }
         return ordered;
-    }
-
-    private has(kind: TenantDataKind): boolean {
-        return this.kinds.some(own => own.equals(kind));
     }
 }

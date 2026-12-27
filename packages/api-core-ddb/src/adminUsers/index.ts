@@ -2,6 +2,7 @@ import type { AdminUsersStorageOperations, CreateAdminUsersStorageOperations } f
 import WebinyError from "@webiny/error";
 import { createTable, type IStandardEntityAttributes, sortItems } from "@webiny/db-dynamodb";
 import { createUserEntity } from "./definitions/entities.js";
+import { CorePartitionKey } from "~/domain/CorePartitionKey.js";
 import type {
     AdminUser,
     StorageOperationsGetUserAcrossTenantsParams,
@@ -28,7 +29,7 @@ export const createStorageOperations: CreateAdminUsersStorageOperations = params
     };
 
     const createUserKeys = (user: Pick<AdminUser, "tenant" | "id">) => ({
-        PK: `T#${user.tenant}#ADMIN_USER#${user.id}`,
+        PK: CorePartitionKey.user(user.tenant, user.id).toString(),
         SK: `A`
     });
 

@@ -9,7 +9,10 @@ import type {
     IStorageStoreParams,
     IStorageStoreResult
 } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IAuditLog } from "@webiny/api-audit-logs/storage/types.js";
+import type { IStorageItem } from "~/types.js";
 import { Converter } from "~/Converter.js";
+import { AuditLogsPartitionKey } from "~/domain/AuditLogsPartitionKey.js";
 import { createAccessPatterns } from "~/accessPatterns/index.js";
 import { AccessPatternHandler } from "~/AccessPatternHandler.js";
 import { ListSuccessResult } from "~/results/index.js";
@@ -22,6 +25,24 @@ export interface IStorageParams {
     tableName: string | undefined;
     /** The tenant the storage acts on: its tenant scope's. */
     scopeTenant: ScopeTenant.Interface;
+}
+
+export interface IListByIdParams {
+    /* The last id of the page before, or `null` for the first page. */
+    after: string | null;
+    limit: number;
+}
+
+export interface IListByIdResult {
+    logs: IAuditLog[];
+    /* `null` after the last page. */
+    next: string | null;
+}
+
+export interface IListIdsResult {
+    logs: Pick<IAuditLog, "id" | "expiresAt">[];
+    /* `null` after the last page. */
+    next: string | null;
 }
 
 /**
@@ -45,6 +66,7 @@ const getEntity = (client: DynamoDBDocument, tableName: string | undefined) => {
 };
 
 export class Storage implements IStorage {
+    private readonly client: DynamoDBDocument;
     private readonly entity;
     private readonly converter;
     private readonly patternHandler;
@@ -53,6 +75,7 @@ export class Storage implements IStorage {
     public constructor(params: IStorageParams) {
         const { entity } = getEntity(params.client, params.tableName);
 
+        this.client = params.client;
         this.entity = entity;
         this.scopeTenant = params.scopeTenant;
 
@@ -75,7 +98,7 @@ export class Storage implements IStorage {
         try {
             const tenant = this.scopeTenant.getId();
             const result = await this.entity.get({
-                PK: `T#${tenant}#AUDIT_LOG`,
+                PK: AuditLogsPartitionKey.from(tenant).toString(),
                 SK: `${id}`
             });
             if (!result) {
@@ -134,6 +157,44 @@ export class Storage implements IStorage {
                 success: false
             };
         }
+    }
+
+    /* Every log of the scope's tenant, in the order of their ids. Throws, unlike the methods above. */
+    public async listById({ after, limit }: IListByIdParams): Promise<IListByIdResult> {
+        const PK = AuditLogsPartitionKey.from(this.scopeTenant.getId()).toString();
+        const { items, lastEvaluatedKey } = await this.entity.queryPerPage<IStorageItem>({
+            partitionKey: PK,
+            options: {
+                limit,
+                startKey: after === null ? undefined : { PK, SK: after },
+                consistent: true
+            }
+        });
+        const logs = items.map(async item => {
+            const log = await this.converter.oneFromStorage(item);
+            // `null` when it can't be decompressed.
+            return { ...log, content: log.content ?? item.data.content };
+        });
+        return { logs: await Promise.all(logs), next: lastEvaluatedKey?.SK ?? null };
+    }
+
+    /* The same logs in the same order, but it leaves their content in the database. Throws too. */
+    public async listIds({ after, limit }: IListByIdParams): Promise<IListIdsResult> {
+        const PK = AuditLogsPartitionKey.from(this.scopeTenant.getId()).toString();
+        const { Items = [], LastEvaluatedKey } = await this.client.query({
+            TableName: this.entity.table.name,
+            Limit: limit,
+            ExclusiveStartKey: after === null ? undefined : { PK, SK: after },
+            ConsistentRead: true,
+            KeyConditionExpression: "PK = :pk",
+            ProjectionExpression: "#data.#id, #data.#expiresAt",
+            ExpressionAttributeNames: { "#data": "data", "#id": "id", "#expiresAt": "expiresAt" },
+            ExpressionAttributeValues: { ":pk": PK }
+        });
+        const logs = (Items as Pick<IStorageItem, "data">[]).map(({ data }) => {
+            return { id: data.id, expiresAt: new Date(data.expiresAt) };
+        });
+        return { logs, next: LastEvaluatedKey?.SK ?? null };
     }
 }
 

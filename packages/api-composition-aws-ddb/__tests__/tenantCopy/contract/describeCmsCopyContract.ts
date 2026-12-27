@@ -3,8 +3,8 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { TenantCopier } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
-import type { CmsCopyBackend } from "./CmsCopyBackend.js";
+import type { CopyBackend } from "./CopyBackend.js";
+import { CopyDriver } from "./CopyDriver.js";
 
 const MOVED = "moved";
 const NEIGHBOUR = "neighbour";
@@ -19,40 +19,26 @@ const TABLES = [
     "webiny_aco_folder_grants"
 ];
 
-type Args = Record<string, unknown>;
 type Folders = Record<"parent" | "child" | "grandchild", string>;
 
 /* What must hold for every storage a tenant can move away from. The target is Postgres. */
-export const describeCmsCopyContract = (
-    name: string,
-    start: () => Promise<CmsCopyBackend>
-): void => {
+export const describeCmsCopyContract = (name: string, start: () => Promise<CopyBackend>): void => {
     describe(`copying a tenant's CMS data: ${name}`, () => {
-        let backend: CmsCopyBackend;
+        let backend: CopyBackend;
+        let driver: CopyDriver;
         let folders: Folders;
 
-        const run = async (action: string, args: Args): Promise<any> => {
-            const query = `mutation Probe($action: String!, $args: JSON!) {
-                copyProbe(action: $action, args: $args)
-            }`;
-            const data = await backend.graphql(query, { action, args });
-            return data.copyProbe;
+        const run: CopyDriver["run"] = (action, args) => driver.run(action, args);
+        const copy: CopyDriver["copy"] = args => driver.copy(args);
+        const copyInManyCalls: CopyDriver["copyInManyCalls"] = (batchSize, args) => {
+            return driver.copyInManyCalls(batchSize, args);
         };
-
-        const copy = (args: Args = {}): Promise<TenantCopier.RunResult> => {
-            const { source, target } = backend;
-            return run("copy", { tenant: MOVED, source, target, ...args });
-        };
-
-        /* As a task on Lambda does it: every call continues from the JSON the last one returned. */
-        const copyInManyCalls = async (batchSize: number, params: Args = {}) => {
-            let result = await copy({ ...params, batchSize, batches: 1 });
-            let calls = 1;
-            while (result.checkpoint) {
-                result = await copy({ ...params, batchSize, batches: 1, from: result.checkpoint });
-                calls++;
-            }
-            return { calls, stats: result.stats };
+        /* Stops once this many entries are written. */
+        const copyEntries = (count: number) => {
+            return driver.copyUntil(
+                ({ stats }) => (stats.transferred["cms/entries"] ?? 0) >= count,
+                { batchSize: 2 }
+            );
         };
 
         const read = (storage: string, articles = ARTICLES) => {
@@ -90,6 +76,7 @@ export const describeCmsCopyContract = (
 
         beforeEach(async () => {
             backend = await start();
+            driver = new CopyDriver(backend, MOVED);
             await run("createTenant", { tenant: MOVED, storage: backend.source });
             folders = await run("write", { tenant: MOVED });
         });
@@ -220,9 +207,13 @@ export const describeCmsCopyContract = (
             );
             const before = await countEntries();
 
-            // The groups and models are written again, and then the first search rows are deleted.
-            const { checkpoint } = await copy({ batches: 3 });
-            expect(checkpoint).toMatchObject({ shard: null });
+            const checked = await driver.copyUntil(({ checkpoint }) => checkpoint.stage === "copy");
+            expect(await rowsOf(MOVED, true)).not.toEqual(expected);
+            expect(await countEntries()).toBe(before);
+
+            // The first search rows are deleted.
+            const { checkpoint } = await copy({ batches: 1, from: checked.checkpoint });
+            expect(checkpoint).toMatchObject({ stage: "copy", place: { shard: null } });
             expect((await rowsOf(MOVED, true)).search.length).toBeGreaterThan(2000);
             expect(await countEntries()).toBe(before);
 
@@ -248,7 +239,7 @@ export const describeCmsCopyContract = (
         });
 
         it("repeats a batch that was written but not saved", async () => {
-            const first = await copy({ batchSize: 2, batches: 6 });
+            const first = await copyEntries(4);
             await copy({ batchSize: 2, batches: 2, from: first.checkpoint });
             await copy({ batchSize: 2, from: first.checkpoint });
             await expectExactCopy();
@@ -258,8 +249,66 @@ export const describeCmsCopyContract = (
             expect(repeated).toEqual(await rowsOf(MOVED, true));
         });
 
+        it("counts all revisions of an entry until the last one has expired", async () => {
+            const { knex, target } = backend;
+            const now = Math.floor(Date.now() / 1000);
+            const revisions: [entryId: string, version: number, expiresAt: number | null][] = [
+                ["first-is-live", 1, null],
+                ["first-is-live", 2, now - 60],
+                ["last-is-live", 1, now - 60],
+                ["last-is-live", 2, now + 3600],
+                ["all-expired", 1, now - 60],
+                ["all-expired", 2, now - 60]
+            ];
+            const rows = revisions.map(([entryId, version, expiresAt]) => ({
+                tenant: MOVED,
+                model_id: "partly",
+                id: `${entryId}#${version}`,
+                entry_id: entryId,
+                version,
+                data: JSON.stringify({ expiresAt })
+            }));
+            await copy();
+            await knex("webiny_cms_entries").insert(rows);
+
+            const counts = await run("count", { tenant: MOVED, storage: target });
+            expect(counts["cms/entries"]).toMatchObject({ article: 7, partly: 4 });
+        });
+
+        it("counts in the source what a full read of it has", async () => {
+            const { source } = backend;
+            await run("createTenant", { tenant: NEIGHBOUR, storage: source });
+            await run("write", { tenant: NEIGHBOUR });
+            const entries = {
+                "first-is-live": [false, true],
+                "last-is-live": [true, false],
+                "all-expired": [true, true]
+            };
+            await run("writeExpiringRevisions", { tenant: MOVED, entries });
+
+            const ways = await run("readInEveryWay", { tenant: MOVED, storage: source });
+            const { read, counted } = ways["cms/entries"];
+            expect(counted).toMatchObject({ article: 11, gone: 1, wbyAcoFolder: 3 });
+            expect(counted).toEqual(read);
+
+            const { report } = await copy();
+            expect(report?.counts["cms/entries"]).toEqual(read);
+        });
+
+        it("doesn't count an entry that expires before the counts are compared", async () => {
+            const expiresAt = Math.ceil(Date.now() / 1000) + 4;
+            await run("createEntry", { tenant: MOVED, id: "soon", expiresAt });
+            const { checkpoint } = await driver.copyUntil(({ checkpoint }) => {
+                return checkpoint.stage === "verify";
+            });
+            await new Promise(resolve => setTimeout(resolve, expiresAt * 1000 + 100 - Date.now()));
+
+            const { report } = await copy({ from: checkpoint });
+            expect(report?.counts["cms/entries"]).toMatchObject({ article: 7, gone: 1 });
+        });
+
         it("never touches the storage the tenant runs on", async () => {
-            const stopped = await copy({ batchSize: 2, batches: 6 });
+            const stopped = await copyEntries(4);
             await switchToTarget();
             const rows = await rowsOf(MOVED, true);
             const refused = `Tenant \\"${MOVED}\\" runs on storage`;

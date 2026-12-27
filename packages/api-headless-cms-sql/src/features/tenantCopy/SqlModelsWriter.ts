@@ -40,13 +40,13 @@ class SqlModelsWriterImpl implements TenantDataWriter.Interface<StorageCmsModel>
         this.modelCache.clear();
     }
 
-    public async count(): Promise<Record<string, number>> {
+    public async count(): Promise<TenantDataWriter.CountResult> {
         await this.schemaManager.ensure(this.table);
         const [{ count }] = await this.knex
             .client(this.table)
             .where("tenant", this.scopeTenant.getId())
             .count({ count: "*" });
-        return { [this.kind.id]: Number(count) };
+        return { counts: { [this.kind.id]: Number(count) }, next: null };
     }
 }
 

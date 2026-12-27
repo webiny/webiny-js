@@ -5,7 +5,7 @@ import { createDeleteModelStore } from "~/helpers/store.js";
 import { DeleteModelOperations } from "~/graphql/deleteModel/abstractions.js";
 import { CreateGroupUseCase } from "@webiny/api-headless-cms/features/contentModelGroup/CreateGroup/index.js";
 import { CreateModelUseCase } from "@webiny/api-headless-cms/features/contentModel/CreateModel/index.js";
-import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 
 describe("headless cms tasks crud", () => {
     it("should list models being deleted", async () => {
@@ -24,9 +24,7 @@ describe("headless cms tasks crud", () => {
             tenant: tenant.id
         };
 
-        await createDeleteModelStore(context.container.resolve(GlobalKeyValueStore), tenant.id).set(
-            value
-        );
+        await createDeleteModelStore(context.container.resolve(KeyValueStore)).set(value);
 
         const secondaryContext = await handler();
 
@@ -36,10 +34,9 @@ describe("headless cms tasks crud", () => {
         expect(resultsPopulated).toHaveLength(1);
         expect(resultsPopulated).toEqual([value]);
 
-        await createDeleteModelStore(
-            context.container.resolve(GlobalKeyValueStore),
-            tenant.id
-        ).remove(value.modelId);
+        await createDeleteModelStore(context.container.resolve(KeyValueStore)).remove(
+            value.modelId
+        );
 
         const tertiaryContext = await handler();
 

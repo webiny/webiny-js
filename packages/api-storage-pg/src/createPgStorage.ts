@@ -3,6 +3,7 @@ import type { Container } from "@webiny/di";
 import { RequestStorage } from "@webiny/api-core";
 import {
     ApiCoreSqlFeature,
+    PgCoreTenantCopyFeature,
     createSqlRequestStorage,
     createSqlTenantStorageBackend,
     registerTenantStorageBackend,
@@ -22,6 +23,7 @@ import {
 } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WebsocketsSqlFeature } from "@webiny/api-websockets-sql";
 import { AuditLogsSqlFeature } from "@webiny/api-audit-logs-sql";
+import { PgAuditLogsTenantCopyFeature } from "@webiny/api-audit-logs-sql";
 import { createPgConnection } from "./createPgConnection.js";
 import { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 import { PgSchema } from "./PgSchema.js";
@@ -92,12 +94,15 @@ const PG_STORAGE_LABEL = "Postgres";
 
 /*
  * The storage's parts of a tenant scope: SQL core (tenancy, security, users, key-value store), audit
- * logs and the websocket connection registry. Each runs on the scope's connection and table settings:
- * the root's for the default storage, the scope's own for an extra one.
+ * logs and the websocket connection registry, and what copies a tenant's data from or to them. Each
+ * runs on the scope's connection and table settings: the root's for the default storage, the scope's
+ * own for an extra one.
  */
 const registerPgParts = (container: Container): void => {
     ApiCoreSqlFeature.register(container);
+    PgCoreTenantCopyFeature.register(container);
     AuditLogsSqlFeature.register(container);
+    PgAuditLogsTenantCopyFeature.register(container);
     WebsocketsSqlFeature.register(container);
 };
 

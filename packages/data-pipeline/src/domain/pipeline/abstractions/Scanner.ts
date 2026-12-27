@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
+import type { ScannedUpTo } from "~/domain/pipeline/ScannedUpTo.js";
 
 interface IRecordInfo {
     type: string;
@@ -13,9 +14,10 @@ export interface IScanner<TRecord = unknown, TShard = unknown> {
     listShards(): Promise<TShard[]>;
     /*
      * With `after`, a cursor from `cursorAfter`, it yields only the records that come after that one.
-     * The order must be the same on every scan, or a continued run skips records.
+     * The order must be the same on every scan, or a continued run skips records. `after` can also be
+     * the cursor of a `ScannedUpTo`, for a scanner that yields them.
      */
-    scan(shard: TShard, after?: string): AsyncIterable<TRecord>;
+    scan(shard: TShard, after?: string): AsyncIterable<TRecord | ScannedUpTo>;
     /* Needed only by runs that save their place. */
     cursorAfter?(record: TRecord): string;
     /* How much memory a record takes, in bytes. Needed only by runs with a `maxBatchBytes`. */

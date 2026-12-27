@@ -1,58 +1,25 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { cmsCopyProbe } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/cmsCopyProbe.js";
-import type { CmsCopyBackend } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/CmsCopyBackend.js";
+import { CopyDriver } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/CopyDriver.js";
 import { describeCmsCopyContract } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/describeCmsCopyContract.js";
-import { createMultiStorageServer } from "../createMultiStorageServer.js";
-import { installAndLogIn } from "../installAndLogIn.js";
+import { startCopyBackend } from "./startCopyBackend.js";
 
-const PG_2 = "pg-2";
-const PROBE = `mutation Probe($action: String!, $args: JSON!) {
-    copyProbe(action: $action, args: $args)
-}`;
-
-const start = async (defaultStorage: "pglite" | "sqlite"): Promise<CmsCopyBackend> => {
-    const server = await createMultiStorageServer({
-        defaultStorage,
-        extraStorages: [PG_2],
-        extensions: [cmsCopyProbe]
-    });
-    const token = await installAndLogIn(server);
-
-    return {
-        graphql: async (query, variables) => {
-            const { body } = await server.graphql(query, variables, { token });
-            if (body.errors) {
-                throw new Error(JSON.stringify(body.errors));
-            }
-            return body.data;
-        },
-        source: "default",
-        target: PG_2,
-        knex: server.connections[PG_2],
-        close: server.close
-    };
-};
-
-describeCmsCopyContract("Postgres to Postgres", () => start("pglite"));
+describeCmsCopyContract("Postgres to Postgres", () => startCopyBackend("pglite"));
 
 describe("the statements of a copy to Postgres", () => {
     it("reads a model's scope once per call, and replaces a batch of many models at once", async () => {
-        const backend = await start("pglite");
+        const backend = await startCopyBackend("pglite");
         const tenant = "counted";
-        await backend.graphql(PROBE, {
-            action: "createTenant",
-            args: { tenant, storage: "default" }
-        });
-        await backend.graphql(PROBE, { action: "write", args: { tenant } });
+        const driver = new CopyDriver(backend, tenant);
+        await driver.run("createTenant", { tenant, storage: "default" });
+        await driver.run("write", { tenant });
 
         const statements: string[] = [];
         backend.knex.on("query", ({ sql }: { sql: string }) => statements.push(sql));
         const copy = async (batchSize: number) => {
             statements.length = 0;
-            const args = { tenant, source: "default", target: PG_2, batchSize };
-            await backend.graphql(PROBE, { action: "copy", args });
+            await driver.copy({ batchSize });
             const count = (pattern: RegExp) => statements.filter(sql => pattern.test(sql)).length;
             return {
                 deletes: count(/^DELETE FROM "webiny_cms_entries" .*unnest/s),
@@ -75,13 +42,12 @@ describe("the statements of a copy to Postgres", () => {
 
 describe("copying a tenant's CMS data from SQLite", () => {
     it("is refused before anything is written", async () => {
-        const backend = await start("sqlite");
-        const createTenant = { tenant: "on-sqlite", storage: "default" };
-        const copy = { tenant: "on-sqlite", source: "default", target: PG_2 };
-
-        await backend.graphql(PROBE, { action: "createTenant", args: createTenant });
-        await expect(backend.graphql(PROBE, { action: "copy", args: copy })).rejects.toThrow(
-            "it can't export content model groups, content models, content entries"
+        const backend = await startCopyBackend("sqlite");
+        const tenant = "on-sqlite";
+        const driver = new CopyDriver(backend, tenant);
+        await driver.run("createTenant", { tenant, storage: "default" });
+        await expect(driver.copy()).rejects.toThrow(
+            "it can't export roles, teams, API keys, users, key-value records, audit logs, content model groups, content models, content entries"
         );
         await backend.close();
     });

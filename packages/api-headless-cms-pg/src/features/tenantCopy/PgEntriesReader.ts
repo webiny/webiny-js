@@ -9,8 +9,8 @@ import type { StoredEntryData } from "@webiny/api-headless-cms/domain/tenantCopy
 import { EntryCursor } from "~/domain/EntryCursor.js";
 import type { IEntryRow } from "~/domain/EntryRow.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
-import { IndexOrderedQuery } from "~/features/schema/IndexOrderedQuery.js";
 import { SqlFragment } from "~/features/search/SqlFragment.js";
+import { TenantEntries } from "./abstractions.js";
 
 type EntryRevisionRow = Pick<
     IEntryRow,
@@ -23,17 +23,19 @@ class PgEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData>
     public constructor(
         private readonly knex: KnexClient.Interface,
         private readonly schema: PgSchema.Interface,
+        private readonly tenantEntries: TenantEntries.Interface,
         private readonly scopeTenant: ScopeTenant.Interface
     ) {}
 
     public async read({
         after,
         limit,
-        maxBytes
+        maxBytes,
+        now
     }: TenantDataReader.Params): Promise<TenantDataReader.Page<StoredEntryData>> {
         await this.schema.ensure();
-        const cursors = await this.listCursors(after ? EntryCursor.parse(after) : null, limit);
-        const now = new Date();
+        const start = after ? EntryCursor.parse(after) : null;
+        const cursors = await this.tenantEntries.listCursors(start, limit);
         const pageReader = new TenantDataPageReader(cursors => {
             return this.readEntries(cursors.map(EntryCursor.parse), now);
         });
@@ -44,21 +46,15 @@ class PgEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData>
         });
     }
 
-    private async listCursors(after: EntryCursor | null, limit: number): Promise<EntryCursor[]> {
-        const { entries } = this.schema.getTables();
-        const rows = await new IndexOrderedQuery(this.knex.client).run(async trx => {
-            const query = trx<IEntryRow>(entries)
-                .distinct("model_id", "entry_id")
-                .where({ tenant: this.scopeTenant.getId() })
-                .orderBy(["model_id", "entry_id"])
-                .limit(limit);
-            if (after) {
-                query.whereRaw("(model_id, entry_id) > (?, ?)", [after.modelId, after.entryId]);
-            }
-            const found: Pick<IEntryRow, "model_id" | "entry_id">[] = await query;
-            return found;
+    public async count(
+        params: TenantDataReader.CountParams
+    ): Promise<TenantDataReader.CountResult> {
+        await this.schema.ensure();
+        const { counts, next } = await this.tenantEntries.countRevisions(params);
+        const copied = Object.entries(counts).filter(([modelId]) => {
+            return !StoredEntry.isLeftBehind(modelId);
         });
-        return rows.map(row => EntryCursor.create(row.model_id, row.entry_id));
+        return { counts: Object.fromEntries(copied), next };
     }
 
     /*
@@ -114,5 +110,5 @@ class PgEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData>
 
 export const PgEntriesReader = TenantDataReader.createImplementation({
     implementation: PgEntriesReaderImpl,
-    dependencies: [KnexClient, PgSchema, ScopeTenant]
+    dependencies: [KnexClient, PgSchema, TenantEntries, ScopeTenant]
 });

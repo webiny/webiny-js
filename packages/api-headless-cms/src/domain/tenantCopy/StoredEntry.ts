@@ -42,13 +42,33 @@ export class StoredEntry {
         return new StoredEntry(data);
     }
 
+    /* No entry of this model is copied. */
+    static isLeftBehind(modelId: string): boolean {
+        return StoredEntry.MODELS_LEFT_BEHIND.includes(modelId);
+    }
+
+    /*
+     * An entry is copied until all its revisions have expired. DynamoDB deletes expired items in its
+     * own time, and Postgres never does.
+     */
+    static hasExpired(revisions: Pick<StoredEntryRevisionData, "expiresAt">[], now: Date): boolean {
+        const nowInSeconds = now.getTime() / 1000;
+        return revisions.every(({ expiresAt }) => {
+            return typeof expiresAt === "number" && expiresAt <= nowInSeconds;
+        });
+    }
+
     toRecord(cursor: string, now: Date): TenantDataRecord<StoredEntryData> {
         const { modelId, revisions } = this.data;
+        const hasExpired = StoredEntry.hasExpired(
+            revisions.map(({ data }) => data),
+            now
+        );
         return TenantDataRecord.create({
             cursor,
             type: modelId,
             items: revisions.length,
-            skipped: StoredEntry.MODELS_LEFT_BEHIND.includes(modelId) || this.isExpired(now),
+            skipped: StoredEntry.isLeftBehind(modelId) || hasExpired,
             data: this.data
         });
     }
@@ -57,14 +77,6 @@ export class StoredEntry {
         const { modelId, entryId, revisions } = this.data;
         return revisions.map(({ data, isLatest, isPublished }) => {
             return { ...data, modelId, entryId, isLatest, isPublished };
-        });
-    }
-
-    /* DynamoDB deletes expired items in its own time, and Postgres never does. */
-    private isExpired(now: Date): boolean {
-        const nowInSeconds = now.getTime() / 1000;
-        return this.data.revisions.every(({ data }) => {
-            return typeof data.expiresAt === "number" && data.expiresAt <= nowInSeconds;
         });
     }
 }

@@ -1,8 +1,9 @@
+import { ScannedUpTo } from "~/index.js";
 import { Scanner } from "~/index.js";
 import type { FakeRecord } from "./types.js";
 import type { FakeShard } from "./types.js";
 
-/* Its cursor is the id of the last record, as a storage's key would be. */
+/* Its cursor is the id of the last record, as a storage's key would be. A "gap" stands for no record. */
 export class FakeScanner implements Scanner.Interface<FakeRecord, FakeShard> {
     public records: FakeRecord[] = [];
     public shardSize = Infinity;
@@ -17,14 +18,14 @@ export class FakeScanner implements Scanner.Interface<FakeRecord, FakeShard> {
         return shards;
     }
 
-    public async *scan(shard: FakeShard, after?: string): AsyncIterable<FakeRecord> {
+    public async *scan(shard: FakeShard, after?: string): AsyncIterable<FakeRecord | ScannedUpTo> {
         let start = shard.from;
         if (after !== undefined) {
             start = this.records.findIndex(record => record.id === after) + 1;
         }
         for (const record of this.records.slice(start, shard.to)) {
             this.scanned.push(record.id);
-            yield record;
+            yield record.type === "gap" ? ScannedUpTo.create(record.id) : record;
         }
     }
 

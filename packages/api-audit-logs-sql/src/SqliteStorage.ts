@@ -1,7 +1,6 @@
 import type { Knex } from "knex";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import type { TableManager } from "@webiny/api-core-sql/TableManager.js";
-import type { IAuditLog, IAuditLogCreatedBy } from "@webiny/api-audit-logs/storage/types.js";
 import type {
     IStorage,
     IStorageFetchParams,
@@ -11,64 +10,11 @@ import type {
     IStorageListParams,
     IStorageListResult
 } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
-
-interface AuditLogRow {
-    id: string;
-    tenant: string;
-    createdBy: string;
-    createdOn: string;
-    app: string;
-    action: string;
-    message: string;
-    entity: string;
-    entityId: string;
-    tags: string;
-    expiresAt: string;
-    content: string;
-}
-
-const TABLE_NAME = "webiny_audit_logs";
-
-/* Convert an IAuditLog to a flat database row. */
-const toRow = (data: IAuditLog): AuditLogRow => {
-    return {
-        id: data.id,
-        tenant: data.tenant,
-        createdBy: JSON.stringify(data.createdBy),
-        createdOn: data.createdOn.toISOString(),
-        app: data.app,
-        action: data.action,
-        message: data.message,
-        entity: data.entity,
-        entityId: data.entityId,
-        tags: JSON.stringify(data.tags),
-        expiresAt: data.expiresAt.toISOString(),
-        content: data.content
-    };
-};
-
-/* Convert a database row back to an IAuditLog. */
-const fromRow = (row: AuditLogRow): IAuditLog => {
-    return {
-        id: row.id,
-        tenant: row.tenant,
-        createdBy: JSON.parse(row.createdBy) as IAuditLogCreatedBy,
-        createdOn: new Date(row.createdOn),
-        app: row.app,
-        action: row.action,
-        message: row.message,
-        entity: row.entity,
-        entityId: row.entityId,
-        tags: JSON.parse(row.tags) as string[],
-        expiresAt: new Date(row.expiresAt),
-        content: row.content
-    };
-};
+import { AuditLogsTable } from "~/AuditLogsTable.js";
 
 export class SqliteStorage implements IStorage {
     private readonly knex: Knex;
-    private readonly tableManager: TableManager;
-    private readonly ensureTable: () => Promise<void>;
+    private readonly table: AuditLogsTable;
     private readonly scopeTenant: ScopeTenant.Interface;
 
     public constructor(params: {
@@ -78,29 +24,16 @@ export class SqliteStorage implements IStorage {
         scopeTenant: ScopeTenant.Interface;
     }) {
         this.knex = params.knex;
-        this.tableManager = params.tableManager;
+        this.table = new AuditLogsTable(params.knex, params.tableManager);
         this.scopeTenant = params.scopeTenant;
-        this.ensureTable = params.tableManager.define(TABLE_NAME, table => {
-            table.text("id").primary();
-            table.text("tenant").notNullable();
-            table.text("createdBy").notNullable();
-            table.datetime("createdOn").notNullable();
-            table.text("app").notNullable();
-            table.text("action").notNullable();
-            table.text("message").notNullable();
-            table.text("entity").notNullable();
-            table.text("entityId").notNullable();
-            table.text("tags").notNullable();
-            table.datetime("expiresAt").notNullable();
-            table.text("content").notNullable();
-        });
     }
 
     public async fetch(params: IStorageFetchParams): Promise<IStorageFetchResult> {
-        await this.ensureTable();
+        await this.table.ensure();
 
         try {
-            const row = await this.knex<AuditLogRow>(this.tableManager.resolve(TABLE_NAME))
+            const row = await this.table
+                .query()
                 .where("id", params.id)
                 .andWhere("tenant", this.scopeTenant.getId())
                 .first();
@@ -112,7 +45,7 @@ export class SqliteStorage implements IStorage {
                 };
             }
 
-            const auditLog = fromRow(row);
+            const auditLog = this.table.toLog(row);
 
             return {
                 data: auditLog,
@@ -127,22 +60,22 @@ export class SqliteStorage implements IStorage {
     }
 
     public async store(params: IStorageStoreParams): Promise<IStorageStoreResult> {
-        await this.ensureTable();
+        await this.table.ensure();
 
         try {
             // Stored with its scope's tenant, whatever tenant it carries.
             const tenant = this.scopeTenant.getId();
-            const row = toRow({ ...params.data, tenant });
-            const table = this.tableManager.resolve(TABLE_NAME);
+            const row = this.table.toRow({ ...params.data, tenant });
 
             // In a transaction, so a connection that retries lost connections can repeat the write. It
             // can't repeat a write outside one: nothing would tell whether that one was saved.
             await this.knex.transaction(async trx => {
-                const saved = await trx<AuditLogRow>(table)
+                const saved = await this.table
+                    .query(trx)
                     .insert(row)
                     .onConflict("id")
                     .merge()
-                    .where(`${table}.tenant`, tenant)
+                    .where(`${this.table.name}.tenant`, tenant)
                     .returning("id");
 
                 // The ID is another tenant's log, which the `where` left as it is.
@@ -164,15 +97,12 @@ export class SqliteStorage implements IStorage {
     }
 
     public async list(params: IStorageListParams): Promise<IStorageListResult> {
-        await this.ensureTable();
+        await this.table.ensure();
 
         try {
             const limit = params.limit || 100;
 
-            const query = this.knex<AuditLogRow>(this.tableManager.resolve(TABLE_NAME)).where(
-                "tenant",
-                this.scopeTenant.getId()
-            );
+            const query = this.table.query().where("tenant", this.scopeTenant.getId());
 
             if (params.app) {
                 query.andWhere("app", params.app);
@@ -212,9 +142,7 @@ export class SqliteStorage implements IStorage {
             query.limit(limit + 1);
 
             if (params.after) {
-                const afterRow = await this.knex<AuditLogRow>(this.tableManager.resolve(TABLE_NAME))
-                    .where("id", params.after)
-                    .first();
+                const afterRow = await this.table.query().where("id", params.after).first();
 
                 if (afterRow) {
                     if (sortDirection === "asc") {
@@ -233,7 +161,7 @@ export class SqliteStorage implements IStorage {
                 rows.pop();
             }
 
-            const data = rows.map(fromRow);
+            const data = rows.map(row => this.table.toLog(row));
 
             const lastItem = data[data.length - 1];
             const after = hasMoreItems && lastItem ? lastItem.id : undefined;
