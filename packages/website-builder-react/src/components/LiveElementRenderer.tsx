@@ -10,6 +10,7 @@ import { ElementSlot } from "./ElementSlot.js";
 import { useViewport } from "./useViewportInfo.js";
 import { useBindingsForElement } from "./useBindingsForElement.js";
 import { useDocumentState } from "./useDocumentState.js";
+import { ComponentErrorBoundary } from "./ComponentErrorBoundary.js";
 import { useDocumentStore } from "./DocumentStoreProvider.js";
 import { useContentClient } from "./useContentClient.js";
 
@@ -84,7 +85,15 @@ export const LiveElementRenderer = observer(({ element }: LiveElementRendererPro
                 };
                 const autoApplyStyles = manifest.autoApplyStyles !== false;
 
-                const userElement = <Component key={element.id} {...props} />;
+                /*
+                 * Each instance is isolated: a component that throws costs its own section and
+                 * nothing else. Unwrapped, one failure unmounts the entire page.
+                 */
+                const userElement = (
+                    <ComponentErrorBoundary key={element.id} componentName={element.component.name}>
+                        <Component {...props} />
+                    </ComponentErrorBoundary>
+                );
 
                 if (!autoApplyStyles) {
                     return userElement;
