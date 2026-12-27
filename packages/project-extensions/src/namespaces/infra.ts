@@ -124,22 +124,6 @@ export const Infra = {
     // Standalone.
     FileStorage,
 
-    /*
-     * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * the main storage, root's, is a component of its own (`Infra.Core.DynamoDb`, say).
-     */
-    TenantStorage: {
-        // AWS.
-        AuroraPostgres: TenantStorageAuroraPostgres,
-        // A Supabase database, through its shared pooler.
-        Supabase: TenantStorageSupabase,
-        // A PlanetScale Postgres database, through its PgBouncer.
-        PlanetScale: TenantStoragePlanetScale,
-        // Standalone.
-        Postgres: TenantStoragePostgres,
-        Pglite: TenantStoragePglite
-    },
-
     Ci: {
         Is: CiIs,
         IsNot: CiIsNot
@@ -192,6 +176,21 @@ export const Infra = {
         Postgres,
         // Standalone: PGlite, which `watch` / `serve` start next to the api. Development only.
         Pglite,
+        /*
+         * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra
+         * storage; the main storage, root's, is one of the components above.
+         */
+        TenantStorage: {
+            // AWS.
+            AuroraPostgres: TenantStorageAuroraPostgres,
+            // A Supabase database, through its shared pooler.
+            Supabase: TenantStorageSupabase,
+            // A PlanetScale Postgres database, through its PgBouncer.
+            PlanetScale: TenantStoragePlanetScale,
+            // Standalone.
+            Postgres: TenantStoragePostgres,
+            Pglite: TenantStoragePglite
+        },
         // Adds to `Infra.Core.DynamoDb`; no storage of its own.
         OpenSearch,
         S3Bucket

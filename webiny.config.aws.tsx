@@ -43,7 +43,7 @@ export const AwsExtensions = () => {
                 with planetscale-roles.sql). It also turns the Tenant Manager's storage picker on
                 (webiny.config.tsx). */}
             {process.env.PLANETSCALE_S1_APP_PASSWORD && (
-                <Infra.TenantStorage.PlanetScale
+                <Infra.Core.TenantStorage.PlanetScale
                     id="ps-s1"
                     label="PlanetScale S1"
                     host={process.env.PLANETSCALE_HOST || ""}

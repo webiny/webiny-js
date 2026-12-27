@@ -64,7 +64,7 @@ describe("standalone Postgres storages bring the Postgres CMS modules", () => {
         ]);
     });
 
-    it("adds both with <Infra.TenantStorage.Postgres> next to a SQLite default", async () => {
+    it("adds both with <Infra.Core.TenantStorage.Postgres> next to a SQLite default", async () => {
         const extensions = await apiExtensions(
             <>
                 <Sqlite filename="db.sqlite" />
@@ -74,7 +74,7 @@ describe("standalone Postgres storages bring the Postgres CMS modules", () => {
         expect(extensions).toEqual(["HeadlessCmsPgExtension.js", "AcoPgExtension.js"]);
     });
 
-    it("adds both with <Infra.TenantStorage.Pglite> next to a SQLite default", async () => {
+    it("adds both with <Infra.Core.TenantStorage.Pglite> next to a SQLite default", async () => {
         const extensions = await apiExtensions(
             <>
                 <Sqlite filename="db.sqlite" />

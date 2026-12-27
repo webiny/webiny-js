@@ -21,11 +21,12 @@ const refuse = (message: string, reason: string, other: string) => {
 
 /**
  * Stops `deploy core` when the project's Supabase databases (`<Infra.Core.Supabase />` and each
- * `<Infra.TenantStorage.Supabase>`) are combined with settings they can't run with:
+ * `<Infra.Core.TenantStorage.Supabase>`) are combined with settings they can't run with:
  *
  * - `<Infra.Core.Supabase />` with OpenSearch, or with blue-green deployments (which bring the Sync
  *   System): both are DynamoDB-only. A Supabase tenant storage is fine next to them: only the
- *   default storage runs on DynamoDB + OpenSearch;
+ *   default storage runs on DynamoDB + OpenSearch. One marked with `default` isn't, which
+ *   `@webiny/project-aws` refuses for every kind (`ValidateTenantStoragesBeforeCoreDeploy`);
  * - two of them in the same project and schema, or one role pair in two schemas
  *   (`SupabaseDatabases.assertApart`, which a standalone server runs before it starts, too).
  *

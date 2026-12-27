@@ -32,7 +32,10 @@ import { createAwsPgTenantStorages } from "@webiny/api-composition-aws-pg";
  * create tenants on it and see where their data goes.
  */
 
-/** The Postgres modules `<Infra.TenantStorage.AuroraPostgres>` renders (`<HeadlessCmsPg />`, `<AcoPg />`). */
+/**
+ * The Postgres modules `<Infra.Core.TenantStorage.AuroraPostgres>` renders (`<HeadlessCmsPg />`,
+ * `<AcoPg />`).
+ */
 export const postgresModules = [
     createRegisterExtensionPlugin(ctx => {
         HeadlessCmsPgExtension.register(ctx.container);

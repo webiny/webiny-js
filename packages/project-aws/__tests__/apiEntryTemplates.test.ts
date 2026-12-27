@@ -25,8 +25,8 @@ const storageExtensions = fs.readdirSync(extensionsRoot).filter(name => {
 });
 
 /**
- * With `<Infra.TenantStorage.AuroraPostgres>`, `ApplyTenantStoragesApiEntry` copies the entries of
- * the default storage's family with the storages added: one folder per family.
+ * With `<Infra.Core.TenantStorage.AuroraPostgres>`, `ApplyTenantStoragesApiEntry` copies the
+ * entries of the default storage's family with the storages added: one folder per family.
  */
 const tenantStorageFamilies = fs.readdirSync(path.join(extensionsRoot, "TenantStorages"));
 

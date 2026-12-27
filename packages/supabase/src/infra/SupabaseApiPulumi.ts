@@ -23,10 +23,10 @@ const addEnv = (fn: LambdaFunction, variables: Record<string, pulumi.Input<strin
 
 /**
  * Connects the api app to the project's Supabase databases: `<Infra.Core.Supabase />`'s
- * (`database`, the default storage) and each `<Infra.TenantStorage.Supabase>`'s (`storages`), in
- * any mix with DynamoDB, Aurora and other providers' storages. The api app adds the API's functions
- * and the schema-setup function with no Supabase env; this runs after its program, before any
- * resource is created, and:
+ * (`database`, the default storage) and each `<Infra.Core.TenantStorage.Supabase>`'s (`storages`),
+ * in any mix with DynamoDB, Aurora and other providers' storages. The api app adds the API's
+ * functions and the schema-setup function with no Supabase env; this runs after its program, before
+ * any resource is created, and:
  *
  * - creates two secrets per database with its roles' passwords (`createSupabaseSecrets`);
  * - with `<Infra.Core.Supabase />`, gives every API function the transaction pooler as its app role
@@ -116,7 +116,9 @@ export const addSupabaseToApi = (
     return { secrets, setupRole, setupSecretPolicy };
 };
 
-/** The api app's Pulumi part of `<Infra.Core.Supabase />` and `<Infra.TenantStorage.Supabase>`. */
+/**
+ * The api app's Pulumi part of `<Infra.Core.Supabase />` and `<Infra.Core.TenantStorage.Supabase>`.
+ */
 export class SupabaseApiPulumiImpl implements ApiPulumi.Interface {
     constructor(private getProjectConfigService: GetProjectConfigService.Interface) {}
 

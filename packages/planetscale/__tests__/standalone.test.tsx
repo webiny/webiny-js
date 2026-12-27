@@ -276,7 +276,7 @@ const S1_PARAMS = {
     migratorRole: "webiny_s1_migrator"
 };
 
-describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
+describe("<Infra.Core.TenantStorage.PlanetScale> in a standalone project", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -295,7 +295,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
         return { database, env: toTenantStoragesEnv(database.tenantStorages) };
     };
 
-    it("renders <Infra.TenantStorage.Postgres> on PgBouncer as its app role, with TLS, its schema and the migrator's direct setup connection", async () => {
+    it("renders <Infra.Core.TenantStorage.Postgres> on PgBouncer as its app role, with TLS, its schema and the migrator's direct setup connection", async () => {
         const config = await renderStandaloneConfig(
             <>
                 <PlanetScale {...PARAMS} />
@@ -341,6 +341,16 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
         const [s1, s2] = config[TenantStoragePostgres.def.type];
         expect("retired" in s1).toBe(false);
         expect(s2.retired).toBe(true);
+    });
+
+    it("passes `default` on to the server, which then needs no main storage", async () => {
+        const config = await renderStandaloneConfig(
+            <TenantStoragePlanetScale {...S1_PARAMS} default />
+        );
+        const { database, env } = await storageEntry(config);
+
+        expect(database).toMatchObject({ driver: null, family: null });
+        expect(JSON.parse(env)).toMatchObject([{ id: "s1", default: true }]);
     });
 
     it("renders none of the AWS deploy steps, only its own standalone checks", async () => {
@@ -419,7 +429,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
                     </>
                 )
             ).rejects.toThrow(
-                '<Infra.Core.PlanetScale /> and <Infra.TenantStorage.PlanetScale> "s1" both use the schema "webiny"'
+                '<Infra.Core.PlanetScale /> and <Infra.Core.TenantStorage.PlanetScale> "s1" both use the schema "webiny"'
             );
         });
 

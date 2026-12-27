@@ -17,10 +17,10 @@ import type { TenantStorageEntry } from "@webiny/project-aws/pulumi/apps/api/Api
 
 /**
  * A PlanetScale Postgres branch Webiny runs on (the default storage's,
- * `<Infra.Core.PlanetScale />`, or an extra storage's, `<Infra.TenantStorage.PlanetScale>`), with
- * its defaults filled in, and how the API functions connect to it. The two passwords only go into
- * the Secrets Manager secrets the api app creates (`createPlanetScaleSecrets`); the functions get
- * the secrets' ARNs.
+ * `<Infra.Core.PlanetScale />`, or an extra storage's, `<Infra.Core.TenantStorage.PlanetScale>`),
+ * with its defaults filled in, and how the API functions connect to it. The two passwords only go
+ * into the Secrets Manager secrets the api app creates (`createPlanetScaleSecrets`); the functions
+ * get the secrets' ARNs.
  */
 export class PlanetScaleConfig {
     private constructor(
@@ -124,7 +124,7 @@ export class PlanetScaleConfig {
 }
 
 /**
- * One `<Infra.TenantStorage.PlanetScale>`: an extra storage tenants can be placed on, in a
+ * One `<Infra.Core.TenantStorage.PlanetScale>`: an extra storage tenants can be placed on, in a
  * PlanetScale branch of its own, or another schema of a branch another storage uses.
  */
 export class PlanetScaleTenantStorage {
@@ -132,10 +132,13 @@ export class PlanetScaleTenantStorage {
         public readonly id: string,
         public readonly label: string,
         public readonly retired: boolean,
+        public readonly isDefault: boolean,
         public readonly database: PlanetScaleConfig
     ) {}
 
-    /** Every `<Infra.TenantStorage.PlanetScale>` in the config, in the order it declares them. */
+    /**
+     * Every `<Infra.Core.TenantStorage.PlanetScale>` in the config, in the order it declares them.
+     */
     static allFromProjectConfig(projectConfig: IProjectConfigModel): PlanetScaleTenantStorage[] {
         return projectConfig
             .extensionsByType(PLANETSCALE_TENANT_STORAGE_EXTENSION_TYPE)
@@ -151,6 +154,7 @@ export class PlanetScaleTenantStorage {
             params.id,
             params.label,
             params.retired === true,
+            params.default === true,
             PlanetScaleConfig.fromParams(params)
         );
     }
@@ -165,7 +169,7 @@ export class PlanetScaleTenantStorage {
         appSecretArn: pulumi.Input<string>,
         migratorSecretArn: pulumi.Input<string>
     ): TenantStorageEntry {
-        return {
+        const entry: TenantStorageEntry = {
             id: this.id,
             label: this.label,
             retired: this.retired,
@@ -175,5 +179,9 @@ export class PlanetScaleTenantStorage {
                 ...this.database.toSchemaSetupEnv(migratorSecretArn)
             }
         };
+        if (this.isDefault) {
+            entry.default = true;
+        }
+        return entry;
     }
 }

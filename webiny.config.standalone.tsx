@@ -25,6 +25,8 @@ export const StandaloneExtensions = () => {
                   @webiny/planetscale/infra/planetscale-roles.sql). Optionally PLANETSCALE_SCHEMA,
                   PLANETSCALE_APP_ROLE and PLANETSCALE_MIGRATOR_ROLE, e.g. to run the local server
                   in a schema of its own on a branch an AWS environment also uses
+                - "tenant-storages": no main storage, only tenant storages, two PGlite databases that
+                  `webiny watch` starts. The one marked with `default` holds the root tenant
                 Relative paths resolve against the project root (not the disposable app
                 workspace), so data persists across builds/watch restarts. */}
             {process.env.WEBINY_DB === "planetscale" ? (
@@ -61,6 +63,20 @@ export const StandaloneExtensions = () => {
                         ? { port: Number(process.env.WEBINY_PGLITE_PORT) }
                         : {})}
                 />
+            ) : process.env.WEBINY_DB === "tenant-storages" ? (
+                <>
+                    <Infra.Core.TenantStorage.Pglite
+                        id="main"
+                        label="Main"
+                        dataDir="./.webiny/pglite-main"
+                        default
+                    />
+                    <Infra.Core.TenantStorage.Pglite
+                        id="eu"
+                        label="Europe"
+                        dataDir="./.webiny/pglite-eu"
+                    />
+                </>
             ) : process.env.WEBINY_DB === "postgres" ? (
                 <Infra.Core.Postgres
                     host={process.env.WEBINY_PG_HOST || "localhost"}
@@ -79,7 +95,7 @@ export const StandaloneExtensions = () => {
                 second PGlite that `webiny watch` starts next to the default database, so root runs
                 on SQLite (or whichever database is picked above) and tenants on Postgres. */}
             {process.env.WEBINY_PGLITE_STORAGE === "1" ? (
-                <Infra.TenantStorage.Pglite
+                <Infra.Core.TenantStorage.Pglite
                     id="local-pg"
                     label="Local Postgres"
                     dataDir="./.webiny/pglite-tenants"

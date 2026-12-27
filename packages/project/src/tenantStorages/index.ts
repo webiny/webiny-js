@@ -1,8 +1,7 @@
 export {
-    DEFAULT_TENANT_STORAGE_ID,
+    MAIN_STORAGE_ID,
     tenantStorageIdentitySchema,
-    assertTenantStorageIds,
-    formatStoragesLine,
-    type TenantStorageDeclaration,
-    type StoragesLineParams
+    type TenantStorageDeclaration
 } from "./tenantStorageDeclarations.js";
+export { DeclaredStorages } from "./DeclaredStorages.js";
+export type { DeclaredStoragesParams } from "./DeclaredStorages.js";

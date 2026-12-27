@@ -13,11 +13,11 @@ import {
     SqlSchemaConfig,
     SqlSchemaSetupRunner,
     type SqlStorage,
+    SqlStorageIdentity,
     type SqlStorageIdentityParams
 } from "@webiny/api-core-sql";
 import {
     createDefaultTenantStorageBackend,
-    TenantStorageId,
     type TenantStorageBackend
 } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { HeadlessCmsSqlFeature } from "@webiny/api-headless-cms-sql";
@@ -97,24 +97,22 @@ class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
 
 class SqliteStorage implements SqlStorage {
     public readonly id: string;
+    public readonly isDefault: boolean;
     public readonly knex: Knex;
-    private readonly storageId: TenantStorageId;
+    private readonly identity: SqlStorageIdentity;
     public readonly tableNamePrefix?: string;
-    private readonly label: string;
-    private readonly retired: boolean;
     private readonly state: SchemaState = { managed: false };
 
     public constructor(params: CreateSqliteStorageParams) {
-        this.storageId = TenantStorageId.from(params.id);
-        this.id = this.storageId.toString();
-        this.label = params.label ?? SQLITE_STORAGE_LABEL;
-        this.retired = params.retired === true;
+        this.identity = SqlStorageIdentity.from(params, SQLITE_STORAGE_LABEL);
+        this.id = this.identity.id;
+        this.isDefault = this.identity.isDefault;
         this.knex = params.knex;
         this.tableNamePrefix = params.tableNamePrefix;
     }
 
     public register(container: Container): void {
-        if (this.storageId.isDefault()) {
+        if (this.isDefault) {
             this.registerAsDefault(container);
             return;
         }
@@ -141,7 +139,11 @@ class SqliteStorage implements SqlStorage {
         container.registerInstance(RequestStorage, SqliteRequestStorage);
         registerTenantStorageBackend(
             container,
-            createDefaultTenantStorageBackend({ type: SQLITE_STORAGE_TYPE, label: this.label })
+            createDefaultTenantStorageBackend({
+                id: this.identity.declaredId,
+                type: SQLITE_STORAGE_TYPE,
+                label: this.identity.label
+            })
         );
         container.registerInstance(
             SqlSchemaSetupRunner,
@@ -182,9 +184,9 @@ class SqliteStorage implements SqlStorage {
     private backendOn(knex: Knex, schemaManaged: () => boolean): TenantStorageBackend.Interface {
         return createSqlTenantStorageBackend({
             id: this.id,
-            label: this.label,
+            label: this.identity.label,
             type: SQLITE_STORAGE_TYPE,
-            retired: this.retired,
+            retired: this.identity.retired,
             connection: {
                 knex,
                 dialect: SQLITE_DIALECT,
@@ -198,10 +200,10 @@ class SqliteStorage implements SqlStorage {
 
 /**
  * The SQLite storage of the Webiny API, for the standalone server with `<Infra.Core.Sqlite>`. It
- * reads no build params and takes no settings beyond its table prefix and, for an extra storage,
- * its id. As the default storage, it registers in the root only the connection and its settings,
- * and its `SqlSchemaSetupRunner`; its storages register in each tenant scope (`RequestStorage`). As
- * an extra storage, see `SqlStorage.register`.
+ * reads no build params and takes no settings beyond its table prefix and, for a tenant storage, its
+ * id and whether it is the default. As the default storage, it registers in the root only the
+ * connection and its settings, and its `SqlSchemaSetupRunner`; its storages register in each tenant
+ * scope (`RequestStorage`). As an extra storage, see `SqlStorage.register`.
  */
 export function createSqliteStorage(params: CreateSqliteStorageParams): SqlStorage {
     return new SqliteStorage(params);

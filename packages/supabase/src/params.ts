@@ -8,12 +8,12 @@ import { SCHEMA_NAME_PATTERN } from "@webiny/project-extensions-standalone/exten
 /** The type `<Infra.Core.Supabase />` records its params under in the project config. */
 export const SUPABASE_EXTENSION_TYPE = "Infra/Supabase";
 
-/** The type each `<Infra.TenantStorage.Supabase>` records its params under. */
+/** The type each `<Infra.Core.TenantStorage.Supabase>` records its params under. */
 export const SUPABASE_TENANT_STORAGE_EXTENSION_TYPE = "Infra/TenantStorage/Supabase";
 
 /* How the two components are named in the deploy's messages. */
 export const SUPABASE_COMPONENT = "<Infra.Core.Supabase />";
-export const SUPABASE_TENANT_STORAGE_COMPONENT = "<Infra.TenantStorage.Supabase>";
+export const SUPABASE_TENANT_STORAGE_COMPONENT = "<Infra.Core.TenantStorage.Supabase>";
 
 /** How a deploy names the default storage, e.g. in its storages line. */
 export const SUPABASE_STORAGE_FAMILY = "Supabase Postgres";
@@ -54,7 +54,8 @@ const roleName = (defaultName: string, what: string) =>
 
 /*
  * How a Supabase database is reached and logged into: the default storage's
- * (`<Infra.Core.Supabase />`) and each extra storage's (`<Infra.TenantStorage.Supabase>`) alike.
+ * (`<Infra.Core.Supabase />`) and each extra storage's (`<Infra.Core.TenantStorage.Supabase>`)
+ * alike.
  */
 const supabaseConnectionShape = {
     poolerHost: z

@@ -11,6 +11,8 @@ export interface TenantStorageEntry {
     id: string;
     label: string;
     retired: boolean;
+    /** Only on the default storage: the API runs root on it. */
+    default?: boolean;
     type: "postgres";
     connection: Record<string, pulumi.Input<string>>;
 }

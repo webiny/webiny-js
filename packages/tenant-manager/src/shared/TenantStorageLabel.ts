@@ -8,8 +8,9 @@ export interface TenantStorageLabelSource {
 }
 
 /**
- * How the Tenant Manager names a storage. The default storage has no label of its own: it is named
- * after its family ("Default (DynamoDB + OpenSearch)"). A declared storage by its label, marked when
+ * How the Tenant Manager names a storage. The default storage, which holds root, by "Default" and
+ * its label: a main storage's is its family ("Default (DynamoDB + OpenSearch)"), a tenant storage's
+ * the one it was declared with ("Default (Postgres)"). Any other storage by its label, marked when
  * it's retired. A storage the deploy no longer declares by its id.
  */
 export class TenantStorageLabel {

@@ -61,8 +61,8 @@ export interface SqlSchemaSetupRunParams {
 }
 
 export interface ISqlSchemaSetupRunner {
-    /** The id of the storage it sets up: `default`, or an extra storage's. Default: `default`. */
-    readonly storage?: string;
+    /** The id of the storage it sets up. */
+    readonly storage: string;
     /**
      * Creates every table, index and function the API uses: opens the setup's transaction (on
      * Postgres, behind an advisory lock), builds a container on it the way a request's is built,

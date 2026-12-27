@@ -6,9 +6,10 @@ import { TenantStorageListPresenter } from "./TenantStorageListPresenter.js";
 import { TenantStorageFormModifier } from "./TenantStorageFormModifier.js";
 
 /**
- * `perTenantStorage` on: the Storage column and root's storage (in the sidebar's tenant menu),
- * fed by one cached `listStorages` query. The form's Storage field is a plain select whose options
- * and default come with the Tenant model; it's read-only once the tenant is installed.
+ * The Storage column and root's storage (in the sidebar's tenant menu), shown when the deploy has
+ * more than one storage, which one cached `listStorages` query says. The form's Storage field is a
+ * plain select whose options come with the Tenant model: required until the tenant is installed,
+ * read-only after that.
  */
 export const TenantStoragesFeature = createFeature({
     name: "TenantManagerStorages",

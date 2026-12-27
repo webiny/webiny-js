@@ -10,7 +10,8 @@ import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/
 import type { TableManager } from "~/TableManager.js";
 import { sortItems } from "~/sortItems.js";
 
-const ROLES_TABLE = "webiny_core_roles";
+/** Every installed tenant has roles, so it shows whose data a database holds. */
+export const ROLES_TABLE = "webiny_core_roles";
 const TEAMS_TABLE = "webiny_core_teams";
 const API_KEYS_TABLE = "webiny_core_api_keys";
 

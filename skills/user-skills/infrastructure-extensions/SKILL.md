@@ -7,7 +7,7 @@ description: >
   deployments, environment-conditional config, or manage production vs development infrastructure modes.
   Covers CorePulumi.Interface, the <Infra.*> declarative components, and <Infra.Env.Is>.
   For choosing a database (DynamoDB, Aurora, PlanetScale, Supabase) and tenant storages
-  (Infra.TenantStorage), use webiny-database-storages instead.
+  (Infra.Core.TenantStorage), use webiny-database-storages instead.
 ---
 
 # Infrastructure Extensions
@@ -74,7 +74,7 @@ These components go directly in `webiny.config.tsx` -- no separate extension fil
 
 OpenSearch, DynamoDB and the S3 bucket belong to the Core app, so they live under `Infra.Core`. `<Infra.OpenSearch />`, the name before 6.6.0, still works and is the same component, but write `<Infra.Core.OpenSearch />`. `yarn webiny upgrade` renames it in `webiny.config.tsx` only, not in other files.
 
-Every storage is declared: a project on DynamoDB has the `<Infra.Core.DynamoDb />` line, and a core or API deploy without a main storage is refused. OpenSearch adds to DynamoDB, so a project with OpenSearch has both lines, in any order. Choose with or without OpenSearch before the first deploy: the two store data differently, so a deployed project can't add OpenSearch or remove it, and such a deploy is refused.
+Every storage is declared: a project on DynamoDB has the `<Infra.Core.DynamoDb />` line. A core or API deploy needs exactly one default storage, and is refused with none or with more than one: a main storage, such as `<Infra.Core.DynamoDb />`, or, in a new project, one tenant storage marked with `default` (see `webiny-database-storages`), never both. OpenSearch adds to DynamoDB, so a project with OpenSearch has both lines, in any order. Choose with or without OpenSearch before the first deploy: the two store data differently, so a deployed project can't add OpenSearch or remove it, and such a deploy is refused.
 
 ```tsx
 {
@@ -157,11 +157,11 @@ Both are on by default for production environments and off for all others. Set `
 
 ## Databases and tenant storages
 
-The database components (`<Infra.Core.DynamoDb />`, `<Infra.Core.AuroraPostgres />`, `<Infra.Core.PlanetScale />`, `<Infra.Core.Supabase />`) and the extra storages tenants can be placed on (`<Infra.TenantStorage.*>`) have a skill of their own: load `webiny-database-storages` before adding, changing or removing one.
+The database components (`<Infra.Core.DynamoDb />`, `<Infra.Core.AuroraPostgres />`, `<Infra.Core.PlanetScale />`, `<Infra.Core.Supabase />`) and the extra storages tenants can be placed on (`<Infra.Core.TenantStorage.*>`) have a skill of their own: load `webiny-database-storages` before adding, changing or removing one.
 
 ## Environment-Conditional Configuration
 
-Use `<Infra.Env.Is>` to apply settings only in specific environments. Keep the main storage outside of it, so every environment has one. OpenSearch can differ between environments, but each one keeps what it was first deployed with: a deploy that adds or removes it later is refused:
+Use `<Infra.Env.Is>` to apply settings only in specific environments. Keep the default storage outside of it, so every environment has one. OpenSearch can differ between environments, but each one keeps what it was first deployed with: a deploy that adds or removes it later is refused:
 
 ```tsx
 <Infra.Core.DynamoDb />;
@@ -219,7 +219,7 @@ Use `<Infra.Env.Is>` to apply settings only in specific environments. Keep the m
 | `<Infra.Core.AuroraPostgres />`                         | Aurora Postgres as the default storage            |
 | `<Infra.Core.PlanetScale host branchId … />`            | PlanetScale Postgres as the default storage       |
 | `<Infra.Core.Supabase poolerHost projectRef … />`       | Supabase Postgres as the default storage          |
-| `<Infra.TenantStorage.* id label … />`                  | Extra tenant storages: `webiny-database-storages` |
+| `<Infra.Core.TenantStorage.* id label … />`             | Extra tenant storages: `webiny-database-storages` |
 | `<Infra.Vpc enabled={bool} />`                          | Enable/disable VPC deployment                     |
 | `<Infra.Core.DynamoDb.Pitr enabled={bool} />`           | DynamoDB point-in-time recovery                   |
 | `<Infra.Core.S3Bucket.Versioning enabled={bool} />`     | S3 versioning on File Manager bucket              |

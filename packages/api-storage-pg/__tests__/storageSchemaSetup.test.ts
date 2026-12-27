@@ -3,6 +3,7 @@ import knexLib, { type Knex } from "knex";
 import { Container } from "@webiny/di";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
 import { RequestStorage } from "@webiny/api-core";
 import {
@@ -113,6 +114,13 @@ const CmsStep = SqlSchemaSetup.createImplementation({
     dependencies: []
 });
 
+/* The transport's root, as far as the storages go: it says which one is the default. */
+const createRoot = (): Container => {
+    const root = new Container();
+    root.register(TenantStorages).inSingletonScope();
+    return root;
+};
+
 /* What a request registers, as far as the storage goes, plus the CMS step. */
 const request: ISqlSchemaSetupRequest = {
     async register(container, options) {
@@ -148,7 +156,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
         it("creates the tables in the schema when it exists and the session is in it", async () => {
             const db = await start();
             await db.exec(`create schema ${SCHEMA}`);
-            const root = new Container();
+            const root = createRoot();
             createPgStorage({
                 knex: db.connect({ WEBINY_PG_SCHEMA: SCHEMA }),
                 schema: PgSchema.parse(SCHEMA)
@@ -162,7 +170,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
 
         it("stops before creating any table when the schema doesn't exist", async () => {
             const db = await start();
-            const root = new Container();
+            const root = createRoot();
             createPgStorage({
                 knex: db.connect({ WEBINY_PG_SCHEMA: SCHEMA }),
                 schema: PgSchema.parse(SCHEMA)
@@ -175,7 +183,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
         it("stops before creating any table when the session isn't in the schema", async () => {
             const db = await start();
             await db.exec(`create schema ${SCHEMA}`);
-            const root = new Container();
+            const root = createRoot();
             // The connection doesn't send the schema: its tables would land in `public`.
             createPgStorage({ knex: db.connect(), schema: PgSchema.parse(SCHEMA) }).register(root);
 
@@ -186,7 +194,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
 
         it("checks the setup's own connection (`setupKnex`) too", async () => {
             const db = await start();
-            const root = new Container();
+            const root = createRoot();
             createPgStorage({
                 knex: db.connect(),
                 setupKnex: () => db.connect({ WEBINY_PG_SCHEMA: SCHEMA }),
@@ -200,7 +208,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
         it("the default storage takes its schema from WEBINY_PG_SCHEMA", async () => {
             const db = await start();
             vi.stubEnv("WEBINY_PG_SCHEMA", SCHEMA);
-            const root = new Container();
+            const root = createRoot();
             createPgStorage({ knex: db.connect({ WEBINY_PG_SCHEMA: SCHEMA }) }).register(root);
 
             await expect(runSqlSchemaSetups({ root, request })).rejects.toThrow(MISSING_SCHEMA);
@@ -208,7 +216,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
 
         it("runs as before when no schema is configured", async () => {
             const db = await start();
-            const root = new Container();
+            const root = createRoot();
             createPgStorage({ knex: db.connect() }).register(root);
 
             await runSqlSchemaSetups({ root, request });
@@ -218,7 +226,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
 
         it("leaves the check to a caller that hands its own connection, as the AWS setup does", async () => {
             const db = await start();
-            const root = new Container();
+            const root = createRoot();
             const knex = db.connect();
             createPgStorage({ knex, schema: PgSchema.parse(SCHEMA) }).register(root);
 
@@ -269,7 +277,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
             // Only the API's connection is opened when the API starts.
             expect(opened.map(item => item.settings.WEBINY_PG_USER)).toEqual(["app"]);
 
-            const root = new Container();
+            const root = createRoot();
             storage.register(root);
             const apiQueries: string[] = [];
             opened[0].knex.on("query", (query: { sql: string }) => apiQueries.push(query.sql));
@@ -301,7 +309,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
                 ])
             };
             const [storage] = createPgTenantStorages({ ids: ["s1"], env, connect: db.connect });
-            const root = new Container();
+            const root = createRoot();
             storage.register(root);
 
             await expect(runSqlSchemaSetups({ root, request })).rejects.toThrow(MISSING_SCHEMA);
@@ -324,7 +332,7 @@ describe("a Postgres storage's schema setup in its schema", () => {
                     return db.connect(settings);
                 }
             });
-            const root = new Container();
+            const root = createRoot();
             storage.register(root);
 
             await runSqlSchemaSetups({ root, request });

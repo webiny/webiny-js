@@ -144,8 +144,9 @@ export interface ApiSchemaSetupParams {
      */
     postgres?: pulumi.Output<PostgresOutputs>;
     /*
-     * The core stack's `storages`, with a `<Infra.TenantStorage.AuroraPostgres>`: the API role may
-     * read their clusters' secrets. Not with only external storages, whose providers grant that.
+     * The core stack's `storages`, with a `<Infra.Core.TenantStorage.AuroraPostgres>`: the API role
+     * may read their clusters' secrets. Not with only external storages, whose providers grant
+     * that.
      */
     tenantStorages?: pulumi.Output<TenantStorageOutput[] | undefined>;
     /*
@@ -166,7 +167,7 @@ export type ApiSchemaSetup = PulumiAppModule<typeof ApiSchemaSetup>;
 
 /**
  * The API's Postgres storages, at deploy time: the default storage's cluster
- * (`<Infra.Core.AuroraPostgres />`) and each `<Infra.TenantStorage.AuroraPostgres>`'s, or an
+ * (`<Infra.Core.AuroraPostgres />`) and each `<Infra.Core.TenantStorage.AuroraPostgres>`'s, or an
  * external default database.
  * - lets the API role read the database passwords from the clusters' secrets, and the extra storages'
  *   connections from theirs (nothing with only an external default database, whose provider's

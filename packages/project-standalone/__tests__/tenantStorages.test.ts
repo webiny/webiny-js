@@ -6,14 +6,12 @@ import { replaceInPath } from "replace-in-path";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
 import { getStandaloneDatabase } from "~/deploy/getStandaloneDbDriver.js";
 import type { StandaloneTenantStorage } from "~/deploy/getStandaloneDbDriver.js";
-import {
-    formatStandaloneStoragesLine,
-    TENANT_STORAGES_ENV,
-    toTenantStoragesEnv
-} from "~/deploy/tenantStoragesEnv.js";
+import { TENANT_STORAGES_ENV, toTenantStoragesEnv } from "~/deploy/tenantStoragesEnv.js";
 import { getApiEntrySubstitutions } from "~/deploy/GenerateApiDbConnection.js";
 import { getUnusedDbDriver } from "~/deploy/PruneUnusedDbDriver.js";
 import { createDatabaseProcesses } from "~/serve/databaseProcesses.js";
+// The api's own reader of the variable. By path: this package can't depend on the api's storage.
+import { TenantStorageEnvEntry } from "../../api-storage-pg/src/TenantStorageEnvEntry.js";
 
 /** A project config holding the given extension instances, as `GetProjectConfigService` returns it. */
 const configWith = (extensions: Record<string, Array<{ params: Record<string, unknown> }>>) => ({
@@ -66,7 +64,7 @@ describe("standalone tenant storages", () => {
                 label: "Postgres EU",
                 retired: false,
                 family: "Postgres",
-                component: '<Infra.TenantStorage.Postgres id="pg-eu">',
+                component: '<Infra.Core.TenantStorage.Postgres id="pg-eu">',
                 connection: {
                     WEBINY_PG_HOST: "pg.internal",
                     WEBINY_PG_PORT: "5433",
@@ -81,7 +79,7 @@ describe("standalone tenant storages", () => {
                 label: "Local",
                 retired: false,
                 family: "PGlite",
-                component: '<Infra.TenantStorage.Pglite id="local-pg">',
+                component: '<Infra.Core.TenantStorage.Pglite id="local-pg">',
                 // The port is picked when the database starts.
                 connection: {
                     WEBINY_PG_HOST: "127.0.0.1",
@@ -100,12 +98,12 @@ describe("standalone tenant storages", () => {
         [
             "the default storage's id",
             [{ id: "default", label: "D" }],
-            '<Infra.TenantStorage.Pglite id="default"> can\'t use the id "default"'
+            '<Infra.Core.TenantStorage.Pglite id="default"> can\'t use the id "default"'
         ],
         [
             "an id that isn't a lowercase slug",
             [{ id: "PG_EU", label: "P" }],
-            '<Infra.TenantStorage.Pglite id="PG_EU"> has the id "PG_EU", which isn\'t a lowercase slug'
+            '<Infra.Core.TenantStorage.Pglite id="PG_EU"> has the id "PG_EU", which isn\'t a lowercase slug'
         ],
         ["an id with a trailing dash", [{ id: "pg-", label: "P" }], "which isn't a lowercase slug"]
     ])("refuses %s", async (_, storages, message) => {
@@ -125,7 +123,7 @@ describe("standalone tenant storages", () => {
             "Infra/TenantStorage/Pglite": [{ params: { id: "tenants", label: "B" } }]
         });
         await expect(getStandaloneDatabase(config as any)).rejects.toThrow(
-            '<Infra.TenantStorage.Postgres id="tenants"> and <Infra.TenantStorage.Pglite id="tenants"> both have the id "tenants"'
+            '<Infra.Core.TenantStorage.Postgres id="tenants"> and <Infra.Core.TenantStorage.Pglite id="tenants"> both have the id "tenants"'
         );
     });
 
@@ -142,14 +140,14 @@ describe("standalone tenant storages", () => {
             }) as any
         );
 
-        expect(formatStandaloneStoragesLine(database)).toBe(
+        expect(database.storages.describe(database.family)).toBe(
             'Storages: default = SQLite (root); old-pg = Postgres "Old" (retired); local-pg = PGlite "Local Postgres"'
         );
 
         const pgliteDefault = await getStandaloneDatabase(
             configWith({ "Infra/Pglite": [{ params: {} }] }) as any
         );
-        expect(formatStandaloneStoragesLine(pgliteDefault)).toBe(
+        expect(pgliteDefault.storages.describe(pgliteDefault.family)).toBe(
             "Storages: default = PGlite (root)"
         );
     });
@@ -204,7 +202,7 @@ describe("standalone tenant storages", () => {
                 label: "Postgres EU",
                 retired: true,
                 family: "Postgres",
-                component: "<Infra.TenantStorage.Postgres>",
+                component: "<Infra.Core.TenantStorage.Postgres>",
                 connection: { WEBINY_PG_HOST: "pg.internal", WEBINY_PG_PORT: "5433" }
             },
             {
@@ -212,7 +210,7 @@ describe("standalone tenant storages", () => {
                 label: "Local",
                 retired: false,
                 family: "PGlite",
-                component: '<Infra.TenantStorage.Pglite id="local-pg">',
+                component: '<Infra.Core.TenantStorage.Pglite id="local-pg">',
                 connection: { WEBINY_PG_HOST: "127.0.0.1" },
                 pglite: { port: null, dataDir: "/data" }
             }
@@ -236,8 +234,114 @@ describe("standalone tenant storages", () => {
         ]);
 
         expect(() => toTenantStoragesEnv(storages)).toThrow(
-            '<Infra.TenantStorage.Pglite id="local-pg"> has no port yet'
+            '<Infra.Core.TenantStorage.Pglite id="local-pg"> has no port yet'
         );
+    });
+
+    describe("with tenant storages only", () => {
+        const tenantStoragesOnly = {
+            "Infra/TenantStorage/Postgres": [
+                { params: { id: "eu", label: "Europe", ...pgServer } },
+                { params: { id: "main", label: "Main", default: true, ...pgServer } }
+            ]
+        };
+
+        it("runs without a main storage, on the one marked with `default`", async () => {
+            const database = await getStandaloneDatabase(configWith(tenantStoragesOnly) as any);
+
+            expect(database.driver).toBeNull();
+            expect(database.pglite).toBeUndefined();
+            expect(database.storages.describe(database.family)).toBe(
+                'Storages: main = Postgres "Main" (default, root); eu = Postgres "Europe"'
+            );
+            // No storage is SQLite.
+            expect(getUnusedDbDriver(database)).toBe("sqlite");
+        });
+
+        it("builds an entry with no main storage and nothing of the SQLite storage", async () => {
+            const database = await getStandaloneDatabase(configWith(tenantStoragesOnly) as any);
+            const entry = generateEntry(
+                getApiEntrySubstitutions({
+                    driver: database.driver,
+                    tenantStorageIds: database.tenantStorages.map(storage => storage.id),
+                    defaultTenantStorageId: database.storages.getDefaultTenantStorage()?.id
+                })
+            );
+
+            expect(entry).not.toMatch(PLACEHOLDER_IN_CODE);
+            expect(entry).not.toMatch(/import .*api-storage-sqlite/);
+            expect(entry).not.toContain("createPgConnection.js");
+            expect(entry).toContain(
+                `createSqlApiHandler({
+    extensions,
+    storages: createPgTenantStorages({ ids: ["eu","main"], defaultId: "main" })
+});`
+            );
+        });
+
+        it("hands the api the flag, also for a PGlite database `watch` starts", async () => {
+            const database = await getStandaloneDatabase(
+                configWith({
+                    "Infra/TenantStorage/Pglite": [
+                        { params: { id: "main", label: "Main", default: true } },
+                        { params: { id: "eu", label: "Europe", default: false } }
+                    ]
+                }) as any
+            );
+
+            const processes = createDatabaseProcesses(database);
+            expect(processes.specs.map(spec => spec.name)).toEqual(["db:main", "db:eu"]);
+
+            const env = toTenantStoragesEnv(database.tenantStorages, { main: 54320, eu: 54321 });
+            const entries = JSON.parse(env).map(TenantStorageEnvEntry.parse);
+            expect(
+                entries.map((entry: TenantStorageEnvEntry) => [entry.id, entry.isDefault()])
+            ).toEqual([
+                ["main", true],
+                ["eu", false]
+            ]);
+        });
+
+        it("refuses them when none is marked with `default`, saying what to add", async () => {
+            const config = configWith({
+                "Infra/TenantStorage/Pglite": [{ params: { id: "eu", label: "Europe" } }]
+            });
+            await expect(getStandaloneDatabase(config as any)).rejects.toThrow(
+                "mark one of its <Infra.Core.TenantStorage.*> storages with `default`"
+            );
+        });
+
+        it("refuses two marked ones, also across components, and a retired one", async () => {
+            const two = configWith({
+                ...tenantStoragesOnly,
+                "Infra/TenantStorage/Pglite": [
+                    { params: { id: "local", label: "Local", default: true } }
+                ]
+            });
+            await expect(getStandaloneDatabase(two as any)).rejects.toThrow(
+                'both "main" and "local" are marked with `default`'
+            );
+
+            const retired = configWith({
+                "Infra/TenantStorage/Pglite": [
+                    { params: { id: "local", label: "Local", default: true, retired: true } }
+                ]
+            });
+            await expect(getStandaloneDatabase(retired as any)).rejects.toThrow(
+                'Tenant storage "local" is marked with both `default` and `retired`'
+            );
+        });
+
+        it("refuses a marked one next to a main storage", async () => {
+            const config = configWith({
+                ...sqlite,
+                ...tenantStoragesOnly,
+                "Project/MainStorage": [{ params: { component: "<Infra.Core.Sqlite />" } }]
+            });
+            await expect(getStandaloneDatabase(config as any)).rejects.toThrow(
+                'your config declares <Infra.Core.Sqlite /> and marks tenant storage "main" with `default`.'
+            );
+        });
     });
 
     it("starts one database per PGlite storage, and none for a Postgres server", async () => {

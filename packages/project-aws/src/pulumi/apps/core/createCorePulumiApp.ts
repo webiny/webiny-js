@@ -29,7 +29,7 @@ import { configureS3BucketMalwareProtection } from "./configureS3BucketMalwarePr
 import { addCoreDynamoDb } from "./coreDynamoDb.js";
 import { addCoreVpcEndpoints, addDynamoDbGatewayEndpoint } from "./coreVpcEndpoints.js";
 import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
-import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 
 export type CorePulumiApp = ReturnType<typeof createCorePulumiApp>;
 
@@ -48,7 +48,7 @@ export function createCorePulumiApp() {
             }>("core");
             const vpcExtensionsConfig = getVpcConfigFromExtension(projectConfig);
             const opensearchExtensionConfig = getOsConfigFromExtension(projectConfig);
-            const usesPostgres = Boolean(PostgresDatabaseConfig.fromExtension(projectConfig));
+            const usesPostgres = DefaultStorage.isPostgresIn(projectConfig);
 
             const deploymentId = new random.RandomId("deploymentId", { byteLength: 8 });
 
@@ -214,7 +214,7 @@ export function createCorePulumiApp() {
                 isProduction
             );
 
-            // DynamoDB tables: none with `<Infra.Core.AuroraPostgres />`.
+            // DynamoDB tables: none with a Postgres default storage.
             const { dynamoDbTable } = addCoreDynamoDb(app, {
                 usesPostgres,
                 protect,
@@ -227,9 +227,10 @@ export function createCorePulumiApp() {
                 : null;
 
             /*
-             * With a `<Infra.TenantStorage.AuroraPostgres>` on a DynamoDB default storage, the API
-             * functions reach both from the VPC. The DynamoDB gateway endpoint keeps the DynamoDB
-             * traffic off the NAT gateway. `useVpcEndpoints` adds it with the other endpoints.
+             * With a `<Infra.Core.TenantStorage.AuroraPostgres>` on a DynamoDB default storage, the
+             * API functions reach both from the VPC. The DynamoDB gateway endpoint keeps the
+             * DynamoDB traffic off the NAT gateway. `useVpcEndpoints` adds it with the other
+             * endpoints.
              */
             const usesVpcEndpoints =
                 typeof vpcExtensionsConfig === "object" &&
@@ -354,8 +355,7 @@ export function createCorePulumiApp() {
         app.addServiceManifest(
             createCoreServiceManifest({
                 eventBus: baseApp.resources.eventBus,
-                // None with `<Infra.Core.AuroraPostgres />`, so the manifest has only the event
-                // bus.
+                // None with a Postgres default storage, so the manifest has only the event bus.
                 dynamoDbTable: baseApp.resources.dynamoDbTable
             })
         );

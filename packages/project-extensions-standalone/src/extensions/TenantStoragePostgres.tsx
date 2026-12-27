@@ -65,7 +65,7 @@ export const toTenantStoragePostgresConnectionEnv = (
     if (setup) {
         if (params.connectionString) {
             throw new Error(
-                `<Infra.TenantStorage.Postgres id="${params.id}"> can't take both \`setup\` and \`connectionString\`: the connection string's host, port, user and password would win. Set the storage's connection with \`host\`, \`port\`, \`user\` and \`password\` instead.`
+                `<Infra.Core.TenantStorage.Postgres id="${params.id}"> can't take both \`setup\` and \`connectionString\`: the connection string's host, port, user and password would win. Set the storage's connection with \`host\`, \`port\`, \`user\` and \`password\` instead.`
             );
         }
         const setupEnv: Record<string, string | undefined> = {

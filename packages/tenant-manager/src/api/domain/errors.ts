@@ -111,10 +111,13 @@ export class TenantStorageLockedError extends BaseError<{ id: string }> {
     }
 }
 
-export class TenantStoragesDisabledError extends BaseError {
-    override readonly code = "TenantManager/Storage/Disabled" as const;
+export class TenantStorageNotSelectedError extends BaseError<{ id: string }> {
+    override readonly code = "TenantManager/Storage/NotSelected" as const;
 
-    constructor() {
-        super({ message: `Choosing a tenant's storage is not enabled (perTenantStorage)!` });
+    constructor(id: string) {
+        super({
+            message: `Select a storage for tenant "${id}" before installing it!`,
+            data: { id }
+        });
     }
 }

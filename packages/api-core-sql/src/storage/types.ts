@@ -9,10 +9,12 @@ import type { Container } from "@webiny/feature/api";
  */
 export interface SqlStorage {
     /**
-     * The storage's id: `default` for the deploy's default storage (root's), any other for an extra
-     * storage that only the tenants naming it in `settings.storage` run on.
+     * The storage's id, which the tenants on it name in `settings.storage`: `default` for a main
+     * storage, its declared id for a tenant storage.
      */
     readonly id: string;
+    /** Whether it is the deploy's default storage, which holds root and every tenant's record. */
+    readonly isDefault: boolean;
     /** The connection the storage runs on. */
     readonly knex: Knex;
     /** The prefix of every table the storage uses. */

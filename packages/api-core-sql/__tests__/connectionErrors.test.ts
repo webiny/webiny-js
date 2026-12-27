@@ -53,7 +53,7 @@ const rootWith = (
 describe("the connection type build param", () => {
     it("is one per storage, the default storage's under its id", () => {
         expect(SqlConnectionTypeBuildParam.forStorage().key).toBe(
-            `SqlConnectionType/${TenantStorageId.DEFAULT.toString()}`
+            `SqlConnectionType/${TenantStorageId.MAIN}`
         );
         expect(SqlConnectionTypeBuildParam.forStorage("").key).toBe(
             SqlConnectionTypeBuildParam.forStorage().key

@@ -50,10 +50,10 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/rend
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 /**
- * `<Infra.TenantStorage.PlanetScale>`: an extra storage tenants can be placed on, in a PlanetScale
- * Postgres branch, next to any default storage. Each storage has a role pair and a schema of its
- * own, so one branch can hold the default storage and a tenant storage (`schema`, default
- * `webiny`).
+ * `<Infra.Core.TenantStorage.PlanetScale>`: an extra storage tenants can be placed on, in a
+ * PlanetScale Postgres branch, next to any default storage. Each storage has a role pair and a
+ * schema of its own, so one branch can hold the default storage and a tenant storage (`schema`,
+ * default `webiny`).
  */
 
 const SUPABASE_PARAMS = {
@@ -65,7 +65,7 @@ const SUPABASE_PARAMS = {
 
 const HOST = "aws-eu-central-1-2.pg.psdb.cloud";
 const BRANCH = "abc123def456";
-const COMPONENT = "<Infra.TenantStorage.PlanetScale>";
+const COMPONENT = "<Infra.Core.TenantStorage.PlanetScale>";
 
 const DEFAULT_PARAMS = {
     host: HOST,
@@ -179,7 +179,7 @@ const policyResources = (policy: string): string[] => {
     );
 };
 
-describe("<Infra.TenantStorage.PlanetScale>", () => {
+describe("<Infra.Core.TenantStorage.PlanetScale>", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -215,6 +215,25 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
             const [declared] = config.extensionsByType(ExternalTenantStorage).map(e => e.params);
             expect(declared).toMatchObject({ id: "s1", retired: true });
             expect(PlanetScaleTenantStorage.allFromProjectConfig(config)[0].retired).toBe(true);
+        });
+
+        it("passes `default` on when it's set", async () => {
+            const config = await render(<TenantStoragePlanetScale {...S1_PARAMS} default />);
+            const [declared] = config.extensionsByType(ExternalTenantStorage).map(e => e.params);
+            expect(declared).toMatchObject({ id: "s1", default: true });
+        });
+
+        it("brings its own pool size when it's the default storage, and none next to one", async () => {
+            const poolSizes = async (element: React.ReactElement) => {
+                const config = await render(element);
+                return config.extensionsByType(ExternalTenantStorage).map(e => e.params.poolSize);
+            };
+            expect(await poolSizes(<TenantStoragePlanetScale {...S1_PARAMS} default />)).toEqual([
+                8
+            ]);
+            expect(await poolSizes(<TenantStoragePlanetScale {...S1_PARAMS} />)).toEqual([
+                undefined
+            ]);
         });
 
         it("registers its definition and the package's deploy steps, with the Postgres CMS and folders", async () => {
@@ -407,6 +426,13 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 expect(envs[name].WEBINY_PG_HOST, name).toBeUndefined();
                 expect(envs[name].WEBINY_PG_SETUP_USER, name).toBeUndefined();
             }
+        });
+
+        it("marks its entry with `default` when it's the default storage", async () => {
+            const storages = [PlanetScaleTenantStorage.fromParams({ ...S1_PARAMS, default: true })];
+            const api = deploy({ default: "dynamodb", storages });
+            api.create();
+            expect(await api.storageEntries()).toEqual([{ ...S1_ENTRY, default: true }]);
         });
 
         it("gives the functions the same env with 1 storage and with 5", async () => {
@@ -871,7 +897,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "s1".`
+                `<Infra.Core.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "s1".`
             );
         });
 

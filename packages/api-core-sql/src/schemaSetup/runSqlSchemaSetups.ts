@@ -1,16 +1,17 @@
 import type { Container } from "@webiny/feature/api";
-import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
+// A deep import: the package root pulls in all of api-core.
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/abstractions.js";
 import { SqlSchemaSetupRunner, type ISqlSchemaSetupRequest } from "./abstractions.js";
 
 export interface RunSqlSchemaSetupsParams {
-    /** The root container the storages are registered in. */
+    /** The root container the storages are registered in, with its `TenantStorages`. */
     root: Container;
     /** Registers a request's parts in each setup's container. */
     request: ISqlSchemaSetupRequest;
 }
 
 export interface SqlSchemaSetupResult {
-    /** The storage's id: `default`, or an extra storage's. */
+    /** The storage's id. */
     storage: string;
     /** The names of the steps its setup ran, in order. */
     steps: string[];
@@ -27,18 +28,16 @@ export async function runSqlSchemaSetups(
     params: RunSqlSchemaSetupsParams
 ): Promise<SqlSchemaSetupResult[]> {
     const runners = params.root.resolveAll(SqlSchemaSetupRunner);
-    const storageOf = (runner: SqlSchemaSetupRunner.Interface) => {
-        return TenantStorageId.from(runner.storage);
-    };
+    const storages = params.root.resolve(TenantStorages);
     const ordered = [
-        ...runners.filter(runner => storageOf(runner).isDefault()),
-        ...runners.filter(runner => !storageOf(runner).isDefault())
+        ...runners.filter(runner => storages.isDefault(runner.storage)),
+        ...runners.filter(runner => !storages.isDefault(runner.storage))
     ];
 
     const results: SqlSchemaSetupResult[] = [];
     for (const runner of ordered) {
         const steps = await runner.run({ request: params.request });
-        results.push({ storage: storageOf(runner).toString(), steps });
+        results.push({ storage: runner.storage, steps });
     }
     return results;
 }

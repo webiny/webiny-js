@@ -45,8 +45,8 @@ These are exported from `webiny/api/*` but are NOT Abstraction objects:
 | `ListErrorResponse`                 | `webiny/api/graphql`         | Response class                    |
 | `TenantPath`                        | `webiny/api/tenancy`         | Value object (tenant hierarchy)   |
 | `TenantStorageNotConfiguredError`   | `webiny/api/tenancy`         | Error class                       |
+| `TenantStorageNotRecordedError`     | `webiny/api/tenancy`         | Error class                       |
 | `createDefaultTenantStorageBackend` | `webiny/api/tenancy`         | Factory function                  |
-| `DEFAULT_TENANT_STORAGE`            | `webiny/api/tenancy`         | Constant (`"default"`)            |
 
 ## Full abstraction list by import path
 
@@ -198,7 +198,7 @@ Format: `ImportPath | AbstractionName | SourcePackage | SourceFile`
 
 `TenantContext.withTenant()`, `withRootTenant()` and `withEachTenant()` are deprecated: use `TenantScopes`, whose callback gets the tenant's `TenantScope` to resolve that tenant's services from.
 
-A tenant scope runs on its tenant's storage: core `settings.storage`, or `DEFAULT_TENANT_STORAGE` when it names none. Root always runs on the default storage and is the catalog: every tenant's record, the global key-value store and every Tenant Manager entry are root's data, reached from other scopes through `TenantScopes.withRootTenant`. `TenantStorages` lists the declared storages; each storage's `TenantStorageBackend` registers its storage features into a scope. `ListTenantsUseCase` lists every tenant, a tenant's direct children (`{ parent }`) or all its descendants (`{ parent, descendants: true }`).
+A tenant scope runs on its tenant's storage: the one core `settings.storage` names. Root always runs on the default storage and is the catalog: every tenant's record, the global key-value store and every Tenant Manager entry are root's data, reached from other scopes through `TenantScopes.withRootTenant`. `TenantStorages` lists the declared storages and says which one is the default; each storage's `TenantStorageBackend` registers its storage features into a scope. `ListTenantsUseCase` lists every tenant, a tenant's direct children (`{ parent }`) or all its descendants (`{ parent, descendants: true }`).
 
 ### webiny/api/tenant-manager
 
@@ -215,7 +215,7 @@ A tenant scope runs on its tenant's storage: core `settings.storage`, or `DEFAUL
 | `ListTenantsUseCase`            | `@webiny/tenant-manager/api/features/ListTenants/abstractions.js`            |
 | `DeleteTenantEntryUseCase`      | `@webiny/tenant-manager/api/features/DeleteTenantEntry/abstractions.js`      |
 
-The Tenant Manager runs on root: every tenant's entry lives in root's CMS (with a hidden `parent`), and the use cases check access in the caller's own scope, then read and write root's CMS. Every tenant manages all its descendants. With the `perTenantStorage` flag, root's admin offers a storage per tenant (`extensions.storage`); install copies it into core `settings.storage`, and it can't change afterwards.
+The Tenant Manager runs on root: every tenant's entry lives in root's CMS (with a hidden `parent`), and the use cases check access in the caller's own scope, then read and write root's CMS. Every tenant manages all its descendants. When the project declares more than one storage, root picks each new tenant's (`extensions.storage`, required to install it); install copies it into core `settings.storage`, and it can't change afterwards.
 
 ### webiny/api/cms/entry
 

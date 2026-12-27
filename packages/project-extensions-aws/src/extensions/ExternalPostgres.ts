@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 
-const EXTERNAL_POSTGRES_MAX_POOL_SIZE = 64;
+export const EXTERNAL_POSTGRES_MAX_POOL_SIZE = 64;
 
 export const externalPostgresParamsSchema = z.object({
     storageFamily: z

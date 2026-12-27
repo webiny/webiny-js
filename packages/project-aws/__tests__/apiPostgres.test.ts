@@ -112,7 +112,8 @@ const createFakeApi = (postgres: PostgresOutputs, storages: TenantStorageOutput[
         eventBusName: "event-bus",
         eventBusArn: "event-bus-arn",
         fileManagerBucketId: "fm-bucket",
-        // Every `<Infra.TenantStorage.AuroraPostgres>`, as `AddTenantStorages` puts it in the output.
+        // Every `<Infra.Core.TenantStorage.AuroraPostgres>`, as `AddTenantStorages` puts it in the
+        // output.
         storages,
         // As the core deploy puts it in its output with `<Infra.Core.AuroraPostgres />`.
         serviceManifests: [
@@ -423,7 +424,10 @@ describe("the schema setup on deploy", () => {
     });
 });
 
-/* Two `<Infra.TenantStorage.AuroraPostgres>` clusters, as the core stack's `storages` output has them. */
+/*
+ * Two `<Infra.Core.TenantStorage.AuroraPostgres>` clusters, as the core stack's `storages` output
+ * has them.
+ */
 const STORAGES: TenantStorageOutput[] = [
     {
         id: "pg-eu",
@@ -451,7 +455,7 @@ const STORAGES: TenantStorageOutput[] = [
     }
 ];
 
-describe("the API with <Infra.TenantStorage.AuroraPostgres>", () => {
+describe("the API with <Infra.Core.TenantStorage.AuroraPostgres>", () => {
     beforeAll(() => {
         sealEnvVariables();
         process.env.AWS_REGION = process.env.AWS_REGION || "eu-central-1";

@@ -3,7 +3,7 @@
 Runs the Webiny API on a [PlanetScale Postgres](https://planetscale.com/postgres) database:
 `<Infra.Core.PlanetScale />`, the same component with the same params in AWS projects (instead of an
 Aurora cluster) and in standalone projects (instead of a Postgres server of your own, see
-"Standalone projects" below). `<Infra.TenantStorage.PlanetScale>` adds a PlanetScale database as an
+"Standalone projects" below). `<Infra.Core.TenantStorage.PlanetScale>` adds a PlanetScale database as an
 extra storage tenants can be placed on, next to any default storage (on AWS: DynamoDB, DynamoDB +
 OpenSearch, Aurora or PlanetScale; in a standalone project: SQLite, Postgres, PGlite or PlanetScale).
 
@@ -36,7 +36,7 @@ below). PgBouncer's errors are handled here, with no pooler or provider named in
 | File                                                    | What it does                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/PlanetScale.tsx`                                   | The `<Infra.Core.PlanetScale />` component: the default storage. On AWS it renders `ExternalPostgres` (the `pg` database setup, the Postgres handlers, knex + pg in the api bundles) and the deploy steps (`PlanetScaleHooks`); in a standalone project `PlanetScaleStandalone`; in both `<HeadlessCmsPg />` and `<AcoPg />`. It imports no Pulumi.                                  |
-| `src/TenantStoragePlanetScale.tsx`                      | The `<Infra.TenantStorage.PlanetScale>` component: an extra storage. On AWS it renders `ExternalTenantStorage` (its id, label and size for the deploy's shared storage checks and guard) and the deploy steps; in a standalone project `TenantStoragePlanetScaleStandalone`; in both `<HeadlessCmsPg />` and `<AcoPg />`.                                                            |
+| `src/TenantStoragePlanetScale.tsx`                      | The `<Infra.Core.TenantStorage.PlanetScale>` component: an extra storage. On AWS it renders `ExternalTenantStorage` (its id, label and size for the deploy's shared storage checks and guard) and the deploy steps; in a standalone project `TenantStoragePlanetScaleStandalone`; in both `<HeadlessCmsPg />` and `<AcoPg />`.                                                       |
 | `src/PlanetScaleHooks.tsx`                              | The AWS deploy steps below, which both components render. Each step reads every PlanetScale database of the config; the project SDK registers a step several components name once. No build or watch step: there's no CA to copy.                                                                                                                                                    |
 | `src/params.ts`                                         | Both components' params (the connection params they share, `schema` included), their defaults, the two ports and the default pool size.                                                                                                                                                                                                                                              |
 | `src/definitions.ts`                                    | Registers both components with the project SDK (`<ExtensionDefinitions>`). Reading a rendered type back without its definition fails, so the deploy steps can't run with no settings.                                                                                                                                                                                                |
@@ -51,10 +51,10 @@ below). PgBouncer's errors are handled here, with no pooler or provider named in
 | `src/infra/PlanetScaleDatabases.ts`                     | The project's PlanetScale databases and their refusal of two in one branch and schema, or one role pair in two schemas (`assertApart`), which the AWS deploy checks and the standalone checks run.                                                                                                                                                                                   |
 | `src/infra/planetscale-roles.sql`                       | The one-time setup of a schema and its role pair (below).                                                                                                                                                                                                                                                                                                                            |
 | `src/standalone/PlanetScaleStandalone.tsx`              | `<Infra.Core.PlanetScale />` in a standalone project: `<Infra.Core.Postgres>` on PgBouncer as the app role, with TLS, plus the schema, the pool size and the schema setup's own connection (`WEBINY_PG_SETUP_*`) as env vars. No deploy steps.                                                                                                                                       |
-| `src/standalone/TenantStoragePlanetScaleStandalone.tsx` | `<Infra.TenantStorage.PlanetScale>` in a standalone project: `<Infra.TenantStorage.Postgres>` on PgBouncer as the storage's app role, with TLS, its `schema`, and its schema setup's own connection (`setup`) directly as its migrator. No deploy steps.                                                                                                                             |
+| `src/standalone/TenantStoragePlanetScaleStandalone.tsx` | `<Infra.Core.TenantStorage.PlanetScale>` in a standalone project: `<Infra.Core.TenantStorage.Postgres>` on PgBouncer as the storage's app role, with TLS, its `schema`, and its schema setup's own connection (`setup`) directly as its migrator. No deploy steps.                                                                                                                   |
 | `src/standalone/PlanetScaleStandaloneHooks.tsx`         | The standalone steps both components render: `ValidatePlanetScaleBeforeApiWatch` and `ValidatePlanetScaleBeforeApiBuild`, which run `PlanetScaleDatabases.assertApart` before the server is watched or built.                                                                                                                                                                        |
 | `__tests__/planetscale.test.tsx`                        | What `<Infra.Core.PlanetScale />` renders and deploys on AWS, without AWS.                                                                                                                                                                                                                                                                                                           |
-| `__tests__/tenantStorages.test.tsx`                     | What `<Infra.TenantStorage.PlanetScale>` renders and deploys next to each kind of default, without AWS.                                                                                                                                                                                                                                                                              |
+| `__tests__/tenantStorages.test.tsx`                     | What `<Infra.Core.TenantStorage.PlanetScale>` renders and deploys next to each kind of default, without AWS.                                                                                                                                                                                                                                                                         |
 | `__tests__/connectionErrors.test.tsx`                   | PgBouncer's errors through PlanetScale's handler, the build param each storage adds, and the functions' env left as it was.                                                                                                                                                                                                                                                          |
 | `__tests__/standalone.test.tsx`                         | What both components render in a standalone project, the connections the server opens with them, and the standalone checks.                                                                                                                                                                                                                                                          |
 | `../api-composition-aws-pg/__tests__/planetscale/`      | `livePlanetScale.test.ts`: opt-in tests that run the API's Lambda handler against a real PlanetScale branch, skipped unless `WEBINY_TEST_PLANETSCALE` is set (below). They live in `@webiny/api-composition-aws-pg`, whose handler they drive: this package can't depend on that one, because it would make a cycle in the workspace graph.                                          |
@@ -74,7 +74,7 @@ A standalone server runs the setup itself when it starts. `createPgStorage` (`@w
 reads `WEBINY_PG_SETUP_HOST`, `_PORT`, `_USER` and `_PASSWORD` for the default storage, opens the
 setup's own connection with them in place of the storage's, and closes it when the setup is done. An
 extra storage takes the same names from its entry in `WEBINY_TENANT_STORAGES`, which
-`<Infra.TenantStorage.Postgres>`'s `setup` param fills. In a standalone project this package sets
+`<Infra.Core.TenantStorage.Postgres>`'s `setup` param fills. In a standalone project this package sets
 them (`PlanetScaleConfig.toStandaloneEnv` for the default, `setup` for a storage).
 
 Before either setup creates anything, it checks that the configured schema exists and is the
@@ -244,13 +244,13 @@ instead of offering to deploy right away.
 
 ### 5. Tenant storages (optional)
 
-`<Infra.TenantStorage.PlanetScale>` adds a PlanetScale database tenants can be placed on, next to any
+`<Infra.Core.TenantStorage.PlanetScale>` adds a PlanetScale database tenants can be placed on, next to any
 default storage. It takes `id`, `label` and `retired`, as every tenant storage does, and the same
 connection params as `<Infra.Core.PlanetScale />` except `poolSize`: every function gives each storage the
 default storage's pool.
 
 ```tsx
-<Infra.TenantStorage.PlanetScale
+<Infra.Core.TenantStorage.PlanetScale
   id="s1"
   label="PlanetScale S1"
   host="aws-eu-central-1-2.pg.psdb.cloud"
@@ -280,8 +280,9 @@ default storage's pool.
 - **About 38 PlanetScale and Supabase storages fit in one project on AWS.** AWS allows 10,240
   characters of inline policy per role, and the shared role names two secrets for each of them. The
   deploy refuses a longer list before it creates anything.
-- The Tenant Manager offers storages only with the `perTenantStorage` feature flag. A tenant's own
-  record stays in the default storage; its data goes to its storage's schema.
+- With more than one storage declared, root's Tenant Manager asks for the storage of every new tenant.
+  It preselects none, and a tenant without one can't be installed. A tenant's own record stays in the
+  default storage; its data goes to its storage's schema.
 - Retire a storage (`retired`) before removing its declaration: the deploy refuses to go on when a
   storage that wasn't retired disappears.
 
@@ -298,7 +299,7 @@ forwarders until then.
 
 ### 7. Standalone projects
 
-`<Infra.Core.PlanetScale />` and `<Infra.TenantStorage.PlanetScale>` work in a standalone project with the
+`<Infra.Core.PlanetScale />` and `<Infra.Core.TenantStorage.PlanetScale>` work in a standalone project with the
 same params and the same roles as on AWS. `<Infra.Core.PlanetScale />` takes the place of
 `<Infra.Core.Postgres>`, `<Infra.Core.Pglite>` or `<Infra.Core.Sqlite>`; a PlanetScale tenant storage works next to
 any of them. Don't render `<Infra.Core.Postgres>` next to it: both are the server's one Postgres

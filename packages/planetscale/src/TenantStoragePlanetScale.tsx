@@ -5,6 +5,7 @@ import { ExternalTenantStorage } from "@webiny/project-extensions-aws/extensions
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
 import {
+    PLANETSCALE_DEFAULT_POOL_SIZE,
     PLANETSCALE_STORAGE_FAMILY,
     PLANETSCALE_TENANT_STORAGE_COMPONENT,
     PLANETSCALE_TENANT_STORAGE_EXTENSION_TYPE,
@@ -19,9 +20,10 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  * An extra storage tenants can be placed on, in a PlanetScale Postgres branch: a branch of its own,
  * or a schema of its own in a branch another storage uses (`schema`, default `webiny`). Only
  * tenants whose `settings.storage` names its `id` run on it; root and every other tenant stay on the
- * default storage, whichever it is: DynamoDB, DynamoDB + OpenSearch,
- * `<Infra.Core.AuroraPostgres />` or `<Infra.Core.PlanetScale />` on AWS; SQLite, Postgres, PGlite
- * or `<Infra.Core.PlanetScale />` in a standalone project. Webiny creates no database and needs no
+ * default storage: this one when it's marked with `default`, else the main storage, whichever it is
+ * (DynamoDB, DynamoDB + OpenSearch, `<Infra.Core.AuroraPostgres />` or `<Infra.Core.PlanetScale />`
+ * on AWS; SQLite, Postgres, PGlite or `<Infra.Core.PlanetScale />` in a standalone project), or
+ * another tenant storage marked so. Webiny creates no database and needs no
  * VPC for it. The same component, with the same params, in AWS and standalone projects.
  *
  * It connects as `<Infra.Core.PlanetScale />` does, with a role pair of its own: the API through
@@ -42,7 +44,7 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  *   storages and knex + pg in its bundles), and nothing in the core app; and the package's deploy
  *   steps (`PlanetScaleHooks`), which handle every PlanetScale database of the config at once;
  * - in a standalone project, `TenantStoragePlanetScaleStandalone`:
- *   `<Infra.TenantStorage.Postgres>` on PgBouncer, with its schema and the schema setup's own
+ *   `<Infra.Core.TenantStorage.Postgres>` on PgBouncer, with its schema and the schema setup's own
  *   connection, and the same refusal as the AWS deploy check before the server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage.
  * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
@@ -68,8 +70,10 @@ export const TenantStoragePlanetScale = defineExtension({
                             id={params.id}
                             label={params.label}
                             // Only when set: a property rendered with an undefined value becomes an
-                            // empty object in the config, which the schema refuses as `retired`.
+                            // empty object in the config, which the schema refuses.
                             {...(params.retired !== undefined && { retired: params.retired })}
+                            {...(params.default !== undefined && { default: params.default })}
+                            {...(params.default && { poolSize: PLANETSCALE_DEFAULT_POOL_SIZE })}
                             family={PLANETSCALE_STORAGE_FAMILY}
                             component={PLANETSCALE_TENANT_STORAGE_COMPONENT}
                         />

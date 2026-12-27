@@ -23,11 +23,12 @@ const refuse = (message: string, reason: string, other: string) => {
 /**
  * Stops `deploy core` (and, through `ValidatePlanetScaleBeforeApiDeploy`, `deploy api` on its own)
  * when the project's PlanetScale databases (`<Infra.Core.PlanetScale />` and each
- * `<Infra.TenantStorage.PlanetScale>`) are combined with settings they can't run with:
+ * `<Infra.Core.TenantStorage.PlanetScale>`) are combined with settings they can't run with:
  *
  * - `<Infra.Core.PlanetScale />` with OpenSearch, or with blue-green deployments (which bring the
  *   Sync System): both are DynamoDB-only. A PlanetScale tenant storage is fine next to them: only
- *   the default storage runs on DynamoDB + OpenSearch;
+ *   the default storage runs on DynamoDB + OpenSearch. One marked with `default` isn't, which
+ *   `@webiny/project-aws` refuses for every kind (`ValidateTenantStoragesBeforeCoreDeploy`);
  * - two of them in the same branch and schema, or one role pair in two schemas
  *   (`PlanetScaleDatabases.assertApart`).
  *

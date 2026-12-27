@@ -15,7 +15,7 @@ class KeepTenantStorageOnEntryBeforeUpdateHandler
             return;
         }
 
-        const result = this.policy.resolve({
+        const result = await this.policy.resolve({
             tenantId: original.entryId,
             isInstalled: original.values.isInstalled === true,
             stored: original.values.extensions?.storage,

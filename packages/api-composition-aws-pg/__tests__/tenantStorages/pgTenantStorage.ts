@@ -25,6 +25,7 @@ import { CreateGroupUseCase } from "@webiny/api-headless-cms/features/contentMod
 import { HeadlessCmsPgExtension } from "@webiny/api-headless-cms-pg";
 import { AcoPgExtension } from "@webiny/api-aco-pg";
 import { createAwsPgTenantStorages } from "~/index.js";
+import type { CreateAwsPgTenantStoragesOptions } from "~/index.js";
 
 /**
  * An extra Postgres storage for the AWS handlers' tests: a PGlite database served over the wire
@@ -32,7 +33,10 @@ import { createAwsPgTenantStorages } from "~/index.js";
  * create tenants on it and see where their data goes.
  */
 
-/** The Postgres modules `<Infra.TenantStorage.AuroraPostgres>` renders (`<HeadlessCmsPg />`, `<AcoPg />`). */
+/**
+ * The Postgres modules `<Infra.Core.TenantStorage.AuroraPostgres>` renders (`<HeadlessCmsPg />`,
+ * `<AcoPg />`).
+ */
 export const postgresModules = [
     createRegisterExtensionPlugin(ctx => {
         HeadlessCmsPgExtension.register(ctx.container);
@@ -109,17 +113,26 @@ export const startPglite = async (): Promise<StartedPglite> => {
  * PGlite: the requests' connection and the schema setup's.
  */
 export const pgTenantStorages = (storages: Record<string, StartedPglite>) => {
+    return createAwsPgTenantStorages(pgTenantStoragesOptions(storages));
+};
+
+/** The same, as options. `defaultId`: the storage whose entry has `default`. */
+export const pgTenantStoragesOptions = (
+    storages: Record<string, StartedPglite>,
+    defaultId?: string
+): CreateAwsPgTenantStoragesOptions => {
     const entries = Object.entries(storages).map(([id, pglite]) => ({
         id,
         label: `Storage ${id}`,
         type: "postgres",
+        ...(id === defaultId && { default: true }),
         connection: pglite.connection
     }));
-    return createAwsPgTenantStorages({
+    return {
         env: { WEBINY_TENANT_STORAGES: JSON.stringify(entries) },
         connect: entry => storages[entry.id].createKnex(),
         connectSetup: entry => storages[entry.id].createKnex()
-    });
+    };
 };
 
 /** Gets a model, creating it (and its group) first if the scope's storage has none. */

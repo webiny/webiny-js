@@ -245,7 +245,7 @@ const S1_PARAMS = {
     migratorRole: "webiny_s1_migrator"
 };
 
-describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
+describe("<Infra.Core.TenantStorage.Supabase> in a standalone project", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -264,7 +264,7 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
         return { database, env: toTenantStoragesEnv(database.tenantStorages) };
     };
 
-    it("renders <Infra.TenantStorage.Postgres> on the transaction pooler as its app role, with Supabase's CA, its schema and the migrator's setup connection", async () => {
+    it("renders <Infra.Core.TenantStorage.Postgres> on the transaction pooler as its app role, with Supabase's CA, its schema and the migrator's setup connection", async () => {
         const config = await renderStandaloneConfig(
             <>
                 <Supabase {...PARAMS} />
@@ -310,6 +310,16 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
         const [s1, s2] = config[TenantStoragePostgres.def.type];
         expect("retired" in s1).toBe(false);
         expect(s2.retired).toBe(true);
+    });
+
+    it("passes `default` on to the server, which then needs no main storage", async () => {
+        const config = await renderStandaloneConfig(
+            <TenantStorageSupabase {...S1_PARAMS} default />
+        );
+        const { database, env } = await storageEntry(config);
+
+        expect(database).toMatchObject({ driver: null, family: null });
+        expect(JSON.parse(env)).toMatchObject([{ id: "s1", default: true }]);
     });
 
     it("renders none of the AWS deploy steps, only its own standalone checks", async () => {
@@ -384,7 +394,7 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
                     </>
                 )
             ).rejects.toThrow(
-                '<Infra.Core.Supabase /> and <Infra.TenantStorage.Supabase> "s1" both use the schema "webiny"'
+                '<Infra.Core.Supabase /> and <Infra.Core.TenantStorage.Supabase> "s1" both use the schema "webiny"'
             );
         });
 

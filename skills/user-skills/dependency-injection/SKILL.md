@@ -317,9 +317,9 @@ export default ApiKeyFactory.createImplementation({
 
 #### Each scope runs on its tenant's storage
 
-A deploy can declare extra storages next to its default one (`Infra.TenantStorage.*`; see `webiny-infrastructure-extensions`). Every scope runs on one storage, and `scope.storage` names it:
+A deploy can declare extra storages next to its default one (`Infra.Core.TenantStorage.*`; see `webiny-infrastructure-extensions`). Every scope runs on one storage, and `scope.storage` names it:
 
-- The tenant's core `settings.storage`, or `DEFAULT_TENANT_STORAGE` (`"default"`) when it names none.
+- The one the tenant's core `settings.storage` names. Every tenant's record names one. To ask which storage is the default, inject `TenantStorages` (`getDefault()`, `isDefault(id)`): an id never says so.
 - **Root always runs on the default storage**, whatever its `settings.storage` says: the deploy fixes it.
 - `withTenant(tenant, cb, { storage })` overrides it. Scopes are cached per tenant _and_ storage.
 - A storage the deploy doesn't declare throws `TenantStorageNotConfiguredError` ("storage `x` is not configured") before anything connects.

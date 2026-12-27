@@ -55,14 +55,14 @@ class EmitDeployEntryImpl implements ApiAfterBuild.Interface {
         const pgliteStorages = tenantStorages.filter(storage => !!storage.pglite);
         if (pgliteStorages.length > 0) {
             this.ui.warning(
-                "%s run on PGlite databases, which only `webiny watch` and `webiny-standalone serve` start. For a deployment, declare <Infra.TenantStorage.Postgres> with your Postgres server instead.",
+                "%s run on PGlite databases, which only `webiny watch` and `webiny-standalone serve` start. For a deployment, declare <Infra.Core.TenantStorage.Postgres> with your Postgres server instead.",
                 pgliteStorages.map(storage => storage.component).join(", ")
             );
         }
         // `serve` sets it from the config; `node start.mjs` reads it from the environment.
         if (tenantStorages.length > 0) {
             this.ui.info(
-                "The extra storages' connections are read from %s when the server starts: `webiny-standalone serve` sets it from webiny.config; with `node start.mjs`, set it yourself.",
+                "The tenant storages' connections are read from %s when the server starts: `webiny-standalone serve` sets it from webiny.config; with `node start.mjs`, set it yourself.",
                 TENANT_STORAGES_ENV
             );
         }

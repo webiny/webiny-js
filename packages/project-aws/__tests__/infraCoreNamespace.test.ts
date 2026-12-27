@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { Infra } from "~/infra.js";
 
 describe("Infra.Core namespace", () => {
@@ -26,5 +27,11 @@ describe("Infra.Core namespace", () => {
         }
         expect(Infra).not.toHaveProperty("RdsProxy");
         expect(Infra.Core).not.toHaveProperty("RdsProxy");
+    });
+
+    it("has the AWS tenant storage under Infra.Core.TenantStorage only", () => {
+        expect(Object.keys(Infra.Core.TenantStorage)).toEqual(["AuroraPostgres"]);
+        expect(Infra.Core.TenantStorage.AuroraPostgres).toBe(TenantStorageAuroraPostgres);
+        expect(Infra).not.toHaveProperty("TenantStorage");
     });
 });

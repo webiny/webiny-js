@@ -57,7 +57,7 @@ const failure = async (promise: Promise<unknown>) => {
     throw new Error("Expected the check to fail, and it passed.");
 };
 
-const COMPONENT = "<Infra.TenantStorage.Acme>";
+const COMPONENT = "<Infra.Core.TenantStorage.Acme>";
 
 /* A provider's storage, as its component renders it. */
 const Acme = (props: { id: string; label?: string; retired?: boolean }) => (
@@ -137,7 +137,7 @@ describe("an external tenant storage in an AWS project", () => {
                 )
             );
             expect(result.reason).toBe("Cannot deploy Postgres without a VPC.");
-            expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
+            expect(result.message).toContain("<Infra.Core.TenantStorage.AuroraPostgres>");
         });
 
         it("refuse an id an Aurora storage has: ids are unique across every kind", async () => {
@@ -153,7 +153,7 @@ describe("an external tenant storage in an AWS project", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "eu".`
+                `<Infra.Core.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "eu".`
             );
         });
 
@@ -229,7 +229,7 @@ describe("an external tenant storage in an AWS project", () => {
             expect(
                 storages.map(storage => [storage.id, storage.component, storage.external])
             ).toEqual([
-                ["pg-eu", "<Infra.TenantStorage.AuroraPostgres>", undefined],
+                ["pg-eu", "<Infra.Core.TenantStorage.AuroraPostgres>", undefined],
                 ["acme-eu", COMPONENT, true]
             ]);
             expect(storages[0].pgWriterHost).toBe("storage-pg-eu-pg-db.endpoint");
@@ -281,21 +281,112 @@ describe("an external tenant storage in an AWS project", () => {
             const swapped = <Acme id="pg-eu" />;
 
             const result = await failure(
-                guard([{ ...aurora, component: "<Infra.TenantStorage.AuroraPostgres>" }], swapped)
+                guard(
+                    [{ ...aurora, component: "<Infra.Core.TenantStorage.AuroraPostgres>" }],
+                    swapped
+                )
             );
             expect(result.reason).toBe(
-                `Storage \`pg-eu\` of <Infra.TenantStorage.AuroraPostgres> is now declared by ${COMPONENT}, but wasn't retired.`
+                `Storage \`pg-eu\` of <Infra.Core.TenantStorage.AuroraPostgres> is now declared by ${COMPONENT}, but wasn't retired.`
             );
-            expect(result.message).toContain("put its <Infra.TenantStorage.AuroraPostgres> back");
+            expect(result.message).toContain(
+                "put its <Infra.Core.TenantStorage.AuroraPostgres> back"
+            );
 
             // A core deployed before storages recorded their component had Aurora ones only.
             await failure(guard([aurora], swapped));
 
             // Retired first, its tenants were moved: the swap goes on.
             await guard(
-                [{ ...aurora, retired: true, component: "<Infra.TenantStorage.AuroraPostgres>" }],
+                [
+                    {
+                        ...aurora,
+                        retired: true,
+                        component: "<Infra.Core.TenantStorage.AuroraPostgres>"
+                    }
+                ],
                 swapped
             );
+        });
+
+        /*
+         * Before the components moved to `Infra.Core.TenantStorage`, a core recorded them as
+         * `<Infra.TenantStorage.*>`.
+         */
+        describe("with a core deployed with the components' old names", () => {
+            const OLD_AURORA = {
+                id: "pg-eu",
+                label: "Postgres EU",
+                retired: false,
+                family: "Aurora Postgres",
+                component: "<Infra.TenantStorage.AuroraPostgres>"
+            };
+            const OLD_ACME = {
+                id: "acme-eu",
+                label: "Acme acme-eu",
+                retired: false,
+                family: "Acme Postgres",
+                component: "<Infra.TenantStorage.Acme>",
+                external: true
+            };
+
+            it("passes while its storages are declared unchanged", async () => {
+                await expect(
+                    guard(
+                        [OLD_AURORA, OLD_ACME],
+                        <>
+                            <Vpc enabled />
+                            <TenantStorageAuroraPostgres id="pg-eu" label="Postgres EU" />
+                            <Acme id="acme-eu" />
+                        </>
+                    )
+                ).resolves.toBeUndefined();
+            });
+
+            it("passes while a storage's provider still declares its component by the old name", async () => {
+                const declared = (
+                    <ExternalTenantStorage
+                        id={OLD_ACME.id}
+                        label={OLD_ACME.label}
+                        family={OLD_ACME.family}
+                        component={OLD_ACME.component}
+                    />
+                );
+                await expect(guard([OLD_ACME], declared)).resolves.toBeUndefined();
+                await expect(
+                    guard([{ ...OLD_ACME, component: COMPONENT }], declared)
+                ).resolves.toBeUndefined();
+            });
+
+            it("refuses to swap a storage for another kind, by the components' new names", async () => {
+                const toExternal = await failure(guard([OLD_AURORA], <Acme id="pg-eu" />));
+                expect(toExternal.reason).toBe(
+                    `Storage \`pg-eu\` of <Infra.Core.TenantStorage.AuroraPostgres> is now declared by ${COMPONENT}, but wasn't retired.`
+                );
+                expect(toExternal.message).toContain(
+                    "put its <Infra.Core.TenantStorage.AuroraPostgres> back"
+                );
+                expect(toExternal.message).not.toContain("<Infra.TenantStorage.");
+
+                const toAurora = await failure(
+                    guard(
+                        [OLD_ACME],
+                        <>
+                            <Vpc enabled />
+                            <TenantStorageAuroraPostgres id="acme-eu" label="Postgres EU" />
+                        </>
+                    )
+                );
+                expect(toAurora.reason).toBe(
+                    `Storage \`acme-eu\` of ${COMPONENT} is now declared by <Infra.Core.TenantStorage.AuroraPostgres>, but wasn't retired.`
+                );
+            });
+
+            it("refuses to remove a storage, naming the component to put back by its new name", async () => {
+                const result = await failure(guard([OLD_ACME], null));
+                expect(result.reason).toBe("Storage `acme-eu` was removed but not retired.");
+                expect(result.message).toContain(`put its ${COMPONENT} back`);
+            });
         });
 
         it("refuses to swap an external storage that wasn't retired for an Aurora one of the same id", async () => {
@@ -309,7 +400,7 @@ describe("an external tenant storage in an AWS project", () => {
                 )
             );
             expect(result.reason).toBe(
-                `Storage \`acme-eu\` of ${COMPONENT} is now declared by <Infra.TenantStorage.AuroraPostgres>, but wasn't retired.`
+                `Storage \`acme-eu\` of ${COMPONENT} is now declared by <Infra.Core.TenantStorage.AuroraPostgres>, but wasn't retired.`
             );
         });
     });

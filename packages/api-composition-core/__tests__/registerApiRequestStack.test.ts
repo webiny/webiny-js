@@ -14,6 +14,7 @@ import {
     TenantScopeRegistration,
     TenantScopes
 } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
 import { BuildParam, BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
@@ -36,11 +37,13 @@ const storageOperations = {
 
 /**
  * A root with the build params' reader, as the transport registers it (`registerRootBuildParams`),
- * and the tenant registry's storage, as a storage adapter registers it.
+ * the deploy's storages, as `TenantScopesRootFeature` registers them, and the tenant registry's
+ * storage, as a storage adapter registers it.
  */
 const createRoot = () => {
     const root = new Container();
     BuildParamsFeature.register(root);
+    root.register(TenantStorages).inSingletonScope();
     root.registerInstance(TenancyStorageOperationsFactory, {
         create: () => tenancyStorageOperations
     });

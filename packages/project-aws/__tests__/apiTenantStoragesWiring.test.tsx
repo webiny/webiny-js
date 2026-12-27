@@ -165,7 +165,7 @@ describe("the whole api app with tenant storages", () => {
                         id={id}
                         label={id}
                         family="Acme Postgres"
-                        component="<Infra.TenantStorage.Acme>"
+                        component="<Infra.Core.TenantStorage.Acme>"
                     />
                 ))}
             </>,

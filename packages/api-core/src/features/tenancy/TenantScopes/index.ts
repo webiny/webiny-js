@@ -3,8 +3,7 @@ export {
     TenantScopes,
     TenantScopeRegistration,
     TenantScopeUsage,
-    InputTenantSource,
-    DEFAULT_TENANT_STORAGE
+    InputTenantSource
 } from "./abstractions.js";
 export type { EventTenant } from "./abstractions.js";
 export {

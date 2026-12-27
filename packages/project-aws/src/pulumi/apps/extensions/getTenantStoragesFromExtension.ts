@@ -10,7 +10,9 @@ export {
     type AuroraPostgresTenantStorage
 } from "./TenantStorage.js";
 
-/** Every `<Infra.TenantStorage.AuroraPostgres>` in the config, in the order it declares them. */
+/**
+ * Every `<Infra.Core.TenantStorage.AuroraPostgres>` in the config, in the order it declares them.
+ */
 export const getTenantStoragesFromExtension = (
     projectConfig: IProjectConfigModel
 ): AuroraPostgresTenantStorage[] => {
@@ -29,8 +31,9 @@ export const getExternalTenantStoragesFromExtension = (
 };
 
 /**
- * Every extra storage the config declares: each `<Infra.TenantStorage.AuroraPostgres>`, then each
- * external one. What the id checks, the storages line, the removal guard and the API's build count.
+ * Every extra storage the config declares: each `<Infra.Core.TenantStorage.AuroraPostgres>`, then
+ * each external one. What the id checks, the storages line, the removal guard and the API's build
+ * count.
  */
 export const getDeclaredTenantStorages = (projectConfig: IProjectConfigModel): TenantStorage[] => {
     return [

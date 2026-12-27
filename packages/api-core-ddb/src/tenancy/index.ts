@@ -4,6 +4,7 @@ import { createTenantEntity } from "./definitions/tenantEntity.js";
 import type { CreateTenancyStorageOperations } from "./types.js";
 import { ENTITIES } from "./types.js";
 import type { ListTenantsStorageParams, Tenant } from "@webiny/api-core/types/tenancy.js";
+import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
 import { TenantPath } from "@webiny/api-core/features/tenancy/shared/TenantPath.js";
 
 /* DynamoDB's limit for a sort key, in bytes. */
@@ -27,6 +28,10 @@ const childrenKeyPrefix = (path: TenantPath) => `T#${path.toString()}#`;
 /* The key prefix of every tenant below the tenant's children (`T#` + its descendants prefix). */
 const grandchildrenKeyPrefix = (path: TenantPath) => `T#${path.descendantsPrefix()}`;
 
+const isConditionFailed = (error: unknown): boolean => {
+    return (error as { name?: unknown })?.name === "ConditionalCheckFailedException";
+};
+
 const setTenantDefaults = (item: Tenant) => {
     if (!item.tags) {
         item.tags = [];
@@ -38,6 +43,43 @@ const setTenantDefaults = (item: Tenant) => {
 
     item.path = TenantPath.fromStored(item).toString();
     return item;
+};
+
+/*
+ * Sets only the storage, so a concurrent change to the rest of the record is never lost. DynamoDB
+ * can't set a value inside a map that isn't there: a record without settings gets them whole.
+ */
+const createRecordStorageUpdate = (tenant: Tenant, storage: string) => {
+    const names = { "#pk": "PK", "#data": "data", "#settings": "settings" };
+
+    if (!tenant.settings) {
+        return {
+            UpdateExpression: "SET #data.#settings = :settings",
+            ConditionExpression:
+                "attribute_exists(#pk) AND NOT attribute_type(#data.#settings, :map)",
+            ExpressionAttributeNames: names,
+            ExpressionAttributeValues: {
+                ":settings": TenantStorageId.from(storage).recordIn(tenant.settings),
+                ":map": "M"
+            }
+        };
+    }
+
+    return {
+        UpdateExpression: "SET #data.#settings.#storage = :storage",
+        ConditionExpression: [
+            "attribute_exists(#pk)",
+            "attribute_type(#data.#settings, :map)",
+            "(NOT attribute_type(#data.#settings.#storage, :string) OR #data.#settings.#storage = :empty)"
+        ].join(" AND "),
+        ExpressionAttributeNames: { ...names, "#storage": "storage" },
+        ExpressionAttributeValues: {
+            ":storage": storage,
+            ":map": "M",
+            ":string": "S",
+            ":empty": ""
+        }
+    };
 };
 
 export const createStorageOperations: CreateTenancyStorageOperations = params => {
@@ -169,6 +211,33 @@ export const createStorageOperations: CreateTenancyStorageOperations = params =>
                     data: { keys, data }
                 });
             }
+        },
+
+        async recordTenantStorage(tenant: Tenant, storage: string): Promise<Tenant | null> {
+            const TableName = tableInstance.table.name;
+            const Key = { PK: `T#${tenant.id}`, SK: "A" };
+
+            try {
+                const { Attributes } = await documentClient.update({
+                    TableName,
+                    Key,
+                    ...createRecordStorageUpdate(tenant, storage),
+                    ReturnValues: "ALL_NEW"
+                });
+                return setTenantDefaults(Attributes!.data);
+            } catch (err) {
+                if (!isConditionFailed(err)) {
+                    throw WebinyError.from(err, {
+                        message: "Could not record the tenant's storage.",
+                        code: "RECORD_TENANT_STORAGE_ERROR",
+                        data: { id: tenant.id, storage }
+                    });
+                }
+            }
+
+            // The tenant is gone, or another process recorded its storage first.
+            const { Item } = await documentClient.get({ TableName, Key, ConsistentRead: true });
+            return Item ? setTenantDefaults(Item.data) : null;
         },
 
         async deleteTenant(id: string): Promise<void> {

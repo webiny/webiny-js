@@ -11,6 +11,11 @@ interface StorageLabelProps {
 
 /** The name of the storage a tenant runs on (before install, the one it will go on). */
 export const StorageLabel = createReactiveComponent(({ presenter, tenant }: StorageLabelProps) => {
-    const label = presenter.labelFor(tenant.entryId, tenant.values.extensions?.storage);
+    const { extensions, isInstalled } = tenant.values;
+    const label = presenter.labelFor({
+        id: tenant.entryId,
+        isInstalled,
+        storage: extensions?.storage
+    });
     return <Text as={"div"}>{label || "-"}</Text>;
 });

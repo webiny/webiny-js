@@ -51,13 +51,6 @@ its `path` is the parent's path plus its id. Both are set here, once, and never 
 
 ---
 
-**Name:** `DEFAULT_TENANT_STORAGE`
-**Import:** `import { DEFAULT_TENANT_STORAGE } from "webiny/api/tenancy"`
-**Source:** `@webiny/api-core/features/tenancy/TenantScopes/index.ts`
-**Description:** The id of the deploy's own storage (`default`): the one root runs on, and every tenant with no `settings.storage`.
-
----
-
 **Name:** `DeleteTenantRepository`
 **Import:** `import { DeleteTenantRepository } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/DeleteTenant/index.ts`
@@ -198,6 +191,15 @@ that tenant's services from the scope. The one sanctioned place to resolve servi
 **Description:** A tenant scope was asked for on a storage the deploy doesn't declare: the tenant's
 `settings.storage` names one that was removed, or a caller asked for one by mistake. Thrown before
 anything connects to it.
+
+---
+
+**Name:** `TenantStorageNotRecordedError`
+**Import:** `import { TenantStorageNotRecordedError } from "webiny/api/tenancy"`
+**Source:** `@webiny/api-core/features/tenancy/TenantStorages/index.ts`
+**Description:** A tenant's record names no storage, and the deploy has none that such tenants are known to be on.
+Thrown before anything connects to a storage: running it on a guessed one could read and write
+another database than the one its data is in.
 
 ---
 

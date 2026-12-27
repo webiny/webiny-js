@@ -25,11 +25,14 @@ const projectConfigWith = (extensions: Array<[unknown, ExtensionParams]>): IProj
 const getProjectConfigService = (projectConfig: IProjectConfigModel) =>
     ({ execute: async () => projectConfig }) as unknown as GetProjectConfigService.Interface;
 
+/* The database setup `<Infra.Core.AuroraPostgres />` renders next to its cluster. */
+const AURORA_SETUP: [unknown, ExtensionParams] = [DatabaseSetup, { setupName: "pg" }];
+
 const PRODUCTION_ENVS = ["prod", "production"];
 
 const validatePostgres = (extensions: Array<[unknown, ExtensionParams]>, env = "dev") => {
     const hook = new ValidatePostgresBeforeCoreDeployImpl(
-        getProjectConfigService(projectConfigWith(extensions)),
+        getProjectConfigService(projectConfigWith([AURORA_SETUP, ...extensions])),
         { get: () => ({ env }) } as unknown as ProjectSdkParamsService.Interface,
         { execute: async () => PRODUCTION_ENVS } as unknown as GetProductionEnvironments.Interface
     );

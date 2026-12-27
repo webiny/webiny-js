@@ -7,12 +7,16 @@ import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.j
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
+import { DeclaredStorages } from "@webiny/project/tenantStorages/index.js";
 import { getStandaloneDatabase } from "~/deploy/getStandaloneDbDriver.js";
 
 /** A project config holding the given extension instances, as `GetProjectConfigService` returns it. */
 const configWith = (extensions: Record<string, Array<{ params: Record<string, unknown> }>>) => ({
     execute: async () => ProjectConfigModel.create(extensions as any)
 });
+
+/** The config's storages as a whole, which every resolved database has. */
+const storages = expect.any(DeclaredStorages);
 
 const postgres = { host: "db", port: 5432, user: "u", password: "p", database: "webiny" };
 
@@ -21,14 +25,24 @@ describe("getStandaloneDatabase", () => {
         const database = await getStandaloneDatabase(
             configWith({ "Infra/Postgres": [{ params: postgres }] }) as any
         );
-        expect(database).toEqual({ driver: "postgres", family: "Postgres", tenantStorages: [] });
+        expect(database).toEqual({
+            driver: "postgres",
+            family: "Postgres",
+            tenantStorages: [],
+            storages
+        });
     });
 
     it("connects to SQLite", async () => {
         const database = await getStandaloneDatabase(
             configWith({ "Infra/Sqlite": [{ params: { filename: "db.sqlite" } }] }) as any
         );
-        expect(database).toEqual({ driver: "sqlite", family: "SQLite", tenantStorages: [] });
+        expect(database).toEqual({
+            driver: "sqlite",
+            family: "SQLite",
+            tenantStorages: [],
+            storages
+        });
     });
 
     it("runs PGlite as Postgres", async () => {
@@ -39,6 +53,7 @@ describe("getStandaloneDatabase", () => {
             driver: "postgres",
             family: "PGlite",
             tenantStorages: [],
+            storages,
             // No port configured: a free one is picked when the database starts.
             pglite: { port: null, dataDir: path.join(process.cwd(), ".webiny/postgres") }
         });

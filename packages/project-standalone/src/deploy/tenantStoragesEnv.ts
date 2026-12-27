@@ -1,10 +1,9 @@
-import { formatStoragesLine } from "@webiny/project/tenantStorages/index.js";
-import type { StandaloneDatabase, StandaloneTenantStorage } from "./getStandaloneDbDriver.js";
+import type { StandaloneTenantStorage } from "./getStandaloneDbDriver.js";
 
 /**
- * The env var the api reads its extra storages from (`createPgTenantStorages` in
- * `@webiny/api-storage-pg`): a JSON list of `{ id, label, retired, type, connection }`, where
- * `connection` holds the storage's `WEBINY_PG_*` settings. One variable for all of them, set from the
+ * The env var the api reads its tenant storages from (`createPgTenantStorages` in
+ * `@webiny/api-storage-pg`): a JSON list of `{ id, label, retired, default, type, connection }`, where
+ * `connection` holds the storage's `WEBINY_PG_*` settings, and only the default storage has `default`. One variable for all of them, set from the
  * config by `webiny watch` and `webiny-standalone serve`.
  */
 export const TENANT_STORAGES_ENV = "WEBINY_TENANT_STORAGES";
@@ -28,21 +27,14 @@ export const toTenantStoragesEnv = (
                 `${storage.component} has no port yet: its database hasn't started. The api starts once every database is ready.`
             );
         }
-        return {
+        const entry = {
             id: storage.id,
             label: storage.label,
             retired: storage.retired,
             type: "postgres",
             connection
         };
+        return storage.isDefault ? { ...entry, default: true } : entry;
     });
     return JSON.stringify(entries);
-};
-
-/** `Storages: default = SQLite (root); local-pg = PGlite "Local Postgres"`, from the config. */
-export const formatStandaloneStoragesLine = (database: StandaloneDatabase): string => {
-    return formatStoragesLine({
-        defaultFamily: database.family,
-        storages: database.tenantStorages
-    });
 };

@@ -28,7 +28,8 @@ export type TenantStorageAuroraPostgresParams = z.infer<
  * VPC, with the same production protections as `<Infra.Core.AuroraPostgres />`. It can't point at
  * an existing cluster. Only tenants whose `settings.storage` names its `id` run on it; root and
  * every other tenant stay on the default storage (DynamoDB, DynamoDB + OpenSearch, or the cluster
- * of `<Infra.Core.AuroraPostgres />`). Needs a VPC: `<Infra.Vpc enabled />` (production has one by
+ * of `<Infra.Core.AuroraPostgres />`), unless this one is marked with `default`: then it is the
+ * default storage, and the project declares no main one. Needs a VPC: `<Infra.Vpc enabled />` (production has one by
  * default).
  *
  * Renders `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage,

@@ -26,6 +26,10 @@ class RootScopeTenancyStorageOperationsImpl implements TenancyStorageOperations.
         return this.inRoot(storage => storage.updateTenant(data));
     }
 
+    recordTenantStorage(tenant: Tenant, storageId: string): Promise<Tenant | null> {
+        return this.inRoot(storage => storage.recordTenantStorage(tenant, storageId));
+    }
+
     deleteTenant(id: string): Promise<void> {
         return this.inRoot(storage => storage.deleteTenant(id));
     }
