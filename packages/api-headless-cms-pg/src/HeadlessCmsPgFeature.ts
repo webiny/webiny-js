@@ -11,6 +11,7 @@ import { SqlGroupStorageOpsFeature } from "@webiny/api-headless-cms-sql/operatio
 import { SqlModelStorageOpsFeature } from "@webiny/api-headless-cms-sql/operations/model/feature.js";
 import { PgCoreFeature } from "~/features/PgCoreFeature.js";
 import { CmsPgSchemaSetup } from "~/features/schema/CmsPgSchemaSetup.js";
+import { PgTenantCopyFeature } from "~/features/tenantCopy/feature.js";
 import { PgEntryStorageOpsFeature } from "~/operations/entry/feature.js";
 
 /**
@@ -42,6 +43,7 @@ export const HeadlessCmsPgFeature = createFeature({
 
         PgCoreFeature.register(container);
         PgEntryStorageOpsFeature.register(container);
+        PgTenantCopyFeature.register(container);
 
         // The `cms` schema setup step.
         container.register(CmsPgSchemaSetup);

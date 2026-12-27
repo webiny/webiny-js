@@ -5,6 +5,7 @@ import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { CompressionFeature } from "@webiny/utils/features/compression/feature.js";
 import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "@webiny/api-composition-aws-pg";
 import { createAwsDdbApiHandler } from "~/createWebinyApiHandler.js";
+import { cmsCopyProbe } from "../tenantCopy/contract/cmsCopyProbe.js";
 import { entryShapeProbe } from "./entryShapeProbe.js";
 import { createGraphql } from "./pgTenantStorage.js";
 import { grantFullAccess } from "./pgTenantStorage.js";
@@ -89,6 +90,7 @@ const emptyStringsToNull = (value: unknown): unknown => {
 describe("the stored data of an entry on DynamoDB and on Postgres", () => {
     let pglite: StartedPglite;
     let rows: Map<string, PgRow>;
+    let copiedRows: Map<string, PgRow>;
     let items: DdbItem[];
 
     const revisionItem = (id: string): DdbItem => {
@@ -110,7 +112,13 @@ describe("the stored data of an entry on DynamoDB and on Postgres", () => {
         pglite = await startPglite();
         const handler = createAwsDdbApiHandler({
             extensions: () =>
-                [...postgresModules, grantFullAccess, storageProbe, entryShapeProbe] as never,
+                [
+                    ...postgresModules,
+                    grantFullAccess,
+                    storageProbe,
+                    entryShapeProbe,
+                    cmsCopyProbe
+                ] as never,
             documentClient: getDocumentClient(),
             tenantStorages: pgTenantStorages({ [PG]: pglite })
         });
@@ -133,10 +141,21 @@ describe("the stored data of an entry on DynamoDB and on Postgres", () => {
             return PK.startsWith(`T#${ON_DYNAMODB}#CMS#CME#`) && data.modelId === "article";
         });
 
-        const stored: PgRow[] = await pglite
-            .createKnex()("webiny_cms_entries")
-            .where({ tenant: ON_POSTGRES, model_id: "article" });
-        rows = new Map(stored.map(row => [row.id, row]));
+        const copy = `mutation Copy($args: JSON!) { copyProbe(action: "copy", args: $args) }`;
+        await graphql("root", copy, {
+            args: { tenant: ON_DYNAMODB, source: "default", target: PG }
+        });
+
+        const knex = pglite.createKnex();
+        const readRows = async (tenant: string) => {
+            const stored: PgRow[] = await knex("webiny_cms_entries").where({
+                tenant,
+                model_id: "article"
+            });
+            return new Map(stored.map(row => [row.id, row]));
+        };
+        rows = await readRows(ON_POSTGRES);
+        copiedRows = await readRows(ON_DYNAMODB);
     });
 
     afterAll(async () => {
@@ -164,6 +183,16 @@ describe("the stored data of an entry on DynamoDB and on Postgres", () => {
         expect({ isLatest, isPublished }).toEqual({
             isLatest: pointerItem(id, "L")?.data.id === id,
             isPublished: pointerItem(id, "P")?.data.id === id
+        });
+    });
+
+    it.each(REVISIONS)("copies %s to the row that Postgres itself would write", id => {
+        const { data, ...columns } = rows.get(id)!;
+
+        expect(copiedRows.get(id)).toEqual({
+            ...columns,
+            tenant: ON_DYNAMODB,
+            data: { ...(emptyStringsToNull(data) as StoredData), tenant: ON_DYNAMODB }
         });
     });
 

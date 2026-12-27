@@ -2,14 +2,15 @@ import DataLoader from "dataloader";
 import { cleanupItems } from "@webiny/db-dynamodb/utils/cleanup.js";
 import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import { createBatchScheduleFn } from "./createBatchScheduleFn.js";
-import { createLatestSortKey, createPartitionKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "~/domain/EntrySortKey.js";
 import type { IDataLoaderParams } from "./types.js";
 import { parseIdentifier } from "@webiny/utils";
 
 export const createGetLatestRevisionByEntryId = (params: IDataLoaderParams) => {
     const { entity, tenant, modelId } = params;
 
-    const latestKey = createLatestSortKey();
+    const latestKey = EntrySortKey.latest().toString();
 
     return new DataLoader<string, CmsStorageEntry[]>(
         async ids => {
@@ -18,10 +19,7 @@ export const createGetLatestRevisionByEntryId = (params: IDataLoaderParams) => {
             const keys = new Set<string>();
 
             for (const id of ids) {
-                const partitionKey = createPartitionKey({
-                    tenant,
-                    id
-                });
+                const partitionKey = EntryPartitionKey.from(tenant, id).toString();
                 if (keys.has(partitionKey)) {
                     continue;
                 }

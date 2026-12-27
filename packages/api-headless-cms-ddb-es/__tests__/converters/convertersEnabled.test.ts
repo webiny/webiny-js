@@ -8,7 +8,7 @@ import {
     createEntryRawData
 } from "./mocks/data";
 import { getOpenSearchIndexPrefix, isSharedOpenSearchIndex } from "@webiny/api-opensearch";
-import { createPartitionKey } from "~/operations/entry/keys";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
 import lodashMerge from "lodash/merge";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
@@ -123,10 +123,7 @@ describe("storage field path converters enabled", () => {
          * Load the DynamoDB record directly and check the structure.
          */
         const dbResponse = await entryEntity.get({
-            PK: createPartitionKey({
-                ...model,
-                id: entry.id
-            }),
+            PK: EntryPartitionKey.from(model.tenant, entry.id).toString(),
             SK: "L"
         });
 

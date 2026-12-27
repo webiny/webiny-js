@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 
 /* A subset of api-core's `Logger`, so that one can be registered here as it is. */
-interface IPipelineLogger {
+export interface IPipelineLogger {
     debug(message: string, ...args: unknown[]): void;
     info(message: string, ...args: unknown[]): void;
     warn(message: string, ...args: unknown[]): void;

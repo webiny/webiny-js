@@ -4,6 +4,7 @@ import { FolderCatalogSchemaImplementation } from "~/catalog/FolderCatalogSchema
 import { AcoPgSchemaSetup } from "~/catalog/AcoPgSchemaSetup.js";
 import { FolderCatalogImplementation } from "~/catalog/FolderCatalog.js";
 import { FolderCatalogSearchIndexer } from "~/features/FolderCatalogSearchIndexer.js";
+import { FolderCatalogRebuild } from "~/features/FolderCatalogRebuild.js";
 import { PgFolderPermissionsRepository } from "~/features/PgFolderPermissionsRepository.js";
 import { PgFolderCatalogSync } from "~/features/PgFolderCatalogSync.js";
 import { ReadOnlyAcoFlpCrud } from "~/features/ReadOnlyAcoFlpCrud.js";
@@ -29,6 +30,7 @@ export const AcoPgFeature = createFeature({
         container.register(AcoPgSchemaSetup);
         container.register(FolderCatalogImplementation);
         container.registerDecorator(FolderCatalogSearchIndexer);
+        container.register(FolderCatalogRebuild);
 
         container.register(PgFolderPermissionsRepository);
         container.register(PgFolderCatalogSync);

@@ -8,7 +8,8 @@ import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import type { IOpenSearchEntityAttributes as IElasticsearchEntityAttributes } from "@webiny/api-opensearch-aws";
 import type { IEntityQueryAllParams } from "@webiny/db-dynamodb";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
-import { createLatestSortKey, createPartitionKey, createPublishedSortKey } from "./keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "@webiny/api-headless-cms-ddb/domain/EntrySortKey.js";
 
 class DdbEsMoveEntryImpl implements MoveEntryStorageOperation.Interface {
     constructor(
@@ -22,10 +23,7 @@ class DdbEsMoveEntryImpl implements MoveEntryStorageOperation.Interface {
     async execute(initialModel: CmsModel, id: string, folderId: string) {
         const tenant = this.scopeTenant.getId();
 
-        const partitionKey = createPartitionKey({
-            id,
-            tenant
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, id).toString();
         /**
          * First we need to fetch all the records in the regular DynamoDB table.
          */
@@ -35,8 +33,8 @@ class DdbEsMoveEntryImpl implements MoveEntryStorageOperation.Interface {
                 gte: " "
             }
         };
-        const latestSortKey = createLatestSortKey();
-        const publishedSortKey = createPublishedSortKey();
+        const latestSortKey = EntrySortKey.latest().toString();
+        const publishedSortKey = EntrySortKey.published().toString();
         const records = await this.entity.queryAll(queryAllParams);
         /**
          * Then update the folderId in each record and prepare it to be stored.

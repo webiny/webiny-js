@@ -1,4 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
+import { PipelineRunner as PipelineRunnerAbstraction } from "./PipelineRunner/abstractions.js";
+import { PipelineRunnerFactory } from "./PipelineRunner/abstractions.js";
 import { PipelineRunner } from "./PipelineRunner/PipelineRunner.js";
 import { BaseTransformContextFactory } from "./TransformContext/BaseTransformContextFactory.js";
 
@@ -11,5 +13,8 @@ export const DataPipelineFeature = createFeature({
     register(container) {
         container.register(BaseTransformContextFactory).inSingletonScope();
         container.register(PipelineRunner);
+        container.registerFactory(PipelineRunnerFactory, () => ({
+            create: () => container.resolve(PipelineRunnerAbstraction)
+        }));
     }
 });

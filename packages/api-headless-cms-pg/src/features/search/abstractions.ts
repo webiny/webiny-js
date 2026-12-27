@@ -16,6 +16,12 @@ export interface ISearchIndexer {
      * transaction, so a search never sees an entry the entries table does not have (or vice versa).
      */
     syncEntries(db: Knex.Transaction, model: CmsModel, entryIds: string[]): Promise<void>;
+    /*
+     * The same, without what other apps keep in step with the entries (the folder catalog). For a
+     * copy of a tenant: a batch can hold a folder but not its parent yet, so the copy rebuilds those
+     * once it has every entry.
+     */
+    syncSearchRows(db: Knex.Transaction, model: CmsModel, entryIds: string[]): Promise<void>;
     /**
      * Rebuilds the search rows of one batch of the model's entries, in order of entry id, in its
      * own transaction. For reindexing a model after its search settings changed (e.g. from a

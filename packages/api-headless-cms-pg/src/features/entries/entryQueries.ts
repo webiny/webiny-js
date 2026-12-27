@@ -2,7 +2,7 @@ import type { Knex } from "knex";
 import type { CmsEntry, CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import { mergeEntryLevelMeta } from "@webiny/api-headless-cms-sql/operations/entry/mappers.js";
 import { SqlFragment } from "~/features/search/SqlFragment.js";
-import type { IEntryRow } from "./entryRow.js";
+import type { IEntryRow } from "~/domain/EntryRow.js";
 
 /**
  * The rows of one model of one tenant. `tenant` is the storage's scope tenant (`ScopeTenant`), never

@@ -9,7 +9,7 @@ import type {
     CmsModel
 } from "@webiny/api-headless-cms/types/index.js";
 import { modelRef, modelRows } from "~/features/entries/entryQueries.js";
-import { rowToEntry } from "~/features/entries/entryRow.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 
 class PgGetPreviousRevisionImpl implements GetPreviousRevisionStorageOperation.Interface {
     public constructor(
@@ -34,7 +34,7 @@ class PgGetPreviousRevisionImpl implements GetPreviousRevisionStorageOperation.I
             .andWhere("version", "<", params.version)
             .orderBy("version", "desc")
             .first();
-        return row ? rowToEntry<T>(row, this.storageModelProvider.getModel(model)) : null;
+        return row ? EntryRow.toEntry<T>(row, this.storageModelProvider.getModel(model)) : null;
     }
 }
 

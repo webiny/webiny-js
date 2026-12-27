@@ -31,6 +31,14 @@ class FolderCatalogSearchIndexerImpl implements SearchIndexer.Interface {
         }
     }
 
+    public syncSearchRows(
+        db: Knex.Transaction,
+        model: CmsModel,
+        entryIds: string[]
+    ): Promise<void> {
+        return this.decoratee.syncSearchRows(db, model, entryIds);
+    }
+
     public reindexEntries(
         model: CmsModel,
         params: SearchIndexer.ReindexParams

@@ -64,6 +64,11 @@ export interface IScope {
     pending: boolean;
 }
 
+export interface IClearPartResult {
+    /* Rows are left: call it again. The slot maps and index modes are reset after the last ones. */
+    hasMore: boolean;
+}
+
 export interface IScopeRegistry {
     get(model: CmsModel, db?: Knex): Promise<IScope>;
     /* Changes the stored map under the scope row's lock (the background sync, when work is done). */
@@ -74,6 +79,11 @@ export interface IScopeRegistry {
      * scope row and its id stay, so processes that still cache the scope keep a valid id.
      */
     clear(model: CmsModel): Promise<void>;
+    /*
+     * The same, for every model of the tenant, also the ones that no longer exist. One call deletes
+     * up to `limit` rows of each table, and nothing may write to the tenant until there's no more.
+     */
+    clearPart(limit: number): Promise<IClearPartResult>;
     /* Drops the cached scope of a model, e.g. after its index mode changed. */
     forget(model: CmsModel): void;
     reset(): void;
@@ -86,4 +96,5 @@ export namespace ScopeRegistry {
     export type Scope = IScope;
     export type SlotMap = IScopeSlotMap;
     export type RetiredSlot = IRetiredSlot;
+    export type ClearPartResult = IClearPartResult;
 }

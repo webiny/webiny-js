@@ -1,6 +1,6 @@
 import DataLoader from "dataloader";
 import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
-import { createPartitionKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
 import type { IDataLoaderParams } from "./types.js";
 import { createBatchScheduleFn } from "./createBatchScheduleFn.js";
 
@@ -13,10 +13,7 @@ export const createGetAllEntryRevisions = (params: IDataLoaderParams) => {
             for (const id of ids) {
                 results[id] = (
                     await entity.queryAllClean({
-                        partitionKey: createPartitionKey({
-                            tenant,
-                            id
-                        }),
+                        partitionKey: EntryPartitionKey.from(tenant, id).toString(),
                         options: {
                             beginsWith: "REV#"
                         }

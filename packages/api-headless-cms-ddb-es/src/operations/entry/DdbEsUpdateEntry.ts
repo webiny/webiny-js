@@ -21,10 +21,10 @@ import { createTransformer } from "./transformations/index.js";
 import {
     createEntryLatestKeys,
     createEntryPublishedKeys,
-    createEntryRevisionKeys,
-    createPartitionKey,
-    createRevisionSortKey
+    createEntryRevisionKeys
 } from "./keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "@webiny/api-headless-cms-ddb/domain/EntrySortKey.js";
 import {
     isEntryLevelEntryMetaField,
     pickEntryMetaFields
@@ -162,11 +162,8 @@ class DdbEsUpdateEntryImpl implements UpdateEntryStorageOperation.Interface {
                  */
                 entityBatch.put({
                     ...updatedLatestStorageEntry,
-                    PK: createPartitionKey({
-                        id: latestStorageEntry.id,
-                        tenant
-                    }),
-                    SK: createRevisionSortKey(latestStorageEntry)
+                    PK: EntryPartitionKey.from(tenant, latestStorageEntry.id).toString(),
+                    SK: EntrySortKey.revision(latestStorageEntry.version).toString()
                 });
 
                 entityBatch.put({

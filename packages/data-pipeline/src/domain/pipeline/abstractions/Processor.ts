@@ -7,7 +7,7 @@ interface IAfterShardContext {
     totalSegments: number;
 }
 
-interface IProcessor<
+export interface IProcessor<
     TBaseContext extends BaseTransformContext.Interface<any> = BaseTransformContext.Interface,
     TSlice = Record<string, never>
 > {

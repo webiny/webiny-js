@@ -10623,6 +10623,7 @@ __metadata:
     "@webiny/api-graphql": "npm:0.0.0"
     "@webiny/api-kernel-core": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/data-pipeline": "npm:0.0.0"
     "@webiny/di": "npm:^2.0.0"
     "@webiny/error": "npm:0.0.0"
     "@webiny/feature": "npm:0.0.0"
@@ -10857,6 +10858,7 @@ __metadata:
     "@webiny/api-core-testing": "npm:0.0.0"
     "@webiny/api-graphql": "npm:0.0.0"
     "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-ddb": "npm:0.0.0"
     "@webiny/api-headless-cms-storage": "npm:0.0.0"
     "@webiny/api-headless-cms-utils-os": "npm:0.0.0"
     "@webiny/api-kernel-core": "npm:0.0.0"
@@ -12680,7 +12682,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@webiny/data-pipeline@workspace:packages/data-pipeline":
+"@webiny/data-pipeline@npm:0.0.0, @webiny/data-pipeline@workspace:packages/data-pipeline":
   version: 0.0.0-use.local
   resolution: "@webiny/data-pipeline@workspace:packages/data-pipeline"
   dependencies:

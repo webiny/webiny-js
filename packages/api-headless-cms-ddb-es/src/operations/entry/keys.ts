@@ -1,29 +1,5 @@
-import { parseIdentifier, zeroPad } from "@webiny/utils";
-
-export interface PartitionKeyParams {
-    id: string;
-    tenant: string;
-}
-export const createPartitionKey = (params: PartitionKeyParams): string => {
-    const { tenant, id: initialId } = params;
-    const { id } = parseIdentifier(initialId);
-    return `T#${tenant}#CMS#CME#${id}`;
-};
-
-export interface SortKeyParams {
-    version: number;
-}
-export const createRevisionSortKey = (params: SortKeyParams): string => {
-    return `REV#${zeroPad(params.version)}`;
-};
-
-export const createLatestSortKey = (): string => {
-    return "L";
-};
-
-export const createPublishedSortKey = (): string => {
-    return "P";
-};
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "@webiny/api-headless-cms-ddb/domain/EntrySortKey.js";
 
 export interface ICreateEntryPublishedKeysParams {
     id: string;
@@ -39,11 +15,8 @@ export const createEntryPublishedKeys = (
 ) => {
     const { id } = params;
     return {
-        PK: createPartitionKey({
-            id,
-            tenant
-        }),
-        SK: createPublishedSortKey(),
+        PK: EntryPartitionKey.from(tenant, id).toString(),
+        SK: EntrySortKey.published().toString(),
         TYPE: `cms.entry.p`,
         GSI_TENANT: tenant
     };
@@ -56,11 +29,8 @@ export interface ICreateEntryLatestKeysParams {
 export const createEntryLatestKeys = (params: ICreateEntryLatestKeysParams, tenant: string) => {
     const { id } = params;
     return {
-        PK: createPartitionKey({
-            id,
-            tenant
-        }),
-        SK: createLatestSortKey(),
+        PK: EntryPartitionKey.from(tenant, id).toString(),
+        SK: EntrySortKey.latest().toString(),
         TYPE: `cms.entry.l`,
         GSI_TENANT: tenant
     };
@@ -74,13 +44,8 @@ export interface ICreateRevisionKeysParams {
 export const createEntryRevisionKeys = (params: ICreateRevisionKeysParams, tenant: string) => {
     const { id, version } = params;
     return {
-        PK: createPartitionKey({
-            id,
-            tenant
-        }),
-        SK: createRevisionSortKey({
-            version
-        }),
+        PK: EntryPartitionKey.from(tenant, id).toString(),
+        SK: EntrySortKey.revision(version).toString(),
         TYPE: `cms.entry`,
         GSI_TENANT: tenant
     };

@@ -8,7 +8,7 @@ import { CmsDdbEsEntryEntity } from "~/abstractions/CmsDdbEsEntryEntity.js";
 import { CmsDdbEsEntriesEsEntity } from "~/abstractions/CmsDdbEsEntriesEsEntity.js";
 import { CmsDdbEsDataLoaders } from "~/abstractions/CmsDdbEsDataLoaders.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
-import { createPartitionKey } from "./keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
 
 class DdbEsDeleteEntryImpl implements DeleteEntryStorageOperation.Interface {
     constructor(
@@ -22,10 +22,7 @@ class DdbEsDeleteEntryImpl implements DeleteEntryStorageOperation.Interface {
         const { entry } = params;
         const tenant = this.scopeTenant.getId();
         const id = entry.id || entry.entryId;
-        const partitionKey = createPartitionKey({
-            id,
-            tenant
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, id).toString();
 
         const items = await this.entity.queryAll({
             partitionKey,

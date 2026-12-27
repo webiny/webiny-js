@@ -10,7 +10,7 @@ import type {
     CmsModel
 } from "@webiny/api-headless-cms/types/index.js";
 import { modelRef, modelRows, whereTextIn } from "~/features/entries/entryQueries.js";
-import { type IEntryRow, rowToEntry } from "~/features/entries/entryRow.js";
+import { EntryRow, type IEntryRow } from "~/domain/EntryRow.js";
 
 class PgGetEntriesByIdsImpl implements GetEntriesByIdsStorageOperation.Interface {
     public constructor(
@@ -36,7 +36,7 @@ class PgGetEntriesByIdsImpl implements GetEntriesByIdsStorageOperation.Interface
         const byKey = new Map(
             rows.map((row: IEntryRow) => [
                 row.id,
-                rowToEntry<T>(row, this.storageModelProvider.getModel(model))
+                EntryRow.toEntry<T>(row, this.storageModelProvider.getModel(model))
             ])
         );
         return keys.map(key => byKey.get(key)).filter((entry): entry is CmsEntry<T> => !!entry);

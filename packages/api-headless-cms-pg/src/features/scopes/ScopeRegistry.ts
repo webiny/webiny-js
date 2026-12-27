@@ -12,6 +12,8 @@ import { ScopeRegistry as Abstraction } from "./abstractions.js";
 import { allocateSlots, settingsOf } from "./allocateSlots.js";
 import { scopeCache, scopeCacheKey } from "./scopeCache.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
+import { BoundedDelete } from "~/features/schema/BoundedDelete.js";
+import { SqlFragment } from "~/features/search/SqlFragment.js";
 import { createIndexPlan } from "~/features/indexPlan/createIndexPlan.js";
 import type { IIndexPlan } from "~/features/indexPlan/createIndexPlan.js";
 import type { IndexMode } from "~/features/indexMode/indexMode.js";
@@ -144,12 +146,16 @@ class ScopeRegistryImpl implements Abstraction.Interface {
     }
 
     public forget(model: CmsModel): void {
+        this.forgetModel(model.modelId);
+    }
+
+    private forgetModel(modelId: string): void {
         scopeCache.delete(
             scopeCacheKey(
                 DatabaseConnection.from(this.knex.client).key(),
                 this.schema.getTables().scopes,
                 this.scopeTenant.getId(),
-                model.modelId
+                modelId
             )
         );
     }
@@ -280,6 +286,33 @@ class ScopeRegistryImpl implements Abstraction.Interface {
             );
         });
         this.forget(model);
+    }
+
+    public async clearPart(limit: number): Promise<Abstraction.ClearPartResult> {
+        const tenant = this.scopeTenant.getId();
+        await this.schema.ensure();
+        const { scopes, search, values, valueDeltas } = this.schema.getTables();
+        const rowDelete = new BoundedDelete(this.knex.client, limit);
+        // Search rows first: their triggers append count deltas, removed next.
+        for (const table of [search, valueDeltas, values]) {
+            // Scope by scope: an index of each table starts with the scope and the view.
+            const rows = new SqlFragment(
+                `SELECT part.ctid FROM "${scopes}" s CROSS JOIN LATERAL (
+                    SELECT ctid FROM "${table}" WHERE scope_id = s.scope_id ORDER BY view LIMIT ?
+                ) part WHERE s.tenant = ?`,
+                [limit, tenant]
+            );
+            if (await rowDelete.deletePart(table, rows)) {
+                return { hasMore: true };
+            }
+        }
+        const cleared: { model_id: string }[] = await this.knex
+            .client(scopes)
+            .where({ tenant })
+            .update({ slot_map: "{}", index_mode: this.config.defaultIndexMode })
+            .returning("model_id");
+        cleared.forEach(({ model_id }) => this.forgetModel(model_id));
+        return { hasMore: false };
     }
 
     private createPlan(model: CmsModel): IIndexPlan {

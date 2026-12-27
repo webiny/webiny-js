@@ -5,7 +5,7 @@ interface IRecordInfo {
     id: string;
 }
 
-interface IScanner<TRecord = unknown, TShard = unknown> {
+export interface IScanner<TRecord = unknown, TShard = unknown> {
     /*
      * A continued run finds its shard by position, so every call must return the same shards in the
      * same order, or records are skipped.
@@ -18,6 +18,8 @@ interface IScanner<TRecord = unknown, TShard = unknown> {
     scan(shard: TShard, after?: string): AsyncIterable<TRecord>;
     /* Needed only by runs that save their place. */
     cursorAfter?(record: TRecord): string;
+    /* How much memory a record takes, in bytes. Needed only by runs with a `maxBatchBytes`. */
+    sizeOf?(record: TRecord): number;
     /* What the reports of unmatched records say. `type` is counted, so it must not be unique. */
     describe?(record: TRecord): IRecordInfo;
 }

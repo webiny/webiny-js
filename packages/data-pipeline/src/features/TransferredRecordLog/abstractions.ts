@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
 
-interface ITransferredRecordLog {
+export interface ITransferredRecordLog {
     add(record: unknown, pipelineName: string): void;
     /* Runs after every batch, before the run's place is saved. */
     flush(segment: number): void | Promise<void>;

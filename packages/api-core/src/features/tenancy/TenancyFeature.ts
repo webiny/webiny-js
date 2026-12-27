@@ -14,6 +14,7 @@ import { DeleteTenantFeature } from "./DeleteTenant/feature.js";
 import { GetTenantByIdFeature } from "./GetTenantById/feature.js";
 import { TenantContextFeature } from "./TenantContext/feature.js";
 import { InstallTenantFeature } from "./InstallTenant/index.js";
+import { TenantCopyFeature } from "./TenantCopy/feature.js";
 import { TenantScope } from "./TenantScopes/abstractions.js";
 import { TenantStorages } from "./TenantStorages/abstractions.js";
 import { RootScopeTenancyStorageOperations } from "./RootScope/RootScopeTenancyStorageOperations.js";
@@ -81,8 +82,8 @@ export const TenantScopeRegistryFeature = createFeature({
 });
 
 /**
- * What a tenant scope adds to the registry: its `TenantContext`, and creating, changing, listing and
- * installing tenants. They run on the registry of the request (its storage and cache).
+ * What a tenant scope adds to the registry: its `TenantContext`, and creating, changing, listing,
+ * installing and copying tenants. They run on the registry of the request (its storage and cache).
  */
 export const TenantScopeTenancyFeature = createFeature({
     name: "TenantScopeTenancyFeature",
@@ -93,6 +94,7 @@ export const TenantScopeTenancyFeature = createFeature({
         UpdateTenantFeature.register(container);
         TenantContextFeature.register(container);
         InstallTenantFeature.register(container);
+        TenantCopyFeature.register(container);
     }
 });
 

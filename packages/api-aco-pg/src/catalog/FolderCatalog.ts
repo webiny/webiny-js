@@ -6,7 +6,7 @@ import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { PgSchema } from "@webiny/api-headless-cms-pg/features/schema/abstractions.js";
 import { EntryValuesPatcher } from "@webiny/api-headless-cms-pg/features/entryValuesPatcher/abstractions.js";
-import { rowToEntry } from "@webiny/api-headless-cms-pg/features/entries/entryRow.js";
+import { EntryRow } from "@webiny/api-headless-cms-pg/domain/EntryRow.js";
 import { Permissions, ROOT_FOLDER } from "@webiny/shared-aco";
 import type { FolderLevelPermission, FolderPermission } from "@webiny/api-aco/flp/flp.types.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
@@ -62,6 +62,8 @@ export interface IFolderCatalog {
      * rebuilding.
      */
     sync(trx: Knex.Transaction, folderModel: CmsModel, entryIds: string[]): Promise<string[]>;
+    /* Builds the tenant's catalog again from its folder entries, after they were written around it. */
+    rebuild(folderModel: CmsModel): Promise<void>;
     /**
      * The folders' permissions as the FLP catalog reports them: their own, then the ones inherited
      * from their ancestors. Folders not in the catalog are left out.
@@ -138,6 +140,22 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
             }
         }
         return Array.from(patched);
+    }
+
+    public async rebuild(folderModel: CmsModel): Promise<void> {
+        // Both before the transaction, because each may need a connection of its own.
+        await this.pgSchema.ensure();
+        await this.schema.ensure();
+        const tenant = this.scopeTenant.getId();
+        const { folders, grants, state } = this.schema.getTables();
+        await this.knex.client.transaction(async trx => {
+            await this.lockBuild(trx, tenant);
+            await trx(grants).where({ tenant }).delete();
+            await trx(folders).where({ tenant }).delete();
+            await this.build(trx, folderModel);
+            await trx(state).insert({ tenant }).onConflict("tenant").ignore();
+        });
+        this.schema.rememberBuilt(tenant);
     }
 
     public async getEffective(
@@ -334,7 +352,7 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
         }
         const { state } = this.schema.getTables();
         // One builder per tenant; the others wait and then find it built.
-        await trx.raw("SELECT pg_advisory_xact_lock(hashtext(?))", [BUILD_LOCK + tenant]);
+        await this.lockBuild(trx, tenant);
         const built = await trx(state).where({ tenant }).first();
         if (built) {
             this.schema.rememberBuilt(tenant);
@@ -349,6 +367,10 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
          */
         trx.executionPromise.then(() => this.schema.rememberBuilt(tenant)).catch(() => undefined);
         return true;
+    }
+
+    private async lockBuild(trx: Knex.Transaction, tenant: string): Promise<void> {
+        await trx.raw("SELECT pg_advisory_xact_lock(hashtext(?))", [BUILD_LOCK + tenant]);
     }
 
     private async build(trx: Knex.Transaction, folderModel: CmsModel): Promise<void> {
@@ -593,7 +615,7 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
         const storageModel = this.storageModelProvider.getModel(folderModel);
         const sources = new Map<string, FolderSource>();
         for (const row of await query) {
-            const entry = rowToEntry(row, storageModel);
+            const entry = EntryRow.toEntry(row, storageModel);
             const values = entry.values as Record<string, any>;
             sources.set(row.entry_id, {
                 id: row.entry_id,

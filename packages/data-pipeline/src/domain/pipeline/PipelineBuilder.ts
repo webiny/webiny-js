@@ -20,7 +20,7 @@ export class PipelineBuilder<
 > {
     private readonly filters: Filter<TRecord>[] = [];
     private readonly transformers: Transformer.Interface<TContext>[] = [];
-    private readonly beforeHooks: Hook.Interface[] = [];
+    private readonly beforeHooks: Hook.BeforeInterface[] = [];
     private readonly afterHooks: Hook.Interface[] = [];
     private blackholeCommands = false;
 
@@ -46,7 +46,7 @@ export class PipelineBuilder<
         return this;
     }
 
-    public beforeExecuteCommands(hook: Hook.Interface): this {
+    public beforeExecuteCommands(hook: Hook.BeforeInterface): this {
         this.beforeHooks.push(hook);
         return this;
     }

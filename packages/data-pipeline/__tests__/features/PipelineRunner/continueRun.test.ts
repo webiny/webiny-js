@@ -152,6 +152,38 @@ describe("PipelineRunner — a run that stops and continues", () => {
         expect(stats.unmatched).toEqual({ miss: 1 });
     });
 
+    it("stops between two parts of a before-hook's work, and starts the hook again", async () => {
+        let left = 3;
+        const runPart = async () => {
+            const { runner, processor, createBuilder } = createRunnerSetup(createRecords("a", 1));
+            const hook = {
+                run: async () => (--left > 0 ? ("repeat" as const) : undefined)
+            };
+            runner.register(createBuilder("first").beforeExecuteCommands(hook).build());
+            return { runner, processor };
+        };
+
+        const first = await runPart();
+        const { checkpoint } = await first.runner.run({ afterBatch: async () => "stop" });
+        expect(checkpoint).toMatchObject({ mergeGroupId: "first", shard: null });
+        expect(left).toBe(2);
+        expect(first.processor.executed).toEqual([]);
+
+        const places: unknown[] = [];
+        const second = await runPart();
+        const result = await second.runner.run({
+            from: saveAndLoad(checkpoint!),
+            afterBatch: async ({ shard }) => {
+                places.push(shard);
+                return "continue";
+            }
+        });
+        expect(result.checkpoint).toBeNull();
+        expect(places).toEqual([null]);
+        expect(left).toBe(0);
+        expect(second.processor.writtenIds).toEqual(["a0"]);
+    });
+
     it("refuses to save the place of a scanner without `cursorAfter`, before anything runs", async () => {
         const { runner, other, processor, timeline } = createRunInProcess();
         Object.assign(other, { cursorAfter: undefined });

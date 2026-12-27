@@ -10,7 +10,7 @@ import type {
     CmsModel,
     CmsStorageEntry
 } from "@webiny/api-headless-cms/types/index.js";
-import { entryToRow } from "~/features/entries/entryRow.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 import { modelRef, modelRows, syncEntryToLatest } from "~/features/entries/entryQueries.js";
 
 class PgUpdateEntryImpl implements UpdateEntryStorageOperation.Interface {
@@ -43,7 +43,11 @@ class PgUpdateEntryImpl implements UpdateEntryStorageOperation.Interface {
                 is_latest: _latest,
                 is_published: _published,
                 ...row
-            } = entryToRow(storageEntry, this.storageModelProvider.getModel(model), tenant);
+            } = EntryRow.fromEntry(
+                storageEntry,
+                this.storageModelProvider.getModel(model),
+                tenant
+            ).toColumns();
             await modelRows(trx, entries, ref).andWhere("id", storageEntry.id).update(row);
             await syncEntryToLatest(trx, entries, ref, storageEntry);
             await this.indexer.syncEntries(trx, model, [storageEntry.entryId]);

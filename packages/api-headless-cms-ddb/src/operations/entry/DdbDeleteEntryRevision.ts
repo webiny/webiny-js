@@ -9,13 +9,9 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import {
-    createEntryLatestKeys,
-    createEntryRevisionKeys,
-    createPartitionKey,
-    createPublishedSortKey,
-    createRevisionSortKey
-} from "~/operations/entry/keys.js";
+import { createEntryLatestKeys, createEntryRevisionKeys } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "~/domain/EntrySortKey.js";
 import { convertFromStorageEntry, convertToStorageEntry } from "./storageEntryUtils.js";
 
 class DdbDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.Interface {
@@ -56,16 +52,13 @@ class DdbDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.
 
         const model = this.storageModelProvider.getModel(initialModel);
 
-        const partitionKey = createPartitionKey({
-            id: entry.id,
-            tenant
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, entry.id).toString();
 
         const entityBatch = this.entity.createEntityWriter({
             delete: [
                 {
                     PK: partitionKey,
-                    SK: createRevisionSortKey(entry)
+                    SK: EntrySortKey.revision(entry.version).toString()
                 }
             ]
         });
@@ -82,7 +75,7 @@ class DdbDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.
         if (publishedStorageEntry && entry.id === publishedStorageEntry.id) {
             entityBatch.delete({
                 PK: partitionKey,
-                SK: createPublishedSortKey()
+                SK: EntrySortKey.published().toString()
             });
         }
 

@@ -91,7 +91,12 @@ export class PipelineRun {
 
         if (!from) {
             for (const hook of group.beforeHooks) {
-                await hook.run(hookParams);
+                while ((await hook.run(hookParams)) === "repeat") {
+                    const stopped = await this.savePlace(group, null);
+                    if (stopped) {
+                        return stopped;
+                    }
+                }
             }
         }
 
@@ -130,19 +135,20 @@ export class PipelineRun {
         const { segment, totalSegments } = from;
         const { scanner } = group;
         const shardStats = RunStats.create();
-        let batch = new Batch();
-        let recordCount = 0;
+        let batch = this.createBatch();
+        let hasWrittenBatch = false;
 
         for await (const record of scanner.scan(shard, from.cursor ?? undefined)) {
+            batch.countRecord(scanner.sizeOf?.(record) ?? 0);
             await this.runRecord(group, record, batch);
-            recordCount++;
-            if (recordCount % this.flushEvery !== 0) {
+            if (!batch.isFull()) {
                 continue;
             }
 
             await this.flush(group, batch, segment);
             shardStats.addAll(batch.stats);
-            batch = new Batch();
+            batch = this.createBatch();
+            hasWrittenBatch = true;
 
             const cursor = scanner.cursorAfter?.(record) ?? null;
             const stopped = await this.savePlace(group, from.at(cursor));
@@ -151,8 +157,7 @@ export class PipelineRun {
             }
         }
 
-        const isLastBatchWritten = recordCount > 0 && recordCount % this.flushEvery === 0;
-        if (!isLastBatchWritten) {
+        if (!hasWrittenBatch || !batch.isEmpty()) {
             await this.flush(group, batch, segment);
             shardStats.addAll(batch.stats);
         }
@@ -163,6 +168,11 @@ export class PipelineRun {
 
         this.services.logger.info(`[${group.id} shard ${from}] ${shardStats}`);
         return null;
+    }
+
+    private createBatch(): Batch {
+        const { maxBatchBytes = Infinity } = this.options;
+        return new Batch({ records: this.flushEvery, bytes: maxBatchBytes });
     }
 
     private async runRecord(group: MergeGroup, record: unknown, batch: Batch): Promise<void> {

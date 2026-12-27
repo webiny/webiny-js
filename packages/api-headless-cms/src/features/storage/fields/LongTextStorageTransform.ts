@@ -1,16 +1,12 @@
 import { StorageTransform } from "../abstractions/StorageTransform.js";
 import { WebinyError } from "@webiny/error";
 import { StorageCompression } from "../abstractions/StorageCompression.js";
-
-interface StorageValue {
-    compression: string;
-    value: string;
-    isArray?: boolean;
-}
+import { CompressedValue } from "~/domain/contentEntry/CompressedValue.js";
+import type { CompressedData } from "~/domain/contentEntry/CompressedValue.js";
 
 class LongTextStorageTransformImpl implements StorageTransform.Interface<
     string | string[],
-    StorageValue
+    CompressedData
 > {
     public readonly fieldType = "long-text";
 
@@ -21,7 +17,7 @@ class LongTextStorageTransformImpl implements StorageTransform.Interface<
         value: storageValue
     }: StorageTransform.FromStorageParams<
         string | string[],
-        StorageValue
+        CompressedData
     >): StorageTransform.FromStorageResponse<string | string[]> {
         const typeOf = typeof storageValue;
         if (
@@ -38,12 +34,11 @@ class LongTextStorageTransformImpl implements StorageTransform.Interface<
         }
 
         try {
-            const sv = storageValue as unknown as StorageValue;
-            const result = await this.compression.decompress<string>(storageValue);
-            if (!sv.isArray) {
-                return result;
+            const compressed = CompressedValue.parse(storageValue as unknown as CompressedData);
+            if (!compressed) {
+                return await this.compression.decompress<string>(storageValue);
             }
-            return JSON.parse(result);
+            return (await compressed.decompress(this.compression)) as string | string[];
         } catch (ex) {
             console.log("Error while transforming long-text.");
             console.log(ex.message);
@@ -55,23 +50,17 @@ class LongTextStorageTransformImpl implements StorageTransform.Interface<
         value: initialValue
     }: StorageTransform.ToStorageParams<
         string | string[],
-        StorageValue
-    >): StorageTransform.ToStorageResponse<StorageValue> {
-        if (initialValue && (initialValue as unknown as StorageValue).compression) {
-            return initialValue as unknown as StorageValue;
+        CompressedData
+    >): StorageTransform.ToStorageResponse<CompressedData> {
+        const isEmpty = initialValue === null || initialValue === undefined;
+        if (isEmpty || !this.compression.isEnabled()) {
+            return initialValue as unknown as CompressedData;
         }
-        if (!this.compression.isEnabled()) {
-            return initialValue as unknown as StorageValue;
+        if (typeof initialValue === "object" && CompressedValue.parse(initialValue)) {
+            return initialValue as unknown as CompressedData;
         }
-        const isArray = Array.isArray(initialValue);
-        const value = isArray ? JSON.stringify(initialValue) : initialValue;
-        const compressed = await this.compression.compress(value);
-        const stored = compressed as StorageValue;
-
-        if (!isArray) {
-            return stored;
-        }
-        return { ...stored, isArray };
+        const compressed = await CompressedValue.fromText(initialValue, this.compression);
+        return compressed.toStored();
     }
 }
 

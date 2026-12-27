@@ -18,12 +18,9 @@ import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { createConfigurations } from "@webiny/api-headless-cms-utils-os/configurations.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { createTransformer } from "./transformations/index.js";
-import {
-    createEntryLatestKeys,
-    createEntryRevisionKeys,
-    createPartitionKey,
-    createPublishedSortKey
-} from "./keys.js";
+import { createEntryLatestKeys, createEntryRevisionKeys } from "./keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "@webiny/api-headless-cms-ddb/domain/EntrySortKey.js";
 
 class DdbEsUnpublishEntryImpl implements UnpublishEntryStorageOperation.Interface {
     constructor(
@@ -64,10 +61,7 @@ class DdbEsUnpublishEntryImpl implements UnpublishEntryStorageOperation.Interfac
             ids: [entry.id]
         });
 
-        const partitionKey = createPartitionKey({
-            id: entry.id,
-            tenant
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, entry.id).toString();
 
         const entryRevisionKeys = createEntryRevisionKeys(entry, tenant);
 
@@ -81,7 +75,7 @@ class DdbEsUnpublishEntryImpl implements UnpublishEntryStorageOperation.Interfac
             delete: [
                 {
                     PK: partitionKey,
-                    SK: createPublishedSortKey()
+                    SK: EntrySortKey.published().toString()
                 }
             ]
         });
@@ -90,7 +84,7 @@ class DdbEsUnpublishEntryImpl implements UnpublishEntryStorageOperation.Interfac
             delete: [
                 {
                     PK: partitionKey,
-                    SK: createPublishedSortKey()
+                    SK: EntrySortKey.published().toString()
                 }
             ]
         });

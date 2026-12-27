@@ -440,6 +440,17 @@ describe("PipelineRunner — batches", () => {
         await expect(batchSizes(1, 0)).rejects.toThrow(/flushEvery/);
     });
 
+    it("writes a batch earlier once its records are as large as `maxBatchBytes`", async () => {
+        const { runner, scanner, processor, createBuilder } = createRunnerSetup(
+            createRecords("a", "a", "large", "a", "a", "a", "a")
+        );
+        Object.assign(scanner, { sizeOf: ({ type }: { type: string }) => (type === "a" ? 1 : 9) });
+        runner.register(createBuilder("p").build());
+        await runner.run({ flushEvery: 3, maxBatchBytes: 2 });
+
+        expect(processor.executed.map(commands => commands.size())).toEqual([2, 1, 2, 2]);
+    });
+
     it("flushes the record logs with every batch", async () => {
         const { runner, droppedLog, transferredLog, createBuilder } = createRunnerSetup(
             createRecords("a", "a", "a")

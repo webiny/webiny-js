@@ -15,7 +15,7 @@ export interface PipelineConfig<
     readonly processors: readonly Processor.Interface<any, any>[];
     readonly filters: readonly Filter<TRecord>[];
     readonly transformers: readonly Transformer.Interface<TContext>[];
-    readonly beforeHooks: readonly Hook.Interface[];
+    readonly beforeHooks: readonly Hook.BeforeInterface[];
     readonly afterHooks: readonly Hook.Interface[];
     readonly blackhole?: boolean;
 }
@@ -42,7 +42,7 @@ export class Pipeline<
         return this.config.processors;
     }
 
-    public get beforeHooks(): readonly Hook.Interface[] {
+    public get beforeHooks(): readonly Hook.BeforeInterface[] {
         return this.config.beforeHooks;
     }
 

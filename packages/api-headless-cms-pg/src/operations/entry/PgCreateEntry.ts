@@ -9,7 +9,7 @@ import type {
     CmsEntryValues,
     CmsModel
 } from "@webiny/api-headless-cms/types/index.js";
-import { entryToRow } from "~/features/entries/entryRow.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 
 class PgCreateEntryImpl implements CreateEntryStorageOperation.Interface {
     public constructor(
@@ -34,7 +34,11 @@ class PgCreateEntryImpl implements CreateEntryStorageOperation.Interface {
 
         await this.knex.client.transaction(async trx => {
             await trx(entries).insert(
-                entryToRow(storageEntry, this.storageModelProvider.getModel(model), tenant)
+                EntryRow.fromEntry(
+                    storageEntry,
+                    this.storageModelProvider.getModel(model),
+                    tenant
+                ).toColumns()
             );
             await this.indexer.syncEntries(trx, model, [storageEntry.entryId]);
         });

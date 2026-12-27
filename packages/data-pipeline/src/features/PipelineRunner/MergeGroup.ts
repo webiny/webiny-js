@@ -21,7 +21,7 @@ export class MergeGroup {
         return Array.from(new Set(processors));
     }
 
-    public get beforeHooks(): Hook.Interface[] {
+    public get beforeHooks(): Hook.BeforeInterface[] {
         const hooks = this.pipelines.flatMap(pipeline => pipeline.beforeHooks);
         return Array.from(new Set(hooks));
     }

@@ -38,7 +38,7 @@ import { getView } from "./views.js";
 import { readsIx } from "~/features/indexMode/indexMode.js";
 import { createNullToken } from "./tokens.js";
 import { readValueCounts } from "./valueCounts.js";
-import { rowToEntry } from "~/features/entries/entryRow.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 import { modelRef, modelRows, whereTextIn } from "~/features/entries/entryQueries.js";
 
 const MAX_LIST_LIMIT = 1000000;
@@ -320,7 +320,7 @@ class EntrySearchImpl implements Abstraction.Interface {
                     { id }
                 );
             }
-            const entry = rowToEntry<T>(row, model);
+            const entry = EntryRow.toEntry<T>(row, model);
             for (const field of model.fields) {
                 (entry.values as Record<string, unknown>)[field.fieldId] = await fromStorage(
                     field,

@@ -16,7 +16,8 @@ import {
 import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { createTransformer } from "./transformations/index.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
-import { createLatestSortKey, createPartitionKey, createPublishedSortKey } from "./keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "@webiny/api-headless-cms-ddb/domain/EntrySortKey.js";
 import {
     isDeletedEntryMetaField,
     pickEntryMetaFields
@@ -55,10 +56,7 @@ class DdbEsMoveToBinImpl implements MoveToBinStorageOperation.Interface {
 
         const { entry, storageEntry } = transformer.transformEntryKeys();
 
-        const partitionKey = createPartitionKey({
-            id: entry.id,
-            tenant
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, entry.id).toString();
 
         /**
          * First we need to fetch all the records in the regular DynamoDB table.
@@ -70,8 +68,8 @@ class DdbEsMoveToBinImpl implements MoveToBinStorageOperation.Interface {
             }
         };
 
-        const latestSortKey = createLatestSortKey();
-        const publishedSortKey = createPublishedSortKey();
+        const latestSortKey = EntrySortKey.latest().toString();
+        const publishedSortKey = EntrySortKey.published().toString();
         const records = await this.entity.queryAll(queryAllParams);
 
         /**

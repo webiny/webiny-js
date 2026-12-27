@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { RecordDisposition } from "~/domain/pipeline/RecordDisposition.js";
 
-interface IDroppedRecordLog {
+export interface IDroppedRecordLog {
     add(
         record: unknown,
         disposition: RecordDisposition.Blackholed | RecordDisposition.Unmatched
