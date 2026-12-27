@@ -132,6 +132,7 @@ export class PlanetScaleTenantStorage {
         public readonly id: string,
         public readonly label: string,
         public readonly retired: boolean,
+        public readonly isDefault: boolean,
         public readonly database: PlanetScaleConfig
     ) {}
 
@@ -153,6 +154,7 @@ export class PlanetScaleTenantStorage {
             params.id,
             params.label,
             params.retired === true,
+            params.default === true,
             PlanetScaleConfig.fromParams(params)
         );
     }
@@ -167,7 +169,7 @@ export class PlanetScaleTenantStorage {
         appSecretArn: pulumi.Input<string>,
         migratorSecretArn: pulumi.Input<string>
     ): TenantStorageEntry {
-        return {
+        const entry: TenantStorageEntry = {
             id: this.id,
             label: this.label,
             retired: this.retired,
@@ -177,5 +179,9 @@ export class PlanetScaleTenantStorage {
                 ...this.database.toSchemaSetupEnv(migratorSecretArn)
             }
         };
+        if (this.isDefault) {
+            entry.default = true;
+        }
+        return entry;
     }
 }

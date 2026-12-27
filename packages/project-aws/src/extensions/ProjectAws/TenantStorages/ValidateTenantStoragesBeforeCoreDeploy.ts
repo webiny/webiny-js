@@ -68,8 +68,8 @@ const assertRolePoliciesSize = (storages: TenantStorage[]): void => {
 
 /**
  * Before `deploy core`: prints the deploy's storages, so the config's storages can be read at a
- * glance (`Storages: default = DynamoDB + OpenSearch (root); pg-eu = Aurora Postgres "Postgres EU"`),
- * and stops the deploy when an extra storage can't be deployed:
+ * glance (`Storages: default = DynamoDB + OpenSearch (root); pg-eu = Aurora Postgres "Postgres EU"`, or
+ * `Storages: main = Aurora Postgres "Main" (default, root)` without a main storage), and stops the deploy when an extra storage can't be deployed:
  *
  * - an id that isn't a lowercase slug, is `default` (a main storage's), is another storage's (of any kind, Aurora or
  *   external), or is too long for its AWS resources' names;
@@ -79,7 +79,8 @@ const assertRolePoliciesSize = (storages: TenantStorage[]): void => {
  *   reads their passwords (10,240 characters) can hold: AWS would refuse the API deploy later, after
  *   the clusters were created, with a message that doesn't say why.
  *
- * OpenSearch is allowed: only the default storage runs on it. Rendered by `ProjectAws`, so it sees
+ * OpenSearch and blue-green deployments, which are DynamoDB-only, are allowed next to a DynamoDB main
+ * storage: only the default storage runs on it. With a storage marked `default`, both are refused. Rendered by `ProjectAws`, so it sees
  * every declaration.
  */
 export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDeploy.Interface {
@@ -98,9 +99,10 @@ export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDep
             tenantStorages: storages
         });
 
-        this.ui.info(
-            declaredStorages.describe(DefaultStorage.fromProjectConfig(projectConfig).family)
-        );
+        const defaultStorage = DefaultStorage.fromProjectConfig(projectConfig);
+        const { family, tenantStorage } = defaultStorage;
+        const mainFamily = tenantStorage ? null : family;
+        this.ui.info(declaredStorages.describe(mainFamily));
 
         if (!storages.length) {
             return;
@@ -110,6 +112,9 @@ export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDep
         assertIdLengths(storages);
         assertSecretSize(storages);
         assertRolePoliciesSize(storages);
+        if (tenantStorage) {
+            defaultStorage.assertNoDynamoDbOnlySettings(projectConfig);
+        }
 
         // A network for the clusters the core creates; an external storage's database has its own.
         const clusters = storages.filter(storage => storage.ownsCluster());

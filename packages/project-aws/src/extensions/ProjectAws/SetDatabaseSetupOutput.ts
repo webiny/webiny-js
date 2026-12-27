@@ -7,7 +7,9 @@ import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
  * Records the default storage in the core stack's output: its database setup (`databaseSetup`),
  * and its family and component (`defaultStorageFamily`, `defaultStorageComponent`), which the next
  * core or API deploy compares with the config (`EnsurePostgresSetupUnchanged`,
- * `EnsureDynamoDbPresetUnchanged`, `WarnOnDefaultStorageChange`).
+ * `EnsureDynamoDbPresetUnchanged`, `WarnOnDefaultStorageChange`). A tenant storage marked with
+ * `default` is recorded as such in the `storages` output too (`AddTenantStorages`), which
+ * `EnsureDefaultStorageUnchanged` compares.
  */
 class SetDatabaseSetupOutputImpl implements CorePulumi.Interface {
     constructor(private getProjectConfigService: GetProjectConfigService.Interface) {}

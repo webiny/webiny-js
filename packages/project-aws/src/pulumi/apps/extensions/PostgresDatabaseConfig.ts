@@ -6,12 +6,13 @@ import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/Exte
 import { type IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import { WEB_FUNCTION_RDS_CA_CERTS } from "~/extensions/Postgres/rdsCaBundle.js";
 import { AuroraPostgresConfig } from "./AuroraPostgresConfig.js";
+import { DefaultStorage } from "./DefaultStorage.js";
 import { ExternalPostgresConfig } from "./ExternalPostgresConfig.js";
 
 export type PostgresConfig = AuroraPostgresConfig | ExternalPostgresConfig;
 
 /**
- * The Postgres database the API runs on, with its defaults filled in: the Aurora cluster
+ * The Postgres main storage the API runs on, with its defaults filled in: the Aurora cluster
  * `<Infra.Core.AuroraPostgres />` renders (`AuroraPostgresConfig`), or a database the project
  * connects to but Webiny doesn't create (`ExternalPostgresConfig`).
  *
@@ -61,6 +62,30 @@ export abstract class PostgresDatabaseConfig {
         }
 
         return undefined;
+    }
+
+    /**
+     * The database the web function's pool and concurrency are sized for: the project's Postgres
+     * main storage, or the tenant storage marked with `default`, as the main storage of its kind
+     * would be. Only for that: a tenant storage's connection is in its entry, not in the env.
+     */
+    public static forWebFunction(projectConfig: IProjectConfigModel): PostgresConfig | undefined {
+        const mainStorage = PostgresDatabaseConfig.fromExtension(projectConfig);
+        if (mainStorage) {
+            return mainStorage;
+        }
+
+        const defaultStorage = DefaultStorage.findInProjectConfig(projectConfig)?.tenantStorage;
+        if (!defaultStorage) {
+            return undefined;
+        }
+        if (defaultStorage.cluster) {
+            return AuroraPostgresConfig.fromParams(defaultStorage.cluster);
+        }
+        return new ExternalPostgresConfig({
+            storageFamily: defaultStorage.family,
+            poolSize: defaultStorage.poolSize ?? POSTGRES_DEFAULT_POOL_SIZE
+        });
     }
 
     /**

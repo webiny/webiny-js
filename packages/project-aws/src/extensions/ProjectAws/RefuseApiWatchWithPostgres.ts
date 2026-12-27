@@ -2,12 +2,13 @@ import { ApiBeforeWatch } from "@webiny/project/abstractions/index.js";
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
 import { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
-import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 
 /**
  * Watching the API on AWS replaces the deployed functions with forwarders and runs every request
  * on the developer's machine, with the deployed function's env. With
- * `<Infra.Core.AuroraPostgres />` that env points at Aurora in the VPC's private subnets, which the
+ * `<Infra.Core.AuroraPostgres />`, or a `<Infra.Core.TenantStorage.AuroraPostgres>` marked with
+ * `default`, that env points at Aurora in the VPC's private subnets, which the
  * machine can't reach, so every request would time out. Watch is refused before anything is built
  * or replaced.
  *
@@ -23,8 +24,8 @@ export class RefuseApiWatchWithPostgresImpl implements ApiBeforeWatch.Interface 
 
     async execute() {
         const projectConfig = await this.getProjectConfigService.execute();
-        const postgres = PostgresDatabaseConfig.fromExtension(projectConfig);
-        if (!postgres?.usesCoreCluster()) {
+        const defaultStorage = DefaultStorage.findInProjectConfig(projectConfig);
+        if (!defaultStorage?.usesCoreCluster()) {
             return;
         }
 
@@ -39,7 +40,7 @@ export class RefuseApiWatchWithPostgresImpl implements ApiBeforeWatch.Interface 
                 "subnets, which your machine can't reach. To try your changes, deploy them",
                 "instead by running: %s."
             ].join(" "),
-            "<Infra.Core.AuroraPostgres />",
+            defaultStorage.nameInHint(),
             cmd
         );
     }

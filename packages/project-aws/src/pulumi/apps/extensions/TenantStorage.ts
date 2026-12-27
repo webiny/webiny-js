@@ -8,7 +8,7 @@ import {
 import type { TenantStorageDeclaration } from "@webiny/project/tenantStorages/index.js";
 import type { TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import type { TenantStorageEntry } from "~/pulumi/apps/api/ApiTenantStorages.js";
-import { DefaultStorage } from "./DefaultStorage.js";
+import { AURORA_POSTGRES_FAMILY } from "./storageFamilies.js";
 
 /** How `<Infra.Core.TenantStorage.AuroraPostgres>` is named in errors and in the storages line. */
 export const TENANT_STORAGE_AURORA_POSTGRES = "<Infra.Core.TenantStorage.AuroraPostgres>";
@@ -35,7 +35,7 @@ export type AuroraPostgresTenantStorage = TenantStorage & {
 /** What the storage's record in the core stack's `storages` output holds, besides a cluster's outputs. */
 export type TenantStorageRecord = Pick<
     TenantStorageOutput,
-    "id" | "label" | "retired" | "family" | "component" | "external"
+    "id" | "label" | "retired" | "default" | "family" | "component" | "external"
 >;
 
 /**
@@ -69,8 +69,13 @@ export class TenantStorage implements TenantStorageDeclaration {
         private readonly external: boolean,
         /** Declared Aurora storages only: the cluster the core creates for it. */
         public readonly cluster: AuroraClusterSettings | undefined,
-        /** Declared storages only: marked with `default`. */
-        public readonly isDefault: boolean = false
+        /** Marked with `default`: the project's default storage, in place of a main one. */
+        public readonly isDefault: boolean,
+        /**
+         * Declared external storages only: the web function's connection pool size when this is the
+         * default storage. `undefined`: Webiny's own.
+         */
+        public readonly poolSize: number | undefined = undefined
     ) {}
 
     /** An `<Infra.Core.TenantStorage.AuroraPostgres>`, with its cluster's defaults filled in. */
@@ -81,7 +86,7 @@ export class TenantStorage implements TenantStorageDeclaration {
             params.id,
             params.label,
             params.retired === true,
-            DefaultStorage.AURORA_POSTGRES,
+            AURORA_POSTGRES_FAMILY,
             TENANT_STORAGE_AURORA_POSTGRES,
             false,
             {
@@ -108,7 +113,8 @@ export class TenantStorage implements TenantStorageDeclaration {
             TenantStorage.currentComponent(params.component),
             true,
             undefined,
-            params.default === true
+            params.default === true,
+            params.poolSize
         );
     }
 
@@ -126,10 +132,11 @@ export class TenantStorage implements TenantStorageDeclaration {
             output.id,
             output.label,
             output.retired === true,
-            output.family ?? (external ? component : DefaultStorage.AURORA_POSTGRES),
+            output.family ?? (external ? component : AURORA_POSTGRES_FAMILY),
             component,
             external,
-            undefined
+            undefined,
+            output.default === true
         );
     }
 
@@ -182,13 +189,17 @@ export class TenantStorage implements TenantStorageDeclaration {
 
     /** Its entry in the API's tenant storages' secret, with the connection the API runs it on. */
     public toEntry(connection: TenantStorageEntry["connection"]): TenantStorageEntry {
-        return {
+        const entry: TenantStorageEntry = {
             id: this.id,
             label: this.label,
             retired: this.retired,
             type: "postgres",
             connection
         };
+        if (this.isDefault) {
+            entry.default = true;
+        }
+        return entry;
     }
 
     /**
@@ -196,13 +207,19 @@ export class TenantStorage implements TenantStorageDeclaration {
      * connection outputs go next to it; an external storage is marked `external` and has none.
      */
     public toOutput(): TenantStorageRecord {
-        return {
+        const record: TenantStorageRecord = {
             id: this.id,
             label: this.label,
             retired: this.retired,
             family: this.family,
-            component: this.component,
-            ...(this.external ? { external: true } : {})
+            component: this.component
         };
+        if (this.external) {
+            record.external = true;
+        }
+        if (this.isDefault) {
+            record.default = true;
+        }
+        return record;
     }
 }

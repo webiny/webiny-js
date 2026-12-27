@@ -132,6 +132,7 @@ export class SupabaseTenantStorage {
         public readonly id: string,
         public readonly label: string,
         public readonly retired: boolean,
+        public readonly isDefault: boolean,
         public readonly database: SupabaseConfig
     ) {}
 
@@ -149,6 +150,7 @@ export class SupabaseTenantStorage {
             params.id,
             params.label,
             params.retired === true,
+            params.default === true,
             SupabaseConfig.fromParams(params)
         );
     }
@@ -163,7 +165,7 @@ export class SupabaseTenantStorage {
         appSecretArn: pulumi.Input<string>,
         migratorSecretArn: pulumi.Input<string>
     ): TenantStorageEntry {
-        return {
+        const entry: TenantStorageEntry = {
             id: this.id,
             label: this.label,
             retired: this.retired,
@@ -173,5 +175,9 @@ export class SupabaseTenantStorage {
                 ...this.database.toSchemaSetupEnv(migratorSecretArn)
             }
         };
+        if (this.isDefault) {
+            entry.default = true;
+        }
+        return entry;
     }
 }

@@ -39,6 +39,9 @@ const idsOf = (storages: TenantStorage[]): string => {
  * them by hand. The guard says so: in its removal steps, and as a warning when a retired storage is
  * removed in production.
  *
+ * The storage marked with `default` never gets here: `EnsureDefaultStorageUnchanged` refuses to
+ * remove or replace it, retired or not.
+ *
  * Rendered by `ProjectAws`, not by a storage component, so it still runs when the declaration is
  * deleted.
  */

@@ -57,7 +57,7 @@ export const createAdminPulumiApp = async () => {
     });
 
     // `createReactPulumiApp` already adds service manifests: one set, published once (with
-    // `<Infra.Core.AuroraPostgres />`, one invocation of the api's schema setup, with `admin` and
+    // a Postgres default storage, one invocation of the api's schema setup, with `admin` and
     // any manifest an `AdminPulumi` extension adds).
     const app = baseApp;
 

@@ -192,6 +192,15 @@ describe("<Infra.Core.TenantStorage.Supabase>", () => {
             expect(declared).toMatchObject({ id: "s1", default: true });
         });
 
+        it("brings its own pool size when it's the default storage, and none next to one", async () => {
+            const poolSizes = async (element: React.ReactElement) => {
+                const config = await render(element);
+                return config.extensionsByType(ExternalTenantStorage).map(e => e.params.poolSize);
+            };
+            expect(await poolSizes(<TenantStorageSupabase {...S1_PARAMS} default />)).toEqual([8]);
+            expect(await poolSizes(<TenantStorageSupabase {...S1_PARAMS} />)).toEqual([undefined]);
+        });
+
         it("registers its definition and the package's deploy steps, with the Postgres CMS and folders", async () => {
             const config = await renderAwsConfig(<TenantStorageSupabase {...S1_PARAMS} />);
             const types = Object.keys(config);
@@ -320,6 +329,13 @@ describe("<Infra.Core.TenantStorage.Supabase>", () => {
                 // The default storage stays DynamoDB: no Postgres connection of its own.
                 expect(envs[name].WEBINY_PG_HOST, name).toBeUndefined();
             }
+        });
+
+        it("marks its entry with `default` when it's the default storage", async () => {
+            const storages = [SupabaseTenantStorage.fromParams({ ...S1_PARAMS, default: true })];
+            const api = deploy({ default: "dynamodb", storages });
+            api.create();
+            expect(await api.storageEntries()).toEqual([{ ...S1_ENTRY, default: true }]);
         });
 
         it("gives the functions the same env with 1 storage and with 5", async () => {

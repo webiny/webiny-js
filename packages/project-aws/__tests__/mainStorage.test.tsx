@@ -40,12 +40,13 @@ const Supabase = () => (
     />
 );
 
-const TenantStorage = () => (
+const TenantStorage = (props: { default?: boolean; retired?: boolean }) => (
     <ExternalTenantStorage
         id="acme-eu"
         label="Acme EU"
         family="Acme Postgres"
         component="<Infra.Core.TenantStorage.Acme>"
+        {...props}
     />
 );
 
@@ -257,7 +258,7 @@ describe("the main storage of an AWS project", () => {
         });
     });
 
-    /* `default` is refused next to a main storage. Without one, AWS can't deploy it yet. */
+    /* `default` is refused next to a main storage, on two storages, and on a retired one. */
     describe.each(["core", "api"] as const)("deploy %s with a `default` tenant storage", app => {
         const storage = (id: string, extra: { retired?: boolean } = {}) => (
             <ExternalTenantStorage
@@ -316,6 +317,195 @@ describe("the main storage of an AWS project", () => {
             "Your project config declares a main storage and a default tenant storage."
         );
         expect(result.ranPulumi).toBe(false);
+    });
+
+    it("runs Pulumi on a first core deploy with a `default` tenant storage alone", async () => {
+        const config = (
+            <>
+                <TenantStorage default />
+                <ExternalTenantStorage
+                    id="other-us"
+                    label="Other US"
+                    family="Other Postgres"
+                    component="<Infra.Core.TenantStorage.Other>"
+                />
+            </>
+        );
+        expect(await deployCore(config)).toEqual({ ranPulumi: true });
+    });
+
+    it("tells a new project with tenant storages alone that it can mark one with `default`", async () => {
+        const first = await deployCore(<TenantStorage />);
+        const deployed = await deployCore(<TenantStorage />, DEPLOYED_DYNAMO_DB);
+
+        expect(first.message).toContain("mark one <Infra.Core.TenantStorage.*> with `default`");
+        expect(deployed.message).not.toContain("`default`");
+    });
+
+    /* Nothing copies a default storage's data yet, so a deployed project keeps the one it has. */
+    describe.each(["core", "api"] as const)("deploy %s with another default storage", app => {
+        const ACME = "<Infra.Core.TenantStorage.Acme>";
+        const DEPLOYED_ACME = {
+            databaseSetup: "pg",
+            defaultStorageFamily: "Acme Postgres",
+            defaultStorageComponent: ACME,
+            storages: [
+                {
+                    id: "acme-eu",
+                    label: "Acme EU",
+                    retired: false,
+                    family: "Acme Postgres",
+                    component: ACME,
+                    external: true,
+                    default: true
+                },
+                {
+                    id: "other-us",
+                    label: "Other US",
+                    retired: false,
+                    family: "Other Postgres",
+                    component: "<Infra.Core.TenantStorage.Other>",
+                    external: true
+                }
+            ]
+        };
+        const OtherStorage = (props: { id?: string; default?: boolean }) => (
+            <ExternalTenantStorage
+                id={props.id ?? "other-us"}
+                label="Other US"
+                family="Other Postgres"
+                component="<Infra.Core.TenantStorage.Other>"
+                {...(props.default && { default: true })}
+            />
+        );
+
+        const expectRefusal = async (
+            config: React.ReactNode,
+            deployed: Record<string, unknown>,
+            wayBack: string
+        ) => {
+            const result = await deployApp(app, config, deployed);
+
+            expect(result.reason).toBe("Moving the default storage isn't supported yet.");
+            expect(result.message).toContain(`Change your webiny.config.tsx config file back: `);
+            expect(result.message).toContain(`: ${wayBack}.`);
+            // A default storage can't be retired, so nothing may suggest it.
+            expect(result.message).not.toContain("mark it retired");
+            expect(result.ranPulumi).toBe(false);
+            return result.message;
+        };
+
+        it("runs Pulumi while the same storage has `default`", async () => {
+            const config = (
+                <>
+                    <TenantStorage default />
+                    <OtherStorage />
+                </>
+            );
+            expect(await deployApp(app, config, DEPLOYED_ACME)).toEqual({ ranPulumi: true });
+        });
+
+        it.each([
+            ["DynamoDB", DEPLOYED_DYNAMO_DB, "<Infra.Core.DynamoDb />"],
+            [
+                "DynamoDB + OpenSearch",
+                DEPLOYED_DYNAMO_DB_OPENSEARCH,
+                "<Infra.Core.DynamoDb /> and <Infra.Core.OpenSearch enabled />"
+            ],
+            ["Supabase", DEPLOYED_SUPABASE, "<Infra.Core.Supabase />"],
+            ["an unrecorded Postgres", { databaseSetup: "pg" }, "<Infra.Core.AuroraPostgres />"]
+        ])("is refused when %s, a main storage, was the default one", async (_, deployed, line) => {
+            const message = await expectRefusal(
+                <TenantStorage default />,
+                deployed,
+                `remove \`default\` from storage "acme-eu", and add ${line}`
+            );
+            expect(message).toContain(
+                'Your config makes tenant storage "acme-eu" (Acme Postgres) the default storage.'
+            );
+        });
+
+        it("is refused when `default` moves to another tenant storage", async () => {
+            const message = await expectRefusal(
+                <>
+                    <TenantStorage />
+                    <OtherStorage default />
+                </>,
+                DEPLOYED_ACME,
+                'remove `default` from storage "other-us", and put `default` back on storage "acme-eu"'
+            );
+            expect(message).toContain(
+                'deployed with tenant storage "acme-eu" (Acme Postgres) as its default storage'
+            );
+        });
+
+        it("is refused when `default` is cleared", async () => {
+            const message = await expectRefusal(
+                <>
+                    <TenantStorage />
+                    <OtherStorage />
+                </>,
+                DEPLOYED_ACME,
+                'put `default` back on storage "acme-eu"'
+            );
+            expect(message).toContain("Your config has no default storage.");
+        });
+
+        it("is refused when a main storage takes its place", async () => {
+            await expectRefusal(
+                <>
+                    <DynamoDb />
+                    <TenantStorage />
+                    <OtherStorage />
+                </>,
+                DEPLOYED_ACME,
+                'remove <Infra.Core.DynamoDb />, and put `default` back on storage "acme-eu"'
+            );
+            await expectRefusal(
+                <>
+                    <Supabase />
+                    <TenantStorage />
+                    <OtherStorage />
+                </>,
+                DEPLOYED_ACME,
+                'remove <Infra.Core.Supabase />, and put `default` back on storage "acme-eu"'
+            );
+        });
+
+        it("is refused when the default storage is removed, saying how to declare it again", async () => {
+            await expectRefusal(
+                <OtherStorage />,
+                DEPLOYED_ACME,
+                `declare storage "acme-eu" with ${ACME} again, marked with \`default\``
+            );
+        });
+
+        it("is refused when the default storage is retired", async () => {
+            await expectRefusal(
+                <>
+                    <TenantStorage retired />
+                    <OtherStorage />
+                </>,
+                DEPLOYED_ACME,
+                'put `default` back on storage "acme-eu" in place of `retired`'
+            );
+            const both = await deployApp(app, <TenantStorage default retired />, DEPLOYED_ACME);
+            expect(both.message).toContain("so it can't be retired");
+            expect(both.ranPulumi).toBe(false);
+        });
+
+        it("is refused when the default storage is swapped for another kind under its id", async () => {
+            const message = await expectRefusal(
+                <>
+                    <OtherStorage id="acme-eu" default />
+                </>,
+                DEPLOYED_ACME,
+                `declare storage "acme-eu" with ${ACME} again, marked with \`default\``
+            );
+            expect(message).toContain(
+                'Your config makes tenant storage "acme-eu" (Other Postgres) the default storage.'
+            );
+        });
     });
 
     /* DynamoDB and DynamoDB + OpenSearch are two presets, chosen at the first deploy. */

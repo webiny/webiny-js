@@ -5,6 +5,7 @@ import { ExternalTenantStorage } from "@webiny/project-extensions-aws/extensions
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
 import {
+    SUPABASE_DEFAULT_POOL_SIZE,
     SUPABASE_STORAGE_FAMILY,
     SUPABASE_TENANT_STORAGE_COMPONENT,
     SUPABASE_TENANT_STORAGE_EXTENSION_TYPE,
@@ -19,9 +20,10 @@ import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
  * An extra storage tenants can be placed on, in a Supabase database: a project of its own, or a
  * schema of its own in a project another storage uses (`schema`, default `webiny`). Only tenants
  * whose `settings.storage` names its `id` run on it; root and every other tenant stay on the default
- * storage, whichever it is: DynamoDB, DynamoDB + OpenSearch, `<Infra.Core.AuroraPostgres />` or
- * `<Infra.Core.Supabase />` on AWS; SQLite, Postgres, PGlite or `<Infra.Core.Supabase />` in a
- * standalone project. Webiny creates no database and needs no VPC for it. The same component, with
+ * storage: this one when it's marked with `default`, else the main storage, whichever it is
+ * (DynamoDB, DynamoDB + OpenSearch, `<Infra.Core.AuroraPostgres />` or `<Infra.Core.Supabase />` on
+ * AWS; SQLite, Postgres, PGlite or `<Infra.Core.Supabase />` in a standalone project), or another
+ * tenant storage marked so. Webiny creates no database and needs no VPC for it. The same component, with
  * the same params, in AWS and standalone projects.
  *
  * It connects as `<Infra.Core.Supabase />` does, with a role pair of its own: the API through the
@@ -70,6 +72,7 @@ export const TenantStorageSupabase = defineExtension({
                             // empty object in the config, which the schema refuses.
                             {...(params.retired !== undefined && { retired: params.retired })}
                             {...(params.default !== undefined && { default: params.default })}
+                            {...(params.default && { poolSize: SUPABASE_DEFAULT_POOL_SIZE })}
                             family={SUPABASE_STORAGE_FAMILY}
                             component={SUPABASE_TENANT_STORAGE_COMPONENT}
                         />

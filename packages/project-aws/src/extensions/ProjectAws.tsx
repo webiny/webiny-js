@@ -56,11 +56,14 @@ export const ProjectAws = () => {
             <AdminBeforeWatch src={p("ProjectAws/EnsureApiDeployedBeforeAdminWatch.js")} />
             <ApiBeforeDeploy src={p("ProjectAws/EnsureCoreDeployedBeforeApiDeploy.js")} />
             {/*
-             * The core's main storage checks, for `deploy api` on its own: it would otherwise put an API
+             * The core's default storage checks, for `deploy api` on its own: it would otherwise put an API
              * for one database on a core deployed with another. Keep the same checks, in the same order,
              * as the core's below: the order decides whose message wins.
              */}
             <ApiBeforeDeploy src={p("ProjectAws/RefuseSecondMainStorageBeforeApiDeploy.js")} />
+            <ApiBeforeDeploy
+                src={p("ProjectAws/EnsureDefaultStorageUnchangedBeforeApiDeploy.js")}
+            />
             <ApiBeforeDeploy src={p("ProjectAws/EnsurePostgresSetupUnchangedBeforeApiDeploy.js")} />
             <ApiBeforeDeploy src={p("ProjectAws/EnsureMainStorageDeclaredBeforeApiDeploy.js")} />
             <ApiBeforeDeploy
@@ -68,6 +71,8 @@ export const ProjectAws = () => {
             />
             <CoreBeforeDeploy src={p("ProjectAws/ValidateProductionPulumiState.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/RefuseSecondMainStorage.js")} />
+            {/* Before the checks that say to retire a storage or to destroy the project. */}
+            <CoreBeforeDeploy src={p("ProjectAws/EnsureDefaultStorageUnchanged.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/EnsurePostgresSetupUnchanged.js")} />
             {/* After the refusal above: a Postgres core that lost its line is told to put it back. */}
             <CoreBeforeDeploy src={p("ProjectAws/EnsureMainStorageDeclared.js")} />

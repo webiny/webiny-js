@@ -17,7 +17,7 @@ export interface ICoreOutput {
     fileManagerBucketId: string;
     fileManagerBucketArn: string;
     /*
-     * The core's DynamoDB tables. Absent with `<Infra.Core.AuroraPostgres />`: the core creates
+     * The core's DynamoDB tables. Absent with a Postgres default storage: the core creates
      * none. The types stay non-optional so existing `CorePulumi` / `ApiPulumi` code keeps
      * compiling.
      */
@@ -52,7 +52,7 @@ export interface ICoreOutput {
     pgUser: string | undefined;
     pgSecretArn: string | undefined;
     /*
-     * Set with `<Infra.Core.AuroraPostgres />`: the core's service manifests (`core`, and any a
+     * Set with a Postgres default storage: the core's service manifests (`core`, and any a
      * `CorePulumi` extension adds). The core deploys before the api's schema-setup function exists,
      * so the api deploy stores them in the database.
      */
@@ -87,6 +87,8 @@ export interface TenantStorageOutput extends PostgresOutputs {
     id: string;
     label: string;
     retired: boolean;
+    /** Marked with `default`: the project's default storage. Absent on every other storage. */
+    default?: boolean;
     /** Its family, e.g. "Aurora Postgres"; absent on a core deployed before it was recorded. */
     family?: string;
     /** The component that declared it; absent on a core deployed before it was recorded. */
