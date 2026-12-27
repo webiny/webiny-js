@@ -7,6 +7,7 @@ export * from "./jsonContentType.js";
 export * from "./processRequestBody.js";
 export * from "./createResolverDecorator.js";
 export * from "./ResolverDecoration.js";
+export * from "./ParsedSdl.js";
 export * from "./engine/index.js";
 export * from "./graphql/staticSchemaKey.js";
 

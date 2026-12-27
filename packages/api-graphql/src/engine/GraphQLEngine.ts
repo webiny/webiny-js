@@ -9,6 +9,7 @@ import { createSchemaCacheKey } from "./createSchemaCacheKey.js";
 import { GraphQLSchemaComposer } from "~/features/GraphQLSchemaBuilder/abstractions.js";
 import { ResolverDecoration } from "~/ResolverDecoration.js";
 import { createRequestBody } from "~/createRequestBody.js";
+import { ParsedSdl } from "~/ParsedSdl.js";
 import type { IGraphQLSchemaComposer } from "~/features/GraphQLSchemaBuilder/abstractions.js";
 import type { IGraphQLSchema } from "~/graphql/abstractions.public.js";
 import type { GraphQLRequestBody } from "~/types.js";
@@ -27,16 +28,20 @@ const buildStaticSchema = (schemaConfig: IGraphQLSchema): GraphQLSchema => {
     const typeDefs = `type Query\ntype Mutation\n${schemaConfig.typeDefs ?? ""}`;
     const resolvers = mergeResolvers([schemaConfig.resolvers ?? {}]);
 
-    return makeExecutableSchema({
+    const parsedSdl = ParsedSdl.fromEnvironment();
+    const schema = makeExecutableSchema({
         typeDefs,
         resolvers: resolverDecoration.decorateResolvers(resolvers),
         assumeValidSDL: true,
+        noLocation: parsedSdl.noLocation,
         inheritResolversFromInterfaces: true,
         // The schema built from typeDefs above is new and nothing else holds it, so resolvers go
         // onto it directly. Without this, graphql-tools rebuilds the whole schema to attach them,
         // which was about half of the schema build on a cold Lambda.
         updateResolversInPlace: true
     });
+
+    return parsedSdl.dropFrom(schema);
 };
 
 const composeAndBuild = async (composer: IGraphQLSchemaComposer): Promise<GraphQLSchema> => {
