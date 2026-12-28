@@ -1,5 +1,5 @@
 export interface PackageSchedulerParams {
-    packages: string[];
+    buildOrder: string[];
     dependencies: Record<string, string[]>;
     concurrency: number;
     build: (name: string, onBuilt: () => void) => Promise<void>;
@@ -27,7 +27,7 @@ export class PackageScheduler {
     }
 
     async run(): Promise<PackageSchedulerResult> {
-        const waiting = new Set(this.params.packages);
+        const waiting = new Set(this.params.buildOrder);
         const built = new Set<string>();
         let running = 0;
         const failures: PackageFailure[] = [];
@@ -59,8 +59,9 @@ export class PackageScheduler {
                 try {
                     await this.params.build(name, onBuilt);
                     built.add(name);
-                } catch (error) {
-                    failures.push({ name, error: error as Error });
+                } catch (err) {
+                    const error = err as Error;
+                    failures.push({ name, error });
                 }
 
                 running--;
@@ -91,7 +92,10 @@ export class PackageScheduler {
     }
 
     private collectDependencies() {
-        const position = new Map(this.params.packages.map((name, index) => [name, index]));
+        const position = new Map<string, number>();
+        for (const [index, name] of this.params.buildOrder.entries()) {
+            position.set(name, index);
+        }
 
         for (const [name, index] of position) {
             const found = new Set<string>();
@@ -122,11 +126,11 @@ export class PackageScheduler {
     }
 
     private collectChainLengths() {
-        for (const name of this.params.packages) {
+        for (const name of this.params.buildOrder) {
             this.chainLength.set(name, 1);
         }
 
-        for (const name of this.params.packages.toReversed()) {
+        for (const name of this.params.buildOrder.toReversed()) {
             const length = this.chainLength.get(name)! + 1;
             for (const dependency of this.waitsFor.get(name)!) {
                 const current = this.chainLength.get(dependency)!;

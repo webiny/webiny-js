@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { serializeError } from "serialize-error";
-import { saveToCache } from "./saveToCache.ts";
+import { PackageCache } from "./PackageCache.ts";
 
 // Runs in plain Node, because loading `tsx` takes longer than building a small package.
 
@@ -33,7 +33,7 @@ const getConfigPath = () => {
     return path.join(process.cwd(), "webiny.config.ts");
 };
 
-const { buildOverrides, safeReplace, cache } = JSON.parse(process.argv[2]);
+const { buildOverrides, safeReplace, cachePaths } = JSON.parse(process.argv[2]);
 
 try {
     const configPath = getConfigPath();
@@ -44,7 +44,8 @@ try {
 
     await send({ type: "built" });
 
-    await saveToCache(cache);
+    const cache = new PackageCache(cachePaths);
+    await cache.save();
 
     await send({ type: "done" });
     process.exit(0);

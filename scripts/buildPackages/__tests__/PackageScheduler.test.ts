@@ -11,7 +11,7 @@ describe("PackageScheduler", () => {
         const slow = Promise.withResolvers<void>();
 
         const scheduler = new PackageScheduler({
-            packages: ["fast", "slow", "app"],
+            buildOrder: ["fast", "slow", "app"],
             dependencies: { fast: [], slow: [], app: ["fast"] },
             concurrency: 4,
             build: async name => {
@@ -30,15 +30,19 @@ describe("PackageScheduler", () => {
 
         expect(skipped).toEqual([]);
         expect(failures).toEqual([]);
-        expect(events.indexOf("start app")).toBeGreaterThan(events.indexOf("end fast"));
-        expect(events.indexOf("start app")).toBeLessThan(events.indexOf("end slow"));
+        const appStart = events.indexOf("start app");
+        const fastEnd = events.indexOf("end fast");
+        const slowEnd = events.indexOf("end slow");
+
+        expect(appStart).toBeGreaterThan(fastEnd);
+        expect(appStart).toBeLessThan(slowEnd);
     });
 
     it("starts dependents on `onBuilt`, before the build resolves", async () => {
         const app = Promise.withResolvers<void>();
 
         const scheduler = new PackageScheduler({
-            packages: ["lib", "app"],
+            buildOrder: ["lib", "app"],
             dependencies: { lib: [], app: ["lib"] },
             concurrency: 2,
             build: async (name, onBuilt) => {
@@ -61,7 +65,7 @@ describe("PackageScheduler", () => {
         const events: string[] = [];
 
         const scheduler = new PackageScheduler({
-            packages: ["lib", "app"],
+            buildOrder: ["lib", "app"],
             dependencies: { lib: [], notBuilt: ["lib"], app: ["notBuilt"] },
             concurrency: 2,
             build: async name => {
@@ -82,7 +86,7 @@ describe("PackageScheduler", () => {
         let mostRunning = 0;
 
         const scheduler = new PackageScheduler({
-            packages: ["leaf1", "leaf2", "base", "middle", "top"],
+            buildOrder: ["leaf1", "leaf2", "base", "middle", "top"],
             dependencies: { leaf1: [], leaf2: [], base: [], middle: ["base"], top: ["middle"] },
             concurrency: 1,
             build: async name => {
@@ -97,14 +101,14 @@ describe("PackageScheduler", () => {
         await scheduler.run();
 
         expect(mostRunning).toBe(1);
-        expect(started.slice(0, 2)).toEqual(["base", "middle"]);
+        expect(started).toEqual(["base", "middle", "leaf1", "leaf2", "top"]);
     });
 
     it("finishes when packages depend on each other", async () => {
         const started: string[] = [];
 
         const scheduler = new PackageScheduler({
-            packages: ["a", "b"],
+            buildOrder: ["a", "b"],
             dependencies: { a: ["b"], b: ["a"] },
             concurrency: 2,
             build: async name => {
@@ -124,7 +128,7 @@ describe("PackageScheduler", () => {
         const error = new Error("failed");
 
         const scheduler = new PackageScheduler({
-            packages: ["broken", "app", "other"],
+            buildOrder: ["broken", "app", "other"],
             dependencies: { broken: [], app: ["broken"], other: [] },
             concurrency: 1,
             build: async name => {
