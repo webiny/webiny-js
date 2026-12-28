@@ -16,6 +16,7 @@ import { TENANT_MANAGER_DECLARATIONS } from "./declarations/tenantManager.js";
 import { FILE_MANAGER_DECLARATIONS } from "./declarations/fileManager.js";
 import { LANGUAGES_DECLARATIONS } from "./declarations/languages.js";
 import { TASKS_DECLARATIONS } from "./declarations/tasks.js";
+import { NAVIGATION_MENUS_DECLARATIONS } from "./declarations/navigationMenus.js";
 
 export const SDK_GLOBAL_DECLARATION = `
 ${COMMON_DECLARATIONS}
@@ -29,6 +30,8 @@ ${FILE_MANAGER_DECLARATIONS}
 ${LANGUAGES_DECLARATIONS}
 
 ${TASKS_DECLARATIONS}
+
+${NAVIGATION_MENUS_DECLARATIONS}
 
 // ============================================================================
 // MAIN SDK INTERFACE
@@ -49,6 +52,9 @@ interface SdkWebiny {
 
     /** Tasks operations: trigger, abort, list tasks and logs. */
     readonly tasks: SdkTasks;
+
+    /** Navigation menus operations: get a built menu as a flat list or a tree. */
+    readonly navigationMenus: SdkNavigationMenus;
 }
 
 declare const sdk: SdkWebiny;
