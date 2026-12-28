@@ -1,4 +1,5 @@
 import { OpenSearchQueryBuilderOperator } from "../abstractions/OpenSearchQueryBuilderOperator.js";
+import { rangePath } from "./rangePath.js";
 
 class BetweenImpl implements OpenSearchQueryBuilderOperator.Interface {
     public getOperator(): string {
@@ -9,7 +10,7 @@ class BetweenImpl implements OpenSearchQueryBuilderOperator.Interface {
         query: OpenSearchQueryBuilderOperator.Query,
         params: OpenSearchQueryBuilderOperator.Params
     ): void {
-        const { value, path, name } = params;
+        const { value, name } = params;
         if (Array.isArray(value) === false) {
             throw new Error(
                 `You cannot filter field path "${name}" with between query and not send an array of values.`
@@ -22,7 +23,7 @@ class BetweenImpl implements OpenSearchQueryBuilderOperator.Interface {
         const [gte, lte] = value;
         query.filter.push({
             range: {
-                [path]: {
+                [rangePath(params)]: {
                     lte,
                     gte
                 }

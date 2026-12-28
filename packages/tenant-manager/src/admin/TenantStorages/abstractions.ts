@@ -4,7 +4,6 @@ import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     TenantNotAuthorizedError,
-    TenantStoragesDisabledError,
     TenantStoragesNotFoundError
 } from "~/admin/domain/errors.js";
 
@@ -43,13 +42,12 @@ export namespace TenantStoragesGateway {
 export interface ITenantStoragesRepositoryErrors {
     notFound: TenantStoragesNotFoundError;
     notAuthorized: TenantNotAuthorizedError;
-    storagesDisabled: TenantStoragesDisabledError;
     domain: DomainError;
 }
 
 type RepositoryError = ITenantStoragesRepositoryErrors[keyof ITenantStoragesRepositoryErrors];
 
-/** The storages, loaded once and shared by the Storage column and installing a tenant. */
+/** The storages, loaded once and shared by the Storage column and root's line in the tenant menu. */
 export interface ITenantStoragesRepository {
     getData(): TenantStoragesData | undefined;
     /** Why the last load failed. */
@@ -72,27 +70,36 @@ export namespace TenantStoragesRepository {
 // The Storage column, and root's line in the sidebar's tenant menu
 export interface ITenantStorageListVm {
     loading: boolean;
+    /** Whether the deploy has more than one storage. `false` until the storages load. */
+    hasStorageChoice: boolean;
     /**
-     * Root's storage (always the default one) for the sidebar's tenant menu. `null` unless
-     * `perTenantStorage` is on and root is the current tenant, or until the storages load.
+     * Root's storage (always the default one) for the sidebar's tenant menu. `null` unless there is
+     * a choice of storages and root is the current tenant.
      */
     rootStorageLabel: string | null;
 }
 
+/** What the Storage column knows about a tenant, from its entry. */
+export interface ITenantStorageListTenant {
+    id: string;
+    isInstalled: boolean;
+    storage?: string | null;
+}
+
 export interface ITenantStorageListPresenter {
     vm: ITenantStorageListVm;
-    /** The Storage column: loads the storages. */
+    /** The tenants list: loads the storages, which say whether there is a Storage column. */
     init(): void;
     /**
-     * The sidebar's tenant menu: loads the storages once root's line applies (`perTenantStorage`
-     * on, possibly after the flags arrive, and root the current tenant).
+     * The sidebar's tenant menu: loads the storages when root is the current tenant.
      */
     initRootStorage(currentTenantId: string): void;
     /**
-     * A tenant's storage, from its entry's `extensions.storage`: the storage it was installed on
-     * (install writes it), or the one it will be installed on. None: the default storage.
+     * A tenant's storage, from its entry's `extensions.storage`: the storage it was installed on, or
+     * the one it will be installed on. "Not selected" before install when the entry names none, and
+     * empty when the storage isn't known.
      */
-    labelFor(tenantId: string, storage?: string | null): string;
+    labelFor(tenant: ITenantStorageListTenant): string;
 }
 
 export const TenantStorageListPresenter = createAbstraction<ITenantStorageListPresenter>(
@@ -102,4 +109,5 @@ export const TenantStorageListPresenter = createAbstraction<ITenantStorageListPr
 export namespace TenantStorageListPresenter {
     export type Interface = ITenantStorageListPresenter;
     export type ViewModel = ITenantStorageListVm;
+    export type Tenant = ITenantStorageListTenant;
 }

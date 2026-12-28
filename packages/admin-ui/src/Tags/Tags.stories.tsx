@@ -12,7 +12,7 @@ const meta: Meta<typeof Tags> = {
         onValueRemove: { action: "onValueRemove" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {

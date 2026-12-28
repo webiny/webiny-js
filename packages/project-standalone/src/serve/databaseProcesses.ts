@@ -5,11 +5,12 @@ import { createPgliteProcess, PglitePorts } from "./spawnPglite.js";
 import { applyPgliteConnection } from "./applyPgliteConnection.js";
 
 export interface DatabaseProcesses {
-    /** One PGlite process per `<Infra.Pglite>` and `<Infra.TenantStorage.Pglite>`. */
+    /** One PGlite process per `<Infra.Core.Pglite>` and `<Infra.Core.TenantStorage.Pglite>`. */
     specs: IServerProcessSpec[];
     /**
      * Resolves once every database accepts connections, with the api's environment set for them:
-     * the default PGlite's `WEBINY_PG_PORT`, and `WEBINY_TENANT_STORAGES` for the extra storages.
+     * the default PGlite's whole `WEBINY_PG_*` connection, and `WEBINY_TENANT_STORAGES` for the
+     * extra storages.
      * The api is spawned after it, with the environment as it is then.
      */
     ready: Promise<void>;
@@ -17,10 +18,10 @@ export interface DatabaseProcesses {
 
 /**
  * The databases `watch` / `serve` run next to the api: the default storage's PGlite
- * (`<Infra.Pglite>`, process `db`) and each extra PGlite storage's (`db:<id>`). Their ports are
- * picked as they start, from one pool, so two never take the same one. Extra Postgres storages
- * (`<Infra.TenantStorage.Postgres>`) run on servers the project runs: nothing starts for them, they
- * only go into `WEBINY_TENANT_STORAGES`.
+ * (`<Infra.Core.Pglite>`, process `db`) and each extra PGlite storage's (`db:<id>`). Their ports
+ * are picked as they start, from one pool, so two never take the same one. Extra Postgres storages
+ * (`<Infra.Core.TenantStorage.Postgres>`) run on servers the project runs: nothing starts for them,
+ * they only go into `WEBINY_TENANT_STORAGES`.
  */
 export const createDatabaseProcesses = (database: StandaloneDatabase): DatabaseProcesses => {
     const pglites = [

@@ -46,7 +46,7 @@ export const getPostgresNetwork = (
 
 /**
  * Adds the Postgres database (`CorePostgres`) to the core app, and the outputs the API app
- * connects with. Rendered by `<Infra.AuroraPostgres />`.
+ * connects with. Rendered by `<Infra.Core.AuroraPostgres />`.
  */
 export class AddCorePostgresImpl implements CorePulumi.Interface {
     constructor(private getProjectConfigService: GetProjectConfigService.Interface) {}

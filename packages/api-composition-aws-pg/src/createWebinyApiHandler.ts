@@ -14,13 +14,19 @@
  * are created at deploy time, by the deployment invoking the API's function with the schema-setup
  * event (`SqlSchemaSetupEvent`), so the API runs schema-managed from the start: it never checks for
  * or creates tables.
+ *
+ * A project with tenant storages only (no main storage) has the same two entry points without the
+ * default connection: `createAwsPgTenantStoragesApiHandler` and its streaming counterpart.
  */
 import { createWebinyApiHandler as createBaseHandler } from "@webiny/api-composition-aws";
 import { createWebinyStreamApiHandler as createBaseStreamHandler } from "@webiny/api-composition-aws";
 import { storageConfig } from "./storageConfig.js";
 import type { CreateAwsPgApiHandlerConfig } from "./storageConfig.js";
 
-export type { CreateAwsPgApiHandlerConfig };
+import { tenantStoragesOnlyConfig } from "./tenantStorages/tenantStoragesOnlyConfig.js";
+import type { CreateAwsPgTenantStoragesApiHandlerConfig } from "./tenantStorages/tenantStoragesOnlyConfig.js";
+
+export type { CreateAwsPgApiHandlerConfig, CreateAwsPgTenantStoragesApiHandlerConfig };
 
 export function createAwsPgApiHandler(config: CreateAwsPgApiHandlerConfig) {
     return createBaseHandler(storageConfig(config));
@@ -32,4 +38,21 @@ export function createAwsPgApiHandler(config: CreateAwsPgApiHandlerConfig) {
  */
 export function createAwsPgStreamApiHandler(config: CreateAwsPgApiHandlerConfig) {
     return createBaseStreamHandler(storageConfig(config));
+}
+
+/**
+ * The buffered handler of an API with tenant storages only: root runs on the one marked with
+ * `default`.
+ */
+export function createAwsPgTenantStoragesApiHandler(
+    config: CreateAwsPgTenantStoragesApiHandlerConfig
+) {
+    return createBaseHandler(tenantStoragesOnlyConfig(config));
+}
+
+/** Its response-streaming counterpart. */
+export function createAwsPgTenantStoragesStreamApiHandler(
+    config: CreateAwsPgTenantStoragesApiHandlerConfig
+) {
+    return createBaseStreamHandler(tenantStoragesOnlyConfig(config));
 }

@@ -7,7 +7,8 @@ import {
 import { AccessControl, CmsContext } from "~/features/shared/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
 import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
-import { FieldNotSearchableError, InvalidWhereConditionError } from "./errors.js";
+import { FieldNotSearchableError } from "./errors.js";
+import { InvalidWhereConditionError } from "~/domain/contentEntry/errors/InvalidWhereConditionError.js";
 import { getSearchableFields } from "~/crud/contentEntry/searchableFields.js";
 import type { CmsEntryUniqueValue, CmsModel } from "~/types/index.js";
 

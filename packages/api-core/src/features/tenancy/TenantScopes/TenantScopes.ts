@@ -76,8 +76,9 @@ class TenantScopesImpl implements Abstraction_.Interface {
         cb: (scope: TenantScope.Interface) => Promise<R>,
         opts: Abstraction_.Options = {}
     ): Promise<R> {
-        const storage = TenantStorageId.forTenant(tenant, opts.storage);
-        // Before anything is built: an undeclared storage never gets a connection.
+        // Before anything is built: a tenant with no storage, or an undeclared one, never gets a
+        // connection.
+        const storage = this.storages.forTenant(tenant, opts.storage);
         const backend = this.getBackend(storage, tenant.id);
         assertTenantEnabled(tenant);
 
@@ -92,7 +93,7 @@ class TenantScopesImpl implements Abstraction_.Interface {
      */
     async withRootTenant<R>(cb: (scope: TenantScope.Interface) => Promise<R>): Promise<R> {
         const tenantId = RootTenantId.VALUE;
-        const storage = TenantStorageId.DEFAULT;
+        const storage = TenantStorageId.from(this.storages.getDefault().id);
         const backend = this.getBackend(storage, tenantId);
 
         const key = `${tenantId}::${storage.toString()}`;

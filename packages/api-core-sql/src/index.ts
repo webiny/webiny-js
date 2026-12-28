@@ -39,9 +39,13 @@ export {
 } from "./storage/sqlTenantStorage.js";
 export type {
     CreateSqlTenantStorageBackendParams,
-    RegisterSqlStorageParts,
-    SqlStorageIdentityParams
+    RegisterSqlStorageParts
 } from "./storage/sqlTenantStorage.js";
+export { SqlStorages } from "./storage/SqlStorages.js";
+export type { SqlStoragesParams } from "./storage/SqlStorages.js";
+export { SqlStorageContents } from "./storage/SqlStorageContents.js";
+export { SqlStorageIdentity } from "./storage/SqlStorageIdentity.js";
+export type { SqlStorageIdentityParams } from "./storage/SqlStorageIdentity.js";
 export { isPostgresScope, isSqlScope } from "./scopeStorage/index.js";
 export * from "./connectionErrors/index.js";
 export { SqlServiceManifestLoader, SqlServiceManifestWriter } from "./serviceDiscovery/index.js";

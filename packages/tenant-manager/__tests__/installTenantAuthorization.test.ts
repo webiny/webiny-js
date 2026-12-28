@@ -4,7 +4,7 @@ import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/exports/api/security.js";
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
-import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
+import { TenantStoragesImpl } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/abstractions.js";
 import { CreateAndInstallTenantUseCase } from "~/api/features/CreateAndInstallTenant/abstractions.js";
@@ -79,14 +79,8 @@ describe("Tenant manager: installing a tenant", () => {
         container.registerInstance(ResolveIdentityTenantsUseCase, {
             execute: async () => Result.ok([{ id: "root", name: "Root" }])
         } as any);
-        // The deploy's default storage only, and the storage picker off.
-        container.registerInstance(Tenancy.TenantStorages, {
-            get: (id: string) =>
-                id === "default" ? { id, label: "Default", retired: false } : undefined
-        } as any);
-        container.registerInstance(FeatureFlags, {
-            get: () => ({ isEnabled: () => false })
-        } as any);
+        // The deploy's default storage only: there is no storage to pick.
+        container.registerInstance(Tenancy.TenantStorages, new TenantStoragesImpl([]));
         container.register(TenantAccessImpl);
         container.register(CreateAndInstallTenantUseCaseImpl);
 

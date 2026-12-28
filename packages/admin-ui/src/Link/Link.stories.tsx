@@ -168,34 +168,34 @@ export const Documentation: Story = {
             description:
                 "The URL or path the link points to. If it’s a relative path, you can pass it as-is—it will automatically resolve based on the parent route. For a full URL, be sure to pass the complete address starting with `https://...`",
             control: "text",
-            defaultValue: "#"
+            table: { defaultValue: { summary: "#" } }
         },
         variant: {
             description: "Visual style of the link",
             control: "select",
             options: ["primary", "secondary", "primary-negative", "secondary-negative"],
-            defaultValue: "primary"
+            table: { defaultValue: { summary: "primary" } }
         },
         size: {
             description: "Size of the link text",
             control: "select",
             options: ["inherit", "sm", "md", "lg", "xl"],
-            defaultValue: "inherit"
+            table: { defaultValue: { summary: "inherit" } }
         },
         underline: {
             description: "Whether the link should be underlined by default",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         disabled: {
             description: "Whether the link is disabled",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         children: {
             description: "The content of the link. It can be any valid React node.",
             control: "text",
-            defaultValue: "This is a link"
+            table: { defaultValue: { summary: "This is a link" } }
         }
     }
 };

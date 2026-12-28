@@ -14,7 +14,7 @@
     "./*": "./*"
   },
   "dependencies": {
-    "@redis/client": "^6.3.1",
+    "@redis/client": "^6.4.0",
     "@webiny/api-core": "0.0.0",
     "@webiny/api-websockets-standalone": "0.0.0",
     "@webiny/feature": "0.0.0"
@@ -22,8 +22,8 @@
   "devDependencies": {
     "@webiny/build-tools": "0.0.0",
     "@webiny/di": "^2.0.0",
-    "rimraf": "^6.1.4",
-    "typescript": "^7.0.2",
+    "rimraf": "^6.1.6",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "publishConfig": {

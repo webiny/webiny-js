@@ -28,7 +28,7 @@ const meta: Meta<typeof FilePickerPrimitive> = {
         onRemoveItem: { action: "onRemoveItem" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {

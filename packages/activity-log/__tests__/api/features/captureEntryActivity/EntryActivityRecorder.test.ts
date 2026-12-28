@@ -149,6 +149,18 @@ describe("EntryActivityRecorder private model filter", () => {
         expect(write).not.toHaveBeenCalled();
     });
 
+    it("does not record a model tagged $collaboration:false", async () => {
+        const { recorder, write } = harness();
+
+        await recorder.record({
+            model: model({ modelId: "wbyTenant", tags: ["$hidden:true", "$collaboration:false"] }),
+            entry: entry(),
+            action: "entry.update"
+        });
+
+        expect(write).not.toHaveBeenCalled();
+    });
+
     it("still records a public model, so the filter is not simply off", async () => {
         const { recorder, write } = harness();
 

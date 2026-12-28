@@ -55,6 +55,20 @@ describe("createAwsPgTenantStorages", () => {
         expect(backends[1].label).toBe("Storage aws-b");
     });
 
+    it("makes the storage whose entry has `default` the default one", async () => {
+        const root = new Container();
+        BuildParamsFeature.register(root);
+        await createAwsPgTenantStorages({
+            env: envWith([storage("flag-a"), storage("flag-b", { default: true })])
+        }).register(root);
+
+        const backends = root.resolveAll(TenantStorageBackend);
+        expect(backends.map(backend => [backend.id, backend.isDefault])).toEqual([
+            ["flag-a", false],
+            ["flag-b", true]
+        ]);
+    });
+
     it("gives every storage the function's pool size, unless it sets its own", async () => {
         const connections: Record<string, Knex> = {};
         const root = new Container();

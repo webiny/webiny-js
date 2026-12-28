@@ -17,8 +17,8 @@ import type { TenantStorageEntry } from "@webiny/project-aws/pulumi/apps/api/Api
 import { LAMBDA_SUPABASE_CA } from "./supabaseCa.js";
 
 /**
- * A Supabase database Webiny runs on (the default storage's, `<Infra.Supabase />`, or an extra
- * storage's, `<Infra.TenantStorage.Supabase>`), with its defaults filled in, and how the API
+ * A Supabase database Webiny runs on (the default storage's, `<Infra.Core.Supabase />`, or an extra
+ * storage's, `<Infra.Core.TenantStorage.Supabase>`), with its defaults filled in, and how the API
  * functions connect to it. The two passwords only go into the Secrets Manager secrets the api app
  * creates (`createSupabaseSecrets`); the functions get the secrets' ARNs.
  */
@@ -37,7 +37,7 @@ export class SupabaseConfig {
         public readonly poolSize: number
     ) {}
 
-    /** The project's `<Infra.Supabase />`, or `undefined` when it has none. */
+    /** The project's `<Infra.Core.Supabase />`, or `undefined` when it has none. */
     static fromProjectConfig(projectConfig: IProjectConfigModel): SupabaseConfig | undefined {
         const [extension] = projectConfig.extensionsByType(SUPABASE_EXTENSION_TYPE);
         if (!extension) {
@@ -106,11 +106,11 @@ export class SupabaseConfig {
     }
 
     /**
-     * The settings a standalone server's Postgres connection reads on top of `<Infra.Postgres>`'s:
-     * the schema, the pool size, and the schema setup's own connection (`WEBINY_PG_SETUP_*`, read by
-     * `createPgStorage` in `@webiny/api-storage-pg`), through the session pooler (5432) as
-     * `<migratorRole>.<ref>`. A standalone server has no secrets to read, so the migrator's password
-     * goes into its env, as `<Infra.Postgres>`'s does.
+     * The settings a standalone server's Postgres connection reads on top of
+     * `<Infra.Core.Postgres>`'s: the schema, the pool size, and the schema setup's own connection
+     * (`WEBINY_PG_SETUP_*`, read by `createPgStorage` in `@webiny/api-storage-pg`), through the
+     * session pooler (5432) as `<migratorRole>.<ref>`. A standalone server has no secrets to read,
+     * so the migrator's password goes into its env, as `<Infra.Core.Postgres>`'s does.
      */
     toStandaloneEnv(): Record<string, string> {
         return {
@@ -124,18 +124,19 @@ export class SupabaseConfig {
 }
 
 /**
- * One `<Infra.TenantStorage.Supabase>`: an extra storage tenants can be placed on, in a Supabase
- * database of its own (another project, or another schema of the same project).
+ * One `<Infra.Core.TenantStorage.Supabase>`: an extra storage tenants can be placed on, in a
+ * Supabase database of its own (another project, or another schema of the same project).
  */
 export class SupabaseTenantStorage {
     private constructor(
         public readonly id: string,
         public readonly label: string,
         public readonly retired: boolean,
+        public readonly isDefault: boolean,
         public readonly database: SupabaseConfig
     ) {}
 
-    /** Every `<Infra.TenantStorage.Supabase>` in the config, in the order it declares them. */
+    /** Every `<Infra.Core.TenantStorage.Supabase>` in the config, in the order it declares them. */
     static allFromProjectConfig(projectConfig: IProjectConfigModel): SupabaseTenantStorage[] {
         return projectConfig
             .extensionsByType(SUPABASE_TENANT_STORAGE_EXTENSION_TYPE)
@@ -149,6 +150,7 @@ export class SupabaseTenantStorage {
             params.id,
             params.label,
             params.retired === true,
+            params.default === true,
             SupabaseConfig.fromParams(params)
         );
     }
@@ -163,7 +165,7 @@ export class SupabaseTenantStorage {
         appSecretArn: pulumi.Input<string>,
         migratorSecretArn: pulumi.Input<string>
     ): TenantStorageEntry {
-        return {
+        const entry: TenantStorageEntry = {
             id: this.id,
             label: this.label,
             retired: this.retired,
@@ -173,5 +175,9 @@ export class SupabaseTenantStorage {
                 ...this.database.toSchemaSetupEnv(migratorSecretArn)
             }
         };
+        if (this.isDefault) {
+            entry.default = true;
+        }
+        return entry;
     }
 }

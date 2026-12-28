@@ -2,16 +2,17 @@ import type { Abstraction, Container } from "@webiny/di";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import { type TenantScope, TenantScopes as Abstraction_ } from "./abstractions.js";
 import { NoTenantScopesError, TenantStorageNotConfiguredError } from "./errors.js";
-import { TenantStorageId } from "~/features/tenancy/TenantStorages/TenantStorageId.js";
+import { TenantStorages } from "~/features/tenancy/TenantStorages/abstractions.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/abstractions.js";
 import { assertTenantEnabled } from "~/features/tenancy/TenantContext/errors.js";
 import { GetRootTenantUseCase } from "~/features/tenancy/GetRootTenant/index.js";
 import type { Tenant } from "~/types/tenancy.js";
 
 class ContainerScope implements TenantScope.Interface {
-    public readonly storage = TenantStorageId.DEFAULT.toString();
-
-    constructor(private readonly container: Container) {}
+    constructor(
+        private readonly container: Container,
+        public readonly storage: string
+    ) {}
 
     /** The container's tenant, as its services see it. */
     get tenant(): Tenant {
@@ -43,9 +44,10 @@ class TenantScopesSingleContainerImpl implements Abstraction_.Interface {
 
     constructor(
         container: Container,
-        private readonly getRootTenant: GetRootTenantUseCase.Interface
+        private readonly getRootTenant: GetRootTenantUseCase.Interface,
+        private readonly storages: TenantStorages.Interface
     ) {
-        this.scope = new ContainerScope(container);
+        this.scope = new ContainerScope(container, storages.getDefault().id);
     }
 
     async withTenant<R>(
@@ -54,9 +56,9 @@ class TenantScopesSingleContainerImpl implements Abstraction_.Interface {
         opts: Abstraction_.Options = {}
     ): Promise<R> {
         // The container runs on the default storage only: it was built on it.
-        const storage = TenantStorageId.forTenant(tenant, opts.storage);
-        if (!storage.isDefault()) {
-            throw new TenantStorageNotConfiguredError(storage.toString(), tenant.id);
+        const storage = this.storages.forTenant(tenant, opts.storage).toString();
+        if (!this.storages.isDefault(storage)) {
+            throw new TenantStorageNotConfiguredError(storage, tenant.id);
         }
         assertTenantEnabled(tenant);
 
@@ -89,5 +91,5 @@ class TenantScopesSingleContainerImpl implements Abstraction_.Interface {
 
 export const SingleContainerTenantScopes = Abstraction_.createImplementation({
     implementation: TenantScopesSingleContainerImpl,
-    dependencies: [RequestContainer, GetRootTenantUseCase]
+    dependencies: [RequestContainer, GetRootTenantUseCase, TenantStorages]
 });

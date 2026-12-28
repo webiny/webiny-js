@@ -4,8 +4,6 @@ import type { InputChainRunner } from "@webiny/api-kernel-core";
 import type { Tenant } from "~/types/tenancy.js";
 import type { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 
-export { DEFAULT_TENANT_STORAGE } from "~/features/tenancy/TenantStorages/abstractions.js";
-
 /**
  * One tenant's scope in a request: a container nested in the request container, built for that
  * tenant. Its `TenantContext` holds the tenant, and every service resolved from it (repositories,
@@ -18,8 +16,8 @@ export { DEFAULT_TENANT_STORAGE } from "~/features/tenancy/TenantStorages/abstra
 export interface ITenantScope {
     readonly tenant: Tenant;
     /**
-     * The id of the storage the scope runs on: the tenant's `settings.storage`, or
-     * `DEFAULT_TENANT_STORAGE` (root's, and every tenant's that names none).
+     * The id of the storage the scope runs on: the tenant's `settings.storage`, or the default
+     * storage's for root. Whether it is the default storage: `TenantStorages.isDefault`.
      */
     readonly storage: string;
     resolve<T>(abstraction: Abstraction<T>): T;
@@ -35,8 +33,8 @@ export namespace TenantScope {
 
 export interface ITenantScopesOptions {
     /**
-     * The storage the scope runs on, instead of the tenant's own (`settings.storage`, or the default
-     * storage). A storage the deploy doesn't declare throws `TenantStorageNotConfiguredError`.
+     * The storage the scope runs on, instead of the tenant's own (`settings.storage`). A storage the
+     * deploy doesn't declare throws `TenantStorageNotConfiguredError`.
      */
     storage?: string;
 }
@@ -45,8 +43,9 @@ export interface ITenantScopesOptions {
  * Runs code in a tenant's scope. Scopes are built on first use, one per tenant and storage, and
  * reused while they are cached, so entering one again is cheap.
  *
- * A scope runs on its tenant's storage: the one its `settings.storage` names, or the deploy's default
- * storage when it names none. Root always runs on the default storage. Root is the system's catalog:
+ * A scope runs on its tenant's storage: the one its `settings.storage` names. Root always runs on the
+ * default storage. A tenant whose record names no storage throws `TenantStorageNotRecordedError`,
+ * unless the deploy has a main storage, where such tenants are. Root is the system's catalog:
  * every tenant's record and the global key-value store are root's data, so a scope on another
  * storage reaches them through root's scope.
  *

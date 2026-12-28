@@ -47,10 +47,10 @@ import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
  *   deploy steps (`SupabaseHooks`): its deploy check, its Pulumi (the secrets, every API function's
  *   connection, and the schema setup's own role and connection), Supabase's root CA into the api
  *   bundles, and the same CA for `webiny watch api`;
- * - in a standalone project, `SupabaseStandalone`: `<Infra.Postgres>` with the transaction pooler's
- *   connection, the schema setup's own, and the same refusal as the AWS deploy check before the
- *   server is watched or built;
- * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.AuroraPostgres />` does.
+ * - in a standalone project, `SupabaseStandalone`: `<Infra.Core.Postgres>` with the transaction
+ *   pooler's connection, the schema setup's own, and the same refusal as the AWS deploy check
+ *   before the server is watched or built;
+ * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.Core.AuroraPostgres />` does.
  * - in both, `SupabaseConnectionType`: the storage's `SqlConnectionType/<storage id>` build param
  *   names the `supabase` connection type, and an API extension registers it with Webiny's
  *   Supavisor error handler, so its connections ask only Supabase's handlers.

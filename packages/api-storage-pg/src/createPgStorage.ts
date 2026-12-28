@@ -13,11 +13,11 @@ import {
     SqlSchemaSetupRunner,
     type SqlStorage,
     SqlStorageConnection,
+    SqlStorageIdentity,
     type SqlStorageIdentityParams
 } from "@webiny/api-core-sql";
 import {
     createDefaultTenantStorageBackend,
-    TenantStorageId,
     type TenantStorageBackend
 } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WebsocketsSqlFeature } from "@webiny/api-websockets-sql";
@@ -45,9 +45,9 @@ export interface CreatePgStorageParams extends SqlStorageIdentityParams {
     /**
      * Opens the connection the storage's schema setup runs on when whoever runs the setup hands it
      * none (the standalone server at start; the AWS schema-setup event brings its own). The setup
-     * destroys it when it's done. Default, for the default storage: a connection with the
+     * destroys it when it's done. Default, for a main storage: a connection with the
      * `WEBINY_PG_SETUP_*` settings (`readPgSchemaSetupEnv`) when any of them is set; otherwise, and
-     * for an extra storage, the setup runs on `knex`. An extra storage's comes from its entry in
+     * for a tenant storage, the setup runs on `knex`. A tenant storage's comes from its entry in
      * `WEBINY_TENANT_STORAGES` (`createPgTenantStorages`).
      */
     setupKnex?: () => Knex;
@@ -57,14 +57,14 @@ export interface CreatePgStorageParams extends SqlStorageIdentityParams {
      * it first checks that the schema exists and is the session's `current_schema()`
      * (`assertSetupSchema`), so tables never land elsewhere. A caller that hands its own connection
      * checks it itself, as the AWS schema setup does. `null`: no check, as on a local Postgres that
-     * names no schema. Default, for the default storage: `WEBINY_PG_SCHEMA`; for an extra storage:
-     * none (its entry's, from `createPgTenantStorages`).
+     * names no schema. Default, for a main storage: `WEBINY_PG_SCHEMA`; for a tenant storage: none
+     * (its entry's, from `createPgTenantStorages`).
      */
     schema?: PgSchema | null;
 }
 
 /*
- * The default storage's setup connection from the `WEBINY_PG_SETUP_*` settings, read when the storage
+ * A main storage's setup connection from the `WEBINY_PG_SETUP_*` settings, read when the storage
  * is built, as its own connection's settings were: none when they aren't set.
  */
 const setupConnectionFromEnv = (): (() => Knex) | undefined => {
@@ -80,7 +80,7 @@ const REQUIRED_MODULES = [
     {
         name: "cms",
         message:
-            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Postgres />, <Infra.Pglite /> or <Infra.AuroraPostgres />."
+            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Core.Postgres />, <Infra.Core.Pglite /> or <Infra.Core.AuroraPostgres />."
     }
 ];
 
@@ -191,30 +191,29 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
 
 class PgStorage implements SqlStorage {
     public readonly id: string;
+    public readonly isDefault: boolean;
     public readonly knex: Knex;
-    private readonly storageId: TenantStorageId;
+    private readonly identity: SqlStorageIdentity;
     public readonly tableNamePrefix?: string;
-    private readonly label: string;
-    private readonly retired: boolean;
     private readonly state: SchemaState;
     private readonly openSetupKnex: (() => Knex) | undefined;
     private readonly schema: PgSchema | null;
 
     public constructor(params: CreatePgStorageParams) {
-        this.storageId = TenantStorageId.from(params.id);
-        this.id = this.storageId.toString();
-        this.label = params.label ?? PG_STORAGE_LABEL;
-        this.retired = params.retired === true;
+        this.identity = SqlStorageIdentity.from(params, PG_STORAGE_LABEL);
+        this.id = this.identity.id;
+        this.isDefault = this.identity.isDefault;
         this.knex = params.knex;
         this.tableNamePrefix = params.tableNamePrefix;
         this.state = { managed: params.schemaManaged === true };
-        // The `WEBINY_PG_SETUP_*` settings are the default storage's: an extra one has its own env.
+        // The `WEBINY_PG_*` settings are the main storage's: a tenant storage has its own, also when
+        // it is the default one.
         this.openSetupKnex =
-            params.setupKnex ?? (this.storageId.isDefault() ? setupConnectionFromEnv() : undefined);
+            params.setupKnex ?? (this.identity.isMain ? setupConnectionFromEnv() : undefined);
         this.schema =
             params.schema !== undefined
                 ? params.schema
-                : this.storageId.isDefault()
+                : this.identity.isMain
                   ? PgSchema.parse(process.env.WEBINY_PG_SCHEMA)
                   : null;
     }
@@ -232,7 +231,7 @@ class PgStorage implements SqlStorage {
                 setPgConnectionErrorHandlers(this.knex, { storage: this.id, handlers });
             }
         });
-        if (this.storageId.isDefault()) {
+        if (this.isDefault) {
             this.registerAsDefault(container);
             return;
         }
@@ -259,7 +258,11 @@ class PgStorage implements SqlStorage {
         container.registerInstance(RequestStorage, PgRequestStorage);
         registerTenantStorageBackend(
             container,
-            createDefaultTenantStorageBackend({ type: PG_STORAGE_TYPE, label: this.label })
+            createDefaultTenantStorageBackend({
+                id: this.identity.declaredId,
+                type: PG_STORAGE_TYPE,
+                label: this.identity.label
+            })
         );
         container.registerInstance(
             SqlSchemaSetupRunner,
@@ -304,9 +307,9 @@ class PgStorage implements SqlStorage {
     private backendOn(knex: Knex, schemaManaged: () => boolean): TenantStorageBackend.Interface {
         return createSqlTenantStorageBackend({
             id: this.id,
-            label: this.label,
+            label: this.identity.label,
             type: PG_STORAGE_TYPE,
-            retired: this.retired,
+            retired: this.identity.retired,
             connection: {
                 knex,
                 dialect: PG_DIALECT,
@@ -320,10 +323,11 @@ class PgStorage implements SqlStorage {
 
 /**
  * The Postgres SQL storage of the Webiny API, shared by every transport that runs it on Postgres
- * (the standalone server and AWS Lambda): SQL core, websockets and audit logs. It is the deploy's
- * default storage, or, with an `id`, an extra storage that only the tenants naming it in
- * `settings.storage` run on (see `SqlStorage.register`). Generic: it holds no
- * CMS and no ACO. Those are modules the project adds with its extensions (`<HeadlessCmsPg />`,
+ * (the standalone server and AWS Lambda): SQL core, websockets and audit logs. It is the project's
+ * main storage, or, with an `id`, a tenant storage that the tenants naming it in `settings.storage`
+ * run on. A main storage is the deploy's default storage, and so is a tenant storage with `isDefault`:
+ * it registers what a main one does, on its own settings (see `SqlStorage.register`). Generic: it
+ * holds no CMS and no ACO. Those are modules the project adds with its extensions (`<HeadlessCmsPg />`,
  * `<AcoPg />`), which run on what the storage registers: the connection, the table prefix and the
  * schema-managed setting. Without the CMS module, its schema setup fails, naming it.
  *

@@ -1,5 +1,4 @@
 import { Result } from "@webiny/feature/api";
-import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import {
     RootTenantId,
@@ -7,9 +6,7 @@ import {
     TenantStorages
 } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
-import { TenantStoragesDisabledError } from "~/api/domain/errors.js";
 import { TenantStorageLabel } from "~/shared/TenantStorageLabel.js";
-import { PER_TENANT_STORAGE_FLAG } from "~/shared/constants.js";
 import {
     ListTenantStoragesUseCase as UseCaseAbstraction,
     type TenantStoragesDto
@@ -17,17 +14,12 @@ import {
 
 class ListTenantStoragesUseCase implements UseCaseAbstraction.Interface {
     constructor(
-        private featureFlags: FeatureFlags.Interface,
         private tenantAccess: TenantAccess.Interface,
         private tenantContext: TenantContext.Interface,
         private tenantStorages: TenantStorages.Interface
     ) {}
 
     async execute(): Promise<Result<TenantStoragesDto, UseCaseAbstraction.Error>> {
-        if (!this.featureFlags.get().isEnabled(PER_TENANT_STORAGE_FLAG)) {
-            return Result.fail(new TenantStoragesDisabledError());
-        }
-
         const access = await this.tenantAccess.canCreate();
         if (access.isFail()) {
             return Result.fail(access.error);
@@ -36,8 +28,8 @@ class ListTenantStoragesUseCase implements UseCaseAbstraction.Interface {
             return Result.fail(new NotAuthorizedError());
         }
 
-        // Each tenant's storage is on its entry (`extensions.storage`, mirrored on install), so the
-        // tenants aren't listed here: the list pages through the entries.
+        // Each tenant's storage is on its entry (`extensions.storage`), so the tenants aren't
+        // listed here: the list pages through the entries.
         const storages = this.tenantStorages.list().map(storage => ({
             id: storage.id,
             label: TenantStorageLabel.from(storage).toString(),
@@ -52,5 +44,5 @@ class ListTenantStoragesUseCase implements UseCaseAbstraction.Interface {
 
 export default UseCaseAbstraction.createImplementation({
     implementation: ListTenantStoragesUseCase,
-    dependencies: [FeatureFlags, TenantAccess, TenantContext, TenantStorages]
+    dependencies: [TenantAccess, TenantContext, TenantStorages]
 });

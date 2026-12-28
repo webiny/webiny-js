@@ -1,4 +1,4 @@
-import { readTenantStoragesEnv } from "@webiny/api-storage-pg";
+import { TenantStorageEnv } from "@webiny/api-storage-pg";
 import { TENANT_STORAGES_ENV } from "@webiny/api-storage-pg";
 import type { TenantStorageEnvEntry } from "@webiny/api-storage-pg";
 import { readSecretString } from "~/connection/readSecretString.js";
@@ -13,7 +13,7 @@ type Env = Record<string, string | undefined>;
 export const readTenantStorages = async (env: Env): Promise<TenantStorageEnvEntry[]> => {
     const secretArn = env.WEBINY_TENANT_STORAGES_SECRET_ARN;
     if (env[TENANT_STORAGES_ENV] || !secretArn) {
-        return readTenantStoragesEnv(env);
+        return TenantStorageEnv.parse(env[TENANT_STORAGES_ENV]).entries;
     }
 
     const versionId = env.WEBINY_TENANT_STORAGES_SECRET_VERSION;
@@ -21,5 +21,5 @@ export const readTenantStorages = async (env: Env): Promise<TenantStorageEnvEntr
     if (!list) {
         throw new Error(`The tenant storages' secret ${secretArn} is empty.`);
     }
-    return readTenantStoragesEnv({ [TENANT_STORAGES_ENV]: list });
+    return TenantStorageEnv.parse(list).entries;
 };

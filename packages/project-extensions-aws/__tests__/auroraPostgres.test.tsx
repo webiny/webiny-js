@@ -40,7 +40,7 @@ const ClusterParamsOnly = defineExtension({
     render: () => null
 });
 
-describe("<Infra.AuroraPostgres />", () => {
+describe("<Infra.Core.AuroraPostgres />", () => {
     const originalHostingType = process.env.WEBINY_HOSTING_TYPE;
     let unregister: () => void;
 

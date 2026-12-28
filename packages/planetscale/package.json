@@ -8,7 +8,7 @@
     ".": "./index.js",
     "./*": "./*"
   },
-  "description": "Run the Webiny API on a PlanetScale Postgres database: <Infra.PlanetScale />, in AWS and standalone projects.",
+  "description": "Run the Webiny API on a PlanetScale Postgres database: <Infra.Core.PlanetScale />, in AWS and standalone projects.",
   "author": "Webiny Ltd.",
   "repository": {
     "type": "git",
@@ -26,8 +26,8 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
-    "@pulumi/aws": "^7.55.0",
-    "@pulumi/pulumi": "^3.278.0",
+    "@pulumi/aws": "^7.58.0",
+    "@pulumi/pulumi": "^3.283.0",
     "@webiny/project-aws": "0.0.0",
     "@webiny/pulumi": "0.0.0"
   },
@@ -46,9 +46,9 @@
     }
   },
   "devDependencies": {
-    "@pulumi/aws": "^7.55.0",
-    "@pulumi/pulumi": "^3.278.0",
-    "@types/react": "19.3.0",
+    "@pulumi/aws": "^7.58.0",
+    "@pulumi/pulumi": "^3.283.0",
+    "@types/react": "19.3.4",
     "@webiny/api-core": "0.0.0",
     "@webiny/build-tools": "0.0.0",
     "@webiny/di": "^2.0.0",
@@ -57,8 +57,8 @@
     "@webiny/project-standalone": "0.0.0",
     "@webiny/pulumi": "0.0.0",
     "@webiny/supabase": "0.0.0",
-    "rimraf": "^6.1.4",
-    "typescript": "^7.0.2",
+    "rimraf": "^6.1.6",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "publishConfig": {

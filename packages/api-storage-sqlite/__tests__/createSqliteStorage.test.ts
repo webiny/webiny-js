@@ -17,6 +17,7 @@ import {
     type ISqlSchemaSetupRequest
 } from "@webiny/api-core-sql";
 import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { FlpStorageOperations } from "@webiny/api-aco/features/folder/shared/abstractions.js";
@@ -218,6 +219,7 @@ describe("createSqliteStorage", () => {
             const root = new Container();
             createSqliteStorage({ knex: main }).register(root);
             createSqliteStorage({ knex: extra, id: "lite-2" }).register(root);
+            root.register(TenantStorages).inSingletonScope();
 
             // The default storage's connection stays the root's.
             expect(root.resolve(KnexClient).client).toBe(main);

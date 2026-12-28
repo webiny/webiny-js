@@ -6,9 +6,9 @@ import {
     UiService
 } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
+import { MainStorages } from "@webiny/project/mainStorage/index.js";
 import {
-    assertTenantStorageIds,
-    formatStoragesLine,
+    DeclaredStorages,
     type TenantStorageDeclaration
 } from "@webiny/project/tenantStorages/index.js";
 import { getDeclaredTenantStorages } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
@@ -68,18 +68,19 @@ const assertRolePoliciesSize = (storages: TenantStorage[]): void => {
 
 /**
  * Before `deploy core`: prints the deploy's storages, so the config's storages can be read at a
- * glance (`Storages: default = DynamoDB + OpenSearch (root); pg-eu = Aurora Postgres "Postgres EU"`),
- * and stops the deploy when an extra storage can't be deployed:
+ * glance (`Storages: default = DynamoDB + OpenSearch (root); pg-eu = Aurora Postgres "Postgres EU"`, or
+ * `Storages: main = Aurora Postgres "Main" (default, root)` without a main storage), and stops the deploy when an extra storage can't be deployed:
  *
- * - an id that isn't a lowercase slug, is `default`, is another storage's (of any kind, Aurora or
+ * - an id that isn't a lowercase slug, is `default` (a main storage's), is another storage's (of any kind, Aurora or
  *   external), or is too long for its AWS resources' names;
- * - for a `<Infra.TenantStorage.AuroraPostgres>`, no network for its cluster: no VPC, or an
+ * - for a `<Infra.Core.TenantStorage.AuroraPostgres>`, no network for its cluster: no VPC, or an
  *   existing VPC without `postgresVpcConfig`;
  * - more storages than the secret with their connections (64 KB) or the policies of the role that
  *   reads their passwords (10,240 characters) can hold: AWS would refuse the API deploy later, after
  *   the clusters were created, with a message that doesn't say why.
  *
- * OpenSearch is allowed: only the default storage runs on it. Rendered by `ProjectAws`, so it sees
+ * OpenSearch and blue-green deployments, which are DynamoDB-only, are allowed next to a DynamoDB main
+ * storage: only the default storage runs on it. With a storage marked `default`, both are refused. Rendered by `ProjectAws`, so it sees
  * every declaration.
  */
 export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDeploy.Interface {
@@ -93,22 +94,27 @@ export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDep
     async execute() {
         const projectConfig = await this.getProjectConfigService.execute();
         const storages = getDeclaredTenantStorages(projectConfig);
+        const declaredStorages = DeclaredStorages.from({
+            mainStorages: MainStorages.fromProjectConfig(projectConfig),
+            tenantStorages: storages
+        });
 
-        this.ui.info(
-            formatStoragesLine({
-                defaultFamily: DefaultStorage.fromProjectConfig(projectConfig).family,
-                storages
-            })
-        );
+        const defaultStorage = DefaultStorage.fromProjectConfig(projectConfig);
+        const { family, tenantStorage } = defaultStorage;
+        const mainFamily = tenantStorage ? null : family;
+        this.ui.info(declaredStorages.describe(mainFamily));
 
         if (!storages.length) {
             return;
         }
 
-        assertTenantStorageIds(storages);
+        declaredStorages.assertIds();
         assertIdLengths(storages);
         assertSecretSize(storages);
         assertRolePoliciesSize(storages);
+        if (tenantStorage) {
+            defaultStorage.assertNoDynamoDbOnlySettings(projectConfig);
+        }
 
         // A network for the clusters the core creates; an external storage's database has its own.
         const clusters = storages.filter(storage => storage.ownsCluster());

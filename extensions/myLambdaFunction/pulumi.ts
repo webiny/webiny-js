@@ -2,6 +2,7 @@ import { ApiPulumi } from "webiny/infra/api";
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import path from "path";
+import { LAMBDA_RUNTIME } from "@webiny/project-aws/pulumi/index.js";
 
 class MyApiPulumiHandlerImpl implements ApiPulumi.Interface {
     execute(app: any) {
@@ -11,7 +12,7 @@ class MyApiPulumiHandlerImpl implements ApiPulumi.Interface {
             name: "myLambdaFunction",
             config: {
                 description: "My custom Lambda function created using Pulumi",
-                runtime: "nodejs24.x",
+                runtime: LAMBDA_RUNTIME,
                 handler: "handler.handler",
                 // role: role.output.arn,
                 timeout: 30,

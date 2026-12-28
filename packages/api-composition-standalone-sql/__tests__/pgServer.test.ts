@@ -140,9 +140,9 @@ const tablesLike = async (knex: any, suffix: string): Promise<string[]> => {
 };
 
 /**
- * The full standalone server on the Postgres storage, as `<Infra.Pglite>` and `<Infra.Postgres>`
- * build it, with the CMS and ACO modules `<HeadlessCmsPg />` and `<AcoPg />` add: the schema is set
- * up at start, then the server runs schema-managed.
+ * The full standalone server on the Postgres storage, as `<Infra.Core.Pglite>` and
+ * `<Infra.Core.Postgres>` build it, with the CMS and ACO modules `<HeadlessCmsPg />` and
+ * `<AcoPg />` add: the schema is set up at start, then the server runs schema-managed.
  */
 describe("api-composition-standalone-sql — full server on Postgres", () => {
     it("creates its schema at start, then installs and serves CMS requests with no DDL", async () => {
@@ -233,7 +233,7 @@ describe("api-composition-standalone-sql — full server on Postgres", () => {
 
     it("refuses to start without the CMS module, naming the database components that bring it", async () => {
         await expect(createPgServer({ extensions: [acoPg] })).rejects.toThrow(
-            "Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Postgres />, <Infra.Pglite /> or <Infra.AuroraPostgres />."
+            "Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Core.Postgres />, <Infra.Core.Pglite /> or <Infra.Core.AuroraPostgres />."
         );
     });
 

@@ -35,4 +35,42 @@ describe("content model create validation test", () => {
             `The Singular API Name value "badSingular" is not valid`
         );
     });
+
+    it("should refuse to save a model with the fields title and title_not", async () => {
+        const createField = (fieldId: string) => ({
+            id: fieldId,
+            fieldId,
+            storageId: `text@${fieldId}`,
+            type: "text",
+            label: fieldId
+        });
+        const [createResponse] = await manager.createContentModelMutation({
+            data: {
+                name: "Article",
+                modelId: "article",
+                singularApiName: "Article",
+                pluralApiName: "Articles",
+                group: contentModelGroup.slug,
+                fields: [createField("title")],
+                layout: [["title"]]
+            }
+        });
+        expect(createResponse.data.createContentModel.error).toBeNull();
+
+        const [updateResponse] = await manager.updateContentModelMutation({
+            modelId: "article",
+            data: {
+                fields: [createField("title"), createField("title_not")],
+                layout: [["title"], ["title_not"]]
+            }
+        });
+
+        const { data, error } = updateResponse.data.updateContentModel;
+        expect(data).toBeNull();
+        expect(error.code).toBe("Cms/Model/ValidationError");
+
+        const [getResponse] = await manager.getContentModelQuery({ modelId: "article" });
+        const savedFields = getResponse.data.getContentModel.data.fields;
+        expect(savedFields.map((field: { fieldId: string }) => field.fieldId)).toEqual(["title"]);
+    });
 });

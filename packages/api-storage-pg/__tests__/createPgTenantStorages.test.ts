@@ -61,6 +61,76 @@ describe("createPgTenantStorages", () => {
         await Promise.all(storages.map(storage => storage.knex.destroy()));
     });
 
+    it("makes the storage whose entry has `default` the default one", async () => {
+        const { connect } = recordConnections();
+        const storages = createPgTenantStorages({
+            ids: ["main", "eu"],
+            defaultId: "main",
+            env: envWith([
+                entry("main", {}, { default: true }),
+                entry("eu", {}, { default: false })
+            ]),
+            connect
+        });
+        expect(storages.map(storage => [storage.id, storage.isDefault])).toEqual([
+            ["main", true],
+            ["eu", false]
+        ]);
+
+        const container = new Container();
+        storages.forEach(storage => storage.register(container));
+        const backends = container.resolveAll(TenantStorageBackend);
+        expect(backends.map(backend => [backend.id, backend.isDefault])).toEqual([
+            ["main", true],
+            ["eu", false]
+        ]);
+
+        await Promise.all(storages.map(storage => storage.knex.destroy()));
+    });
+
+    it.each([
+        ["marks another storage", "main", ["eu"], 'built with storage "main"', 'marks "eu"'],
+        ["marks no storage", "main", [], 'built with storage "main"', "marks none"],
+        [
+            "marks two storages",
+            "main",
+            ["main", "eu"],
+            'built with storage "main"',
+            'marks "main", "eu"'
+        ],
+        [
+            "marks a storage, and the build has a main one",
+            undefined,
+            ["eu"],
+            "built with the main storage",
+            'marks "eu"'
+        ]
+    ])("stops the API when the env %s", (_, defaultId, marked, built, env) => {
+        const { connections, connect } = recordConnections();
+        const start = () =>
+            createPgTenantStorages({
+                ids: ["main", "eu"],
+                defaultId,
+                env: envWith(
+                    ["main", "eu"].map(id => entry(id, {}, { default: marked.includes(id) }))
+                ),
+                connect
+            });
+        expect(start).toThrow(built);
+        expect(start).toThrow(`${TENANT_STORAGES_ENV} ${env} with \`default\``);
+        // Nothing connects before the two agree.
+        expect(connections).toEqual([]);
+    });
+
+    it("refuses a `default` that isn't a boolean", () => {
+        expect(() =>
+            createPgTenantStorages({
+                ids: ["main"],
+                env: envWith([entry("main", {}, { default: "true" })])
+            })
+        ).toThrow(`${TENANT_STORAGES_ENV}[0] must have`);
+    });
+
     it("builds none when nothing is declared", () => {
         expect(createPgTenantStorages({ ids: [], env: {} })).toEqual([]);
     });

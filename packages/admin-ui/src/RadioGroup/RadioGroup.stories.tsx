@@ -8,7 +8,7 @@ const meta: Meta<typeof RadioGroup> = {
     argTypes: {
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {

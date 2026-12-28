@@ -24,7 +24,7 @@ export const Extensions = () => {
                 passwords filled in. Set the branch's PgBouncer `max_db_connections` to 15 on the
                 dashboard or with `pscale branch resize`. Then set the four variables below, for
                 example in `.env`, which git ignores. */}
-            <Infra.PlanetScale
+            <Infra.Core.PlanetScale
                 host={process.env.PLANETSCALE_HOST || ""}
                 branchId={process.env.PLANETSCALE_BRANCH_ID || ""}
                 appPassword={process.env.PLANETSCALE_APP_PASSWORD || ""}

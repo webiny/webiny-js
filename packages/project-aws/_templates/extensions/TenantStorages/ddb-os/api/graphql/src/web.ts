@@ -1,7 +1,7 @@
 /**
  * Entry of the Lambda web function, built unless the project sets
  * `<Infra.Api.WebFunction enabled={false} />`: the DynamoDB + OpenSearch default storage, with the Postgres
- * storages tenants can be placed on (`<Infra.TenantStorage.AuroraPostgres>`).
+ * storages tenants can be placed on (`<Infra.Core.TenantStorage.AuroraPostgres>`).
  *
  * Unlike `index.ts`, importing this module starts an HTTP server, so it is a separate entry and a
  * separate bundle (`build-web/`), never part of `handler.mjs`. The web function serves the HTTP routes;

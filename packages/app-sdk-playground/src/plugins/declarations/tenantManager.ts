@@ -7,6 +7,12 @@ interface SdkCreateTenantInput {
     name: string;
     /** Tenant description. */
     description?: string;
+    /** The Tenant model's extension fields. */
+    extensions?: {
+        /** ID of the storage to install the tenant on. Needed when the project has more than one. */
+        storage?: string;
+        [field: string]: unknown;
+    };
 }
 
 interface SdkCreateTenantParams {

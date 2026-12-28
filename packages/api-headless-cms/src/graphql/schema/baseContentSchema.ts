@@ -1,18 +1,6 @@
-import {
-    AnyScalar,
-    DateScalar,
-    DateTimeScalar,
-    DateTimeZScalar,
-    JsonScalar,
-    LongScalar,
-    NumberScalar,
-    RefInputScalar,
-    TimeScalar,
-    IconScalar
-} from "@webiny/api-graphql/builtInTypes/index.js";
 import type { ICmsGraphQLSchemaPlugin } from "~/plugins/index.js";
 import { createCmsGraphQLSchemaPlugin } from "~/plugins/index.js";
-import { RevisionIdScalar } from "~/graphql/scalars/RevisionId.js";
+import { webinyScalars } from "~/graphql/scalars/webinyScalars.js";
 
 export const createBaseContentSchema = (): ICmsGraphQLSchemaPlugin => {
     const plugin = createCmsGraphQLSchemaPlugin({
@@ -41,17 +29,7 @@ export const createBaseContentSchema = (): ICmsGraphQLSchemaPlugin => {
             }
         `,
         resolvers: {
-            RevisionId: RevisionIdScalar,
-            JSON: JsonScalar,
-            Long: LongScalar,
-            RefInput: RefInputScalar,
-            Number: NumberScalar,
-            Any: AnyScalar,
-            DateTime: DateTimeScalar,
-            DateTimeZ: DateTimeZScalar,
-            Date: DateScalar,
-            Time: TimeScalar,
-            Icon: IconScalar,
+            ...webinyScalars,
             Mutation: {
                 _empty: () => "_empty"
             }

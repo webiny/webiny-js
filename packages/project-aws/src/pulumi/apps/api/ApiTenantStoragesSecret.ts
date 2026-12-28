@@ -16,8 +16,8 @@ export type ApiTenantStoragesSecret = PulumiAppModule<typeof ApiTenantStoragesSe
 /*
  * The extra storages' connections, in one Secrets Manager secret: Lambda allows 4 KB for all of a
  * function's env, which a few storages would fill. The value is a JSON list of
- * `{ id, label, retired, type, connection }`, as `createAwsPgTenantStorages` reads it, with no
- * password in it. It starts with the core's clusters, retired ones included; external storages'
+ * `{ id, label, retired, default, type, connection }`, as `createAwsPgTenantStorages` reads it,
+ * with no password in it. It starts with the core's clusters, retired ones included; external storages'
  * providers add theirs (`addTenantStorageEntries`).
  *
  * The functions get the version too, so a changed list changes their env: no warm function keeps

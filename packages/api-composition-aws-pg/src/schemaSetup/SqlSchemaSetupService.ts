@@ -1,6 +1,6 @@
 import { assertSetupSchema } from "@webiny/api-storage-pg";
 import { ApiRequestRegistration } from "@webiny/api-composition-core";
-import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { SqlSchemaSetupRunner, SqlServiceManifestWriter, TableManager } from "@webiny/api-core-sql";
 import { SqlSchemaSetupConnection, SqlSchemaSetupService } from "./abstractions.js";
 import { waitForApiConnection } from "./waitForApiConnection.js";
@@ -42,11 +42,6 @@ const readMsSetting = (name: string, defaultMs: number): number => {
     return ms;
 };
 
-/** A storage's id as the setup's lines name it: none for the default storage. */
-const isDefaultStorage = (storage: string | undefined): boolean => {
-    return TenantStorageId.from(storage).isDefault();
-};
-
 /**
  * For every SQL storage of the API, the default storage first (when it is Postgres), then each extra
  * one, on that storage's own connection to its writer (`SqlSchemaSetupConnection`):
@@ -74,7 +69,8 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
     public constructor(
         private readonly runners: SqlSchemaSetupRunner.Interface[],
         private readonly request: ApiRequestRegistration.Interface,
-        private readonly connections: SqlSchemaSetupConnection.Interface[]
+        private readonly connections: SqlSchemaSetupConnection.Interface[],
+        private readonly storages: TenantStorages.Interface
     ) {}
 
     public async setup({
@@ -89,14 +85,15 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
         const apiWaitMs = readMsSetting("WEBINY_PG_API_WAIT_MS", DEFAULT_API_WAIT_MS);
 
         const runners = [
-            ...this.runners.filter(runner => isDefaultStorage(runner.storage)),
-            ...this.runners.filter(runner => !isDefaultStorage(runner.storage))
+            ...this.runners.filter(runner => this.storages.isDefault(runner.storage)),
+            ...this.runners.filter(runner => !this.storages.isDefault(runner.storage))
         ];
         const steps = runners.map(runner => {
             return { runner, connection: this.connectionOf(runner.storage) };
         });
 
-        if (serviceManifests.length && !steps.some(step => isDefaultStorage(step.runner.storage))) {
+        const setsUpDefault = steps.some(step => this.storages.isDefault(step.runner.storage));
+        if (serviceManifests.length && !setsUpDefault) {
             throw new Error(
                 "The service manifests are stored on the default storage, and it isn't a SQL storage here. Pass none: the deploy stores them where the default storage keeps them."
             );
@@ -107,7 +104,7 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
             const lines = await this.setupOnWriter({
                 runner,
                 connection,
-                serviceManifests: isDefaultStorage(runner.storage) ? serviceManifests : [],
+                serviceManifests: this.storages.isDefault(runner.storage) ? serviceManifests : [],
                 idleSessionTimeoutMs
             });
             done.push(...this.label(runner.storage, lines));
@@ -134,25 +131,22 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
         return done;
     }
 
-    private connectionOf(storage: string | undefined): SqlSchemaSetupConnection.Interface {
-        const id = TenantStorageId.from(storage).toString();
-        const connection = this.connections.find(item => {
-            return TenantStorageId.from(item.storage).toString() === id;
-        });
+    private connectionOf(storage: string): SqlSchemaSetupConnection.Interface {
+        const connection = this.connections.find(item => item.storage === storage);
         if (!connection) {
             throw new Error(
-                `Storage "${id}" has no schema-setup connection (SqlSchemaSetupConnection), so its schema can't be set up.`
+                `Storage "${storage}" has no schema-setup connection (SqlSchemaSetupConnection), so its schema can't be set up.`
             );
         }
         return connection;
     }
 
-    private label(storage: string | undefined, lines: string[]): string[] {
-        if (isDefaultStorage(storage)) {
+    /* The default storage's lines name no storage. */
+    private label(storage: string, lines: string[]): string[] {
+        if (this.storages.isDefault(storage)) {
             return lines;
         }
-        const id = TenantStorageId.from(storage).toString();
-        return lines.map(line => `${id}: ${line}`);
+        return lines.map(line => `${storage}: ${line}`);
     }
 
     private async setupOnWriter(params: {
@@ -198,6 +192,7 @@ export const SqlSchemaSetupServiceImplementation = SqlSchemaSetupService.createI
     dependencies: [
         [SqlSchemaSetupRunner, { multiple: true }],
         ApiRequestRegistration,
-        [SqlSchemaSetupConnection, { multiple: true }]
+        [SqlSchemaSetupConnection, { multiple: true }],
+        TenantStorages
     ]
 });

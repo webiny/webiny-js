@@ -18,7 +18,7 @@ import { selfHostedAuth } from "./selfHostedAuth.js";
 const DDL = /^\s*(create|alter|drop|comment)\s/i;
 
 export interface StartedPglite {
-    /** A connection as `createPgConnection` builds it for `<Infra.Pglite>` (one at a time). */
+    /** A connection as `createPgConnection` builds it for `<Infra.Core.Pglite>` (one at a time). */
     knex: Knex;
     /** The statements sent on `knex`. A server started on it clears them once it started. */
     statements: string[];
@@ -27,7 +27,7 @@ export interface StartedPglite {
     stop(): Promise<void>;
 }
 
-/** A fresh in-memory Postgres, served over the wire protocol, as `<Infra.Pglite>` runs it. */
+/** A fresh in-memory Postgres, served over the wire protocol, as `<Infra.Core.Pglite>` runs it. */
 export const startPglite = async (): Promise<StartedPglite> => {
     const db = await PGlite.create();
     const socketServer = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1" });
@@ -63,12 +63,17 @@ export const startPglite = async (): Promise<StartedPglite> => {
 };
 
 export interface CreateMultiStorageServerOptions {
-    /** The default storage, root's: the SQL test preset's SQLite, or a PGlite of its own. */
-    defaultStorage: "sqlite" | "pglite";
+    /**
+     * The main storage, root's: the SQL test preset's SQLite, or a PGlite of its own. `null`: none,
+     * as a project with tenant storages only has it.
+     */
+    defaultStorage: "sqlite" | "pglite" | null;
     /** The ids of the extra storages, each a PGlite of its own. */
     extraStorages: string[];
     /** The ids of the extra storages that are retired. */
     retired?: string[];
+    /** The extra storage marked as the default one. */
+    flagged?: string;
     /**
      * Builds an extra storage on its database. Default: `createPgStorage` on the database's own
      * connection.
@@ -95,10 +100,11 @@ export interface RequestOptions {
 
 /**
  * Boots the full standalone server with a default storage and extra PGlite storages, the way a
- * project with `<Infra.Sqlite>` (or `<Infra.Pglite>`) and `<Infra.TenantStorage.Pglite>` runs: one
- * process, one connection per storage. The project's extensions include `<HeadlessCmsPg />` and
- * `<AcoPg />`, which register only in scopes on a Postgres storage. Returns a GraphQL client, each
- * storage's connection (`connections.default`, `connections[id]`), and `close`.
+ * project with `<Infra.Core.Sqlite>` (or `<Infra.Core.Pglite>`) and
+ * `<Infra.Core.TenantStorage.Pglite>` runs: one process, one connection per storage. The project's
+ * extensions include `<HeadlessCmsPg />` and `<AcoPg />`, which register only in scopes on a
+ * Postgres storage. Returns a GraphQL client, each storage's connection (`connections.default`,
+ * `connections[id]`), and `close`.
  */
 export const createMultiStorageServer = async (options: CreateMultiStorageServerOptions) => {
     const started: StartedPglite[] = [];
@@ -134,13 +140,13 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
         started.push(database);
         return database;
     };
-    let storage: SqlStorage;
+    let storage: SqlStorage | undefined;
     if (options.defaultStorage === "pglite") {
         const database = await openDatabase("default");
         pglites.default = database;
         connections.default = database.knex;
         storage = createPgStorage({ knex: database.knex });
-    } else {
+    } else if (options.defaultStorage === "sqlite") {
         connections.default = globalThis.__testKnex;
         storage = createSqliteStorage({ knex: globalThis.__testKnex });
     }
@@ -154,7 +160,8 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
                 knex: database.knex,
                 id,
                 label: `PGlite ${id}`,
-                retired: retired.has(id)
+                retired: retired.has(id),
+                isDefault: id === options.flagged
             });
         });
     for (const id of options.extraStorages) {

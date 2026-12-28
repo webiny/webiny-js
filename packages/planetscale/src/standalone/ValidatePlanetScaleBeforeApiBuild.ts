@@ -3,15 +3,15 @@ import { PlanetScaleDatabases } from "~/infra/PlanetScaleDatabases.js";
 
 /**
  * In a standalone project, stops `webiny-standalone build api` (and so the build `serve` runs) when
- * the project's databases can't run together (`PlanetScaleDatabases.assertStandalone`), as an AWS deploy stops
- * before `deploy core`.
+ * the project's PlanetScale databases share a schema or a role pair
+ * (`PlanetScaleDatabases.assertApart`), as an AWS deploy stops before `deploy core`.
  */
 export class ValidatePlanetScaleBeforeApiBuildImpl implements ApiBeforeBuild.Interface {
     constructor(private getProjectConfigService: GetProjectConfigService.Interface) {}
 
     async execute() {
         const projectConfig = await this.getProjectConfigService.execute();
-        PlanetScaleDatabases.fromProjectConfig(projectConfig).assertStandalone();
+        PlanetScaleDatabases.fromProjectConfig(projectConfig).assertApart();
     }
 }
 

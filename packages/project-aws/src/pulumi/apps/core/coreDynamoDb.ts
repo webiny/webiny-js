@@ -3,24 +3,24 @@ import { CoreDynamo } from "./CoreDynamo.js";
 import { CoreAuditLogsDynamo } from "./CoreAuditLogsDynamo.js";
 
 export interface CoreDynamoDbParams {
-    /* The project has `<Infra.AuroraPostgres />`. */
+    /* The default storage is a Postgres one: a main storage, or a tenant storage marked `default`. */
     usesPostgres: boolean;
     protect: boolean;
     pointInTimeRecovery: boolean;
 }
 
 export interface CoreDynamoDbTables {
-    /* Not created with `<Infra.AuroraPostgres />`. */
+    /* Not created with a Postgres default storage. */
     dynamoDbTable: CoreDynamo | undefined;
-    /* Not created with `<Infra.AuroraPostgres />`. */
+    /* Not created with a Postgres default storage. */
     auditLogsDynamoDbTable: CoreAuditLogsDynamo | undefined;
 }
 
 /**
  * The core's DynamoDB tables (the primary one and the audit logs one) and their stack outputs.
  *
- * With `<Infra.AuroraPostgres />` there are none: the API keeps all of its data, the service
- * manifests included, in the database, so `<Infra.DynamoDb.Pitr />` has nothing to apply to either.
+ * With a Postgres default storage there are none: the API keeps all of its data, the service
+ * manifests included, in the database, so `<Infra.Core.DynamoDb.Pitr />` has nothing to apply to either.
  */
 export const addCoreDynamoDb = (app: PulumiApp, params: CoreDynamoDbParams): CoreDynamoDbTables => {
     if (params.usesPostgres) {

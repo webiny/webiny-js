@@ -13,13 +13,16 @@ import {
 } from "~/features/tenancy/CreateTenant/errors.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/abstractions.js";
 import { RootTenantId } from "~/features/tenancy/TenantStorages/RootTenantId.js";
+import { TenantStorageId } from "~/features/tenancy/TenantStorages/TenantStorageId.js";
+import { TenantStorages } from "~/features/tenancy/TenantStorages/abstractions.js";
 import { TenantPath } from "~/features/tenancy/shared/TenantPath.js";
 
 class CreateTenantUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private eventPublisher: EventPublisher.Interface,
         private repository: CreateTenantRepository.Interface,
-        private getTenantById: GetTenantByIdUseCase.Interface
+        private getTenantById: GetTenantByIdUseCase.Interface,
+        private tenantStorages: TenantStorages.Interface
     ) {}
 
     async execute(data: CreateTenantInput) {
@@ -43,20 +46,21 @@ class CreateTenantUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(placement.error);
         }
 
+        const defaultStorage = TenantStorageId.from(this.tenantStorages.getDefault().id);
         const tenant: Tenant = {
             ...data,
             id,
             status: "disabled",
             isInstalled: false,
-            settings: {
-                ...(data.settings || {})
-            },
+            settings: defaultStorage.recordForNew({ id, settings: data.settings }),
             savedOn: new Date().toISOString(),
             createdOn: new Date().toISOString(),
             ...placement.value
         };
 
         await this.eventPublisher.publish(new TenantBeforeCreateEvent({ tenant, input: data }));
+        // A handler may have replaced the settings.
+        tenant.settings = defaultStorage.recordForNew(tenant);
 
         let createdTenant: Tenant;
         try {
@@ -102,5 +106,5 @@ class CreateTenantUseCaseImpl implements UseCaseAbstraction.Interface {
 export const CreateTenantUseCase = createImplementation({
     abstraction: UseCaseAbstraction,
     implementation: CreateTenantUseCaseImpl,
-    dependencies: [EventPublisher, CreateTenantRepository, GetTenantByIdUseCase]
+    dependencies: [EventPublisher, CreateTenantRepository, GetTenantByIdUseCase, TenantStorages]
 });

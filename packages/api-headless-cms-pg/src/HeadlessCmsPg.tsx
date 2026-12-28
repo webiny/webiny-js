@@ -58,9 +58,9 @@ const settingsSchema = {
 
 /*
  * The Postgres CMS storage: entries in a jsonb table with a typed search table, kept in the same
- * transaction. Every Postgres database extension renders it itself: `<Infra.Postgres>`,
- * `<Infra.Pglite>`, `<Infra.AuroraPostgres />`, `<Infra.Supabase />` and the Postgres tenant
- * storages. Without it, an API on the Postgres SQL storage refuses to start.
+ * transaction. Every Postgres database extension renders it itself: `<Infra.Core.Postgres>`,
+ * `<Infra.Core.Pglite>`, `<Infra.Core.AuroraPostgres />`, `<Infra.Core.Supabase />` and the
+ * Postgres tenant storages. Without it, an API on the Postgres SQL storage refuses to start.
  */
 export const HeadlessCmsPg = defineExtension({
     type: "Project/HeadlessCmsPg",
@@ -75,9 +75,9 @@ export const HeadlessCmsPg = defineExtension({
         );
         /*
          * Without settings there is no build param: the storage reads a missing one as all
-         * defaults. `<Infra.AuroraPostgres />` renders a `<HeadlessCmsPg />` without settings, so a
-         * project's own `<HeadlessCmsPg indexMode="lean" />` next to it is the only one that writes
-         * the param, whichever renders last. The API extension is imported once either way.
+         * defaults. `<Infra.Core.AuroraPostgres />` renders a `<HeadlessCmsPg />` without settings,
+         * so a project's own `<HeadlessCmsPg indexMode="lean" />` next to it is the only one that
+         * writes the param, whichever renders last. The API extension is imported once either way.
          */
         const hasSettings = Object.keys(value).length > 0;
         return (

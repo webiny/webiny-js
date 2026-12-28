@@ -25,11 +25,11 @@
     "chalk": "^6.0.1",
     "open": "^11.0.4",
     "ora": "10.0.0",
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   },
   "devDependencies": {
     "@webiny/build-tools": "0.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"
