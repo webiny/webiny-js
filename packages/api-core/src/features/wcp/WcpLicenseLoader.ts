@@ -25,15 +25,15 @@ export class WcpLicenseLoader {
     // (standalone runs many requests in one process; we never want two license fetches at once).
     private static inflight: Promise<ILicense> | null = null;
 
+    static getProjectEnvironment(): WcpProjectEnvironment | null {
+        return WcpLicenseLoader.wcpProjectEnvironment;
+    }
+
     /**
      * Synchronously read the currently cached license. `load()` must have been awaited at least once
      * this request (the pre-register refresh does this), so this reflects the live license — letting
      * register()-time feature-flag checks read it synchronously.
      */
-    static getProjectEnvironment(): WcpProjectEnvironment | null {
-        return WcpLicenseLoader.wcpProjectEnvironment;
-    }
-
     static getCached(): ILicense {
         return WcpLicenseLoader.cached.license;
     }
