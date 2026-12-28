@@ -282,7 +282,7 @@ function getPackageCacheFolderPath(workspacePackage) {
 async function getPackageSourceHash(workspacePackage) {
     const { hash } = await hashFolderAsync(workspacePackage.packageFolder, {
         excludeFolders: ["dist", "lib"],
-        excludeFiles: ["tsconfig.build.tsbuildinfo"]
+        excludeFiles: ["tsconfig.build.tsbuildinfo", "tsconfig.build.tsrs.tsbuildinfo"]
     });
 
     return hash;

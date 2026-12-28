@@ -12430,7 +12430,7 @@ __metadata:
     strip-json-comments: "npm:^5.1.0"
     style-loader: "npm:4.0.0"
     svgo: "npm:^4.1.0"
-    tsrs: "npm:^7.1.0"
+    tsrs: "npm:7.1.0"
     tsx: "npm:4.23.16"
     typescript: "npm:^7.1.2"
     url-loader: "npm:^4.1.1"
@@ -24614,7 +24614,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tsrs@npm:^7.1.0":
+"tsrs@npm:7.1.0":
   version: 7.1.0
   resolution: "tsrs@npm:7.1.0"
   dependencies:

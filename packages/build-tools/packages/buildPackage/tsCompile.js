@@ -2,6 +2,7 @@ import { join, resolve } from "path";
 import fs from "node:fs";
 import merge from "lodash/merge.js";
 import { replaceTscAliases } from "./tsAliasReplacer.js";
+import { getBuildInfoFileName } from "./typescript/getBuildInfoFileName.js";
 import { getCompilerPath } from "./typescript/getCompilerPath.js";
 import { readTsConfig } from "./typescript/readTsConfig.js";
 import { runTsc } from "./typescript/runTsc.js";
@@ -46,8 +47,9 @@ export const tsCompile = async ({ cwd = "", overrides, debug, outputDir, checkOn
     }
 
     try {
-        const args = ["-p", tsConfigPath];
-        args.push("--tsBuildInfoFile", join(normalizedCwd, "tsconfig.build.tsbuildinfo"));
+        const buildInfoFileName = getBuildInfoFileName();
+        const buildInfoPath = join(normalizedCwd, buildInfoFileName);
+        const args = ["-p", tsConfigPath, "--tsBuildInfoFile", buildInfoPath];
 
         if (checkOnly) {
             args.push("--noEmit");

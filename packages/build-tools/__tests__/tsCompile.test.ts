@@ -39,6 +39,11 @@ describe.each([
         fs.writeFileSync(filePath, content);
     };
 
+    const listBuildInfoFiles = () => {
+        const fileNames = fs.readdirSync(cwd);
+        return fileNames.filter(fileName => fileName.endsWith(".tsbuildinfo"));
+    };
+
     beforeEach(() => {
         vi.stubEnv("WEBINY_BUILD_TSRS", flag);
 
@@ -86,10 +91,9 @@ describe.each([
         write("src/index.ts", `export const count: number = "one";`);
 
         const result = tsCompile({ cwd });
+        const message = expect.stringMatching(/src\/index\.ts\(1,14\): error TS2322/);
 
-        await expect(result).rejects.toMatchObject({
-            message: expect.stringMatching(/src\/index\.ts\(1,14\): error TS2322/)
-        });
+        await expect(result).rejects.toMatchObject({ message });
     });
 
     it("writes no files when it only checks types", async () => {
@@ -101,5 +105,21 @@ describe.each([
         const exists = fs.existsSync(outputPath);
 
         expect(exists).toBe(false);
+    });
+
+    it("does not reuse the build info of the other compiler", async () => {
+        write("src/index.ts", `export const count = 1;`);
+
+        const otherFlag = compiler === "tsrs" ? "false" : "true";
+        vi.stubEnv("WEBINY_BUILD_TSRS", otherFlag);
+        await tsCompile({ cwd, checkOnly: true });
+        const before = listBuildInfoFiles();
+
+        vi.stubEnv("WEBINY_BUILD_TSRS", flag);
+        await tsCompile({ cwd, checkOnly: true });
+        const after = listBuildInfoFiles();
+
+        expect(before).toHaveLength(1);
+        expect(after).toHaveLength(2);
     });
 });
