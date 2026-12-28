@@ -9,7 +9,6 @@ import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import { waitFor } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { SidebarProvider } from "@webiny/admin-ui";
 import { Sidebar } from "@webiny/admin-ui";
@@ -53,70 +52,27 @@ const setup = (pinned: boolean) => {
             </SidebarProvider>
         </AdminUiProvider>
     );
-    return screen.getByRole("button", { name: "Non-production" });
 };
 
 describe("NonProductionIndicator", () => {
-    it("opens the popover on click and closes it on a second click", () => {
-        const button = setup(true);
-        expect(screen.queryByText(notice.title)).toBeNull();
-
-        fireEvent.click(button);
-        expect(screen.getByText(notice.title)).toBeTruthy();
-        expect(screen.getByText(notice.description)).toBeTruthy();
-        const link = screen.getByText("Learn more");
-        expect(link.getAttribute("href")).toBe(notice.learnMoreUrl);
-
-        fireEvent.click(button);
-        expect(screen.queryByText(notice.title)).toBeNull();
-    });
-
-    it("is a native button in the tab order", () => {
-        const button = setup(true);
-
-        // The browser turns Enter and Space on a native button into a click.
-        expect(button.tagName).toBe("BUTTON");
-        expect(button.tabIndex).toBe(0);
-    });
-
-    it("closes with Escape", () => {
-        fireEvent.click(setup(true));
-
-        fireEvent.keyDown(document.body, { key: "Escape" });
-        expect(screen.queryByText(notice.title)).toBeNull();
-    });
-
-    it("opens when the mouse is on the info icon and closes when it leaves", async () => {
+    it("shows the notice in a tooltip on the info icon", async () => {
         setup(true);
-        const icon = screen.getByText("More information");
-
-        fireEvent.mouseEnter(icon.parentElement!);
-        await screen.findByText(notice.title);
-
-        fireEvent.mouseLeave(icon.parentElement!);
-        await waitFor(() => expect(screen.queryByText(notice.title)).toBeNull());
-    });
-
-    it("stays open after a click when hovering opened it", async () => {
-        const button = setup(true);
-        const icon = screen.getByText("More information");
-        fireEvent.mouseEnter(icon.parentElement!);
-        await screen.findByText(notice.title);
-
-        fireEvent.click(button);
-        fireEvent.mouseLeave(icon.parentElement!);
-        await new Promise(resolve => setTimeout(resolve, 300));
-
-        expect(screen.getByText(notice.title)).toBeTruthy();
-    });
-
-    it("expands the collapsed rail instead of opening the popover", () => {
-        const button = setup(false);
-        expect(button.textContent).toBe("Non-production");
-        expect(screen.queryByText("More information")).toBeNull();
-
-        fireEvent.click(button);
         expect(screen.queryByText(notice.title)).toBeNull();
-        expect(screen.getByText("More information")).toBeTruthy();
+
+        fireEvent.focus(screen.getByRole("button", { name: "More information" }));
+
+        // Radix renders the content twice, the second time only for screen readers.
+        const [title] = await screen.findAllByText(notice.title);
+        expect(title).toBeTruthy();
+        expect(screen.getAllByText(notice.description).length).toBeGreaterThan(0);
+        const [link] = screen.getAllByText("Learn more");
+        expect(link.getAttribute("href")).toBe(notice.learnMoreUrl);
+    });
+
+    it("shows only the chip in the collapsed sidebar", () => {
+        setup(false);
+
+        expect(screen.getByText(notice.label)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "More information" })).toBeNull();
     });
 });
