@@ -48,10 +48,17 @@ jobs:
       - name: Detect changed packages
         id: detect-changed-packages
         run: >-
-          echo "changed-packages=$(node
-          .github/workflows/wac/utils/runNodeScripts/listChangedPackages.js '${{
-          steps.detect-changed-files.outputs.changed_files }}')" >>
-          "$GITHUB_OUTPUT"
+          output=$(node
+          .github/workflows/wac/utils/runNodeScripts/listChangedPackages.js ''
+          <<'WEBINY_STDIN_END'
+
+          ${{ steps.detect-changed-files.outputs.changed_files }}
+
+          WEBINY_STDIN_END
+
+          )
+
+          echo "changed-packages=$output" >> "$GITHUB_OUTPUT"
       - name: Get latest Webiny version on NPM
         id: latest-webiny-version
         run: >-
@@ -195,6 +202,9 @@ jobs:
       - name: Lint
         run: yarn lint
         working-directory: ${{ github.base_ref }}
+      - name: Test workflow code
+        run: yarn vitest run --config .github/workflows/wac/vitest.config.ts
+        working-directory: ${{ github.base_ref }}
       - name: Check Package Node Modules
         run: yarn check:node-modules:ci
         working-directory: ${{ github.base_ref }}
@@ -298,10 +308,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -393,10 +404,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["ddb", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["ddb", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -489,10 +501,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["ddb-os,ddb", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["ddb-os,ddb", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -616,10 +629,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["sql", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["sql", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -712,10 +726,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["pg,sql", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["pg,sql", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
