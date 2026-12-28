@@ -12362,6 +12362,7 @@ __metadata:
     fs-extra: "npm:^11.4.1"
     load-json-file: "npm:^7.0.1"
     lodash: "npm:^4.18.1"
+    oxc-parser: "npm:^0.133.0"
     postcss-loader: "npm:^8.2.2"
     raw-loader: "npm:^4.0.2"
     react-dom: "npm:19.3.1"
@@ -12372,11 +12373,11 @@ __metadata:
     strip-json-comments: "npm:^5.1.0"
     style-loader: "npm:4.0.0"
     svgo: "npm:^4.1.0"
-    ts-morph: "npm:^29.1.0"
     tsx: "npm:4.23.16"
     typescript: "npm:^7.1.2"
     url-loader: "npm:^4.1.1"
     utf-8-validate: "npm:^6.2.0"
+    vitest: "npm:^5.1.2"
     yargs: "npm:^18.2.1"
   languageName: unknown
   linkType: soft
