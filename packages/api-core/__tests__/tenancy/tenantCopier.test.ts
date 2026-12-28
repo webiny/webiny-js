@@ -140,6 +140,24 @@ describe("TenantCopier", () => {
         expect(written).toEqual([]);
     });
 
+    it("ends before the next change to the target when the caller says so", async () => {
+        const superseded = new Error("There is a newer copy.");
+        let changes = 0;
+        const beforeChange = async () => {
+            if (++changes > 2) {
+                throw superseded;
+            }
+        };
+
+        const { error } = await copy({ beforeChange });
+
+        expect(error).toBeInstanceOf(TenantCopyFailedError);
+        expect(error.data).toEqual({ error: superseded });
+        // The third change would have been the second record.
+        expect(calls).toEqual(["clear groups", "write groups"]);
+        expect(written).toEqual(["a"]);
+    });
+
     it("continues a failed copy from the last checkpoint", async () => {
         let from: TenantCopier.Checkpoint | undefined;
         const afterBatch = async (checkpoint: TenantCopier.Checkpoint) => {

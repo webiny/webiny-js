@@ -29,7 +29,8 @@
     { "path": "../api-websockets" },
     { "path": "../cognito" },
     { "path": "../feature" },
-    { "path": "../handler" }
+    { "path": "../handler" },
+    { "path": "../tenant-manager" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -93,7 +94,9 @@
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
       "@webiny/handler/*": ["../handler/src/*"],
-      "@webiny/handler": ["../handler/src"]
+      "@webiny/handler": ["../handler/src"],
+      "@webiny/tenant-manager/*": ["../tenant-manager/src/*"],
+      "@webiny/tenant-manager": ["../tenant-manager/src"]
     }
   }
 }

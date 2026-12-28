@@ -46,6 +46,13 @@ export class LoginIndexProgress {
             .map(group => group.map(({ id }) => id));
     }
 
+    /* The same, but only what has to be done for one storage's logins to be in the map. */
+    getMissingUpTo(storageId: string, storages: readonly LoginStorage[]): string[][] {
+        return this.getMissing(
+            storages.filter(({ id, isDefault }) => isDefault || id === storageId)
+        );
+    }
+
     /* The user to continue after, or `null` to start with the first one. */
     getPlace(storageId: string): string | null {
         return this.places.get(storageId) ?? null;

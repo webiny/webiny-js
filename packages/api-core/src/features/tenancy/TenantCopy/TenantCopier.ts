@@ -66,7 +66,7 @@ class TenantCopierImpl implements CopierAbstraction.Interface {
         const sourceScope = new CopyScope(this.tenantScopes, tenant, params.source);
         const targetScope = new CopyScope(this.tenantScopes, tenant, params.target);
         const source = new CopySource(sourceScope);
-        const target = new CopyTarget(targetScope, this.guard);
+        const target = new CopyTarget(targetScope, this.guard, params.beforeChange);
 
         const kinds = await this.getKindsToCopy(params, source, target);
         if (kinds.isFail()) {

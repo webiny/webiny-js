@@ -41,6 +41,24 @@ This document provides the correct import paths and type definitions for commonl
 - **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorageReadiness/abstractions.ts`
 - **Usage:** `check()` returns `Result<void, TenantStorageNotReadyError>`: the scope's storage is reachable and its schema set up. Registered in a scope by its storage (SQL: `SqlTenantStorageReadiness`); a storage with nothing to check registers none. `InstallTenantUseCase` checks it in the new tenant's scope before any `AppInstaller` runs.
 
+### ChangeTenantStorageUseCase
+
+- **Import:** `import { ChangeTenantStorageUseCase } from "@webiny/api-core/features/tenancy/ChangeTenantStorage/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/ChangeTenantStorage/abstractions.ts`
+- **Usage:** `execute({ tenantId, storage })` writes another storage to the tenant's record, which decides where it runs from the next request. It copies nothing and checks neither the caller nor the storage: the Tenant Manager's `SwitchTenantStorageUseCase` does. `UpdateTenantUseCase` always keeps the recorded storage.
+
+### TenantCopier
+
+- **Import:** `import { TenantCopier } from "@webiny/api-core/features/tenancy/TenantCopy/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantCopy/abstractions.ts`
+- **Usage:** `copy({ tenant, source, target, from?, beforeChange?, afterBatch? })` copies all of a tenant's data to another storage and compares both sides. Resolve it in root's scope. It checks for conflicts before it writes, and replaces an earlier copy. `afterBatch` gets a checkpoint (plain JSON) to save, and can answer `"stop"`; `from` continues there in any process. `beforeChange` runs before every change to the target, and ends the copy by throwing. The tenant's record stays as it is. Storages register a `TenantDataReader` (to be a source) and a `TenantDataWriter` (to be a target) per kind of data.
+
+### TenantMovePreparation
+
+- **Import:** `import { TenantMovePreparation } from "@webiny/api-core/features/tenancy/TenantMovePreparation/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantMovePreparation/abstractions.ts`
+- **Usage:** Register an implementation when root has records about a tenant's data that are filled in later, by asking the storage the tenant runs on. `prepare({ tenant, after })` does one short part of that work before the tenant is copied, and answers with the `next` place. Core adds the tenant's users to root's map of users, and `@webiny/self-hosted-auth` its logins.
+
 ### TenantStorageVisitor
 
 - **Import:** `import { TenantStorageVisitor } from "@webiny/api-core/features/tenancy/TenantStorageVisitor/index.js"`
@@ -617,6 +635,13 @@ Injectable factories that transform raw input into domain `CmsEntry` objects. Li
 - **Import:** `import { TenantEntryStorages } from "packages/tenant-manager/src/api/features/TenantStorage/abstractions.js"`
 - **Interface Type:** See `packages/tenant-manager/src/api/features/TenantStorage/abstractions.ts`
 - **Usage:** `nameIn(model, entries)` fills in `extensions.storage` on tenant entries that don't name one: an installed tenant's from its core record, a sub-tenant's new tenant's from its creator's. Decorators of the CMS read use cases (`ListLatestEntriesUseCase`, `GetLatestEntriesByIdsUseCase`, `GetEntriesByIdsUseCase`) call it, so the Admin, GraphQL and the SDK read the same value. It never writes.
+
+### CopyTenantToStorageUseCase / SwitchTenantStorageUseCase / ListStorageCopiesUseCase
+
+- **Import:** `import { CopyTenantToStorageUseCase } from "packages/tenant-manager/src/api/features/StorageCopy/abstractions.js"`
+- **Interface Type:** See `packages/tenant-manager/src/api/features/StorageCopy/abstractions.ts`
+- **Usage:** Move an installed tenant to another Postgres storage. Only for a request to root by an identity with the Tenant Manager permission (`TenantAccess.canMoveTenants`). `CopyTenantToStorageUseCase.execute({ tenantId, storage })` starts a background task that copies and verifies the data while the tenant keeps running. `SwitchTenantStorageUseCase.execute({ tenantId, copyId })` then makes the tenant run on that copy: only the latest one, only once, and only when it's verified. Repeat a switch that failed halfway to finish it. The old data is kept. `ListStorageCopiesUseCase.execute({ tenantIds })` answers with the latest copy of each of those tenants, 100 at most, and leaves out the ones never copied. GraphQL: `tenantManager { copyTenantToStorage, switchTenantStorage, listStorageCopies }`.
+- **State:** `StorageCopiesRepository` keeps it in the global key-value store. Each tenant has one `StorageCopyTurn`, replaced only by conditional writes, so of a new copy, the running task and a switch only one goes ahead. A copy that saved no progress for 20 minutes counts as failed, and a new one can start.
 
 ---
 

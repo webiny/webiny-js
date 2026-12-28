@@ -25,13 +25,13 @@ class ExistingLoginsIndexerImpl implements Abstraction.Interface {
         private readonly logger: Logger.Interface
     ) {}
 
-    public async index({ shouldPause }: Abstraction.Params): IndexingResult {
+    public async index({ shouldPause, upTo }: Abstraction.Params): IndexingResult {
         try {
             const progress = await this.emails.getIndexProgress();
             if (progress.isFail()) {
                 return Result.fail(progress.error);
             }
-            for (const storageIds of progress.value.getMissing(this.storages.list())) {
+            for (const storageIds of this.getMissing(progress.value, upTo)) {
                 const indexed = await this.indexStorages(storageIds, progress.value, shouldPause);
                 if (indexed.isFail() || indexed.value === "paused") {
                     return indexed;
@@ -42,6 +42,11 @@ class ExistingLoginsIndexerImpl implements Abstraction.Interface {
             this.logger.error({ error }, "Could not add the existing logins to root's map.");
             return Result.fail(new CredentialsPersistenceError());
         }
+    }
+
+    private getMissing(progress: LoginIndexProgress, upTo: string | undefined): string[][] {
+        const storages = this.storages.list();
+        return upTo ? progress.getMissingUpTo(upTo, storages) : progress.getMissing(storages);
     }
 
     private async indexStorages(

@@ -1,5 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
 import { AddExistingLoginsTask } from "./AddExistingLoginsTask.js";
+import { AddMovingTenantsLogins } from "./AddMovingTenantsLogins.js";
 import { ExistingLoginFinder } from "./ExistingLoginFinder.js";
 import { ExistingLoginsIndexer } from "./ExistingLoginsIndexer.js";
 import { ExistingLoginsTaskStarter } from "./ExistingLoginsTaskStarter.js";
@@ -14,6 +15,7 @@ export const LoginDirectoryFeature = createFeature({
         container.register(ExistingLoginsTaskStarter).inSingletonScope();
         container.register(ExistingLoginFinder).inSingletonScope();
         container.register(AddExistingLoginsTask);
+        container.register(AddMovingTenantsLogins).inSingletonScope();
         container.register(LoginDirectory).inSingletonScope();
     }
 });

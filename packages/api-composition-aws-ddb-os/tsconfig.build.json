@@ -29,7 +29,8 @@
     { "path": "../api-websockets/tsconfig.build.json" },
     { "path": "../cognito/tsconfig.build.json" },
     { "path": "../feature/tsconfig.build.json" },
-    { "path": "../handler/tsconfig.build.json" }
+    { "path": "../handler/tsconfig.build.json" },
+    { "path": "../tenant-manager/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -93,7 +94,9 @@
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
       "@webiny/handler/*": ["../handler/src/*"],
-      "@webiny/handler": ["../handler/src"]
+      "@webiny/handler": ["../handler/src"],
+      "@webiny/tenant-manager/*": ["../tenant-manager/src/*"],
+      "@webiny/tenant-manager": ["../tenant-manager/src"]
     }
   }
 }

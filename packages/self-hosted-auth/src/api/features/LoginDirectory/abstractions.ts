@@ -54,6 +54,8 @@ export namespace LoginEmailsRepository {
 
 export interface IIndexLoginsParams {
     shouldPause: () => boolean;
+    /* Only the logins of this storage, and of the ones that go before it. All storages by default. */
+    upTo?: string;
 }
 
 export type IndexedLogins = "finished" | "paused";

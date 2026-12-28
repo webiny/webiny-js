@@ -43,6 +43,7 @@
     "@webiny/api-storage-pg": "0.0.0",
     "@webiny/api-storage-sqlite": "0.0.0",
     "@webiny/api-websockets": "0.0.0",
+    "@webiny/background-tasks-standalone": "0.0.0",
     "@webiny/build-tools": "0.0.0",
     "@webiny/self-hosted-auth": "0.0.0",
     "@webiny/self-hosted-auth-sql": "0.0.0",

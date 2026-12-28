@@ -1,9 +1,12 @@
 import { expect } from "vitest";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import type { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
+import { UserTenants } from "@webiny/api-core/domain/users/UserTenants.js";
+import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abstractions.js";
 import { AdminUsersStorageOperations } from "@webiny/api-core/features/users/shared/storageAbstractions.js";
 import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
+import { UserTenantsRepository } from "@webiny/api-core/features/users/UserTenants/index.js";
 import { JwtIdentityProvider } from "@webiny/api-core/idp/index.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { MailTransportFactory } from "@webiny/api-mailer/domain/MailTransport/abstractions.js";
@@ -13,6 +16,7 @@ import { Hasher } from "@webiny/self-hosted-auth";
 import { TokenIssuer } from "@webiny/self-hosted-auth";
 import { unwrap } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/cmsContent.js";
 import { createCopyProbe } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/copyProbe.js";
+import type { CopyProbeAction } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/copyProbe.js";
 import { createMultiStorageServer } from "../createMultiStorageServer.js";
 import type { MultiStorageServer } from "../createMultiStorageServer.js";
 import { installAndLogIn } from "../installAndLogIn.js";
@@ -59,6 +63,21 @@ const actions = {
                 updatedOn: now
             }
         });
+    },
+    /* As if all logins of the storage had been added to root's map. */
+    markLoginsIndexed: (scope: TenantScope.Interface, { storage }: { storage: string }) => {
+        const record = { storage, after: null };
+        const collection = "selfHostedAuth:indexedStorages";
+        const store = scope.resolve(GlobalKeyValueStore);
+        return unwrap(store.set(`${collection}:${storage}`, record, { collection }));
+    },
+    /* As if the storage had been asked for the user, without finding a tenant. */
+    markUserAsked: (
+        scope: TenantScope.Interface,
+        { id, storage }: { id: string; storage: string }
+    ) => {
+        const asked = { userId: id, storageIds: [storage], known: UserTenants.none() };
+        return unwrap(scope.resolve(UserTenantsRepository).markAsked(asked));
     },
     issueToken: async (scope: TenantScope.Interface, { id }: UserArgs) => {
         const email = `${id}@example.com`;
@@ -191,12 +210,20 @@ export class SignInServer {
         public readonly codes: Record<string, string>
     ) {}
 
-    static async start(): Promise<SignInServer> {
+    static async start(
+        extensions: unknown[] = [],
+        moreActions: Record<string, CopyProbeAction> = {}
+    ): Promise<SignInServer> {
         const { codes, extension } = createMailbox();
         const server = await createMultiStorageServer({
             defaultStorage: "pglite",
             extraStorages: [PG_A, PG_B],
-            extensions: [createCopyProbe(actions), extension, testOkta]
+            extensions: [
+                createCopyProbe({ ...actions, ...moreActions }),
+                extension,
+                testOkta,
+                ...extensions
+            ]
         });
         const token = await installAndLogIn(server);
         return new SignInServer(server, token, codes);

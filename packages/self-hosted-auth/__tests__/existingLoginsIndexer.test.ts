@@ -10,9 +10,12 @@ import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/in
 import type { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import type { TenantScope } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantMovePreparation } from "@webiny/api-core/features/tenancy/TenantMovePreparation/index.js";
+import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
 import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { TenantStorageVisitor } from "@webiny/api-core/features/tenancy/TenantStorageVisitor/index.js";
 import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abstractions.js";
+import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { LoginDirectory } from "~/api/features/LoginDirectory/index.js";
 import { LoginEmailsRepository } from "~/api/features/LoginDirectory/index.js";
 import { CredentialsRepository } from "~/api/repositories/CredentialsRepository.js";
@@ -119,7 +122,8 @@ describe("the existing logins of several storages", () => {
         trigger = vi.fn(async () => Result.ok({ id: "task" }));
         container.registerInstance(TaskService, { trigger } as unknown as TaskService.Interface);
         container.registerInstance(TenantStorages, {
-            list: () => storages
+            list: () => storages,
+            forTenant: ({ settings }) => TenantStorageId.from(settings.storage)
         } as TenantStorages.Interface);
         container.registerInstance(TenantStorageVisitor, {
             visit: async (cb, { filter = () => true } = {}) => {
@@ -247,6 +251,41 @@ describe("the existing logins of several storages", () => {
 
             expect(pages).toHaveLength(8);
             expect(claim).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("a tenant that is about to move", () => {
+        const prepare = async (storage: string) => {
+            const preparation = container.resolve(TenantMovePreparation);
+            const tenant = { id: "side", settings: { storage } } as unknown as Tenant;
+            const places: (string | null)[] = [];
+            let after: string | null = null;
+            do {
+                const part = await preparation.prepare({ tenant, after });
+                if (part.isFail()) {
+                    return part.error.code;
+                }
+                after = part.value.next;
+                places.push(after);
+            } while (after !== null);
+            return places.length;
+        };
+
+        it("has its storage's logins added first, one page at a time", async () => {
+            expect(await prepare("extra")).toBe(4);
+
+            expect(pages).toEqual(["root:null", "root:bob", "root:dan", "extra:null"]);
+            expect(await tenantOf("gus@example.com")).toBe("side");
+            pages = [];
+            expect(await prepare("extra")).toBe(1);
+            expect(pages).toEqual([]);
+        });
+
+        it("doesn't need a storage that it doesn't move away from", async () => {
+            downStorage = "extra";
+
+            expect(await prepare("root")).toBe(3);
+            expect(await prepare("extra")).toBe(NOT_REACHED);
         });
     });
 

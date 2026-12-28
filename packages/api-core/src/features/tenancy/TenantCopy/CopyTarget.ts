@@ -1,6 +1,7 @@
 import type { CopyScope } from "./CopyScope.js";
 import { DerivedTenantData } from "./abstractions.js";
 import type { TenantCopyGuard } from "./abstractions.js";
+import type { TenantCopier } from "./abstractions.js";
 import { TenantDataConflictFinder } from "./abstractions.js";
 import { TenantDataWriter } from "./abstractions.js";
 import type { TenantDataConflict } from "~/domain/tenancy/TenantDataConflict.js";
@@ -10,7 +11,8 @@ import { TenantDataKinds } from "~/domain/tenancy/TenantDataKinds.js";
 export class CopyTarget {
     public constructor(
         private readonly scope: CopyScope,
-        private readonly guard: TenantCopyGuard.Interface
+        private readonly guard: TenantCopyGuard.Interface,
+        private readonly beforeChange?: TenantCopier.Params["beforeChange"]
     ) {}
 
     public get storage(): string {
@@ -61,7 +63,7 @@ export class CopyTarget {
     }
 
     public async rebuildDerivedFrom(kind: TenantDataKind): Promise<void> {
-        await this.assertNotInUse();
+        await this.assertCanChange();
         await this.scope.run(async scope => {
             const derived = scope.resolveAll(DerivedTenantData);
             for (const data of derived.filter(data => data.from.equals(kind))) {
@@ -78,11 +80,17 @@ export class CopyTarget {
         }
     }
 
+    /* The guard last: nothing may come between it and the change. */
+    private async assertCanChange(): Promise<void> {
+        await this.beforeChange?.();
+        await this.assertNotInUse();
+    }
+
     private async change<T>(
         kind: TenantDataKind,
         cb: (writer: TenantDataWriter.Interface) => Promise<T>
     ): Promise<T> {
-        await this.assertNotInUse();
+        await this.assertCanChange();
         return this.scope.run(async scope => {
             const writers = scope.resolveAll(TenantDataWriter);
             return cb(writers.find(writer => writer.kind.equals(kind))!);

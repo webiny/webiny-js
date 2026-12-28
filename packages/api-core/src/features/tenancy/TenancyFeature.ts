@@ -9,6 +9,7 @@ import { TenancyStorageOperations } from "./shared/storageOperations.js";
 import { GetRootTenantFeature } from "./GetRootTenant/feature.js";
 import { ListTenantsFeature } from "./ListTenants/feature.js";
 import { CreateTenantFeature } from "./CreateTenant/feature.js";
+import { ChangeTenantStorageFeature } from "./ChangeTenantStorage/feature.js";
 import { UpdateTenantFeature } from "./UpdateTenant/feature.js";
 import { DeleteTenantFeature } from "./DeleteTenant/feature.js";
 import { GetTenantByIdFeature } from "./GetTenantById/feature.js";
@@ -93,6 +94,7 @@ export const TenantScopeTenancyFeature = createFeature({
         DeleteTenantFeature.register(container);
         ListTenantsFeature.register(container);
         UpdateTenantFeature.register(container);
+        ChangeTenantStorageFeature.register(container);
         TenantContextFeature.register(container);
         InstallTenantFeature.register(container);
         TenantCopyFeature.register(container);

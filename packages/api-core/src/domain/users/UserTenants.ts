@@ -28,6 +28,10 @@ export class UserTenants {
         private readonly askedStorages: ReadonlySet<string>
     ) {}
 
+    static none(): UserTenants {
+        return new UserTenants(new Set(), new Set());
+    }
+
     static fromRecords(records: UserTenantsRecord[]): UserTenants {
         const tenants = new Set<string>();
         const askedStorages = new Set<string>();

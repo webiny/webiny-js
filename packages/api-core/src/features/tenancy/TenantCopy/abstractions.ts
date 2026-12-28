@@ -257,6 +257,11 @@ interface ITenantCopyParams {
     batchSize?: number;
     /* A batch is written earlier once its records are this large. One record can be larger. */
     maxBatchBytes?: number;
+    /*
+     * Runs each time before the target is changed. Throw to end the copy there: `copy` then fails with a
+     * `TenantCopyFailedError` that has the error in its data.
+     */
+    beforeChange?(): Promise<void>;
     /* Save the checkpoint here, and answer `stop` to end the call there. */
     afterBatch?(checkpoint: ITenantCopyCheckpoint): Promise<PipelineRunner.Decision>;
 }

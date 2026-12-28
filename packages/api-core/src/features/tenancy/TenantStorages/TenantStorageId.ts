@@ -48,6 +48,11 @@ export class TenantStorageId {
         return { ...settings, storage: this.value };
     }
 
+    /* The settings of a record whose tenant's data is on this storage now, whatever they named before. */
+    replaceIn(settings: TenantSettings | null | undefined): TenantSettings {
+        return { ...settings, storage: this.value };
+    }
+
     /*
      * The settings a new tenant's record gets when this is the default storage. Root is always on
      * it, any other tenant is on the storage its settings name, else on this one.

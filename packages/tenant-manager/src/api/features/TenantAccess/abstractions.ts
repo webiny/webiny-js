@@ -20,6 +20,11 @@ export type TenantListScope = { all: true } | { all: false; tenantIds: string[] 
 export interface ITenantAccess {
     /** The current identity may create tenants (as children of the current tenant). */
     canCreate(): Promise<Result<void, NotAuthorizedError>>;
+    /*
+     * The current identity may move tenants between storages, and see which storages there are: only
+     * with the Tenant Manager permission in root, and in a request to root.
+     */
+    canMoveTenants(): Promise<Result<void, NotAuthorizedError>>;
     /**
      * Which tenants the current identity may list. Every tenant under root needs the Tenant Manager
      * permission and a user record in the root tenant, wherever the request comes from. Anyone else

@@ -95,6 +95,7 @@ const LIST_STORAGES = /* GraphQL */ `
                         type
                         isDefault
                         retired
+                        canMoveTenantsTo
                     }
                 }
                 error {
@@ -437,7 +438,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                 input: { extensions: { storage: "default" } }
             });
             expect(changed.tenantManager.updateTenant.error.message).toContain(
-                `Tenant "acme-lock" is installed: its storage can't be changed!`
+                `Tenant "acme-lock" is installed: its storage can't be changed by editing it!`
             );
 
             // A rename syncs the name to the core tenant, keeps the entry's storage, and the core
@@ -468,28 +469,32 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                         label: "Default (SQLite)",
                         type: "sqlite",
                         isDefault: true,
-                        retired: false
+                        retired: false,
+                        canMoveTenantsTo: false
                     },
                     {
                         id: PG,
                         label: `PGlite ${PG}`,
                         type: "postgres",
                         isDefault: false,
-                        retired: false
+                        retired: false,
+                        canMoveTenantsTo: true
                     },
                     {
                         id: RETIRED,
                         label: `PGlite ${RETIRED} (retired)`,
                         type: "postgres",
                         isDefault: false,
-                        retired: true
+                        retired: true,
+                        canMoveTenantsTo: false
                     },
                     {
                         id: DOWN,
                         label: `PGlite ${DOWN}`,
                         type: "postgres",
                         isDefault: false,
-                        retired: false
+                        retired: false,
+                        canMoveTenantsTo: true
                     }
                 ]
             });
@@ -535,14 +540,16 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                     label: "Default (PGlite main)",
                     type: "postgres",
                     isDefault: true,
-                    retired: false
+                    retired: false,
+                    canMoveTenantsTo: true
                 },
                 {
                     id: "eu",
                     label: "PGlite eu",
                     type: "postgres",
                     isDefault: false,
-                    retired: false
+                    retired: false,
+                    canMoveTenantsTo: true
                 }
             ]);
             expect((await storageField()).settings?.defaultValue ?? null).toBeNull();
@@ -615,7 +622,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                 input: { extensions: { storage: PG } }
             });
             expect(moved.tenantManager.updateTenant.error.message).toContain(
-                `Tenant "acme" is installed: its storage can't be changed!`
+                `Tenant "acme" is installed: its storage can't be changed by editing it!`
             );
         });
     });

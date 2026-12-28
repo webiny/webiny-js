@@ -1,11 +1,7 @@
 import { Result } from "@webiny/feature/api";
-import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import {
-    RootTenantId,
-    TenantContext,
-    TenantStorages
-} from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantStorages } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
+import { TenantMoveTarget } from "~/api/domain/TenantMoveTarget.js";
 import { TenantStorageLabel } from "~/shared/TenantStorageLabel.js";
 import {
     ListTenantStoragesUseCase as UseCaseAbstraction,
@@ -15,17 +11,13 @@ import {
 class ListTenantStoragesUseCase implements UseCaseAbstraction.Interface {
     constructor(
         private tenantAccess: TenantAccess.Interface,
-        private tenantContext: TenantContext.Interface,
         private tenantStorages: TenantStorages.Interface
     ) {}
 
     async execute(): Promise<Result<TenantStoragesDto, UseCaseAbstraction.Error>> {
-        const access = await this.tenantAccess.canCreate();
+        const access = await this.tenantAccess.canMoveTenants();
         if (access.isFail()) {
             return Result.fail(access.error);
-        }
-        if (!RootTenantId.isRoot(this.tenantContext.getTenant().id)) {
-            return Result.fail(new NotAuthorizedError());
         }
 
         // Each tenant's storage is on its entry (`extensions.storage`), so the tenants aren't
@@ -35,7 +27,8 @@ class ListTenantStoragesUseCase implements UseCaseAbstraction.Interface {
             label: TenantStorageLabel.from(storage).toString(),
             type: storage.type,
             isDefault: storage.isDefault,
-            retired: storage.retired
+            retired: storage.retired,
+            canMoveTenantsTo: TenantMoveTarget.from(storage).isAccepted()
         }));
 
         return Result.ok({ storages });
@@ -44,5 +37,5 @@ class ListTenantStoragesUseCase implements UseCaseAbstraction.Interface {
 
 export default UseCaseAbstraction.createImplementation({
     implementation: ListTenantStoragesUseCase,
-    dependencies: [TenantAccess, TenantContext, TenantStorages]
+    dependencies: [TenantAccess, TenantStorages]
 });

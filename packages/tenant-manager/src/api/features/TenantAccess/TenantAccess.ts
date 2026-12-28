@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
-import { TenantContext, TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
+import { RootTenantId, TenantContext, TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
 import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
@@ -23,6 +23,13 @@ class TenantAccess implements Abstraction.Interface {
             return Result.fail(new NotAuthorizedError());
         }
         return Result.ok();
+    }
+
+    async canMoveTenants() {
+        if (!RootTenantId.isRoot(this.tenantContext.getTenant().id)) {
+            return Result.fail(new NotAuthorizedError());
+        }
+        return this.canCreate();
     }
 
     async getListScope(): Promise<Result<Abstraction.ListScope, NotAuthorizedError>> {
