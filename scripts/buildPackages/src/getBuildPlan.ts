@@ -7,10 +7,12 @@ import { CACHE_FOLDER_PATH } from "./constants";
 import { getBuildOutputFolder } from "./getBuildOutputFolder";
 import { getBuildMeta } from "./getBuildMeta";
 import { getPackageCacheFolderPath } from "./getPackageCacheFolderPath";
-import { distMatchesCache, recordCacheHash } from "./distContentHash";
+import { distMatchesCache } from "./distMatchesCache";
+import { getStoredHashPath } from "./getStoredHashPath";
+import { writeFolderHash } from "./writeFolderHash";
 import { getEffectiveHashes } from "./getEffectiveHashes";
 
-interface GetBatchesOptions {
+interface GetBuildPlanOptions {
     cache?: boolean;
     packagesWhitelist?: string[];
     /**
@@ -22,7 +24,7 @@ interface GetBatchesOptions {
     skipCacheRestore?: boolean;
 }
 
-export async function getBatches(options: GetBatchesOptions = {}) {
+export async function getBuildPlan(options: GetBuildPlanOptions = {}) {
     const metaJson = getBuildMeta();
 
     const packagesNoCache: Package[] = [];
@@ -104,14 +106,20 @@ export async function getBatches(options: GetBatchesOptions = {}) {
         if (restoredFromCache.length) {
             // dist now equals the cache — record the hash so the next build can
             // verify freshness by hashing dist alone.
-            await Promise.all(restoredFromCache.map(pkg => recordCacheHash(pkg)));
+            await Promise.all(
+                restoredFromCache.map(pkg => {
+                    const buildFolder = getBuildOutputFolder(pkg);
+                    const hashFile = getStoredHashPath(pkg);
+                    return writeFolderHash(buildFolder, hashFile);
+                })
+            );
         }
     }
 
     // 3. Where needed, let's build and update the cache.
     if (packagesNoCache.length === 0) {
         return {
-            batches: [],
+            buildOrder: [],
             dependencies: {},
             packagesNoCache,
             packagesUseCache,
@@ -124,36 +132,12 @@ export async function getBatches(options: GetBatchesOptions = {}) {
 
     const rawPackagesList = workspaceGraph.toposort() as Record<string, string[]>;
 
-    const packagesList: Record<string, string[]> = {};
-
-    for (const packageName in rawPackagesList) {
-        // If in cache, skip.
-        if (packagesUseCache.find(item => item.name === packageName)) {
-            continue;
-        }
-
-        // If not a TS package, skip.
-        if (!workspacesPackages.find(item => item.name === packageName)) {
-            continue;
-        }
-
-        packagesList[packageName] = rawPackagesList[packageName];
-    }
-
-    const batches: string[][] = [[]];
-    for (const packageName in packagesList) {
-        const dependencies = packagesList[packageName];
-        const latestBatch = batches[batches.length - 1];
-        const canEnterCurrentBatch = !dependencies.find(name => latestBatch.includes(name));
-        if (canEnterCurrentBatch) {
-            latestBatch.push(packageName);
-        } else {
-            batches.push([packageName]);
-        }
-    }
+    const buildOrder = Object.keys(rawPackagesList).filter(name => {
+        return packagesNoCache.some(pkg => pkg.name === name);
+    });
 
     return {
-        batches,
+        buildOrder,
         dependencies: rawPackagesList,
         packagesNoCache,
         packagesUseCache,

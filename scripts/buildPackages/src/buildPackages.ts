@@ -1,6 +1,6 @@
 import yargs from "yargs";
 import { writeJsonFileSync } from "write-json-file";
-import { getBatches } from "./getBatches";
+import { getBuildPlan } from "./getBuildPlan";
 import { META_FILE_PATH } from "./constants";
 import { getBuildMeta } from "./getBuildMeta";
 import { buildPackage } from "./buildSinglePackage";
@@ -9,11 +9,11 @@ import { execa } from "execa";
 // @ts-expect-error
 import notifier from "toasted-notifier";
 
+import type { StdioOptions } from "node:child_process";
 import os from "os";
 import path from "path";
 import { hideBin } from "yargs/helpers";
 import { PackageScheduler } from "./PackageScheduler";
-import { BatchTracker } from "./BatchTracker";
 import { queueMetaWrite } from "./writeMetaQueue";
 import { createReporter } from "./reporter";
 import { previewBuild } from "./previewBuild";
@@ -39,8 +39,8 @@ interface BuildOptions {
     buildOverrides?: string;
     safeReplace?: boolean;
     /**
-     * Emit newline-delimited JSON progress events on stdout instead of the interactive
-     * Listr UI, so an external tool (IDE, CI dashboard) can render its own progress.
+     * Emit newline-delimited JSON progress events on stdout instead of the text
+     * output, so an external tool (IDE, CI dashboard) can render its own progress.
      * See `reporter.ts` for the event schema.
      */
     json?: boolean;
@@ -52,8 +52,7 @@ interface BuildOptions {
     preview?: boolean;
 }
 
-// One package per CPU. Starting every ready package at once (up to ~25, each with a 4 GB heap
-// limit) would exhaust the memory of a standard 4-CPU / 16 GB CI runner.
+// One package per CPU, because more would exhaust the memory of a 4-CPU / 16 GB CI runner.
 const concurrency = os.availableParallelism();
 
 export const buildPackages = async () => {
@@ -87,7 +86,7 @@ export const buildPackages = async () => {
     const packagesWhitelist = getPackagesWhitelist(options.p);
 
     const {
-        batches,
+        buildOrder,
         dependencies,
         packagesNoCache,
         packagesUseCache,
@@ -95,7 +94,7 @@ export const buildPackages = async () => {
         cacheEnabled,
         allPackages,
         buildKeys
-    } = await getBatches({
+    } = await getBuildPlan({
         cache: options.cache ?? true,
         packagesWhitelist
     });
@@ -107,9 +106,7 @@ export const buildPackages = async () => {
         cacheEnabled,
         packages: packagesNoCache.map(pkg => pkg.packageJson.name),
         cachedPackages: packagesUseCache.map(pkg => pkg.packageJson.name),
-        restoredPackages: restoredFromCache.map(pkg => pkg.packageJson.name),
-        // A single package is built directly, without batching.
-        batches: allPackages.length === 1 ? 0 : batches.length
+        restoredPackages: restoredFromCache.map(pkg => pkg.packageJson.name)
     });
 
     if (!packagesNoCache.length) {
@@ -119,15 +116,14 @@ export const buildPackages = async () => {
 
     if (allPackages.length === 1) {
         const [pkg] = allPackages;
+        const inheritedStdio: StdioOptions = ["inherit", "inherit", "inherit", "ipc"];
 
-        reporter.packageStart(pkg.packageJson.name, 0);
+        reporter.packageStart(pkg.packageJson.name);
 
         try {
             await buildPackage(pkg, {
                 buildOverrides: options.buildOverrides,
-                stdio: reporter.machineReadable
-                    ? undefined
-                    : ["inherit", "inherit", "inherit", "ipc"],
+                stdio: reporter.machineReadable ? undefined : inheritedStdio,
                 safeReplace: options.safeReplace
             });
 
@@ -141,7 +137,7 @@ export const buildPackages = async () => {
             writeJsonFileSync(META_FILE_PATH, meta);
 
             const duration = Date.now() - start;
-            reporter.packageEnd({ name: pkg.packageJson.name, batch: 0, duration });
+            reporter.packageEnd({ name: pkg.packageJson.name, duration });
 
             sendNotification(`Webiny Build (${projectFolder})`, "Build completed successfully");
 
@@ -158,7 +154,6 @@ export const buildPackages = async () => {
 
             reporter.packageEnd({
                 name: pkg.packageJson.name,
-                batch: 0,
                 duration,
                 error: error.message
             });
@@ -185,17 +180,11 @@ export const buildPackages = async () => {
         return;
     }
 
-    const succeededPackages = new Set<string>();
-    const errors: { name: string; message: string }[] = [];
-    const tracker = new BatchTracker(batches, reporter);
-
-    const buildAndReport = async (name: string, onBuilt: () => void) => {
+    const build = async (name: string, onBuilt: () => void) => {
         const pkg = allPackages.find(pkg => pkg.name === name)!;
-        const batch = tracker.getBatchNumber(name);
         const packageStart = Date.now();
 
-        tracker.packageStarted(name);
-        reporter.packageStart(name, batch);
+        reporter.packageStart(name);
 
         try {
             await buildPackage(pkg, {
@@ -204,45 +193,34 @@ export const buildPackages = async () => {
                 onBuilt
             });
 
-            // Store the dependency-aware build key.
             await queueMetaWrite(async () => {
                 const currentMeta = getBuildMeta();
                 currentMeta.packages[name] = { sourceHash: buildKeys.get(name) ?? "" };
                 return writeJsonFileSync(META_FILE_PATH, currentMeta);
             });
 
-            succeededPackages.add(name);
-            reporter.packageEnd({ name, batch, duration: Date.now() - packageStart });
-            tracker.packageSettled(name, true);
-        } catch (err) {
-            const { message } = err as Error;
+            reporter.packageEnd({ name, duration: Date.now() - packageStart });
+        } catch (error) {
+            const { message } = error as Error;
+            reporter.packageEnd({ name, duration: Date.now() - packageStart, error: message });
 
-            errors.push({ name, message });
-            reporter.packageEnd({
-                name,
-                batch,
-                duration: Date.now() - packageStart,
-                error: message
-            });
-            tracker.packageSettled(name, false);
-
-            throw err;
+            throw error;
         }
     };
 
     const scheduler = new PackageScheduler({
-        packages: batches.flat(),
+        packages: buildOrder,
         dependencies,
         concurrency,
-        build: buildAndReport
+        build
     });
 
-    const skippedPackages = await scheduler.run();
-    tracker.packagesSkipped(skippedPackages);
+    const { failures, skipped } = await scheduler.run();
+    const built = buildOrder.length - failures.length - skipped.length;
 
     const duration = (Date.now() - start) / 1000;
 
-    if (errors.length) {
+    if (failures.length) {
         sendNotification(
             `Webiny Build (${projectFolder})`,
             `Build failed after ${duration} seconds`
@@ -251,11 +229,11 @@ export const buildPackages = async () => {
         reporter.end({
             success: false,
             duration,
-            built: succeededPackages.size,
-            failed: errors.length,
-            skipped: skippedPackages.length,
-            skippedPackages,
-            errors
+            built,
+            failed: failures.length,
+            skipped: skipped.length,
+            skippedPackages: skipped,
+            errors: failures.map(({ name, error }) => ({ name, message: error.message }))
         });
 
         process.exit(1);
@@ -266,7 +244,7 @@ export const buildPackages = async () => {
     reporter.end({
         success: true,
         duration,
-        built: succeededPackages.size,
+        built,
         failed: 0,
         skipped: 0,
         skippedPackages: [],

@@ -1,7 +1,7 @@
 import type { Package } from "./types";
 import { getBuildOutputFolder } from "./getBuildOutputFolder";
 import { getPackageCacheFolderPath } from "./getPackageCacheFolderPath";
-import { getStoredHashPath } from "./distContentHash";
+import { getStoredHashPath } from "./getStoredHashPath";
 import { fork, type StdioOptions } from "child_process";
 import path from "path";
 import { deserializeError } from "serialize-error";
@@ -10,21 +10,24 @@ export interface BuildPackageOptions {
     buildOverrides?: string;
     stdio?: StdioOptions;
     safeReplace?: boolean;
-    /** Called when `dist` is complete, before the worker copies it to the cache. */
     onBuilt?: () => void;
 }
 
 export const buildPackage = async (pkg: Package, options: BuildPackageOptions = {}) => {
     const workerPath = path.join(import.meta.dirname, "buildPackageWorker.js");
 
+    const buildFolder = getBuildOutputFolder(pkg);
+    const cacheFolder = getPackageCacheFolderPath(pkg);
+    const hashFile = getStoredHashPath(pkg);
+
     const workerOptions = JSON.stringify({
         buildOverrides: JSON.parse(options.buildOverrides || "{}"),
         safeReplace: options.safeReplace === true,
         // Absolute, because the worker runs in the package folder.
         cache: {
-            buildFolder: path.resolve(getBuildOutputFolder(pkg)),
-            cacheFolder: path.resolve(getPackageCacheFolderPath(pkg)),
-            hashFile: path.resolve(getStoredHashPath(pkg))
+            buildFolder: path.resolve(buildFolder),
+            cacheFolder: path.resolve(cacheFolder),
+            hashFile: path.resolve(hashFile)
         }
     });
 

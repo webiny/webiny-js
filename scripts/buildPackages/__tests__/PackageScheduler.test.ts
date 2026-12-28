@@ -26,9 +26,10 @@ describe("PackageScheduler", () => {
             }
         });
 
-        const skipped = await scheduler.run();
+        const { skipped, failures } = await scheduler.run();
 
         expect(skipped).toEqual([]);
+        expect(failures).toEqual([]);
         expect(events.indexOf("start app")).toBeGreaterThan(events.indexOf("end fast"));
         expect(events.indexOf("start app")).toBeLessThan(events.indexOf("end slow"));
     });
@@ -50,9 +51,10 @@ describe("PackageScheduler", () => {
             }
         });
 
-        const skipped = await scheduler.run();
+        const { skipped, failures } = await scheduler.run();
 
         expect(skipped).toEqual([]);
+        expect(failures).toEqual([]);
     });
 
     it("waits for a dependency behind a package that is not built", async () => {
@@ -110,14 +112,16 @@ describe("PackageScheduler", () => {
             }
         });
 
-        const skipped = await scheduler.run();
+        const { skipped, failures } = await scheduler.run();
 
         expect(skipped).toEqual([]);
+        expect(failures).toEqual([]);
         expect(started).toEqual(["a", "b"]);
     });
 
     it("starts nothing new after a failure and returns what never started", async () => {
         const started: string[] = [];
+        const error = new Error("failed");
 
         const scheduler = new PackageScheduler({
             packages: ["broken", "app", "other"],
@@ -125,13 +129,14 @@ describe("PackageScheduler", () => {
             concurrency: 1,
             build: async name => {
                 started.push(name);
-                throw new Error("failed");
+                throw error;
             }
         });
 
-        const skipped = await scheduler.run();
+        const { skipped, failures } = await scheduler.run();
 
         expect(started).toEqual(["broken"]);
         expect(skipped).toEqual(["app", "other"]);
+        expect(failures).toEqual([{ name: "broken", error }]);
     });
 });

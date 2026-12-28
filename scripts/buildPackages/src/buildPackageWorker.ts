@@ -34,10 +34,9 @@ try {
 
     await webinyConfigTs.commands.build({ overrides: buildOverrides, safeReplace });
 
-    // `dist` is complete here, so packages that depend on this one can start.
     send("built");
 
-    saveToCache(cache);
+    await saveToCache(cache);
 
     send("done");
 } catch (ex) {

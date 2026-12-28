@@ -25,8 +25,6 @@ export interface BuildPlan {
     cachedPackages: string[];
     /** Cached packages whose `dist` had to be repopulated from the cache folder. */
     restoredPackages: string[];
-    /** Number of batches the build will be performed in. */
-    batches: number;
 }
 
 export interface BuildPreview {
@@ -40,21 +38,12 @@ export interface BuildPreview {
     packagesToBuild: number;
     /** Names of the packages a build would have to (re)build. */
     packages: string[];
-    /** Number of batches the build would be performed in. */
-    batches: number;
     /** How long the preview itself took, in seconds. */
     duration: number;
 }
 
-export interface BatchInfo {
-    batch: number;
-    totalBatches: number;
-    packages: string[];
-}
-
 export interface PackageResult {
     name: string;
-    batch: number;
     duration: number;
     error?: string;
 }
@@ -81,11 +70,7 @@ export interface BuildReporter {
     plan(plan: BuildPlan): void;
     /** The whole output of `--preview`: what a build would do, without doing it. */
     preview(preview: BuildPreview): void;
-    batchStart(batch: BatchInfo): void;
-    batchEnd(batch: BatchInfo & { succeeded: number; failed: number; duration: number }): void;
-    /** These packages of a batch never ran, because another package failed. */
-    batchSkipped(batch: BatchInfo): void;
-    packageStart(name: string, batch: number): void;
+    packageStart(name: string): void;
     packageEnd(result: PackageResult): void;
     end(result: BuildResult): void;
     log(message: string): void;
@@ -101,13 +86,12 @@ const toMB = (bytes: number) => {
 };
 
 /**
- * Human-readable reporter. Prints one line for each finished package. Batches are only
- * reported in the JSON output.
+ * Human-readable reporter. Prints one line for each finished package.
  */
 class TextReporter implements BuildReporter {
     readonly machineReadable = false;
 
-    private batched = false;
+    private printsProgress = false;
     private total = 0;
     private completed = 0;
 
@@ -125,7 +109,8 @@ class TextReporter implements BuildReporter {
     }
 
     plan(plan: BuildPlan) {
-        this.batched = plan.batches > 0;
+        // A single package prints its own build output.
+        this.printsProgress = plan.totalPackages > 1 && plan.packages.length > 0;
         this.total = plan.packages.length;
 
         console.log(`There is a total of ${green(plan.totalPackages)} packages.`);
@@ -201,24 +186,12 @@ class TextReporter implements BuildReporter {
         console.log(`\nPreview took ${green(preview.duration)} seconds.`);
     }
 
-    batchStart() {
-        // Not printed.
-    }
-
-    batchEnd() {
-        // Not printed.
-    }
-
-    batchSkipped() {
-        // Not printed.
-    }
-
     packageStart() {
-        // Only finished packages are printed.
+        // A line for each start would double the output.
     }
 
     packageEnd(result: PackageResult) {
-        if (!this.batched) {
+        if (!this.printsProgress) {
             return;
         }
 
@@ -230,10 +203,10 @@ class TextReporter implements BuildReporter {
     }
 
     end(result: BuildResult) {
-        // Only the batched path prints a summary. A single package builds with inherited
+        // A build of several packages prints a summary. A single package builds with inherited
         // stdio, so the package's own build output is already the summary — and on failure
         // the error is rethrown and printed by Node. Nothing-to-build says so in `plan`.
-        if (!this.batched) {
+        if (!this.printsProgress) {
             return;
         }
 
@@ -266,18 +239,15 @@ class TextReporter implements BuildReporter {
  *
  * Event types, in order of emission:
  *   `build:info`     — hardware/runner/tsc details, once at startup
- *   `build:plan`     — what will be built, what came from cache, how many batches
- *   `batch:start`    — the first package of a batch begins; batches can overlap
+ *   `build:plan`     — what will be built, what came from cache
  *   `package:start`  — a package build begins
  *   `package:end`    — a package build finished (`error` set when it failed)
- *   `batch:end`      — a batch finished
- *   `batch:skipped`  — packages of a batch that never ran, because another package failed
  *   `build:end`      — final result; always emitted, even when nothing was built
  *   `log`            — free-form human message that has no structured equivalent
  *
- * `package:end` and `batch:skipped` both carry `completed`/`total`/`progress`, so a
- * progress bar can be driven without the consumer tracking counts itself, and still
- * reaches 1 when a failure abandons the remaining batches.
+ * `package:end` carries `completed`/`total`/`progress`, so a progress bar can be driven
+ * without the consumer tracking counts itself. Packages that never ran, because another
+ * package failed, are listed in `skippedPackages` of `build:end`.
  *
  * `--preview` is the exception: it emits a single `build:preview` event and nothing
  * else, so its stdout can be read with a plain `JSON.parse`.
@@ -311,29 +281,8 @@ class JsonReporter implements BuildReporter {
         this.emit("build:preview", { ...preview });
     }
 
-    batchStart(batch: BatchInfo) {
-        this.emit("batch:start", { ...batch });
-    }
-
-    batchEnd(batch: BatchInfo & { succeeded: number; failed: number; duration: number }) {
-        this.emit("batch:end", { ...batch });
-    }
-
-    batchSkipped(batch: BatchInfo) {
-        // Counts the batch's packages as completed, so `progress` still reaches 1 when a
-        // failure abandons the rest of the build and a progress bar can't stall mid-way.
-        this.completed += batch.packages.length;
-
-        this.emit("batch:skipped", {
-            ...batch,
-            completed: this.completed,
-            total: this.total,
-            progress: this.total > 0 ? this.completed / this.total : 1
-        });
-    }
-
-    packageStart(name: string, batch: number) {
-        this.emit("package:start", { name, batch });
+    packageStart(name: string) {
+        this.emit("package:start", { name });
     }
 
     packageEnd(result: PackageResult) {

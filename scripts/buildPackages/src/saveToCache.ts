@@ -1,10 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { hashFolder } from "@webiny/stdlib/node";
+import { writeFolderHash } from "./writeFolderHash";
 
-// Reads and writes the content instead of calling `fs.copyFile`. On XFS, `fs.copyFile` shares
-// disk blocks between the two files, so Linux first writes the source to disk. For a `dist` that
-// was built a moment ago, this takes about 1 ms per file.
 const copyFolder = (from: string, to: string) => {
     fs.mkdirSync(to, { recursive: true });
 
@@ -18,6 +15,7 @@ const copyFolder = (from: string, to: string) => {
             continue;
         }
 
+        // Not `fs.copyFile`: on XFS it takes about 1 ms for each file that was just built.
         const content = fs.readFileSync(source);
         const { mode } = fs.statSync(source);
         fs.writeFileSync(target, content, { mode });
@@ -30,14 +28,8 @@ export interface SaveToCacheParams {
     hashFile: string;
 }
 
-/**
- * Replaces the cached build of a package and records its content hash, so that a later
- * build can skip the cache→dist copy by hashing `dist` alone.
- */
-export const saveToCache = ({ buildFolder, cacheFolder, hashFile }: SaveToCacheParams) => {
+export const saveToCache = async ({ buildFolder, cacheFolder, hashFile }: SaveToCacheParams) => {
     fs.rmSync(cacheFolder, { recursive: true, force: true });
     copyFolder(buildFolder, cacheFolder);
-
-    const { hash } = hashFolder(buildFolder, { excludeFiles: [".webiny-build-hash"] });
-    fs.writeFileSync(hashFile, hash);
+    await writeFolderHash(buildFolder, hashFile);
 };
