@@ -14,7 +14,7 @@ import type { TenantNotMovableError } from "~/api/domain/errors.js";
 import type { TenantNotSwitchedError } from "~/api/domain/errors.js";
 import type { TooManyStorageCopiesRequestedError } from "~/api/domain/errors.js";
 import type { StorageCopy } from "~/api/domain/StorageCopy.js";
-import type { StorageCopyRecord } from "~/api/domain/StorageCopy.js";
+import type { StorageCopyRecord } from "~/shared/StorageCopyRecord.js";
 import type { StorageCopyPlace } from "~/api/domain/StorageCopyPlace.js";
 import type { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
 
@@ -192,7 +192,7 @@ export namespace SwitchTenantStorageUseCase {
 }
 
 export interface IListStorageCopiesInput {
-    /* 100 at most: the tenants a person is looking at, not all there are. */
+    /* `MAX_TENANTS_PER_COPIES_REQUEST` at most: the tenants a person is looking at, not all there are. */
     tenantIds: string[];
 }
 

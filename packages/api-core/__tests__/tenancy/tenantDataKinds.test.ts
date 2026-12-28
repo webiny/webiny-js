@@ -150,4 +150,17 @@ describe("UnrecognisedRecords", () => {
         saved.add(["one more"]);
         expect(saved.toData()).toEqual({ count: 31, examples: keys.slice(0, 20) });
     });
+
+    it("tells whether there are any, and how many aren't among the examples", () => {
+        const records = UnrecognisedRecords.none();
+        expect(records.isEmpty()).toBe(true);
+        expect(records.countBeyondExamples()).toBe(0);
+
+        records.add(Array.from({ length: 20 }, (_, index) => `key-${index}`));
+        expect(records.isEmpty()).toBe(false);
+        expect(records.countBeyondExamples()).toBe(0);
+
+        records.add(["one more"]);
+        expect(records.countBeyondExamples()).toBe(1);
+    });
 });

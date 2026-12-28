@@ -4,8 +4,8 @@ import {
     TenantStoragesRepository
 } from "./abstractions.js";
 import { RootTenantId } from "@webiny/api-core/features/tenancy/TenantStorages/RootTenantId.js";
+import { DeclaredStorages } from "~/admin/domain/DeclaredStorages.js";
 import { TenantStorageChoice } from "~/shared/TenantStorageChoice.js";
-import { TenantStorageLabel } from "~/shared/TenantStorageLabel.js";
 
 const NOT_SELECTED = "Not selected";
 
@@ -50,9 +50,7 @@ class TenantStorageListPresenterImpl implements PresenterAbstraction.Interface {
         if (!storage) {
             return tenant.isInstalled ? "" : NOT_SELECTED;
         }
-        const known = data.storages.find(item => item.id === storage);
-        // A storage the deploy no longer declares is named by its id.
-        return known?.label ?? TenantStorageLabel.notConfigured(storage).toString();
+        return DeclaredStorages.from(data.storages).labelOf(storage);
     }
 
     private hasStorageChoice(): boolean {

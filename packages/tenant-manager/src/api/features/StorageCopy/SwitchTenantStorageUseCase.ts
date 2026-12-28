@@ -62,7 +62,7 @@ class SwitchTenantStorageUseCaseImpl implements Abstraction.Interface {
         if (copy.isUsed()) {
             return Result.fail(StorageCopyNotUsableError.alreadyUsed(tenantId));
         }
-        if (!copy.isUsable()) {
+        if (!copy.isWaitingForSwitch()) {
             return Result.fail(StorageCopyNotUsableError.notVerified(tenantId));
         }
         return Result.ok(copy);

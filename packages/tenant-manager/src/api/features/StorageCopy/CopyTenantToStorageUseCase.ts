@@ -1,6 +1,5 @@
 import { Result } from "@webiny/feature/api";
 import { GetTenantByIdUseCase as GetCoreTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
-import { RootTenantId } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantStorages } from "@webiny/api-core/exports/api/tenancy.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { StorageCopyBeingSwitchedError } from "~/api/domain/errors.js";
@@ -8,6 +7,7 @@ import { StorageCopyNotStartedError } from "~/api/domain/errors.js";
 import { StorageCopyRunningError } from "~/api/domain/errors.js";
 import { TenantNotMovableError } from "~/api/domain/errors.js";
 import { StorageCopy } from "~/api/domain/StorageCopy.js";
+import { TenantMoveSource } from "~/api/domain/TenantMoveSource.js";
 import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
 import { TenantAccess } from "../TenantAccess/abstractions.js";
 import { COPY_TENANT_TASK } from "./abstractions.js";
@@ -32,24 +32,34 @@ class CopyTenantToStorageUseCaseImpl implements Abstraction.Interface {
         if (access.isFail()) {
             return Result.fail(access.error);
         }
-        if (RootTenantId.isRoot(tenantId)) {
-            return Result.fail(TenantNotMovableError.root(tenantId));
-        }
         const entry = await this.getTenantEntry.execute(tenantId);
         if (entry.isFail()) {
             return Result.fail(entry.error);
         }
-        const { id, values } = entry.value;
-        const tenant = await this.getCoreTenant.execute(id);
-        if (values.isInstalled !== true || tenant.isFail()) {
+        const { id } = entry.value;
+        if (entry.value.isRoot()) {
+            return Result.fail(TenantNotMovableError.root(id));
+        }
+        if (!entry.value.isMovable()) {
             return Result.fail(TenantNotMovableError.notInstalled(id));
+        }
+        const tenant = await this.getCoreTenant.execute(id);
+        if (tenant.isFail()) {
+            return Result.fail(TenantNotMovableError.notInstalled(id));
+        }
+        const source = this.storages.forTenant(tenant.value).toString();
+        const declaredSource = this.storages.get(source);
+        if (!declaredSource) {
+            return Result.fail(TenantNotMovableError.storageNotConfigured(id, source));
+        }
+        if (!TenantMoveSource.from(declaredSource).isAccepted()) {
+            return Result.fail(TenantNotMovableError.storageNotSupported(id, source));
         }
         const target = await this.targetChecker.check(tenant.value, storage);
         if (target.isFail()) {
             return Result.fail(target.error);
         }
 
-        const source = this.storages.forTenant(tenant.value).toString();
         const started = await this.start(
             StorageCopy.start({ tenantId: id, source, target: storage })
         );

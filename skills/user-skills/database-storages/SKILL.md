@@ -6,8 +6,8 @@ description: >
   Supabase, Aurora Postgres, a Postgres server or PGlite. Use this skill when the developer wants to
   add, change, retire or remove a tenant storage, place tenants on separate databases, connect Webiny to
   PlanetScale or Supabase, declare several storages at once, set up their database roles and
-  passwords, make a tenant storage the project's default storage (the `default` prop), or pick a
-  tenant's storage in the Tenant Manager. Also relevant for
+  passwords, make a tenant storage the project's default storage (the `default` prop), pick a
+  tenant's storage in the Tenant Manager, or move an installed tenant to another storage. Also relevant for
   Infra.Core.DynamoDb, Infra.Core.PlanetScale, Infra.Core.Supabase, Infra.Core.AuroraPostgres,
   Infra.Core.Sqlite, Infra.Core.Postgres, Infra.Core.Pglite, Infra.Core.TenantStorage.PlanetScale,
   Infra.Core.TenantStorage.Supabase, Infra.Core.TenantStorage.AuroraPostgres, planetscale-roles.sql,
@@ -199,7 +199,7 @@ Rules:
 - Retired storages are labelled "(retired)" and refused when the tenant is installed.
 - A tenant created by a sub-tenant goes on its creator's storage. Sub-tenants have no picker.
 - Code that calls core's `CreateTenantUseCase` picks the storage with `settings.storage`. Without it, the tenant goes on the default storage.
-- Every tenant's core record names its storage, and once installed it can't be changed. Tenants installed while the project had one storage show it as soon as a second one is declared.
+- Every tenant's core record names its storage. Once the tenant is installed, only moving it changes that (see "Moving a tenant to another storage"). Tenants installed while the project had one storage show it as soon as a second one is declared.
 
 ## Full Examples
 
@@ -324,12 +324,25 @@ import { AcoPg } from "@webiny/api-aco-pg/project";
 
 The deploy (before Pulumi runs), `webiny watch`, `serve` and the standalone build print one line derived from the config, e.g. `Storages: default = DynamoDB + OpenSearch (root); pg-eu = Aurora Postgres "Postgres EU"`. Retired storages are marked `(retired)`. A tenant storage marked with `default` comes first: `Storages: main = PGlite "Main" (default, root); eu = PGlite "Europe"`. Read it to confirm every storage you declared is there.
 
+## Moving a tenant to another storage
+
+Root can move an installed tenant from any storage except SQLite to a declared Postgres storage that isn't retired. The root tenant can't be moved, and moving a tenant doesn't move the tenants it created.
+
+1. In root's Tenant Manager, open the tenant's options menu and pick **Change storage**. A background task copies the tenant's data and checks the copy. The tenant keeps running on its current storage.
+2. Don't create or change anything in the tenant until it's switched: changes made after the copy starts can be missing from it. **Copy again** replaces the copy.
+3. When the Storage column says the copy waits for the switch, press **Switch**. From the next request the tenant runs on the new storage. Its running background tasks stop.
+
+- A failed copy leaves the tenant where it is, and the Storage column says why it failed. **Copy again** starts a new one.
+- The old data stays on the old storage. Nothing deletes it, and there is no switch back. The tenant can be moved back, with a new copy, only if its old storage is a declared Postgres storage that isn't retired. Otherwise the move is one-way: a tenant that left DynamoDB, or a retired storage, can't return to it.
+- Uploaded files aren't copied: they don't depend on the storage.
+- Through GraphQL, as root with the Tenant Manager permission: `tenantManager { copyTenantToStorage(tenantId, storage) }`, `listStorageCopies(tenantIds)` for the state, and `switchTenantStorage(tenantId, copyId)`.
+
 ## Removing a storage
 
 Tenants keep their storage's id in their settings, so a storage can't just disappear:
 
 1. Mark it `retired` and deploy (or restart the standalone server). No new tenant can be placed on it from then on, and the tenants already on it keep running.
-2. Clear its tenants off it, only once step 1 is live: before that, a new tenant can still land on it. There is no move today (an installed tenant's storage can't be changed): delete those tenants, or recreate them on another storage first.
+2. Clear its tenants off it, only once step 1 is live: before that, a new tenant can still land on it. Move those tenants to another storage (see "Moving a tenant to another storage"), or delete them.
 3. Check that no tenant is left on it, then remove the declaration and deploy again. A tenant left behind stops working ("storage is not configured"). On AWS in production, an Aurora cluster is still protected: unprotect it by hand first. A PlanetScale or Supabase database is yours: Webiny never deletes its schema or roles.
 
 Skipping step 1 is refused. On AWS, `EnsureStoragesNotRemoved` (a `CoreBeforeDeploy` hook, rendered by `ProjectAws`, compared with the `storages` core stack output) fails the deploy before Pulumi runs: "Storage `pg-eu` was removed but not retired." On standalone, the server records the declared storages in root's global key-value store at start and refuses to start with the same message. Neither checks whether tenants are left on a retired storage: that's up to the operator.

@@ -28,6 +28,14 @@ export class UnrecognisedRecords {
         this.examples.push(...keys.slice(0, free));
     }
 
+    isEmpty(): boolean {
+        return this.count === 0;
+    }
+
+    countBeyondExamples(): number {
+        return this.count - this.examples.length;
+    }
+
     toData(): UnrecognisedRecordsData {
         return { count: this.count, examples: [...this.examples] };
     }

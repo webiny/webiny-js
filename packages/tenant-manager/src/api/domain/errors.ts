@@ -140,6 +140,20 @@ export class TenantNotMovableError extends BaseError<{ id: string }> {
             `Tenant "${id}" isn't installed, so it has nothing to move: select its storage in its form!`
         );
     }
+
+    static storageNotConfigured(id: string, storage: string): TenantNotMovableError {
+        return new TenantNotMovableError(
+            id,
+            `Tenant "${id}" can't be moved, because its storage "${storage}" is not configured!`
+        );
+    }
+
+    static storageNotSupported(id: string, storage: string): TenantNotMovableError {
+        return new TenantNotMovableError(
+            id,
+            `Tenant "${id}" can't be moved, because it is on ${TenantStorageId.from(storage).describe()}, and tenants can't be moved from SQLite!`
+        );
+    }
 }
 
 /* The storage can't take a tenant from another one. */

@@ -18,6 +18,8 @@ class TenantStoragesSchema implements GraphQLSchemaFactory.Interface {
                 isDefault: Boolean!
                 # Its tenants keep running on it; no new tenant can be placed on it.
                 retired: Boolean!
+                # An installed tenant on it can be moved to another storage.
+                canMoveTenantsFrom: Boolean!
                 # An installed tenant on another storage can be moved to it.
                 canMoveTenantsTo: Boolean!
             }

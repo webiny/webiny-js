@@ -34,7 +34,7 @@ class TenantStorageModelExtension implements TenantModelExtension.Interface {
                     .text()
                     .label("Storage")
                     .description(
-                        "Where the tenant's data is kept. It can't be changed once the tenant is installed."
+                        "Where the tenant's data is kept. Once the tenant is installed, it can only be changed in the tenants list, and only to a Postgres storage."
                     )
                     .predefinedValues(options)
                     .renderer("select")

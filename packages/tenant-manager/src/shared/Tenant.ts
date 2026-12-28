@@ -69,9 +69,23 @@ export class Tenant {
 
     /** The tenant that created this one (root for an entry created before parents were recorded). */
     get parent(): string | null {
-        if (RootTenantId.isRoot(this.dto.id)) {
+        if (this.isRoot()) {
             return null;
         }
         return RootTenantId.orRoot(this.dto.values.parent);
+    }
+
+    /** The id of the storage its entry names, or `null` when it names none. */
+    get storage(): string | null {
+        return this.dto.values.extensions?.storage || null;
+    }
+
+    isRoot(): boolean {
+        return RootTenantId.isRoot(this.dto.id);
+    }
+
+    /** Whether it can be moved to another storage at all: root never, the others once installed. */
+    isMovable(): boolean {
+        return this.dto.values.isInstalled === true && !this.isRoot();
     }
 }

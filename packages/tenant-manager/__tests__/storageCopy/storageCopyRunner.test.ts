@@ -146,7 +146,7 @@ describe("Tenant manager: running a copy", () => {
 
         expect(done).toEqual(everything);
         const finished = await latest();
-        expect(finished.isUsable()).toBe(true);
+        expect(finished.isWaitingForSwitch()).toBe(true);
         expect(finished.toRecord().report).toEqual({
             unrecognised: { count: 1, examples: ["ORDER#1"] },
             missingModels: ["gone"]
@@ -162,7 +162,7 @@ describe("Tenant manager: running a copy", () => {
         expect(error.message).toBe("The models can't be read.");
 
         const failed = await latest();
-        expect(failed.isUsable()).toBe(false);
+        expect(failed.isWaitingForSwitch()).toBe(false);
         // Root sees the code of what failed.
         expect(failed.toRecord()).toMatchObject({
             status: "failed",

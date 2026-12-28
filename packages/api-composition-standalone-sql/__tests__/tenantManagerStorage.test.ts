@@ -95,6 +95,7 @@ const LIST_STORAGES = /* GraphQL */ `
                         type
                         isDefault
                         retired
+                        canMoveTenantsFrom
                         canMoveTenantsTo
                     }
                 }
@@ -470,6 +471,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                         type: "sqlite",
                         isDefault: true,
                         retired: false,
+                        canMoveTenantsFrom: false,
                         canMoveTenantsTo: false
                     },
                     {
@@ -478,6 +480,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                         type: "postgres",
                         isDefault: false,
                         retired: false,
+                        canMoveTenantsFrom: true,
                         canMoveTenantsTo: true
                     },
                     {
@@ -486,6 +489,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                         type: "postgres",
                         isDefault: false,
                         retired: true,
+                        canMoveTenantsFrom: true,
                         canMoveTenantsTo: false
                     },
                     {
@@ -494,6 +498,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                         type: "postgres",
                         isDefault: false,
                         retired: false,
+                        canMoveTenantsFrom: true,
                         canMoveTenantsTo: true
                     }
                 ]
@@ -541,6 +546,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                     type: "postgres",
                     isDefault: true,
                     retired: false,
+                    canMoveTenantsFrom: true,
                     canMoveTenantsTo: true
                 },
                 {
@@ -549,6 +555,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                     type: "postgres",
                     isDefault: false,
                     retired: false,
+                    canMoveTenantsFrom: true,
                     canMoveTenantsTo: true
                 }
             ]);

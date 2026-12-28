@@ -191,7 +191,7 @@ describe("Tenant manager: root's records of the copies of tenants", () => {
         expect((await copies.isStillRunning(old)).value).toBe(false);
         expect((await copies.finish(old.complete(report))).value).toBe(false);
         expect((await latest()).id).toBe(current.id);
-        expect((await latest()).isUsable()).toBe(false);
+        expect((await latest()).isWaitingForSwitch()).toBe(false);
     });
 
     it("keep the task of a finished copy from changing it", async () => {
@@ -202,7 +202,7 @@ describe("Tenant manager: root's records of the copies of tenants", () => {
 
         expect((await copies.isStillRunning(copy)).value).toBe(false);
         expect((await copies.finish(copy.fail(new Error("Too late.")))).value).toBe(false);
-        expect((await latest()).isUsable()).toBe(true);
+        expect((await latest()).isWaitingForSwitch()).toBe(true);
     });
 
     it("don't show a long copy as failed while its outcome is being saved", async () => {
@@ -239,7 +239,7 @@ describe("Tenant manager: root's records of the copies of tenants", () => {
         memory.broken.writesTo = "";
 
         const unsaved = await latest();
-        expect(unsaved.isUsable()).toBe(false);
+        expect(unsaved.isWaitingForSwitch()).toBe(false);
         expect(unsaved.describe(new Date()).status).toBe("copying");
         later(21);
         const stopped = await latest();
@@ -272,7 +272,7 @@ describe("Tenant manager: root's records of the copies of tenants", () => {
         await copies.startSwitch(await latest());
 
         expect((await latest()).isBeingSwitched(new Date())).toBe(true);
-        expect((await latest()).isUsable()).toBe(true);
+        expect((await latest()).isWaitingForSwitch()).toBe(true);
         later(6);
         expect((await latest()).isBeingSwitched(new Date())).toBe(false);
 
@@ -280,7 +280,7 @@ describe("Tenant manager: root's records of the copies of tenants", () => {
         await copies.saveSwitched((await latest()).markSwitched());
         const switched = await latest();
         expect(switched.isBeingSwitched(new Date())).toBe(false);
-        expect(switched.isUsable()).toBe(false);
+        expect(switched.isWaitingForSwitch()).toBe(false);
         await start(switched);
     });
 

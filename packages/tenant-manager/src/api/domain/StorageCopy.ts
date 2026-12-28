@@ -1,38 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { UnrecognisedRecordsData } from "@webiny/api-core/domain/tenancy/UnrecognisedRecords.js";
+import type { StorageCopyRecord } from "~/shared/StorageCopyRecord.js";
+import type { StorageCopyReport } from "~/shared/StorageCopyRecord.js";
+import { StorageCopyStatus } from "~/shared/StorageCopyStatus.js";
 import { StorageCopyFailedError } from "./errors.js";
 import { StorageCopyStoppedError } from "./errors.js";
 import { StorageCopyTurn } from "./StorageCopyTurn.js";
-
-export type StorageCopyStatus = "copying" | "copied" | "failed" | "switched";
-
-/* What root should know about a finished copy. Neither keeps it from being used. */
-export interface StorageCopyReport {
-    /* Records on the old storage that aren't in the copy, because no part of Webiny knows them. */
-    unrecognised: UnrecognisedRecordsData;
-    /* The ids of models that no longer exist, but have entries. The entries were copied. */
-    missingModels: string[];
-}
-
-export interface StorageCopyFailure {
-    code: string;
-    message: string;
-}
-
-/* Plain JSON. */
-export interface StorageCopyRecord {
-    id: string;
-    tenantId: string;
-    /* The ids of the storages. */
-    source: string;
-    target: string;
-    status: StorageCopyStatus;
-    startedOn: string;
-    finishedOn: string | null;
-    switchedOn: string | null;
-    error: StorageCopyFailure | null;
-    report: StorageCopyReport | null;
-}
 
 interface StoredState {
     turn: StorageCopyTurn;
@@ -98,22 +70,21 @@ export class StorageCopy {
         return this.state.turn;
     }
 
-    /* No outcome is saved yet. Its task can be running, or gone: that shows in when it last saved its place. */
+    /* Its task can be running, or gone: that shows in when it last saved its place. */
     isUnfinished(): boolean {
-        return this.record.status === "copying";
+        return this.status.isUnfinished();
     }
 
     isRunning(now: Date): boolean {
         return this.isUnfinished() && !this.hasStopped(now);
     }
 
-    /* Verified, and not used yet. A switch that failed halfway leaves it so, and can be repeated. */
-    isUsable(): boolean {
-        return this.record.status === "copied";
+    isWaitingForSwitch(): boolean {
+        return this.status.isWaitingForSwitch();
     }
 
     isUsed(): boolean {
-        return this.record.status === "switched";
+        return this.status.isUsed();
     }
 
     isBeingSwitched(now: Date): boolean {
@@ -147,6 +118,10 @@ export class StorageCopy {
         }
         const { code, message } = new StorageCopyStoppedError();
         return { ...this.record, status: "failed", error: { code, message } };
+    }
+
+    private get status(): StorageCopyStatus {
+        return StorageCopyStatus.from(this.record.status);
     }
 
     /*

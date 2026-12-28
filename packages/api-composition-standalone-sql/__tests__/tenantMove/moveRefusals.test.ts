@@ -69,6 +69,17 @@ describe("what root can't move, and who can't", () => {
         expect(await driver.getCopy("client")).toBeUndefined();
     });
 
+    it("doesn't copy a tenant that is on SQLite, and says why", async () => {
+        await driver.createTenant("local", "default");
+
+        const { data, error } = await driver.copy("local", PG);
+
+        expect(data).toBeNull();
+        expect(error.code).toBe("TenantManager/Tenant/NotMovable");
+        expect(error.message).toContain("tenants can't be moved from SQLite");
+        expect(await driver.getCopy("local")).toBeUndefined();
+    });
+
     it("doesn't copy root, or a tenant that isn't installed or doesn't exist", async () => {
         const create = `mutation {
             tenantManager { createTenant(input: { id: "draft", name: "Draft" }) { data } }

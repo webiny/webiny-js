@@ -14,6 +14,8 @@ export interface TenantStorageDto {
     isDefault: boolean;
     /** Its tenants keep running on it, but no new tenant can be placed on it. */
     retired: boolean;
+    /* Whether an installed tenant on it can be moved to another storage. */
+    canMoveTenantsFrom: boolean;
     /* Whether an installed tenant on another storage can be moved to it. */
     canMoveTenantsTo: boolean;
 }

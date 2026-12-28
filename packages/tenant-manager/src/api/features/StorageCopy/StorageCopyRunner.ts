@@ -14,7 +14,7 @@ import { StorageCopyFailedError } from "~/api/domain/errors.js";
 import { StorageCopySupersededError } from "~/api/domain/errors.js";
 import { TenantNotFoundError } from "~/api/domain/errors.js";
 import type { StorageCopy } from "~/api/domain/StorageCopy.js";
-import type { StorageCopyReport } from "~/api/domain/StorageCopy.js";
+import type { StorageCopyReport } from "~/shared/StorageCopyRecord.js";
 import { StorageCopyPlace } from "~/api/domain/StorageCopyPlace.js";
 import { StorageCopiesRepository } from "./abstractions.js";
 import { StorageCopyRunner as Abstraction } from "./abstractions.js";

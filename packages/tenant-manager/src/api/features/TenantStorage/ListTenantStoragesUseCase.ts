@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { TenantStorages } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
+import { TenantMoveSource } from "~/api/domain/TenantMoveSource.js";
 import { TenantMoveTarget } from "~/api/domain/TenantMoveTarget.js";
 import { TenantStorageLabel } from "~/shared/TenantStorageLabel.js";
 import {
@@ -28,6 +29,7 @@ class ListTenantStoragesUseCase implements UseCaseAbstraction.Interface {
             type: storage.type,
             isDefault: storage.isDefault,
             retired: storage.retired,
+            canMoveTenantsFrom: TenantMoveSource.from(storage).isAccepted(),
             canMoveTenantsTo: TenantMoveTarget.from(storage).isAccepted()
         }));
 

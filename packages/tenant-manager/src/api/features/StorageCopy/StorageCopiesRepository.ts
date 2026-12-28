@@ -4,7 +4,7 @@ import { KeyNotFoundError } from "@webiny/api-core/features/keyValueStore/index.
 import { KeyValueConditionFailedError } from "@webiny/api-core/features/keyValueStore/index.js";
 import { StorageCopyPersistenceError } from "~/api/domain/errors.js";
 import { StorageCopy } from "~/api/domain/StorageCopy.js";
-import type { StorageCopyRecord } from "~/api/domain/StorageCopy.js";
+import type { StorageCopyRecord } from "~/shared/StorageCopyRecord.js";
 import { StorageCopyKeys } from "~/api/domain/StorageCopyKeys.js";
 import { StorageCopyPlace } from "~/api/domain/StorageCopyPlace.js";
 import type { StorageCopyPlaceDto } from "~/api/domain/StorageCopyPlace.js";
