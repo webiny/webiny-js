@@ -1,14 +1,13 @@
-import type { CmsModel } from "~/types/index.js";
 import crypto from "crypto";
+import type { CmsModel } from "~/types/index.js";
 
 interface GenerateCacheKeyParams {
-    models: Pick<CmsModel, "modelId" | "singularApiName" | "pluralApiName" | "savedOn">[];
+    models: CmsModel[];
+    factoryCount: number;
 }
 
-const getSavedOn = (input: Date | string | undefined | null): string => {
-    if (!input) {
-        return "unknown";
-    } else if (input instanceof Date) {
+const getSavedOn = (input: Date | string): string => {
+    if (input instanceof Date) {
         return input.toISOString();
     }
     try {
@@ -18,18 +17,27 @@ const getSavedOn = (input: Date | string | undefined | null): string => {
         return "unknown";
     }
 };
-/**
- * Method generates cache key based on last model change time.
- * Or sets "unknown" - possible when no models in database.
- */
+
+const getModelVersion = (model: CmsModel): string => {
+    if (model.savedOn) {
+        return getSavedOn(model.savedOn);
+    }
+    // Code-defined models have no savedOn. A definition that differs on each request is never cached.
+    return JSON.stringify({ ...model, createdOn: undefined });
+};
+
 export const generateCacheKey = async (params: GenerateCacheKeyParams): Promise<string> => {
-    const { models } = params;
+    const { models, factoryCount } = params;
 
-    const keys: string[] = [];
+    // Some schema factories are registered only when the license allows them.
+    const keys: string[] = [`factories:${factoryCount}`];
     for (const model of models) {
-        const value = getSavedOn(model.savedOn);
-
-        keys.push(model.modelId, model.singularApiName, model.pluralApiName, value);
+        keys.push(
+            model.modelId,
+            model.singularApiName,
+            model.pluralApiName,
+            getModelVersion(model)
+        );
     }
     const key = keys.join("#");
 

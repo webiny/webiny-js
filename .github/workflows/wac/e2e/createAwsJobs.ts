@@ -237,10 +237,6 @@ export const createAwsJobs = (
                 run: "yarn webiny extension whitelabeling"
             },
             enableBugReportAiStep,
-            {
-                name: "API bundle size limit",
-                run: 'echo "API bundle size limit: ${WEBINY_INFRA_API_MAX_BUNDLE_SIZE:-6291456} bytes"'
-            },
             ...createDeployWebinySteps({ workingDirectory: DIR_TEST_PROJECT }),
             ...(dbSetup === "ddb-os"
                 ? [
