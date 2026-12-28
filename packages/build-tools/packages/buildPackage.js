@@ -2,7 +2,8 @@ import * as rimraf from "rimraf";
 import { join } from "path";
 import fs from "node:fs";
 import { rslibCompile } from "./buildPackage/rslibCompile.js";
-import { tsCompile } from "./buildPackage/tsCompile.js";
+import { runTypeCompiler } from "./buildPackage/runTypeCompiler.js";
+import { replaceTscAliases } from "./buildPackage/tsAliasReplacer.js";
 import { copyToDist } from "./buildPackage/copyToDist.js";
 import { validateEsmImports } from "./buildPackage/validateEsmImports.js";
 
@@ -23,9 +24,6 @@ export default async options => {
         options.overrides = JSON.parse(options.overrides);
     }
 
-    // Validate ESM imports before compiling
-    await validateEsmImports({ cwd, logs: options.logs });
-
     const distDir = join(cwd, "dist");
 
     if (options.safeReplace) {
@@ -40,6 +38,24 @@ export default async options => {
     return { duration };
 };
 
+async function compile(options) {
+    const compileCode = async () => {
+        await validateEsmImports({ cwd: options.cwd, logs: options.logs });
+        await rslibCompile(options);
+    };
+
+    const [code, types] = await Promise.allSettled([compileCode(), runTypeCompiler(options)]);
+
+    for (const result of [code, types]) {
+        if (result.status === "rejected") {
+            throw result.reason;
+        }
+    }
+
+    // Runs last, because `rslibCompile` also copies `.d.ts` files that contain the alias.
+    await replaceTscAliases({ distDir: types.value, cwd: options.cwd, debug: options.debug });
+}
+
 async function buildDirect(options, distDir) {
     // Clear dist/ contents without removing the directory itself.
     // node_modules/@webiny/<pkg> symlinks directly to dist/, so deleting
@@ -50,8 +66,7 @@ async function buildDirect(options, distDir) {
         }
     }
 
-    await rslibCompile(options);
-    await tsCompile(options);
+    await compile(options);
 
     options.logs !== false && console.log("Copying meta files...");
     copyToDist("package.json", options);
@@ -69,8 +84,7 @@ async function buildWithSafeReplace(options, distDir) {
 
     const stagingOptions = { ...options, outputDir: stagingDir };
 
-    await rslibCompile(stagingOptions);
-    await tsCompile(stagingOptions);
+    await compile(stagingOptions);
 
     stagingOptions.logs !== false && console.log("Copying meta files...");
     copyToDist("package.json", stagingOptions);

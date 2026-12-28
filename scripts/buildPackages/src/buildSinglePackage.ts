@@ -12,7 +12,7 @@ export interface BuildPackageOptions {
 }
 
 export const buildPackage = async (pkg: Package, options: BuildPackageOptions = {}) => {
-    const workerPath = path.join(import.meta.dirname, "buildPackageWorker.js");
+    const workerPath = path.join(import.meta.dirname, "buildPackageWorker.ts");
 
     const buildOverrides = JSON.parse(options.buildOverrides || "{}");
     const safeReplace = options.safeReplace === true;
@@ -22,6 +22,8 @@ export const buildPackage = async (pkg: Package, options: BuildPackageOptions = 
     const childProcess = fork(workerPath, [workerOptions], {
         env: process.env,
         cwd: pkg.packageFolder,
+        // Without this, the worker inherits the flags that load `tsx`.
+        execArgv: [],
         stdio: options.stdio || ["pipe", "pipe", "pipe", "ipc"]
     });
 

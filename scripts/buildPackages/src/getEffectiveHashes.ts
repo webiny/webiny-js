@@ -74,8 +74,30 @@ function thirdPartyDepsHash(
     return createHash("sha256").update(parts.join("\0")).digest("hex");
 }
 
+function collectWithDependencies(
+    packageNames: string[],
+    dependencies: Record<string, string[]>
+): Set<string> {
+    const collected = new Set<string>();
+    const queue = [...packageNames];
+
+    while (queue.length) {
+        const name = queue.pop()!;
+        if (collected.has(name)) {
+            continue;
+        }
+
+        collected.add(name);
+
+        const dependencyNames = dependencies[name] || [];
+        queue.push(...dependencyNames);
+    }
+
+    return collected;
+}
+
 /**
- * Computes each package's *effective* build key:
+ * Computes the *effective* build key of each requested package:
  *
  *     key(pkg) = hash(own source hash + resolved third-party deps + sorted keys
  *                     of its workspace deps)
@@ -88,15 +110,27 @@ function thirdPartyDepsHash(
  *
  * Keys are computed once over the toposort (deps before dependents), so each is
  * derived exactly once. Own-source hashes are computed in parallel.
+ *
+ * Only the requested packages and their workspace dependencies are hashed, because
+ * no other package can affect the result. A single-package build would otherwise
+ * read every file in the repo.
  */
-export async function getEffectiveHashes(allPackages: Package[]): Promise<Map<string, string>> {
+export async function getEffectiveHashes(
+    allPackages: Package[],
+    requestedPackages: Package[]
+): Promise<Map<string, string>> {
     const graph = new WorkspaceGraph({ ignore: [] });
     // name -> direct workspace deps, insertion order = topological (deps first).
     const sorted = graph.toposort() as Record<string, string[]>;
 
     const byName = new Map(allPackages.map(pkg => [pkg.name, pkg]));
-    const names = Object.keys(sorted);
-    const workspaceNames = new Set(names);
+    const allNames = Object.keys(sorted);
+    const workspaceNames = new Set(allNames);
+
+    const requestedNames = requestedPackages.map(pkg => pkg.name);
+    const neededNames = collectWithDependencies(requestedNames, sorted);
+    const names = allNames.filter(name => neededNames.has(name));
+
     const lockMap = buildLockResolutionMap();
 
     // Own-source hash per package (parallel).

@@ -16,7 +16,7 @@ export const validateEsmImports = async ({ cwd }) => {
     const errors = [];
 
     for (const filePath of files) {
-        const content = await fs.promises.readFile(filePath, "utf8");
+        const content = fs.readFileSync(filePath, "utf8");
         for (const spec of getModuleSpecifiers(filePath, content)) {
             validateImportSpec(spec, filePath, errors);
         }
