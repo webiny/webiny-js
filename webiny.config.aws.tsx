@@ -21,7 +21,6 @@ export const AwsExtensions = () => {
             <Infra.Aws.Tags tags={{ OWNER: "me", PROJECT: "my-project" }} />
             <Infra.Aws.Tags tags={{ OWNER2: "me2", PROJECT2: "my-project-2" }} />
             <Infra.Aws.DefaultRegion name={"eu-central-1"} />
-            <Infra.Api.MaxBundleSize size={6291456} />
             {/* Default storage, picked by WEBINY_DB:
                 - unset: DynamoDB
                 - "planetscale": a PlanetScale Postgres branch, through its PgBouncer, configured

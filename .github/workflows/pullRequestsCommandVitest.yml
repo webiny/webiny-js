@@ -249,9 +249,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '[""]')" >> "$GITHUB_OUTPUT"
+          '[""]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -453,9 +455,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["ddb"]')" >> "$GITHUB_OUTPUT"
+          '["ddb"]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -651,9 +655,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["ddb-os,ddb"]')" >> "$GITHUB_OUTPUT"
+          '["ddb-os,ddb"]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -879,9 +885,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["sql"]')" >> "$GITHUB_OUTPUT"
+          '["sql"]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -1077,9 +1085,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["pg,sql"]')" >> "$GITHUB_OUTPUT"
+          '["pg,sql"]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'

@@ -4,6 +4,7 @@ export * from "./openSearch";
 export * from "./runNodeScript";
 export * from "./nodeScriptPath";
 export * from "./addToOutputs";
+export * from "./addCommandToOutputs";
 export * from "./commentRowUpdateRun";
 export * from "./v5ListPackagesWithJestTests";
 export * from "./valkey";
