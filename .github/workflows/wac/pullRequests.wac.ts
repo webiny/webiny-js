@@ -247,10 +247,6 @@ export const pullRequests = createWorkflow({
                     "working-directory": DIR_WEBINY_JS
                 },
                 {
-                    name: "API bundle size limit",
-                    run: 'echo "API bundle size limit: ${WEBINY_INFRA_API_MAX_BUNDLE_SIZE:-6291456} bytes"'
-                },
-                {
                     name: "Build api",
                     run: "yarn webiny build api --no-deployment-checks",
                     "working-directory": DIR_WEBINY_JS
