@@ -1,7 +1,8 @@
 import fs from "fs";
 
 // The list comes through stdin, because a large PR does not fit in a command argument.
-const detectedChangedFiles = JSON.parse(fs.readFileSync(0, "utf8"));
+const detectedChangedFilesString = fs.readFileSync(0, "utf8");
+const detectedChangedFiles = JSON.parse(detectedChangedFilesString);
 
 const changedPackages = detectedChangedFiles
     .filter(path => path.startsWith("packages/"))

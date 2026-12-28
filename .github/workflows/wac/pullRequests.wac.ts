@@ -277,6 +277,10 @@ export const pullRequests = createWorkflow({
                         { name: "Check TS configs", run: "yarn check-ts-configs" },
                         { name: "Lint", run: "yarn lint" },
                         {
+                            name: "Test workflow code",
+                            run: "yarn vitest run --config .github/workflows/wac/vitest.config.ts"
+                        },
+                        {
                             name: "Check Package Node Modules",
                             run: "yarn check:node-modules:ci"
                         },

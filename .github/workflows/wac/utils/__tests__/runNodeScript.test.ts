@@ -2,7 +2,11 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { spawnSync } from "child_process";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { runNodeScript } from "../runNodeScript.js";
 
 const REPO_ROOT = path.join(import.meta.dirname, "../../../../..");
@@ -12,7 +16,9 @@ describe("runNodeScript", () => {
     let outputFile: string;
 
     beforeEach(() => {
-        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "run-node-script-"));
+        const systemTmpDir = os.tmpdir();
+        const tmpDirPrefix = path.join(systemTmpDir, "run-node-script-");
+        tmpDir = fs.mkdtempSync(tmpDirPrefix);
         outputFile = path.join(tmpDir, "output");
         fs.writeFileSync(outputFile, "");
     });
@@ -35,12 +41,13 @@ describe("runNodeScript", () => {
     };
 
     const listChangedPackages = (files: string[]) => {
-        return runStep(
-            runNodeScript("listChangedPackages", "", {
-                stdin: JSON.stringify(files),
-                outputAs: "changed-packages"
-            })
-        );
+        const stdin = JSON.stringify(files);
+        const command = runNodeScript("listChangedPackages", "", {
+            stdin,
+            outputAs: "changed-packages"
+        });
+
+        return runStep(command);
     };
 
     it("lists the changed packages when the file list is larger than an argument can be", () => {
@@ -66,12 +73,17 @@ describe("runNodeScript", () => {
         expect(listChangedPackages([])).toEqual({ status: 0, output: "changed-packages=[]\n" });
     });
 
+    it("passes the params together with stdin", () => {
+        const command = runNodeScript("listChangedPackages", "--flag", { stdin: "[]" });
+
+        expect(command).toContain("listChangedPackages.js '--flag' <<");
+    });
+
     it("fails the step when the script fails", () => {
-        const { status, output } = runStep(
-            runNodeScript("listVitestTestCommands", '["ddb", ]', {
-                outputAs: "vitest-test-commands"
-            })
-        );
+        const command = runNodeScript("listVitestTestCommands", '["ddb", ]', {
+            outputAs: "vitest-test-commands"
+        });
+        const { status, output } = runStep(command);
 
         expect(status).not.toBe(0);
         expect(output).toBe("");

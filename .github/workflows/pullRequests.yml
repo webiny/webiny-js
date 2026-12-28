@@ -49,7 +49,7 @@ jobs:
         id: detect-changed-packages
         run: >-
           output=$(node
-          .github/workflows/wac/utils/runNodeScripts/listChangedPackages.js
+          .github/workflows/wac/utils/runNodeScripts/listChangedPackages.js ''
           <<'WEBINY_STDIN_END'
 
           ${{ steps.detect-changed-files.outputs.changed_files }}
@@ -201,6 +201,9 @@ jobs:
         working-directory: ${{ github.base_ref }}
       - name: Lint
         run: yarn lint
+        working-directory: ${{ github.base_ref }}
+      - name: Test workflow code
+        run: yarn vitest run --config .github/workflows/wac/vitest.config.ts
         working-directory: ${{ github.base_ref }}
       - name: Check Package Node Modules
         run: yarn check:node-modules:ci
