@@ -12,8 +12,8 @@
     "find-up": "^8.0.0",
     "load-json-file": "^7.0.1",
     "p-limit": "^7.3.3",
-    "ts-morph": "^28.0.0",
-    "tsx": "4.23.15"
+    "ts-morph": "^29.1.0",
+    "tsx": "4.23.16"
   },
   "devDependencies": {
     "@types/cli-progress": "^3.11.6"

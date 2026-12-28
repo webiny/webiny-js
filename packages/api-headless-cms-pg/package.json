@@ -38,13 +38,13 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.17",
-    "@electric-sql/pglite-socket": "^0.2.20",
-    "@types/react": "19.3.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
+    "@types/react": "19.3.4",
     "@webiny/build-tools": "0.0.0",
     "@webiny/di": "^2.0.0",
     "pg": "^8.23.1",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "publishConfig": {

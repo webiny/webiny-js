@@ -61,8 +61,8 @@
     "@webiny/handler": "0.0.0",
     "@webiny/wcp": "0.0.0",
     "jest-dynalite": "^3.6.1",
-    "rimraf": "^6.1.4",
-    "typescript": "^7.0.2",
+    "rimraf": "^6.1.6",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "publishConfig": {
