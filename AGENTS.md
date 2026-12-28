@@ -18,6 +18,7 @@ Code-style rules live in `ai-context/code-style/`, one rule per file (ESLint-sty
 - When building a single package, use `yarn build -p <package-name> --safe-replace`, e.g., `yarn build -p @webiny/api-core --safe-replace`. We use "--safe-replace" in order to not have our active bundling watch process break.
 - To build all packages, simply run `yarn build`.
 - To build all packages without caching, use `yarn build --no-cache `.
+- `yarn build` and `yarn check` use `tsc`. Set `WEBINY_BUILD_TSRS=true` to use `tsrs`, a faster Rust port of it.
 - `generate-webiny-package` emits unformatted output. Run `npx oxfmt packages/<new-package>` right
   after it, or the commit carries hundreds of lines of unrelated reflow.
 - `yarn format` / `yarn lint` can silently no-op (`command not found: oxfmt`). Prefer `npx oxfmt` and

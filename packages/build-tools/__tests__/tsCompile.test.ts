@@ -6,7 +6,9 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { tsCompile } from "../packages/buildPackage/tsCompile.js";
+import { getCompilerPath } from "../packages/buildPackage/typescript/getCompilerPath.js";
 
 const TS_CONFIG = {
     include: ["src"],
@@ -25,7 +27,11 @@ const TS_CONFIG = {
     }
 };
 
-describe("tsCompile", () => {
+describe.each([
+    { compiler: "tsc", flag: undefined },
+    { compiler: "tsc", flag: "false" },
+    { compiler: "tsrs", flag: "true" }
+])("tsCompile with WEBINY_BUILD_TSRS=$flag", ({ compiler, flag }) => {
     let cwd: string;
 
     const write = (fileName: string, content: string) => {
@@ -34,6 +40,8 @@ describe("tsCompile", () => {
     };
 
     beforeEach(() => {
+        vi.stubEnv("WEBINY_BUILD_TSRS", flag);
+
         const tmpDir = os.tmpdir();
         const prefix = path.join(tmpDir, "ts-compile-");
         cwd = fs.mkdtempSync(prefix);
@@ -48,7 +56,15 @@ describe("tsCompile", () => {
     });
 
     afterEach(() => {
+        vi.unstubAllEnvs();
         fs.rmSync(cwd, { recursive: true, force: true });
+    });
+
+    it(`runs ${compiler}`, async () => {
+        const compilerPath = await getCompilerPath();
+        const fileName = path.basename(compilerPath, ".exe");
+
+        expect(fileName).toBe(compiler);
     });
 
     it("writes type declarations with the ~ alias replaced", async () => {

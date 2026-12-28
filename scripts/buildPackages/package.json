@@ -7,6 +7,7 @@
   "bin": "./src/index.js",
   "main": "./src/index.js",
   "dependencies": {
+    "@webiny/build-tools": "0.0.0",
     "@webiny/stdlib": "^0.0.21",
     "chalk": "^6.0.1",
     "execa": "^10.2.1",

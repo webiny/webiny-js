@@ -9847,6 +9847,7 @@ __metadata:
   dependencies:
     "@types/js-yaml": "npm:^4.0.9"
     "@types/yargs": "npm:^17.0.35"
+    "@webiny/build-tools": "npm:0.0.0"
     "@webiny/stdlib": "npm:^0.0.21"
     chalk: "npm:^6.0.1"
     execa: "npm:^10.2.1"

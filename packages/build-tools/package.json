@@ -44,7 +44,6 @@
     "strip-json-comments": "^5.1.0",
     "style-loader": "4.0.0",
     "svgo": "^4.1.0",
-    "tsrs": "^7.1.0",
     "tsx": "4.23.16",
     "typescript": "^7.1.2",
     "url-loader": "^4.1.1",
@@ -52,6 +51,7 @@
     "yargs": "^18.2.1"
   },
   "devDependencies": {
+    "tsrs": "^7.1.0",
     "vitest": "^5.1.2"
   },
   "license": "MIT",
@@ -67,7 +67,6 @@
         "raw-loader",
         "react-refresh",
         "style-loader",
-        "tsrs",
         "typescript",
         "sass-loader",
         "sass",

@@ -7,6 +7,7 @@ import { getBuildMeta } from "./getBuildMeta";
 import { buildPackage } from "./buildSinglePackage";
 import { getHardwareInfo } from "./getHardwareInfo";
 import { execa } from "execa";
+import { getCompilerPath } from "@webiny/build-tools/packages/buildPackage/typescript/getCompilerPath.js";
 // @ts-expect-error
 import notifier from "toasted-notifier";
 
@@ -85,7 +86,8 @@ export const buildPackages = async () => {
 
     // Captured rather than inherited: in JSON mode stdout carries the event stream, and
     // in text mode the reporter needs to print this after the hardware report.
-    const tscVersion = await execa("yarn", ["tsc", "--version"]);
+    const compilerPath = await getCompilerPath();
+    const tscVersion = await execa(compilerPath, ["--version"]);
 
     const hardware = getHardwareInfo();
 
