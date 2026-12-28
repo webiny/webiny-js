@@ -1,5 +1,6 @@
 import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
 import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
+import type { IFieldVM } from "@webiny/app-admin";
 import type { IOpenStateKey } from "@webiny/app-admin";
 import type { ICompareHighlightContext } from "../CompareHighlightContext.js";
 import { diffWords } from "./wordDiff.js";
@@ -84,6 +85,23 @@ export const markedText = (context: IMarkContext, path: string): IMarkedText | n
     const hidden = side === "baseline" ? "added" : "removed";
     const parts = diffWords(before, after).filter(part => part.kind !== hidden);
     return { parts, empty: (side === "baseline" ? before : after) === "" };
+};
+
+/** The rows `TextareaRenderer` gives a textarea when the field does not set them. */
+const DEFAULT_TEXTAREA_ROWS = 5;
+
+/**
+ * The rows of the textarea a field is edited in, so the marked text can be as tall. `null` for a
+ * field with a single line input.
+ */
+export const textareaRows = (
+    field: Pick<IFieldVM, "renderer" | "rendererSettings">
+): number | null => {
+    if (field.renderer !== "textarea") {
+        return null;
+    }
+    const rows = field.rendererSettings?.rows;
+    return typeof rows === "number" ? rows : DEFAULT_TEXTAREA_ROWS;
 };
 
 /**

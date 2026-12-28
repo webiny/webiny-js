@@ -12,6 +12,7 @@ import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
 import { barKind } from "./changes/fieldMarks.js";
 import { editedChange } from "./changes/fieldMarks.js";
 import { markedText } from "./changes/fieldMarks.js";
+import { textareaRows } from "./changes/fieldMarks.js";
 import type { IMarkedText } from "./changes/fieldMarks.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
@@ -77,11 +78,18 @@ const useRichTextMarks = (
     }, [marks]);
 };
 
+/** As tall as a Textarea with this many rows: its lines, its padding and border, at least 80px. */
+const textareaHeight = (rows: number): React.CSSProperties => ({
+    minHeight: `max(80px, calc(${rows}lh + 2 * (var(--padding-sm-plus) + var(--border-width-sm))))`
+});
+
 interface MarkedTextProps {
     label?: string;
     required?: boolean;
     text: IMarkedText;
     side: ICompareHighlightContext["side"];
+    /** The rows of the textarea the text stands in for, or `null` for a single line input. */
+    rows: number | null;
     /** On the open revision, a click puts the field's input in place of the text. */
     onEdit?: () => void;
 }
@@ -91,7 +99,7 @@ interface MarkedTextProps {
  * the removed words underlined in red. The open revision shows it in an input's border, with the
  * added words in green.
  */
-const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) => {
+const MarkedText = ({ label, required, text, side, rows, onEdit }: MarkedTextProps) => {
     const baseline = side === "baseline";
     return (
         <div data-compare-marked-text={side}>
@@ -107,13 +115,16 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
                     }
                 }}
                 className={cn(
-                    // The padding and border of an Input, so the text is as tall as the input it replaces.
                     "whitespace-pre-wrap rounded-md border-sm text-md",
-                    "py-[calc(var(--padding-sm-plus)-(var(--border-width-sm)))] px-[calc(var(--padding-sm-extra)-(var(--border-width-sm)))]",
+                    // The padding of the Input or Textarea it replaces, so the text does not move.
+                    rows === null
+                        ? "py-[calc(var(--padding-sm-plus)-(var(--border-width-sm)))] px-[calc(var(--padding-sm-extra)-(var(--border-width-sm)))]"
+                        : "px-sm-extra py-sm-plus",
                     baseline
                         ? "border-transparent bg-neutral-disabled text-neutral-strong"
                         : "cursor-text border-neutral-muted bg-neutral-base text-neutral-strong"
                 )}
+                style={rows === null ? undefined : textareaHeight(rows)}
             >
                 {text.empty ? <span className={"text-neutral-muted"}>(empty)</span> : null}
                 {text.parts.map((part, index) => {
@@ -222,6 +233,7 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                             required={props.field.required}
                             text={marked}
                             side={context.side}
+                            rows={textareaRows(props.field)}
                             onEdit={context.side === "current" ? () => setEditing(true) : undefined}
                         />
                     ) : (

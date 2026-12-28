@@ -7,6 +7,7 @@ import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
 import { barKind } from "./fieldMarks.js";
 import { markedText } from "./fieldMarks.js";
 import { startsOpen } from "./fieldMarks.js";
+import { textareaRows } from "./fieldMarks.js";
 
 const field = (fieldId: string, type: string, extra: Partial<CmsModelField> = {}) =>
     ({
@@ -101,6 +102,21 @@ describe("markedText", () => {
     it("shows a removed text as empty on the open revision", () => {
         expect(markedText(onCurrent, "note")?.empty).toBe(true);
         expect(markedText(onBaseline, "note")?.empty).toBe(false);
+    });
+});
+
+describe("textareaRows", () => {
+    it("gives the rows the field's textarea has", () => {
+        const rendererSettings = { rows: 3 };
+        expect(textareaRows({ renderer: "textarea", rendererSettings })).toBe(3);
+    });
+
+    it("gives the textarea's default when the field sets no rows", () => {
+        expect(textareaRows({ renderer: "textarea" })).toBe(5);
+    });
+
+    it("gives nothing for a single line input", () => {
+        expect(textareaRows({ renderer: "textInput" })).toBeNull();
     });
 });
 
