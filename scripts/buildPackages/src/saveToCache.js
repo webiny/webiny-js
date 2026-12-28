@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { hashFolder } from "@webiny/stdlib/node";
 
-// `fs.copy` from `fs-extra` and `fs.cpSync` both need more CPU time for many small files.
+// Reads and writes the content instead of calling `fs.copyFile`. On XFS, `fs.copyFile` shares
+// disk blocks between the two files, so Linux first writes the source to disk. For a `dist` that
+// was built a moment ago, this takes about 1 ms per file.
 const copyFolder = (from, to) => {
     fs.mkdirSync(to, { recursive: true });
 
@@ -16,8 +18,9 @@ const copyFolder = (from, to) => {
             continue;
         }
 
-        // Copy-on-write where the file system supports it, and a normal copy elsewhere.
-        fs.copyFileSync(source, target, fs.constants.COPYFILE_FICLONE);
+        const content = fs.readFileSync(source);
+        const { mode } = fs.statSync(source);
+        fs.writeFileSync(target, content, { mode });
     }
 };
 
