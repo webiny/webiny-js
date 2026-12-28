@@ -76,7 +76,7 @@ Used in production by teams managing hundreds of millions of content records, pe
 
 ## Quick Start
 
-**Prerequisites:** Node.js 22+, Yarn, AWS account with programmatic access.
+**Prerequisites:** Node.js 24+, Yarn, AWS account with programmatic access.
 
 ```bash
 npx create-webiny-project my-project

@@ -176,7 +176,7 @@ export const ApiGraphqlWeb = createAppModule({
             config: {
                 functionName: fn.output.functionName,
                 buildConfig: {
-                    runtimeConfig: { runtime: "nodejs24.x" },
+                    runtimeConfig: { runtime: "nodejs26.x" },
                     codeConfig: {
                         s3Object: {
                             bucket: bundle.output.bucket,
