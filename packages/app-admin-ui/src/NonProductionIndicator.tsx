@@ -1,15 +1,14 @@
 import React from "react";
 import { useEffect } from "react";
-import { useState } from "react";
 import type { WcpEnvironmentNoticePresenter } from "@webiny/app-admin";
 import { Icon } from "@webiny/admin-ui";
-import { Link } from "@webiny/admin-ui";
-import { Popover } from "@webiny/admin-ui";
+import { PopoverPrimitive } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
-import { Text } from "@webiny/admin-ui";
 import { useSidebar } from "@webiny/admin-ui";
 import { ReactComponent as CodeIcon } from "@webiny/icons/code.svg";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
+import { NonProductionPopoverContent } from "./NonProductionPopoverContent.js";
+import { useHoverPopover } from "./useHoverPopover.js";
 
 interface NonProductionIndicatorProps {
     notice: WcpEnvironmentNoticePresenter.Notice;
@@ -17,22 +16,31 @@ interface NonProductionIndicatorProps {
 
 export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) => {
     const { expanded, setExpanded } = useSidebar();
-    const [open, setOpen] = useState(false);
+    const { isOpen, isPinned, close, togglePinned, hoverProps } = useHoverPopover();
 
-    // The popover hangs off the full row, which is gone once the sidebar collapses.
+    // The popover hangs off the info icon, which is gone once the sidebar collapses.
     useEffect(() => {
         if (!expanded) {
-            setOpen(false);
+            close();
         }
-    }, [expanded]);
+    }, [expanded, close]);
 
     const onOpenChange = (next: boolean) => {
+        if (!next) {
+            close();
+        }
+    };
+
+    const onPress = (event: React.MouseEvent) => {
+        // Radix would close a popover that hovering opened. A press pins it instead.
+        event.preventDefault();
+
         // The collapsed rail has no popover. A press there, by keyboard for example, expands it.
         if (!expanded) {
             setExpanded(true);
             return;
         }
-        setOpen(next);
+        togglePinned();
     };
 
     let content = (
@@ -61,12 +69,17 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
             />
         );
         info = (
-            <Icon
-                label={"More information"}
-                icon={<InfoIcon />}
-                size={"sm"}
-                color={"neutral-strong"}
-            />
+            // The arrow points at the anchor.
+            <PopoverPrimitive.Anchor asChild>
+                <span className={"flex"} {...hoverProps}>
+                    <Icon
+                        label={"More information"}
+                        icon={<InfoIcon />}
+                        size={"sm"}
+                        color={"neutral-strong"}
+                    />
+                </span>
+            </PopoverPrimitive.Anchor>
         );
     }
 
@@ -76,51 +89,24 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
             <div className={"flex px-sm py-xs-plus"}>
                 {/* Not modal: a modal popover turns off pointer events on the page, which the sidebar
                     takes for the mouse leaving it, and it collapses under the open popover. */}
-                <Popover
-                    open={open}
-                    onOpenChange={onOpenChange}
-                    modal={false}
-                    side={"top"}
-                    align={"start"}
-                    trigger={
-                        // The negative margin centres the 20px chip on the rail's 16px icons.
-                        <button
-                            type={"button"}
-                            aria-label={notice.label}
-                            className={
-                                "flex items-center gap-xs -ml-xxs rounded-sm cursor-pointer outline-none focus-visible:ring-lg focus-visible:ring-primary-dimmed"
-                            }
-                        >
-                            {content}
-                            {info}
-                        </button>
-                    }
-                    content={
-                        <div className={"flex flex-col gap-xs w-[288px]"}>
-                            <Text
-                                size={"md"}
-                                as={"div"}
-                                className={"font-semibold text-neutral-primary"}
-                            >
-                                {notice.title}
-                            </Text>
-                            <Text size={"md"} as={"div"} className={"text-neutral-strong"}>
-                                {notice.description}
-                            </Text>
-                            <Text size={"md"} as={"div"}>
-                                <Link
-                                    to={notice.learnMoreUrl}
-                                    target={"_blank"}
-                                    rel={"noopener noreferrer"}
-                                    variant={"primary"}
-                                    underline={true}
-                                >
-                                    Learn more
-                                </Link>
-                            </Text>
-                        </div>
-                    }
-                />
+                <PopoverPrimitive open={isOpen} onOpenChange={onOpenChange} modal={false}>
+                    {/* The negative margin centres the 20px chip on the rail's 16px icons. */}
+                    <PopoverPrimitive.Trigger
+                        aria-label={notice.label}
+                        onClick={onPress}
+                        className={
+                            "flex items-center gap-xs -ml-xxs rounded-sm cursor-pointer outline-none focus-visible:ring-lg focus-visible:ring-primary-dimmed"
+                        }
+                    >
+                        {content}
+                        {info}
+                    </PopoverPrimitive.Trigger>
+                    <NonProductionPopoverContent
+                        notice={notice}
+                        takesFocus={isPinned}
+                        {...hoverProps}
+                    />
+                </PopoverPrimitive>
             </div>
         </li>
     );

@@ -9,6 +9,7 @@ import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { SidebarProvider } from "@webiny/admin-ui";
 import { Sidebar } from "@webiny/admin-ui";
@@ -83,6 +84,30 @@ describe("NonProductionIndicator", () => {
 
         fireEvent.keyDown(document.body, { key: "Escape" });
         expect(screen.queryByText(notice.title)).toBeNull();
+    });
+
+    it("opens when the mouse is on the info icon and closes when it leaves", async () => {
+        setup(true);
+        const icon = screen.getByText("More information");
+
+        fireEvent.mouseEnter(icon.parentElement!);
+        await screen.findByText(notice.title);
+
+        fireEvent.mouseLeave(icon.parentElement!);
+        await waitFor(() => expect(screen.queryByText(notice.title)).toBeNull());
+    });
+
+    it("stays open after a click when hovering opened it", async () => {
+        const button = setup(true);
+        const icon = screen.getByText("More information");
+        fireEvent.mouseEnter(icon.parentElement!);
+        await screen.findByText(notice.title);
+
+        fireEvent.click(button);
+        fireEvent.mouseLeave(icon.parentElement!);
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        expect(screen.getByText(notice.title)).toBeTruthy();
     });
 
     it("expands the collapsed rail instead of opening the popover", () => {
