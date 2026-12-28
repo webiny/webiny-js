@@ -1,6 +1,7 @@
 import { codeFrameColumns } from "@babel/code-frame";
 import WebinyError from "@webiny/error";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
+import { CmsGraphQLSchemaFactory } from "./CmsGraphQLSchemaFactory.js";
 import { generateSchema } from "./generateSchema.js";
 import type { ApiEndpoint, CmsContext } from "~/types/index.js";
 import type { GraphQLSchema } from "graphql";
@@ -49,7 +50,8 @@ export const getSchema = async (params: GetSchemaParams): Promise<GraphQLSchema>
 
     const cacheId = generateCacheId(params);
 
-    const cacheKey = await generateCacheKey({ ...params, models });
+    const factories = context.container.resolveAll(CmsGraphQLSchemaFactory);
+    const cacheKey = await generateCacheKey({ models, factoryCount: factories.length });
     const cachedSchema = schemaList.get(cacheId);
     if (cachedSchema?.key === cacheKey) {
         return cachedSchema.schema;

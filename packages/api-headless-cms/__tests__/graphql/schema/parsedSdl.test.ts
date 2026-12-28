@@ -27,11 +27,12 @@ describe("parsed SDL of the CMS schemas", () => {
                 "x-webiny-cms-endpoint": type
             }
         });
-        // useHandler always registers the CMS as "manage", so set the endpoint the way its route does.
-        context.container.registerInstance(HeadlessCmsEndpointConfig, { type });
         const models = await context.container.resolve(ListModelsUseCase).execute();
 
-        const schema = await generateSchema({ context, models: models.value, type });
+        const endpointConfig = context.container.resolve(HeadlessCmsEndpointConfig);
+        const schema = await endpointConfig.run(type, () => {
+            return generateSchema({ context, models: models.value, type });
+        });
 
         expect(schema.getType("FruitApiModel")).toBeDefined();
         const mutations = Object.keys(schema.getMutationType()?.getFields() ?? {});
