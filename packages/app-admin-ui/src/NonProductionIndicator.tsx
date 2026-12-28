@@ -36,10 +36,9 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
     };
 
     let content = (
-        // The negative margin centres the chip on the rail, where the other icons are 16px wide.
         <span
             className={
-                "flex shrink-0 items-center justify-center size-md-plus -ml-xxs rounded-sm bg-warning-disabled"
+                "flex shrink-0 items-center justify-center size-md-plus rounded-sm bg-warning-disabled"
             }
         >
             <Icon
@@ -55,7 +54,8 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
         content = (
             <Tag
                 variant={"warning-light"}
-                className={"hover:bg-warning-disabled"}
+                // The left padding puts the icon where the chip has it, so it stays still on expand.
+                className={"pl-xs hover:bg-warning-disabled"}
                 content={notice.label}
                 icon={<BuildIcon />}
             />
@@ -83,11 +83,12 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
                     side={"top"}
                     align={"start"}
                     trigger={
+                        // The negative margin centres the 20px chip on the rail's 16px icons.
                         <button
                             type={"button"}
                             aria-label={notice.label}
                             className={
-                                "flex items-center gap-xs rounded-sm cursor-pointer outline-none focus-visible:ring-lg focus-visible:ring-primary-dimmed"
+                                "flex items-center gap-xs -ml-xxs rounded-sm cursor-pointer outline-none focus-visible:ring-lg focus-visible:ring-primary-dimmed"
                             }
                         >
                             {content}
