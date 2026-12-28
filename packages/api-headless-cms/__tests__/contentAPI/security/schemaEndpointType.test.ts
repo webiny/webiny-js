@@ -121,7 +121,9 @@ describe("CMS schema executor endpoint type", () => {
 
         expect(result).toEqual({
             data: {
-                listArticlesApiModel: { data: [{ values: { category: { values: { title: "Published" } } } }] }
+                listArticlesApiModel: {
+                    data: [{ values: { category: { values: { title: "Published" } } } }]
+                }
             }
         });
     });

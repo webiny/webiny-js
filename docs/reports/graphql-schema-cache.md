@@ -1,6 +1,6 @@
 # GraphQL schema cache: request and tenant isolation
 
-Date: 2026-12-28. Checked at commit `5ca0ea3891` (`next`).
+Date: 2026-12-28. Checked at commit `5ca0ea3891` (`next`). All findings are fixed in the branch that adds this report. The text below describes the code before the fixes.
 
 ## Question
 
@@ -49,7 +49,7 @@ Abstract type "Page_Target" was resolved to a type "NewsArticle" that does not e
 - If tenant B's name also exists in tenant A's union, tenant A should get the wrong `__typename` with no error. This variant was not run.
 - Only the type name crosses tenants. Entries do not.
 
-**Fix:** build the map inside `createResolver`, where `models` is already available, so each schema keeps its own names.
+**Fixed:** the map is built inside `createResolver`, so each schema keeps its own names.
 
 ### 2. The CMS cache key ignores the license
 
@@ -61,7 +61,7 @@ Abstract type "Page_Target" was resolved to a type "NewsArticle" that does not e
 
 **Impact:** Admin queries that select `workflow` should fail validation until a model changes or the process restarts. The same applies after a license upgrade or downgrade.
 
-**Fix:** let each `CmsGraphQLSchemaFactory` contribute to the cache key.
+**Fixed:** the key includes the number of registered `CmsGraphQLSchemaFactory` implementations, so a factory that the license adds or removes changes it. A factory that changes its output without being added or removed is not detected.
 
 ### 3. The CMS cache key ignores fields of code-defined models
 
@@ -69,11 +69,12 @@ Models defined in code have no `savedOn`, so the key contains `unknown` for them
 
 **Impact:** limited to a public model whose definition changes at runtime within one tenant. It does not cross tenants. The two public code-defined models that were read, Language and Tenant, do not do this.
 
-**Fix:** hash the model definition when `savedOn` is missing.
+**Fixed:** the key includes the whole definition of a model without `savedOn`, except `createdOn`. If an extension defines a model with a value that changes on every request, such as a default of the current time, its schema is now rebuilt on every request.
 
 ## Smaller points
 
-- **Extensions can capture a request's service.** If a main API schema factory has a resolver that reads an injected service through `this`, later requests use the service of the request that built the schema. This was reproduced with a made-up factory. No factory in this repository does it, and `packages/api-graphql/src/graphql/abstractions.public.ts` documents the rule. The same applies to a custom CMS field type with injected services, which was not tested.
+- **Extensions can capture a request's service.** If a main API schema factory has a resolver that reads an injected service through `this`, later requests use the service of the request that built the schema. This was reproduced with a made-up factory. No main API factory in this repository does it, and `packages/api-graphql/src/graphql/abstractions.public.ts` documents the rule. The same applies to a custom CMS field type with injected services, which was not tested.
+- **The delete model factory keeps its logger.** A resolver in `packages/api-headless-cms-tasks/src/graphql/deleteModel/index.ts` uses `this.logger` of the request that built the schema. It is only used for logging.
 - **Bulk actions keep a request container in memory.** The resolvers created in `packages/api-headless-cms-bulk-actions/src/graphql/BulkActionsGraphQLSchema.ts` keep the building request's container alive for as long as the schema is cached. No later request was found to read from it. This is a memory cost, not a data leak.
 - **Overriding a built-in scalar affects the whole process.** If an extension adds resolvers for `String`, `ID` or `Int`, `graphql-tools` changes the shared `graphql` scalar for every schema. This comes from reading its code.
 
@@ -86,12 +87,6 @@ Models defined in code have no `savedOn`, so the key contains `unknown` for them
 - **Model, group and loader caches:** they belong to one container or are keyed by tenant.
 - **Changed models:** models are listed from storage on every request before the cache lookup, so a saved change leads to a new schema.
 - **Parallel builds in the main API:** requests with the same key share one build, and a failed build is not kept.
-
-## Suggested order
-
-1. SEC-70.
-2. Finding 1. It is a small, isolated change.
-3. Findings 2 and 3 together, as one change to the cache key.
 
 ## How it was checked
 
