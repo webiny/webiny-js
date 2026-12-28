@@ -9,7 +9,6 @@ import {
 } from "@webiny/api-graphql";
 import { CmsSchemaExecutor } from "~/graphql/CmsSchemaExecutor.js";
 import type { ApiEndpoint } from "~/types/index.js";
-import { HeadlessCmsEndpointConfig } from "~/HeadlessCmsEndpointConfig.js";
 import { checkEndpointAccess } from "~/graphql/checkEndpointAccess.js";
 
 const CMS_PATHS: Record<ApiEndpoint, string> = {
@@ -33,13 +32,6 @@ export function createCmsRoute(type: ApiEndpoint) {
             if (!isJsonContentType(request)) {
                 return unsupportedMediaTypeResponse();
             }
-
-            /*
-             * The request runs as this endpoint: the schema, reference fields and validation read
-             * HeadlessCmsEndpointConfig. The feature registers a default for the whole request;
-             * the last instance registered wins.
-             */
-            this.container.registerInstance(HeadlessCmsEndpointConfig, { type });
 
             try {
                 await checkEndpointAccess(this.container, type);

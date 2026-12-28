@@ -2,6 +2,7 @@ import { createFeature } from "@webiny/feature/api";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/abstractions.js";
+import { CmsEndpointConfig } from "./CmsEndpointConfig.js";
 import { HeadlessCmsEndpointConfig } from "./HeadlessCmsEndpointConfig.js";
 import { createCmsRoute } from "./createCmsRoute.js";
 import { checkEndpointAccess } from "~/graphql/checkEndpointAccess.js";
@@ -109,9 +110,8 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
         container.register(PublishEntryRevisionResolverImpl);
         container.register(UnpublishEntryRevisionResolverImpl);
 
-        container.registerInstance(HeadlessCmsEndpointConfig, {
-            type: config.type
-        });
+        const endpointConfig = new CmsEndpointConfig(config.type);
+        container.registerInstance(HeadlessCmsEndpointConfig, endpointConfig);
 
         // Register CMS DI features statically so they are available before any enhancers run.
         // All these are pure class registrations (no eager instantiation) so they are safe
@@ -247,14 +247,8 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
                 // as the /cms/{type} routes.
                 await checkEndpointAccess(container, schemaType);
 
-                /*
-                 * Security: the schema is built, cached per type and executed as the requested
-                 * endpoint. Without this, a proxy call from another endpoint would build (and cache)
-                 * the schema of `schemaType` with the parts of the endpoint the request came in on.
-                 */
-                const original = container.resolve(HeadlessCmsEndpointConfig);
-                container.registerInstance(HeadlessCmsEndpointConfig, { type: schemaType });
-                try {
+                // The schema is cached per endpoint type, so it must be built as the requested one.
+                return endpointConfig.run(schemaType, async () => {
                     const bm = container.resolve(BenchmarkAbstraction);
                     const schema = await bm.measure("headlessCms.graphql.getSchema", () =>
                         identityContext.withoutAuthorization(() =>
@@ -265,14 +259,10 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
                         "headlessCms.graphql.createRequestBody",
                         async () => createRequestBody(body)
                     );
-                    return await bm.measure("headlessCms.graphql.processRequestBody", () =>
+                    return bm.measure("headlessCms.graphql.processRequestBody", () =>
                         processRequestBody(requestBody, schema, cmsContext)
                     );
-                } finally {
-                    if (original.type !== schemaType) {
-                        container.registerInstance(HeadlessCmsEndpointConfig, original);
-                    }
-                }
+                });
             }
         });
 
