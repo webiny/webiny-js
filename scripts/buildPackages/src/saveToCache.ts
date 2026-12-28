@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { writeFolderHash } from "./writeFolderHash";
+import { writeFolderHash } from "./writeFolderHash.ts";
 
 const copyFolder = (from: string, to: string) => {
     fs.mkdirSync(to, { recursive: true });

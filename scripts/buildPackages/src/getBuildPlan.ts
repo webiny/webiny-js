@@ -53,7 +53,7 @@ export async function getBuildPlan(options: GetBuildPlanOptions = {}) {
     // source, any transitive workspace dependency, or any resolved third-party
     // dependency changes — so dependents of a changed package are detected as
     // misses on a plain build.
-    const buildKeys = await getEffectiveHashes(allWorkspacePackages);
+    const buildKeys = await getEffectiveHashes(allWorkspacePackages, workspacesPackages);
 
     // 1. Determine for which packages we can use the cached built code, and for which we need to execute build.
     if (!useCache) {

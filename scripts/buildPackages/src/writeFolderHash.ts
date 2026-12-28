@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { hashBuildOutput } from "./hashBuildOutput";
+import { hashBuildOutput } from "./hashBuildOutput.ts";
 
 export async function writeFolderHash(folder: string, hashFile: string): Promise<void> {
     const hash = await hashBuildOutput(folder);

@@ -85,7 +85,7 @@
   "scripts": {
     "add-webiny-package": "node scripts/addWebinyPackage.js",
     "awp": "yarn add-webiny-package",
-    "build": "tsx scripts/buildPackages",
+    "build": "node --import tsx scripts/buildPackages/src/index.js",
     "check": "tsx scripts/checkPackages",
     "build:api": "yarn webiny ws run build --scope='@webiny/api*' --scope='@webiny/handler*'",
     "build:apps": "yarn webiny ws run build --scope='@webiny/app*'",
