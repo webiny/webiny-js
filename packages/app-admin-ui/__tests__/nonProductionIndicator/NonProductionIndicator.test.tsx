@@ -15,7 +15,7 @@ import { Sidebar } from "@webiny/admin-ui";
 import { NonProductionIndicator } from "~/NonProductionIndicator.js";
 
 // The test runner has no SVG transform.
-vi.mock("@webiny/icons/build.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/code.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/push_pin.svg", () => ({ ReactComponent: () => null }));

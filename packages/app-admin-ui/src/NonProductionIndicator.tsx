@@ -8,7 +8,7 @@ import { Popover } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { useSidebar } from "@webiny/admin-ui";
-import { ReactComponent as BuildIcon } from "@webiny/icons/build.svg";
+import { ReactComponent as CodeIcon } from "@webiny/icons/code.svg";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
 
 interface NonProductionIndicatorProps {
@@ -43,7 +43,7 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
         >
             <Icon
                 label={notice.label}
-                icon={<BuildIcon />}
+                icon={<CodeIcon />}
                 size={"xs"}
                 className={"fill-neutral-primary"}
             />
@@ -57,7 +57,7 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
                 // The left padding puts the icon where the chip has it, so it stays still on expand.
                 className={"pl-xs hover:bg-warning-disabled"}
                 content={notice.label}
-                icon={<BuildIcon />}
+                icon={<CodeIcon />}
             />
         );
         info = (
