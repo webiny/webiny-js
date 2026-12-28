@@ -60,8 +60,9 @@ describe("WcpEnvironmentNoticePresenter", () => {
         expect(setup("dev#atfnvduid5").vm).toEqual({
             notice: {
                 label: "Non-production",
+                title: "Non-production environment",
                 description:
-                    'This project uses the API key of the "dev" WCP environment. Use the production environment\'s API key for a live project.',
+                    'This project uses the API key of your "dev" environment. Switch to your production environment\'s key before you go live.',
                 learnMoreUrl: "https://webiny.link/non-production-environment"
             }
         });

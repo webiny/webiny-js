@@ -26,9 +26,6 @@ const variants = cva(
             },
             disabled: {
                 true: "pointer-events-none text-neutral-disabled!"
-            },
-            readOnly: {
-                true: "hover:bg-transparent! group-hover/menu-root-button:bg-transparent! focus:bg-transparent! cursor-default!"
             }
         }
     }
@@ -42,7 +39,6 @@ const SidebarMenuRootButton = ({
     variant,
     active,
     disabled,
-    readOnly,
     icon,
 
     // oxlint-disable-next-line
@@ -57,7 +53,7 @@ const SidebarMenuRootButton = ({
     const sharedProps = {
         "data-sidebar": "menu-button",
         "data-active": active,
-        className: variants({ variant, disabled, readOnly }),
+        className: variants({ variant, disabled }),
         onClick
     };
 
@@ -76,7 +72,7 @@ const SidebarMenuRootButton = ({
             // `aria-controls` and `data-state` come in here, and must reach the element.
             {...linkProps}
             disabled={disabled}
-            tabIndex={variant === "group-label" || readOnly ? -1 : undefined}
+            tabIndex={variant === "group-label" ? -1 : undefined}
         >
             {icon}
             {text}

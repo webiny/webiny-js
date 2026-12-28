@@ -30,9 +30,6 @@ const variants = cva(
             },
             disabled: {
                 true: "pointer-events-none text-neutral-disabled!"
-            },
-            readOnly: {
-                true: "hover:bg-transparent! group-hover/menu-sub-button:bg-transparent! focus:bg-transparent! cursor-default!"
             }
         }
     }
@@ -45,7 +42,6 @@ const SidebarMenuSubButton = ({
     variant,
     active,
     disabled,
-    readOnly,
     icon,
 
     // oxlint-disable-next-line
@@ -63,12 +59,7 @@ const SidebarMenuSubButton = ({
     const sharedProps = {
         "data-sidebar": "menu-sub-button",
         "data-active": active,
-        className: variants({
-            variant,
-            disabled,
-            readOnly,
-            className: cn(className, action && "pr-xl")
-        }),
+        className: variants({ variant, disabled, className: cn(className, action && "pr-xl") }),
         onClick
     };
 
@@ -86,7 +77,7 @@ const SidebarMenuSubButton = ({
         <DivButton
             {...sharedProps}
             disabled={disabled}
-            tabIndex={variant === "group-label" || readOnly ? -1 : undefined}
+            tabIndex={variant === "group-label" ? -1 : undefined}
         >
             {icon}
             {textContent}
