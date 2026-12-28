@@ -490,10 +490,6 @@ jobs:
         working-directory: new-webiny-project
         run: yarn webiny extension bug-report-ai
         if: needs.baseBranch.outputs.bug-reporter == 'true'
-      - name: API bundle size limit
-        run: >-
-          echo "API bundle size limit:
-          ${WEBINY_INFRA_API_MAX_BUNDLE_SIZE:-6815744} bytes"
       - name: Deploy Core
         working-directory: new-webiny-project
         run: yarn webiny deploy core --env dev
@@ -910,10 +906,6 @@ jobs:
         working-directory: new-webiny-project
         run: yarn webiny extension bug-report-ai
         if: needs.baseBranch.outputs.bug-reporter == 'true'
-      - name: API bundle size limit
-        run: >-
-          echo "API bundle size limit:
-          ${WEBINY_INFRA_API_MAX_BUNDLE_SIZE:-6815744} bytes"
       - name: Deploy Core
         working-directory: new-webiny-project
         run: yarn webiny deploy core --env dev
