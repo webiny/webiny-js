@@ -2,14 +2,14 @@ import { join, resolve } from "path";
 import fs from "node:fs";
 import merge from "lodash/merge.js";
 import { replaceTscAliases } from "./tsAliasReplacer.js";
-import { getTscBinaryPath } from "./typescript/getTscBinaryPath.js";
+import { getTsrsBinaryPath } from "./typescript/getTsrsBinaryPath.js";
 import { readTsConfig } from "./typescript/readTsConfig.js";
 import { runTsc } from "./typescript/runTsc.js";
 import { writeTempTsConfig } from "./typescript/writeTempTsConfig.js";
 
 export const tsCompile = async ({ cwd = "", overrides, debug, outputDir, checkOnly = false }) => {
     const normalizedCwd = cwd || process.cwd();
-    const tscPath = getTscBinaryPath();
+    const tsrsPath = await getTsrsBinaryPath();
 
     const originalConfigPath = join(normalizedCwd, "tsconfig.build.json");
     let tsConfigPath = originalConfigPath;
@@ -53,7 +53,7 @@ export const tsCompile = async ({ cwd = "", overrides, debug, outputDir, checkOn
             args.push("--noEmit");
         }
 
-        runTsc(tscPath, args, normalizedCwd);
+        runTsc(tsrsPath, args, normalizedCwd);
     } finally {
         if (tempConfigPath) {
             fs.rmSync(tempConfigPath, { force: true });
