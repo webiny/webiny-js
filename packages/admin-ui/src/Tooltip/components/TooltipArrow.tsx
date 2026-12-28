@@ -5,7 +5,7 @@ import { cn, cva, type VariantProps } from "~/utils.js";
 const tooltipArrowVariants = cva("", {
     variants: {
         variant: {
-            accent: "fill-bg-neutral-dark",
+            accent: "fill-neutral-900",
             subtle: "fill-neutral-base"
         }
     },

@@ -1,5 +1,7 @@
 import { getWcpProjectLicense, NullLicense, License } from "@webiny/wcp";
-import type { DecryptedWcpProjectLicense, ILicense } from "@webiny/wcp/types.js";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import type { ILicense } from "@webiny/wcp/types.js";
+import type { WcpProjectEnvironment } from "@webiny/wcp/types.js";
 import type { CachedWcpProjectLicense } from "~/features/wcp/WcpContext/types.js";
 import { getWcpProjectLicenseCacheKey } from "~/features/wcp/WcpContext/utils.js";
 import { resolveWcpProjectEnvironment } from "~/features/wcp/resolveWcpProjectEnvironment.js";
@@ -22,6 +24,10 @@ export class WcpLicenseLoader {
     // In-flight fetch, memoized so concurrent cache-miss callers coalesce onto a single WCP request
     // (standalone runs many requests in one process; we never want two license fetches at once).
     private static inflight: Promise<ILicense> | null = null;
+
+    static getProjectEnvironment(): WcpProjectEnvironment | null {
+        return WcpLicenseLoader.wcpProjectEnvironment;
+    }
 
     /**
      * Synchronously read the currently cached license. `load()` must have been awaited at least once
