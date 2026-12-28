@@ -2,16 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { serializeError } from "serialize-error";
-import { saveToCache } from "./saveToCache.js";
+import { PackageCache } from "./PackageCache.ts";
 
-// This file runs in plain Node, without `tsx`. Loading `tsx` takes longer than building a
-// small package. Node strips the types from a `webiny.config.ts` by itself.
+// Runs in plain Node, because loading `tsx` takes longer than building a small package.
 
-const send = message => {
-    return new Promise(resolve => process.send(message, resolve));
+type WorkerMessage = { type: "built" | "done" } | { type: "error"; error: unknown };
+
+const send = (message: WorkerMessage) => {
+    return new Promise(resolve => process.send!(message, resolve));
 };
 
-const fail = async error => {
+const fail = async (error: unknown) => {
     await send({ type: "error", error: serializeError(error) });
     process.exit(1);
 };
@@ -32,19 +33,19 @@ const getConfigPath = () => {
     return path.join(process.cwd(), "webiny.config.ts");
 };
 
-const { buildOverrides, safeReplace, cache } = JSON.parse(process.argv[2]);
+const { buildOverrides, safeReplace, cachePaths } = JSON.parse(process.argv[2]);
 
 try {
     const configPath = getConfigPath();
     const configUrl = pathToFileURL(configPath);
-    const { default: config } = await import(configUrl.href);
+    const { default: webinyConfig } = await import(configUrl.href);
 
-    await config.commands.build({ overrides: buildOverrides, safeReplace });
+    await webinyConfig.commands.build({ overrides: buildOverrides, safeReplace });
 
-    // `dist` is complete here, so packages that depend on this one can start.
     await send({ type: "built" });
 
-    saveToCache(cache);
+    const cache = new PackageCache(cachePaths);
+    await cache.save();
 
     await send({ type: "done" });
     process.exit(0);

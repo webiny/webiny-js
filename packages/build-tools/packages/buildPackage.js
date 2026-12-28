@@ -2,7 +2,7 @@ import * as rimraf from "rimraf";
 import { join } from "path";
 import fs from "node:fs";
 import { rslibCompile } from "./buildPackage/rslibCompile.js";
-import { runTypeCompiler } from "./buildPackage/tsCompile.js";
+import { runTypeCompiler } from "./buildPackage/runTypeCompiler.js";
 import { replaceTscAliases } from "./buildPackage/tsAliasReplacer.js";
 import { copyToDist } from "./buildPackage/copyToDist.js";
 import { validateEsmImports } from "./buildPackage/validateEsmImports.js";
@@ -38,11 +38,6 @@ export default async options => {
     return { duration };
 };
 
-/**
- * The type compiler is a separate process, so it runs while this one checks the imports and
- * compiles the code. Both have to finish first: `rslibCompile` also copies the `.d.ts` files
- * from `src`, and `replaceTscAliases` has to see those too.
- */
 async function compile(options) {
     const compileCode = async () => {
         await validateEsmImports({ cwd: options.cwd, logs: options.logs });
@@ -57,6 +52,7 @@ async function compile(options) {
         }
     }
 
+    // Runs last, because `rslibCompile` also copies `.d.ts` files that contain the alias.
     await replaceTscAliases({ distDir: types.value, cwd: options.cwd, debug: options.debug });
 }
 

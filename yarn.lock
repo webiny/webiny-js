@@ -22797,6 +22797,7 @@ __metadata:
     jest-extended: "npm:^7.0.0"
     jwt-decode: "npm:^4.0.0"
     lexical: "npm:^0.54.0"
+    listr2: "npm:^12.1.0"
     load-json-file: "npm:^7.0.1"
     lodash: "npm:^4.18.1"
     minimatch: "npm:^11.0.23"

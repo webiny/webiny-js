@@ -201,6 +201,9 @@ jobs:
       - name: Test workflow code
         run: yarn vitest run --config .github/workflows/wac/vitest.config.ts
         working-directory: ${{ github.base_ref }}
+      - name: Test build scripts
+        run: yarn vitest run --root scripts/buildPackages
+        working-directory: ${{ github.base_ref }}
       - name: Check Package Node Modules
         run: yarn check:node-modules:ci
         working-directory: ${{ github.base_ref }}

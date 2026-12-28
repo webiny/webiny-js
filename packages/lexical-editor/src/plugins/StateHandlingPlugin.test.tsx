@@ -9,6 +9,7 @@ import { EditorRefPlugin } from "@lexical/react/LexicalEditorRefPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { createTheme } from "@webiny/lexical-theme";
+import { allNodes } from "@webiny/lexical-nodes";
 import { RichTextEditorProvider } from "~/context/RichTextEditorContext.js";
 import { StateHandlingPlugin } from "./StateHandlingPlugin.js";
 
@@ -18,7 +19,14 @@ const editorRef: { current: LexicalEditor | null } = { current: null };
 
 const Editor = (props: { value: string | null; onChange: (value: string) => void }) => {
     return (
-        <LexicalComposer initialConfig={{ namespace: "test", onError: e => console.error(e) }}>
+        <LexicalComposer
+            // The editor's own nodes: stored values use Webiny's node types, like "wby-paragraph".
+            initialConfig={{
+                namespace: "test",
+                nodes: [...allNodes],
+                onError: e => console.error(e)
+            }}
+        >
             <RichTextEditorProvider theme={theme}>
                 <RichTextPlugin
                     contentEditable={<ContentEditable />}
@@ -73,6 +81,56 @@ describe("StateHandlingPlugin", () => {
         await type("");
         expect(onChange).toHaveBeenCalledTimes(2);
         expect(textOf(onChange.mock.lastCall![0])).toBe("");
+    });
+
+    it("emits nothing when it loads a stored value, even one the editor serializes differently", async () => {
+        // A stored value with spaces after the colons, as an API client or a seed script writes it.
+        // The editor serializes it without them, which must not count as a change.
+        const stored = JSON.stringify(
+            {
+                root: {
+                    children: [
+                        {
+                            children: [
+                                {
+                                    detail: 0,
+                                    format: 0,
+                                    mode: "normal",
+                                    style: "",
+                                    text: "Stored",
+                                    type: "text",
+                                    version: 1
+                                }
+                            ],
+                            direction: "ltr",
+                            format: "",
+                            indent: 0,
+                            type: "paragraph",
+                            version: 1
+                        }
+                    ],
+                    direction: "ltr",
+                    format: "",
+                    indent: 0,
+                    type: "root",
+                    version: 1
+                }
+            },
+            null,
+            1
+        );
+        const onChange = vi.fn();
+        render(<Editor value={stored} onChange={onChange} />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1000);
+        });
+
+        expect(textOf(JSON.stringify(editorRef.current!.getEditorState().toJSON()))).toBe("Stored");
+        expect(onChange).not.toHaveBeenCalled();
+
+        await type("Edited");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(textOf(onChange.mock.lastCall![0])).toBe("Edited");
     });
 
     it("emits nothing for an empty field nobody typed into", async () => {

@@ -75,9 +75,6 @@ function thirdPartyDepsHash(
     return createHash("sha256").update(parts.join("\0")).digest("hex");
 }
 
-/**
- * Returns the given packages and all their direct and transitive workspace dependencies.
- */
 function collectWithDependencies(
     packageNames: string[],
     dependencies: Record<string, string[]>

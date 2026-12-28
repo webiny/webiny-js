@@ -277,6 +277,10 @@ export const pullRequests = createWorkflow({
                             run: "yarn vitest run --config .github/workflows/wac/vitest.config.ts"
                         },
                         {
+                            name: "Test build scripts",
+                            run: "yarn vitest run --root scripts/buildPackages"
+                        },
+                        {
                             name: "Check Package Node Modules",
                             run: "yarn check:node-modules:ci"
                         },
