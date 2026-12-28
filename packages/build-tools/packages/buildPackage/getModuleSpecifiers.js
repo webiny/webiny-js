@@ -1,9 +1,17 @@
 import { parseSync } from "oxc-parser";
 
-const STRING_LITERAL = /^(["'])(.*)\1$/s;
+// Matches one string literal. `"./" + name + "/x"` must not match.
+const STRING_LITERAL = /^(["'])((?:(?!\1).)*)\1$/s;
 
 export const getModuleSpecifiers = (filePath, content) => {
-    const { staticImports, staticExports, dynamicImports } = parseSync(filePath, content).module;
+    const { module, errors } = parseSync(filePath, content);
+
+    // `parseSync` does not throw on a syntax error, and the import list is then incomplete.
+    if (errors.length > 0) {
+        throw new Error(`Could not parse ${filePath}: ${errors[0].message}`);
+    }
+
+    const { staticImports, staticExports, dynamicImports } = module;
     const specifiers = new Set();
 
     for (const staticImport of staticImports) {
