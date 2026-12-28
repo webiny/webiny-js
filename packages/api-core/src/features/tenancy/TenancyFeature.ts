@@ -15,6 +15,7 @@ import { GetTenantByIdFeature } from "./GetTenantById/feature.js";
 import { TenantContextFeature } from "./TenantContext/feature.js";
 import { InstallTenantFeature } from "./InstallTenant/index.js";
 import { TenantCopyFeature } from "./TenantCopy/feature.js";
+import { TenantStorageVisitorFeature } from "./TenantStorageVisitor/feature.js";
 import { TenantScope } from "./TenantScopes/abstractions.js";
 import { TenantStorages } from "./TenantStorages/abstractions.js";
 import { RootScopeTenancyStorageOperations } from "./RootScope/RootScopeTenancyStorageOperations.js";
@@ -95,6 +96,7 @@ export const TenantScopeTenancyFeature = createFeature({
         TenantContextFeature.register(container);
         InstallTenantFeature.register(container);
         TenantCopyFeature.register(container);
+        TenantStorageVisitorFeature.register(container);
     }
 });
 

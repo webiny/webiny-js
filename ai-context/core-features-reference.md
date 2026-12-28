@@ -22,7 +22,7 @@ This document provides the correct import paths and type definitions for commonl
 
 - **Import:** `import { TenantScopes, TenantScope } from "@webiny/api-core/exports/api/tenancy.js"` (public: `webiny/api/tenancy`)
 - **Interface Type:** See `packages/api-core/src/features/tenancy/TenantScopes/abstractions.ts`
-- **Usage:** Run work in another tenant's scope: `withTenant(tenant, cb, { storage? })`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`. Resolve that tenant's services from the `TenantScope` the callback gets. Request-level; resolve it from any container of the request.
+- **Usage:** Run work in another tenant's scope: `withTenant(tenant, cb, { storage?, allowDisabled? })`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`. Resolve that tenant's services from the `TenantScope` the callback gets. Request-level; resolve it from any container of the request. A disabled tenant is refused unless `allowDisabled` is set, which is for work on its data (copying it, finding its users): never pass a changed copy of its record.
 - **Storage routing:** each scope runs on one storage, `scope.storage`: the one the tenant's core `settings.storage` names. Root always runs on the default storage. `opts.storage` overrides it; scopes are cached per tenant and storage. An undeclared storage throws `TenantStorageNotConfiguredError` before any connection opens. A record with no storage means the main storage; in a project without one, it throws `TenantStorageNotRecordedError`.
 - **Every request starts in root's scope.** Root's scope is built from the id `root` on the default storage, with no read before it. The request reads the requested tenant's record there, then builds that tenant's scope. A request to root builds one scope, to a sub-tenant two.
 - **Root is the catalog.** Tenant records (at every level), the global key-value store and every Tenant Manager entry are root's data. In a scope on another storage, the tenancy storage operations and `GlobalKeyValueStore` delegate to root's scope (`features/tenancy/RootScope/`).
@@ -41,6 +41,12 @@ This document provides the correct import paths and type definitions for commonl
 - **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorageReadiness/abstractions.ts`
 - **Usage:** `check()` returns `Result<void, TenantStorageNotReadyError>`: the scope's storage is reachable and its schema set up. Registered in a scope by its storage (SQL: `SqlTenantStorageReadiness`); a storage with nothing to check registers none. `InstallTenantUseCase` checks it in the new tenant's scope before any `AppInstaller` runs.
 
+### TenantStorageVisitor
+
+- **Import:** `import { TenantStorageVisitor } from "@webiny/api-core/features/tenancy/TenantStorageVisitor/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorageVisitor/abstractions.ts`
+- **Usage:** `visit((scope, tenants) => ..., { filter?, answerWithinMs? })` asks every storage with installed tenants once, the default first, for data that isn't looked up by tenant. `tenants` are the ones that run on the storage now, disabled ones included, so rows a moved tenant left behind don't count. Returns a `Result` of a `StorageVisitResult` (`domain/tenancy`): the `answers`, and the `failures` by storage id, because one storage that fails doesn't stop the others. `unplaced` has an error for each tenant that is on no storage of this deploy, `errors` is all of them, and `hasNoTenants(storageId)` tells an empty storage from one that failed or was filtered out. With `answerWithinMs` it asks the storages at the same time and counts a slower one as failed: use it when somebody waits for the answer, as at sign-in. Rare lookups only: it lists every tenant.
+
 ### ListTenantsUseCase / TenantPath (tenant hierarchy)
 
 - **Import:** `import { ListTenantsUseCase, TenantPath } from "@webiny/api-core/exports/api/tenancy.js"`
@@ -53,6 +59,20 @@ This document provides the correct import paths and type definitions for commonl
 - **Import:** `import { IdentityContext } from "@webiny/api-core/features/IdentityContext"`
 - **Interface Type:** See `packages/api-core/src/features/IdentityContext/abstractions.ts`
 - **Usage:** Access current user identity and permissions
+
+### ResolveIdentityTenantsUseCase / FindUserRecordsUseCase (a person's tenants)
+
+- **Import:** `import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js"` (public: `webiny/api/security`), `import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/security/ResolveIdentityTenants/abstractions.ts` and `packages/api-core/src/features/users/FindUserRecords/abstractions.ts`
+- **Usage:** Each tenant's user records are on its own storage. Root keeps a map of which tenants a user is in (`UserTenantsRepository`, ids only, in the global key-value store), and `AdminUsersRepository` updates it on every create and delete. `ResolveIdentityTenantsUseCase` lists a person's tenants from the map; storages that weren't asked for the user yet are asked first, for 2 seconds at most, and count as asked only when none of them failed. `FindUserRecordsUseCase` always asks every storage and fails when one can't answer: use it before anything that depends on "this person has no other tenant".
+- **Rule:** never create or delete a user through `AdminUsersStorageOperations`: the map wouldn't know.
+
+### LoginDirectory (self-hosted auth)
+
+- **Import:** `import { LoginDirectory } from "@webiny/self-hosted-auth/api/features/LoginDirectory/index.js"`
+- **Interface Type:** See `packages/self-hosted-auth/src/api/features/LoginDirectory/abstractions.ts`
+- **Usage:** `find(email)` returns the login and its tenant when only the email is known, read from the storage the tenant runs on now. `inTenantOf(login, cb)` runs in that tenant's scope. `reserve`, `hold`, `claim` and `release` keep an email to one tenant across all storages (`reserve` and `hold` for a few minutes, `claim` for good once the login is saved): `CreateAdminUserUseCase`, `SetPasswordUseCase` and `DeleteCredentialUseCase` call them. Root's map holds a hash of the email and a tenant id. `CredentialsRepository` sees the current storage only. Password reset codes are always on root's storage.
+- **Storage packages** also implement `ListTenantLoginsStorageOperation`, with which a background task (`AddExistingLoginsTask`) adds the logins from before the map to it, once per storage. The first lookup of an email that isn't in the map starts it. Until it's done, `ExistingLoginFinder` looks such an email up on the storages that aren't finished, so nobody waits for the task.
 
 ### EventPublisher
 

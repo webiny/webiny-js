@@ -6,7 +6,7 @@ import { Container } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
-import { PasswordResetCodesRepositoryFeature } from "~/api/repositories/PasswordResetCodesRepository.js";
+import { PasswordResetCodesRepositoryFeature } from "~/api/repositories/PasswordResetCodesRepositoryFeature.js";
 import { IsMailerConfiguredUseCase } from "@webiny/api-mailer/features/IsMailerConfigured/index.js";
 import { SendMailUseCase } from "@webiny/api-mailer/features/SendMail/index.js";
 import { RESET_REQUESTS_PER_WINDOW } from "~/api/domain/passwordResetPolicy.js";

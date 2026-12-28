@@ -14,6 +14,7 @@ import { ExternalIdpUserSyncFeature } from "./ExternalIdpUserSync/index.js";
 import { NotifyUserChangeFeature } from "./NotifyUserChange/index.js";
 import { UsersAiToolsFeature } from "./ai/feature.js";
 import { FindUserRecordsFeature } from "./FindUserRecords/feature.js";
+import { UserTenantsFeature } from "./UserTenants/feature.js";
 
 /**
  * Omit the storage operations to register `AdminUsersStorageOperations` yourself (`ApiCoreFeature`
@@ -24,6 +25,8 @@ export const AdminUsersFeature = createFeature<AdminUsersStorageOperations.Inter
     register(container, storageOperations) {
         // Register repository in singleton scope
         container.register(AdminUsersRepository).inSingletonScope();
+
+        UserTenantsFeature.register(container);
 
         // Register all use cases
         GetUserFeature.register(container);

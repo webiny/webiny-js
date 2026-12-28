@@ -27,8 +27,8 @@ class DeleteAdminUserUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         /*
-         * Credentials are global and users are per tenant. Without this lookup, an id from another
-         * tenant would lose its password here, and only then fail to delete as not found.
+         * A credential has no tenant, and tenants can share a storage. Without this lookup, an id from
+         * another tenant would lose its password here, and only then fail to delete as not found.
          */
         const found = await this.getUser.execute({ id });
         if (found.isFail()) {
@@ -40,7 +40,10 @@ class DeleteAdminUserUseCaseImpl implements UseCaseAbstraction.Interface {
          * and the delete can be retried. The other way round, a failure would leave a password
          * that still signs in to a user that no longer exists.
          */
-        const credentialDeleted = await this.deleteCredential.execute({ userId: id });
+        const credentialDeleted = await this.deleteCredential.execute({
+            userId: id,
+            email: found.value.email
+        });
         if (credentialDeleted.isFail()) {
             return Result.fail(credentialDeleted.error);
         }

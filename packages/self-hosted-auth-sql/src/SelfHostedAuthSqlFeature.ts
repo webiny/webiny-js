@@ -4,7 +4,7 @@ import { PasswordResetCodesSqlFeature } from "./passwordResetCodes/index.js";
 import { SelfHostedAuthSchemaSetup } from "./SelfHostedAuthSchemaSetup.js";
 
 /**
- * Registers the SQL implementations of the self-hosted auth storage operations: four for
+ * Registers the SQL implementations of the self-hosted auth storage operations: five for
  * credentials, seven for the codes the self-service password reset emails. Register this alongside
  * `SelfHostedAuthApiFeature`, which consumes the abstractions.
  *

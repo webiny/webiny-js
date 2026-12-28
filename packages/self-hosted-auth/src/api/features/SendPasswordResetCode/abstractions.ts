@@ -9,7 +9,7 @@ export const SEND_PASSWORD_RESET_CODE_TASK = "selfHostedAuthSendPasswordResetCod
 export interface SendPasswordResetCodeInput {
     /** The request row the code is stored on. */
     codeId: string;
-    /** The address as the user typed it. `CredentialsRepository` normalizes it for the lookup. */
+    /** The address as the user typed it. `LoginDirectory` normalizes it for the lookup. */
     email: string;
 }
 

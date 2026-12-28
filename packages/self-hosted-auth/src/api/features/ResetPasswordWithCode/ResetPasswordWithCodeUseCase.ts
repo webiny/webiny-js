@@ -3,7 +3,7 @@ import { Hasher } from "@webiny/api-core/features/hashing/index.js";
 import { ResetPasswordWithCodeUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { ResetPasswordWithCodeInput } from "./abstractions.js";
 import { InvalidResetCodeError } from "~/api/domain/errors.js";
-import { CredentialsRepository } from "~/api/repositories/CredentialsRepository.js";
+import { LoginDirectory } from "~/api/features/LoginDirectory/index.js";
 import { PasswordResetCodesRepository } from "~/api/repositories/PasswordResetCodesRepository.js";
 import { SetPasswordUseCase } from "~/api/features/SetPassword/index.js";
 import { normalizeEmail } from "~/api/domain/normalizeEmail.js";
@@ -12,9 +12,8 @@ import { RESET_CODE_MAX_ATTEMPTS } from "~/api/domain/passwordResetPolicy.js";
 class ResetPasswordWithCodeUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private codes: PasswordResetCodesRepository.Interface,
-        private credentials: CredentialsRepository.Interface,
-        private hasher: Hasher.Interface,
-        private setPasswordUseCase: SetPasswordUseCase.Interface
+        private directory: LoginDirectory.Interface,
+        private hasher: Hasher.Interface
     ) {}
 
     async execute(
@@ -58,7 +57,7 @@ class ResetPasswordWithCodeUseCaseImpl implements UseCaseAbstraction.Interface {
     }
 
     private async setPassword(params: {
-        /** The address as typed. `CredentialsRepository` normalizes it for the lookup. */
+        /** The address as typed. `LoginDirectory` normalizes it for the lookup. */
         email: string;
         /** The normalized key the code rows are stored under. */
         key: string;
@@ -67,13 +66,13 @@ class ResetPasswordWithCodeUseCaseImpl implements UseCaseAbstraction.Interface {
     }): Promise<Result<true, UseCaseAbstraction.Error>> {
         const { email, key, password, now } = params;
 
-        const found = await this.credentials.getByEmail({ email });
+        const found = await this.directory.find(email);
         if (found.isFail()) {
             return Result.fail(found.error);
         }
 
-        const credential = found.value;
-        if (!credential) {
+        const login = found.value;
+        if (!login) {
             // A code exists for an address with no account, which is the ordinary outcome of
             // somebody requesting a reset for an address that was never registered. Reported as an
             // invalid code, the same as every other failure on this path.
@@ -81,11 +80,13 @@ class ResetPasswordWithCodeUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         // `SetPasswordUseCase` owns the password policy and the write. A verified code is the
-        // authorization, the way a verified token is on the CLI path.
-        const result = await this.setPasswordUseCase.execute({
-            userId: credential.userId,
-            email: credential.email,
-            password
+        // authorization, the way a verified token is on the CLI path. It runs in the login's tenant,
+        // whose storage has the login.
+        const { userId, email: loginEmail } = login.credential;
+        const result = await this.directory.inTenantOf(login, scope => {
+            return scope
+                .resolve(SetPasswordUseCase)
+                .execute({ userId, email: loginEmail, password });
         });
 
         if (result.isFail()) {
@@ -107,5 +108,5 @@ class ResetPasswordWithCodeUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const ResetPasswordWithCodeUseCase = UseCaseAbstraction.createImplementation({
     implementation: ResetPasswordWithCodeUseCaseImpl,
-    dependencies: [PasswordResetCodesRepository, CredentialsRepository, Hasher, SetPasswordUseCase]
+    dependencies: [PasswordResetCodesRepository, LoginDirectory, Hasher]
 });

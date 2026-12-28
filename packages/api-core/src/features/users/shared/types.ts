@@ -47,10 +47,6 @@ export interface GetUserAcrossTenantsInput {
     tenants: string[];
 }
 
-export interface ListUserRecordsInput {
-    id: string;
-}
-
 export interface ListUsersInput {
     where?: ListUsersWhere;
     sort?: string[];

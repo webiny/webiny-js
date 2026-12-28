@@ -1,28 +1,32 @@
 import { createImplementation } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { ResolveIdentityTenantsUseCase as Abstraction } from "./abstractions.js";
+import { Logger } from "~/features/logger/index.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
-import { FindUserRecordsUseCase } from "~/features/users/FindUserRecords/index.js";
+import { TenantStorages } from "~/features/tenancy/TenantStorages/abstractions.js";
+import { UserRecordsReader } from "~/features/users/FindUserRecords/index.js";
+import { UserTenantsRepository } from "~/features/users/UserTenants/index.js";
 import { UserStorageError } from "~/features/users/shared/errors.js";
 import type { Tenant } from "~/types/tenancy.js";
 
 class ResolveIdentityTenantsUseCaseImpl implements Abstraction.Interface {
     constructor(
-        private findUserRecords: FindUserRecordsUseCase.Interface,
-        private getTenantById: GetTenantByIdUseCase.Interface
+        private userTenants: UserTenantsRepository.Interface,
+        private recordsReader: UserRecordsReader.Interface,
+        private storages: TenantStorages.Interface,
+        private getTenantById: GetTenantByIdUseCase.Interface,
+        private logger: Logger.Interface
     ) {}
 
     async execute(identityId: string): Abstraction.Return {
-        const usersResult = await this.findUserRecords.execute(identityId);
-        if (usersResult.isFail()) {
-            return Result.fail(usersResult.error);
+        const tenantIds = await this.findTenantIds(identityId);
+        if (tenantIds.isFail()) {
+            return Result.fail(tenantIds.error);
         }
-
-        const tenantIds = [...new Set(usersResult.value.map(user => user.tenant))];
 
         let tenants: Array<Tenant | null>;
         try {
-            tenants = await Promise.all(tenantIds.map(id => this.loadTenant(id)));
+            tenants = await Promise.all(tenantIds.value.map(id => this.loadTenant(id)));
         } catch (error) {
             return Result.fail(new UserStorageError(error as Error));
         }
@@ -36,6 +40,38 @@ class ResolveIdentityTenantsUseCaseImpl implements Abstraction.Interface {
             .sort((a, b) => a.name.localeCompare(b.name));
 
         return Result.ok(identityTenants);
+    }
+
+    /*
+     * From root's map. A storage that wasn't asked for the user yet, because the user is from before the
+     * map or because the storage was down, is asked first, which adds the user's tenants on it.
+     */
+    private async findTenantIds(identityId: string): Promise<Result<string[], UserStorageError>> {
+        const known = await this.userTenants.get(identityId);
+        if (known.isFail()) {
+            return Result.fail(known.error);
+        }
+        const storageIds = this.storages.list().map(storage => storage.id);
+        if (known.value.isCompleteOn(storageIds)) {
+            return Result.ok(known.value.tenantIds);
+        }
+
+        const records = await this.recordsReader.readRemaining(identityId, known.value);
+        if (records.isFail()) {
+            return Result.fail(records.error);
+        }
+        const { answers, errors, failures } = records.value;
+        const users = answers.flat();
+        const { tenantIds } = known.value.including(users.map(user => user.tenant));
+        if (errors.length > 0) {
+            this.logger.warn({ errors }, "Could not look up a user in every tenant.");
+        }
+        // A storage that is down doesn't keep the user out of their tenants on the others.
+        const [failure] = failures.values();
+        if (failure && tenantIds.length === 0) {
+            return Result.fail(new UserStorageError(failure));
+        }
+        return Result.ok(tenantIds);
     }
 
     private async loadTenant(id: string): Promise<Tenant | null> {
@@ -56,5 +92,11 @@ class ResolveIdentityTenantsUseCaseImpl implements Abstraction.Interface {
 export const ResolveIdentityTenantsUseCase = createImplementation({
     abstraction: Abstraction,
     implementation: ResolveIdentityTenantsUseCaseImpl,
-    dependencies: [FindUserRecordsUseCase, GetTenantByIdUseCase]
+    dependencies: [
+        UserTenantsRepository,
+        UserRecordsReader,
+        TenantStorages,
+        GetTenantByIdUseCase,
+        Logger
+    ]
 });

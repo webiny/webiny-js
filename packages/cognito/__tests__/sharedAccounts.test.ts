@@ -22,6 +22,7 @@ import {
     TenantScopes
 } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
+import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abstractions.js";
 import { UserStorageError } from "@webiny/api-core/features/users/shared/errors.js";
 import { Result } from "@webiny/feature/api";
@@ -39,8 +40,16 @@ import { CognitoService } from "~/api/features/CognitoService/index.js";
 import { adminUsers } from "~tests/mocks/users.js";
 import { MockCognitoService } from "./mocks/MockCognitoService.js";
 import { MockAuthorizer } from "./mocks/MockAuthorizer.js";
+import { createInMemoryUsersStorage } from "./mocks/createInMemoryUsersStorage.js";
 
 const acme = { id: "acme", name: "Acme", isInstalled: true } as Tenant;
+const OTHER_STORAGE = "other-storage";
+const globex = {
+    id: "globex",
+    name: "Globex",
+    isInstalled: true,
+    settings: { storage: OTHER_STORAGE }
+} as unknown as Tenant;
 
 describe("Admin Users (Cognito): one account across tenants", () => {
     /**
@@ -51,6 +60,8 @@ describe("Admin Users (Cognito): one account across tenants", () => {
     let request: Container;
     let identity: AuthenticatedIdentity | undefined;
     let mockCognitoService: MockCognitoService;
+    /** The users on the other storage. It fails to answer while `isDown`. */
+    let otherUsers: ReturnType<typeof createInMemoryUsersStorage>;
     /** What a test registers in each tenant scope the request builds after it's set. */
     let registerInScope: ((scope: Container) => void) | undefined;
 
@@ -62,7 +73,7 @@ describe("Admin Users (Cognito): one account across tenants", () => {
     /**
      * The storage the test reads records with, across tenants. Storage ignores the tenant a caller
      * passes, so `getUser` reads from the storage of its `where`'s tenant, as it would run in that
-     * tenant's scope. `listUserRecords` is tenant-neutral.
+     * tenant's scope. `getUserAcrossTenants` is tenant-neutral.
      */
     const readStorage = () => {
         const root = storageOf("root");
@@ -85,6 +96,18 @@ describe("Admin Users (Cognito): one account across tenants", () => {
         // and the deploy's storages.
         BuildParamsFeature.register(requestContainer);
         requestContainer.register(TenantStorages).inSingletonScope();
+        requestContainer.registerInstance(TenantStorageBackend, {
+            id: OTHER_STORAGE,
+            label: "Other",
+            type: "test",
+            isDefault: false,
+            registerScope: scope => {
+                registerApiCoreStorageOperations(scope, params => ({
+                    ...storage()(params),
+                    usersStorageOperations: otherUsers.forTenant(params.scopeTenant)
+                }));
+            }
+        });
         TenantNeutralRequestFeature.register(requestContainer);
         requestContainer.registerInstance(TenantScopeRegistration, {
             register: async scope => {
@@ -135,11 +158,12 @@ describe("Admin Users (Cognito): one account across tenants", () => {
         identity = undefined;
         registerInScope = undefined;
         mockCognitoService = new MockCognitoService();
+        otherUsers = createInMemoryUsersStorage();
         request = createRequestContainer();
 
         // The tenant records: a record's tenant is loaded to write it in that tenant's scope.
         const { tenancyStorageOperations } = readStorage();
-        for (const tenant of [RootTenantValue.create(), acme]) {
+        for (const tenant of [RootTenantValue.create(), acme, globex]) {
             await tenancyStorageOperations.createTenant({
                 description: "",
                 status: "enabled",
@@ -171,8 +195,9 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             expect(result.error?.code).toBe("Cognito/Account/ExistsInOtherTenant");
             expect(createUserSpy).not.toHaveBeenCalled();
 
-            const records = await readStorage().usersStorageOperations.listUserRecords({
-                id: rootResult.value!.id
+            const records = await readStorage().usersStorageOperations.getUserAcrossTenants({
+                id: rootResult.value!.id,
+                tenants: ["root", "acme"]
             });
             expect(records.map(record => record.tenant)).toEqual(["root"]);
         });
@@ -227,8 +252,9 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             expect(setPasswordSpy).not.toHaveBeenCalled();
             expect(updateAttributesSpy).not.toHaveBeenCalled();
 
-            const records = await readStorage().usersStorageOperations.listUserRecords({
-                id: rootUser.id
+            const records = await readStorage().usersStorageOperations.getUserAcrossTenants({
+                id: rootUser.id,
+                tenants: ["root", "acme"]
             });
             expect(records.map(record => record.tenant).sort()).toEqual(["acme", "root"]);
         });
@@ -380,8 +406,9 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             expect((await mockCognitoService.getUser(adminUsers.userA.email)) !== null).toBe(true);
 
             // The user is gone from Acme only.
-            const records = await readStorage().usersStorageOperations.listUserRecords({
-                id: acmeUser.id
+            const records = await readStorage().usersStorageOperations.getUserAcrossTenants({
+                id: acmeUser.id,
+                tenants: ["root", "acme"]
             });
             expect(records.map(record => record.tenant)).toEqual(["root"]);
         });
@@ -397,6 +424,47 @@ describe("Admin Users (Cognito): one account across tenants", () => {
 
             expect(deleteResult.isOk()).toBe(true);
             expect((await mockCognitoService.getUser(adminUsers.userA.email)) !== null).toBe(false);
+        });
+    });
+
+    describe("deleting a user who is also in a tenant on another storage", () => {
+        const createInRootAndGlobex = async () => {
+            const created = await container.resolve(CreateUserUseCase).execute(adminUsers.userA);
+            await inTenant(globex);
+            const linked = await container
+                .resolve(LinkUserUseCase)
+                .execute({ email: adminUsers.userA.email });
+            expect(linked.isOk()).toBe(true);
+            return created.value!.id;
+        };
+        const hasAccount = async () => {
+            return (await mockCognitoService.getUser(adminUsers.userA.email)) !== null;
+        };
+
+        it("keeps the account until the user is deleted from the last tenant", async () => {
+            const id = await createInRootAndGlobex();
+
+            await inTenant(RootTenantValue.create());
+            expect((await container.resolve(DeleteUserUseCase).execute(id)).isOk()).toBe(true);
+            expect(await hasAccount()).toBe(true);
+            expect(otherUsers.rows.map(user => user.tenant)).toEqual(["globex"]);
+
+            await inTenant(globex);
+            expect((await container.resolve(DeleteUserUseCase).execute(id)).isOk()).toBe(true);
+            expect(await hasAccount()).toBe(false);
+        });
+
+        it("deletes nothing while the other storage can't be asked", async () => {
+            const id = await createInRootAndGlobex();
+            otherUsers.isDown = true;
+
+            await inTenant(RootTenantValue.create());
+            const result = await container.resolve(DeleteUserUseCase).execute(id);
+
+            expect(result.error?.code).toBe("Security/AdminUser/Persistence");
+            expect(await hasAccount()).toBe(true);
+            const where = { tenant: "root", id };
+            expect(await readStorage().usersStorageOperations.getUser({ where })).toBeTruthy();
         });
     });
 
@@ -513,8 +581,9 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             expect(result.isFail()).toBe(true);
             expect(result.error?.code).toBe("Cognito/User/Update");
 
-            const records = await readStorage().usersStorageOperations.listUserRecords({
-                id: rootUser.id
+            const records = await readStorage().usersStorageOperations.getUserAcrossTenants({
+                id: rootUser.id,
+                tenants: ["root", "acme"]
             });
             const byTenant = Object.fromEntries(records.map(record => [record.tenant, record]));
             expect(byTenant.root).toMatchObject({
@@ -563,8 +632,9 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             expect(result.isFail()).toBe(true);
             expect(updateAttributesSpy).not.toHaveBeenCalled();
 
-            const records = await readStorage().usersStorageOperations.listUserRecords({
-                id: rootUser.id
+            const records = await readStorage().usersStorageOperations.getUserAcrossTenants({
+                id: rootUser.id,
+                tenants: ["root", "acme"]
             });
             const byTenant = Object.fromEntries(records.map(record => [record.tenant, record]));
             expect(byTenant.root?.firstName).toBe(rootUser.firstName);
@@ -606,8 +676,9 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             });
 
             // Acme's record was put back; root's still has the new name.
-            const records = await readStorage().usersStorageOperations.listUserRecords({
-                id: rootUser.id
+            const records = await readStorage().usersStorageOperations.getUserAcrossTenants({
+                id: rootUser.id,
+                tenants: ["root", "acme"]
             });
             const byTenant = Object.fromEntries(records.map(record => [record.tenant, record]));
             expect(byTenant.acme?.firstName).toBe(acmeUser.firstName);
@@ -643,8 +714,9 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             expect(result.error?.code).toBe("Cognito/User/Update");
             expect(rootWrites).toBe(3);
 
-            const records = await readStorage().usersStorageOperations.listUserRecords({
-                id: rootUser.id
+            const records = await readStorage().usersStorageOperations.getUserAcrossTenants({
+                id: rootUser.id,
+                tenants: ["root", "acme"]
             });
             const byTenant = Object.fromEntries(records.map(record => [record.tenant, record]));
             expect(byTenant.root?.firstName).toBe(rootUser.firstName);
@@ -668,8 +740,9 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             expect(result.error?.code).toBe("Cognito/User/Update");
 
             // The name already reached Cognito, so the records keep it.
-            const records = await readStorage().usersStorageOperations.listUserRecords({
-                id: rootUser.id
+            const records = await readStorage().usersStorageOperations.getUserAcrossTenants({
+                id: rootUser.id,
+                tenants: ["root", "acme"]
             });
             expect(records.map(record => record.firstName)).toEqual(["Renamed", "Renamed"]);
         });

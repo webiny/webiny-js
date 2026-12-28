@@ -3,6 +3,7 @@ import { Container, Result } from "@webiny/feature/api";
 import { CliResetTokenVerifier } from "~/api/domain/crypto/CliResetTokenVerifier.js";
 import { CredentialsRepositoryFeature } from "~/api/repositories/CredentialsRepository.js";
 import { createInMemoryCredentials } from "./helpers/inMemoryCredentials.js";
+import { registerInMemoryLoginDirectory } from "./helpers/inMemoryLoginDirectory.js";
 import type { StorageCredential } from "~/api/storage/credentials/index.js";
 import { SetPasswordUseCase } from "~/api/features/SetPassword/index.js";
 import {
@@ -38,6 +39,9 @@ const setup = (options: SetupOptions = {}) => {
 
     createInMemoryCredentials([], { getByEmail: getCredentialByEmail }).register(container);
     CredentialsRepositoryFeature.register(container);
+    registerInMemoryLoginDirectory(container, {
+        credentials: options.credential ? [options.credential] : []
+    });
 
     container.registerInstance(SetPasswordUseCase, { execute: setPassword });
 

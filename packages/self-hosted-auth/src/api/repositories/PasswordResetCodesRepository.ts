@@ -1,5 +1,4 @@
 import { createAbstraction } from "@webiny/feature/api";
-import { createFeature } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { SavePasswordResetCodeStorageOperation } from "~/api/storage/passwordResetCodes/index.js";
 import { ListLivePasswordResetCodesStorageOperation } from "~/api/storage/passwordResetCodes/index.js";
@@ -154,22 +153,16 @@ class PasswordResetCodesRepositoryImpl implements IPasswordResetCodesRepository 
     }
 }
 
-const passwordResetCodesRepository = PasswordResetCodesRepository.createImplementation({
-    implementation: PasswordResetCodesRepositoryImpl,
-    dependencies: [
-        SavePasswordResetCodeStorageOperation,
-        SetPasswordResetCodeHashStorageOperation,
-        ListLivePasswordResetCodesStorageOperation,
-        CountPasswordResetCodesStorageOperation,
-        IncrementPasswordResetCodeAttemptsStorageOperation,
-        MarkPasswordResetCodesUsedStorageOperation,
-        DeleteExpiredPasswordResetCodesStorageOperation
-    ]
-});
-
-export const PasswordResetCodesRepositoryFeature = createFeature({
-    name: "PasswordResetCodesRepository",
-    register(container) {
-        container.register(passwordResetCodesRepository);
-    }
-});
+export const DefaultScopePasswordResetCodesRepository =
+    PasswordResetCodesRepository.createImplementation({
+        implementation: PasswordResetCodesRepositoryImpl,
+        dependencies: [
+            SavePasswordResetCodeStorageOperation,
+            SetPasswordResetCodeHashStorageOperation,
+            ListLivePasswordResetCodesStorageOperation,
+            CountPasswordResetCodesStorageOperation,
+            IncrementPasswordResetCodeAttemptsStorageOperation,
+            MarkPasswordResetCodesUsedStorageOperation,
+            DeleteExpiredPasswordResetCodesStorageOperation
+        ]
+    });

@@ -30,6 +30,7 @@ class PgLoginsWriterImpl implements TenantDataWriter.Interface<StorageCredential
         await this.logins.ensureTables();
         const rows = records.map(record => toRow(record.data));
         const userIds = rows.map(row => row.user_id);
+        const leftoverIds = await this.findLeftoverIds(rows);
         await this.knex.client.transaction(async trx => {
             const ownIds = new Set(await this.logins.pickOwnIds(userIds, trx));
             const ownRows = rows.filter(row => ownIds.has(row.user_id));
@@ -40,9 +41,21 @@ class PgLoginsWriterImpl implements TenantDataWriter.Interface<StorageCredential
                 .query(trx)
                 .whereIn("user_id", [...ownIds])
                 .delete();
+            await this.credentials.query(trx).whereIn("user_id", leftoverIds).delete();
             // It fails when another tenant has one of the emails: a login of theirs is never replaced.
             await this.credentials.query(trx).insert(ownRows);
         });
+    }
+
+    /* The users whose logins with these emails a tenant left here when it moved away. */
+    private async findLeftoverIds(rows: CredentialsTable.Row[]): Promise<string[]> {
+        const emails = rows.map(row => row.email);
+        const userIds = rows.map(row => row.user_id);
+        const taken: CredentialsTable.Row[] = await this.credentials
+            .query()
+            .whereIn("email", emails)
+            .whereNotIn("user_id", userIds);
+        return this.logins.pickLeftoverIds(taken);
     }
 
     public async count(): Promise<TenantDataWriter.CountResult> {

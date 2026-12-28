@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe, test, expect, beforeEach, vi } from "vitest";
 import { getStorageOps } from "~/testing/environment.js";
 import { createFixedScopeTenant } from "~/features/tenancy/ScopeTenant/index.js";
 import { useGqlHandler } from "../useGqlHandler";
@@ -8,6 +8,12 @@ import { GetIdentityProfileUseCase } from "~/features/users/GetIdentityProfile/i
 import { ResolveIdentityTenantsUseCase } from "~/features/security/ResolveIdentityTenants/index.js";
 import { UserStorageError } from "~/features/users/shared/errors.js";
 import { FindUserRecordsUseCase } from "~/features/users/FindUserRecords/index.js";
+import { UserTenantsRepository } from "~/features/users/UserTenants/index.js";
+import { AdminUsersRepository } from "~/features/users/shared/abstractions.js";
+import { AdminUsersStorageOperations } from "~/features/users/shared/storageAbstractions.js";
+import { TenantStorages } from "~/features/tenancy/TenantStorages/index.js";
+import { KeyValueStorageOperations } from "~/features/keyValueStore/index.js";
+import type { Abstraction } from "@webiny/di";
 import type { Container } from "@webiny/di";
 import type { ApiCoreStorageOperationsBuilder } from "~/types/core.js";
 import { Authenticator } from "~/features/security/authentication/Authenticator/abstractions.js";
@@ -231,8 +237,8 @@ describe("Tenant-aware login", () => {
     /**
      * The storage the test seeds and reads records with, across tenants. Storage ignores the tenant
      * a caller passes, so each user read and write goes to the storage of the record's (or
-     * `where`'s) tenant, as it would run in that tenant's scope. The cross-tenant reads
-     * (`getUserAcrossTenants`, `listUserRecords`) and the tenant registry are tenant-neutral.
+     * `where`'s) tenant, as it would run in that tenant's scope. The cross-tenant read
+     * (`getUserAcrossTenants`) and the tenant registry are tenant-neutral.
      */
     const storage = () => {
         const root = storageOf("root");
@@ -518,110 +524,163 @@ describe("Tenant-aware login", () => {
         });
     });
 
-    describe("user→tenant index", () => {
-        /**
-         * Writes a record the way storage did before the index existed (DynamoDB only: the SQL
-         * index covers every row).
-         */
-        const createUnindexedUser = async (user: AdminUser) => {
-            const usersStorage = storage().usersStorageOperations as any;
-            await usersStorage.getEntities().users.put({
-                PK: `T#${user.tenant}#ADMIN_USER#${user.id}`,
-                SK: "A",
-                GSI1_PK: `T#${user.tenant}#ADMIN_USERS`,
-                GSI1_SK: user.email,
-                GSI_TENANT: user.tenant,
-                TYPE: "adminUsers.user",
-                data: user
-            });
-        };
-
-        const isDynamoDb = () => "getEntities" in storage().usersStorageOperations;
-
-        const findUserRecords = async (id: string, options?: FindUserRecordsUseCase.Options) => {
-            // Any request gives a container to resolve the use case from.
+    describe("root's map of a user's tenants", () => {
+        /** Any request gives a container to resolve from. */
+        const resolve = async <T>(abstraction: Abstraction<T>): Promise<T> => {
             await login("native:nobody");
-            const useCase = lastContainer!.resolve(FindUserRecordsUseCase);
-            return useCase.execute(id, options);
+            return lastContainer!.resolve(abstraction);
         };
 
-        test("listUserRecords returns the user's record from every tenant", async () => {
+        const readMap = async (id: string) => {
+            const result = await (await resolve(UserTenantsRepository)).get(id);
+            const storages = lastContainer!.resolve(TenantStorages).list();
+            const isComplete = result.value!.isCompleteOn(storages.map(storage => storage.id));
+            return { tenantIds: result.value!.tenantIds.sort(), isComplete };
+        };
+
+        test("a user from before the map is added to it at the first lookup", async () => {
             const { usersStorageOperations } = storage();
-            await usersStorageOperations.createUser({ user: createUserData("u1", "root") });
-            await usersStorageOperations.createUser({ user: createUserData("u1", "acme") });
-            await usersStorageOperations.createUser({ user: createUserData("u2", "acme") });
-
-            const users = await usersStorageOperations.listUserRecords({ id: "u1" });
-
-            expect(users.map(user => user.tenant).sort()).toEqual(["acme", "root"]);
-        });
-
-        test("an update keeps the record in the index", async () => {
-            const { usersStorageOperations } = storage();
-            const user = createUserData("u1", "acme");
-            await usersStorageOperations.createUser({ user });
-            await usersStorageOperations.updateUser({ user: { ...user, firstName: "New" } });
-
-            const users = await usersStorageOperations.listUserRecords({ id: "u1" });
-
-            expect(users).toEqual([{ ...user, firstName: "New" }]);
-        });
-
-        test("a deleted record leaves the index", async () => {
-            const { usersStorageOperations } = storage();
-            const user = createUserData("u1", "acme");
-            await usersStorageOperations.createUser({ user });
-            await usersStorageOperations.deleteUser({ user });
-
-            expect(await usersStorageOperations.listUserRecords({ id: "u1" })).toEqual([]);
-        });
-
-        test("login finds records written before the index, and adds them to it", async ({
-            skip
-        }) => {
-            if (!isDynamoDb()) {
-                skip();
-            }
-            await createUnindexedUser(createUserData("legacy", "acme"));
-            await createUnindexedUser(createUserData("legacy", "beta"));
-            expect(
-                await storage().usersStorageOperations.listUserRecords({ id: "legacy" })
-            ).toEqual([]);
+            await usersStorageOperations.createUser({ user: createUserData("legacy", "acme") });
+            await usersStorageOperations.createUser({ user: createUserData("legacy", "gamma") });
+            expect(await readMap("legacy")).toEqual({ tenantIds: [], isComplete: false });
 
             const result = await login("native:legacy");
 
-            expect(result.data.__typename).toBe("SecurityLoginTenantSelection");
-            expect(result.data.tenants).toEqual([
-                { id: "acme", name: "Acme" },
-                { id: "beta", name: "Beta" }
-            ]);
-
-            const indexed = await storage().usersStorageOperations.listUserRecords({
-                id: "legacy"
+            expect(result.data.tenants).toEqual([{ id: "acme", name: "Acme" }]);
+            // Disabled tenants count: the user still has a record there.
+            expect(await readMap("legacy")).toEqual({
+                tenantIds: ["acme", "gamma"],
+                isComplete: true
             });
-            expect(indexed.map(user => user.tenant).sort()).toEqual(["acme", "beta"]);
         });
 
-        test("an exhaustive lookup also finds records the index is missing", async ({ skip }) => {
-            if (!isDynamoDb()) {
-                skip();
-            }
-            await createUnindexedUser(createUserData("partial", "acme"));
-            await storage().usersStorageOperations.createUser({
-                user: createUserData("partial", "gamma")
+        test("once it's complete, a lookup trusts the map and asks no storage", async () => {
+            const { usersStorageOperations } = storage();
+            await usersStorageOperations.createUser({ user: createUserData("known", "acme") });
+            await login("native:known");
+
+            // Written past the repository, so the map doesn't know it.
+            await usersStorageOperations.createUser({ user: createUserData("known", "beta") });
+
+            const result = await login("native:known");
+            expect(result.data.tenants).toEqual([{ id: "acme", name: "Acme" }]);
+        });
+
+        test("finding a user's records asks the storages and corrects the map", async () => {
+            const { usersStorageOperations } = storage();
+            await usersStorageOperations.createUser({ user: createUserData("partial", "acme") });
+            await login("native:partial");
+            await usersStorageOperations.createUser({ user: createUserData("partial", "gamma") });
+
+            const found = await (await resolve(FindUserRecordsUseCase)).execute("partial");
+
+            expect(found.value?.map(user => user.tenant).sort()).toEqual(["acme", "gamma"]);
+            expect((await readMap("partial")).tenantIds).toEqual(["acme", "gamma"]);
+        });
+
+        test("finding the records of a user the map knows writes nothing", async () => {
+            const { usersStorageOperations } = storage();
+            await usersStorageOperations.createUser({ user: createUserData("settled", "acme") });
+            await login("native:settled");
+            const findRecords = await resolve(FindUserRecordsUseCase);
+            const set = vi.spyOn(lastContainer!.resolve(KeyValueStorageOperations), "set");
+
+            const found = await findRecords.execute("settled");
+
+            expect(found.value?.map(user => user.tenant)).toEqual(["acme"]);
+            expect(set).not.toHaveBeenCalled();
+        });
+
+        test("a tenant without a storage is found once its record is corrected", async () => {
+            const { usersStorageOperations, tenancyStorageOperations } = storage();
+            await usersStorageOperations.createUser({ user: createUserData("placed", "acme") });
+            await usersStorageOperations.createUser({ user: createUserData("placed", "lost") });
+            const lost = createTenantData("lost", { name: "Lost" });
+            const settings = { storage: "removed-storage" };
+            await tenancyStorageOperations.createTenant({ ...lost, settings });
+
+            const result = await login("native:placed");
+
+            expect(result.data.tenants).toEqual([{ id: "acme", name: "Acme" }]);
+            expect(await readMap("placed")).toEqual({ tenantIds: ["acme"], isComplete: false });
+            // Nobody may conclude that the user has no record in that tenant.
+            const found = await (await resolve(FindUserRecordsUseCase)).execute("placed");
+            expect(found.error?.code).toBe("Security/AdminUser/Persistence");
+
+            await tenancyStorageOperations.updateTenant(lost);
+
+            expect((await login("native:placed")).data.tenants).toEqual([
+                { id: "acme", name: "Acme" },
+                { id: "lost", name: "Lost" }
+            ]);
+            expect(await readMap("placed")).toEqual({
+                tenantIds: ["acme", "lost"],
+                isComplete: true
+            });
+        });
+
+        test("a user deleted while their records are looked up stays out of the map", async () => {
+            const { usersStorageOperations } = storage();
+            const user = createUserData("leaving", "root");
+            await usersStorageOperations.createUser({ user });
+            const findRecords = await resolve(FindUserRecordsUseCase);
+            const repository = lastContainer!.resolve(AdminUsersRepository);
+            const users = lastContainer!.resolve(AdminUsersStorageOperations);
+            const readUsers = users.getUserAcrossTenants.bind(users);
+            vi.spyOn(users, "getUserAcrossTenants").mockImplementationOnce(async params => {
+                const found = await readUsers(params);
+                await repository.delete(user);
+                return found;
             });
 
-            const quick = await findUserRecords("partial");
-            expect(quick.value?.map(user => user.tenant)).toEqual(["gamma"]);
+            expect((await findRecords.execute("leaving")).value).toHaveLength(1);
 
-            // Disabled tenants count: the user still has a record there.
-            const exhaustive = await findUserRecords("partial", { exhaustive: true });
-            expect(exhaustive.value?.map(user => user.tenant).sort()).toEqual(["acme", "gamma"]);
+            expect((await readMap("leaving")).tenantIds).toEqual([]);
+            // Created again, they're in the map at once.
+            await (await resolve(AdminUsersRepository)).create(user);
+            expect((await readMap("leaving")).tenantIds).toEqual(["root"]);
+        });
+
+        test("creating and deleting a user keeps the map up to date", async () => {
+            const user = createUserData("mapped", "root");
+            const repository = await resolve(AdminUsersRepository);
+
+            await repository.create(user);
+            // Only the lookup knows whether the user is in other tenants too.
+            expect(await readMap("mapped")).toEqual({ tenantIds: ["root"], isComplete: false });
+
+            await repository.delete(user);
+            expect((await readMap("mapped")).tenantIds).toEqual([]);
+        });
+
+        test("a user that can't be added to the map isn't created", async () => {
+            const repository = await resolve(AdminUsersRepository);
+            const store = lastContainer!.resolve(KeyValueStorageOperations);
+            vi.spyOn(store, "set").mockRejectedValueOnce(new Error("Write failed"));
+
+            const result = await repository.create(createUserData("unmapped", "root"));
+
+            expect(result.error?.code).toBe("Security/AdminUser/Persistence");
+            const where = { tenant: "root", id: "unmapped" };
+            expect(await storage().usersStorageOperations.getUser({ where })).toBeNull();
+        });
+
+        test("a user whose record can't be deleted stays in the map", async () => {
+            const user = createUserData("kept", "root");
+            const repository = await resolve(AdminUsersRepository);
+            await repository.create(user);
+            const users = lastContainer!.resolve(AdminUsersStorageOperations);
+            vi.spyOn(users, "deleteUser").mockRejectedValueOnce(new Error("Write failed"));
+
+            const result = await repository.delete(user);
+
+            expect(result.isFail()).toBe(true);
+            expect((await readMap("kept")).tenantIds).toEqual(["root"]);
         });
 
         test("an existing SQL table gets the index on its first use", async ({ skip }) => {
             const knex = (globalThis as any).__testKnex;
-            if (isDynamoDb() || !knex) {
+            if (!knex) {
                 skip();
             }
             const { usersStorageOperations } = storage();
@@ -643,7 +702,10 @@ describe("Tenant-aware login", () => {
                 manager.reset();
             }
 
-            const users = await usersStorageOperations.listUserRecords({ id: "u1" });
+            const users = await usersStorageOperations.getUserAcrossTenants({
+                id: "u1",
+                tenants: ["root", "acme"]
+            });
 
             expect(users.map(user => user.tenant)).toEqual(["acme"]);
             expect(await indexNames()).toContain(idIndex);

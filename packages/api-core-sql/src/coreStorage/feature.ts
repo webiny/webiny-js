@@ -1,4 +1,5 @@
 import { createFeature } from "@webiny/feature/api";
+import { SqlCoreTables } from "~/tenantCopy/CoreTables.js";
 import { SqlApiCoreStorageOperationsFactory } from "./SqlApiCoreStorageOperationsFactory.js";
 import { CoreSqlSchemaSetup } from "./CoreSqlSchemaSetup.js";
 import { SqlTenancyStorageOperationsFactory } from "./SqlTenancyStorageOperationsFactory.js";
@@ -17,6 +18,7 @@ import { SqlTenantStorageReadiness } from "./SqlTenantStorageReadiness.js";
 export const ApiCoreSqlFeature = createFeature({
     name: "ApiCoreSql",
     register(container) {
+        container.register(SqlCoreTables);
         container.register(SqlApiCoreStorageOperationsFactory);
         container.register(SqlTenancyStorageOperationsFactory);
         container.register(CoreSqlSchemaSetup);

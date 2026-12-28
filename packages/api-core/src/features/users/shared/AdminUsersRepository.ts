@@ -3,22 +3,19 @@ import { Result } from "@webiny/feature/api";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
 import { AdminUsersRepository as RepositoryAbstraction } from "./abstractions.js";
 import { AdminUsersStorageOperations } from "./storageAbstractions.js";
+import { UserTenantsRepository } from "~/features/users/UserTenants/abstractions.js";
 import { createUserLoaders } from "./loaders.js";
 import { UserNotFoundError, UserStorageError } from "./errors.js";
 import type { AdminUser } from "./types.js";
-import type {
-    GetUserAcrossTenantsInput,
-    GetUserInput,
-    ListUserRecordsInput,
-    ListUsersInput
-} from "./types.js";
+import type { GetUserAcrossTenantsInput, GetUserInput, ListUsersInput } from "./types.js";
 
 class AdminUsersRepositoryImpl implements RepositoryAbstraction.Interface {
     private loaders: ReturnType<typeof createUserLoaders>;
 
     constructor(
         private tenantContext: TenantContext.Interface,
-        private storageOperations: AdminUsersStorageOperations.Interface
+        private storageOperations: AdminUsersStorageOperations.Interface,
+        private userTenants: UserTenantsRepository.Interface
     ) {
         // Initialize DataLoaders using existing implementation
         this.loaders = createUserLoaders({
@@ -90,24 +87,19 @@ class AdminUsersRepositoryImpl implements RepositoryAbstraction.Interface {
         }
     }
 
-    async listUserRecords(
-        params: ListUserRecordsInput
-    ): Promise<Result<AdminUser[], RepositoryAbstraction.Error>> {
-        try {
-            const users = await this.storageOperations.listUserRecords(params);
-
-            return Result.ok(users);
-        } catch (error) {
-            return Result.fail(new UserStorageError(error as Error));
-        }
-    }
-
     async create(user: AdminUser): Promise<Result<AdminUser, RepositoryAbstraction.Error>> {
         try {
             const result = await this.storageOperations.createUser({ user });
+            const tenant = this.tenantContext.getTenant().id;
+
+            // After the record: a create that fails because the user exists must not touch the map.
+            const added = await this.userTenants.add(result.id, tenant);
+            if (added.isFail()) {
+                await this.storageOperations.deleteUser({ user: result });
+                return Result.fail(added.error);
+            }
 
             // Prime the cache with the new user
-            const tenant = this.tenantContext.getTenant().id;
             const key = { tenant, id: result.id };
             this.loaders.getUser.clear(key).prime(key, result);
 
@@ -132,6 +124,14 @@ class AdminUsersRepositoryImpl implements RepositoryAbstraction.Interface {
     }
 
     async delete(user: AdminUser): Promise<Result<void, RepositoryAbstraction.Error>> {
+        const tenant = this.tenantContext.getTenant().id;
+
+        // Before the record: when this fails, the user is still there and can be deleted again.
+        const removed = await this.userTenants.remove(user.id, tenant);
+        if (removed.isFail()) {
+            return Result.fail(removed.error);
+        }
+
         try {
             await this.storageOperations.deleteUser({ user });
 
@@ -140,6 +140,7 @@ class AdminUsersRepositoryImpl implements RepositoryAbstraction.Interface {
 
             return Result.ok();
         } catch (error) {
+            await this.userTenants.add(user.id, tenant);
             return Result.fail(new UserStorageError(error as Error));
         }
     }
@@ -152,5 +153,5 @@ class AdminUsersRepositoryImpl implements RepositoryAbstraction.Interface {
 export const AdminUsersRepository = createImplementation({
     abstraction: RepositoryAbstraction,
     implementation: AdminUsersRepositoryImpl,
-    dependencies: [TenantContext, AdminUsersStorageOperations]
+    dependencies: [TenantContext, AdminUsersStorageOperations, UserTenantsRepository]
 });

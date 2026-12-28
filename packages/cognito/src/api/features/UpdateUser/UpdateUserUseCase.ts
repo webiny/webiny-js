@@ -102,7 +102,7 @@ class UpdateUserUseCaseImpl implements UseCaseAbstraction.Interface {
 
         let otherRecords: AdminUser[] = [];
         if (profileChanged || password) {
-            const recordsResult = await this.findUserRecords.execute(id, { exhaustive: true });
+            const recordsResult = await this.findUserRecords.execute(id);
             if (recordsResult.isFail()) {
                 return Result.fail(recordsResult.error);
             }

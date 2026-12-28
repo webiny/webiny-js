@@ -32,7 +32,10 @@ class PgLoginConflictFinderImpl implements TenantDataConflictFinder.Interface<St
         // An earlier copy's logins are replaced, so they don't count.
         const storedIds = stored.map(row => row.user_id);
         const replaced = new Set(await this.logins.pickOwnIds(storedIds));
-        const taken = stored.filter(row => !replaced.has(row.user_id));
+        const others = stored.filter(row => !replaced.has(row.user_id));
+        // Neither do the ones that a tenant left here when it moved away.
+        const leftoverIds = new Set(await this.logins.pickLeftoverIds(others));
+        const taken = others.filter(row => !leftoverIds.has(row.user_id));
         const takenEmails = new Set(taken.map(row => row.email));
         const otherUserIds: string[] = await this.coreTables.users
             .query()

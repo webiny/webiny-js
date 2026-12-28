@@ -4,7 +4,6 @@ import type {
     AdminUsersStorageOperations,
     StorageOperationsGetUserAcrossTenantsParams,
     StorageOperationsGetUserParams,
-    StorageOperationsListUserRecordsParams,
     StorageOperationsListUsersParams
 } from "@webiny/api-core/types/users.js";
 import WebinyError from "@webiny/error";
@@ -90,27 +89,6 @@ export const createStorageOperations = (
                     message: "Could not load user across tenants.",
                     code: "GET_ADMIN_USER_ACROSS_TENANTS_ERROR",
                     data: { id, tenants }
-                });
-            }
-        },
-
-        // Cross-tenant by design: every tenant's record of one user.
-        async listUserRecords<TUser extends AdminUser = AdminUser>(
-            params: StorageOperationsListUserRecordsParams
-        ): Promise<TUser[]> {
-            await users.ensure();
-
-            const { id } = params;
-
-            try {
-                const rows = await users.query().where("id", id);
-
-                return rows.map(row => users.toRecord<TUser>(row));
-            } catch (err) {
-                throw WebinyError.from(err, {
-                    message: "Could not list user records.",
-                    code: "LIST_ADMIN_USER_RECORDS_ERROR",
-                    data: { id }
                 });
             }
         },

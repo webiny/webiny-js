@@ -3,6 +3,8 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { CoreTables } from "@webiny/api-core-sql";
 import { KnexClient } from "@webiny/api-core-sql";
 import { IndexOrderedQuery } from "@webiny/api-core-sql/query/IndexOrderedQuery.js";
+import { LoginEmailsRepository } from "@webiny/self-hosted-auth/api/features/LoginDirectory/index.js";
+import { StorageTenants } from "./abstractions.js";
 import { TenantLogins } from "./abstractions.js";
 import { CredentialsTable } from "~/credentials/CredentialsTable.js";
 
@@ -11,7 +13,9 @@ class SqlTenantLoginsImpl implements TenantLogins.Interface {
         private readonly knex: KnexClient.Interface,
         private readonly credentials: CredentialsTable.Interface,
         private readonly coreTables: CoreTables.Interface,
-        private readonly scopeTenant: ScopeTenant.Interface
+        private readonly scopeTenant: ScopeTenant.Interface,
+        private readonly loginEmails: LoginEmailsRepository.Interface,
+        private readonly storageTenants: StorageTenants.Interface
     ) {}
 
     public async ensureTables(): Promise<void> {
@@ -44,6 +48,31 @@ class SqlTenantLoginsImpl implements TenantLogins.Interface {
             .whereNotExists(inAnotherTenant);
     }
 
+    public async pickLeftoverIds(logins: CredentialsTable.Row[]): Promise<string[]> {
+        const ownIds: string[] = [];
+        for (const { email, user_id } of logins) {
+            const tenantId = await this.loginEmails.getTenantId(email);
+            if (tenantId.isFail()) {
+                throw tenantId.error;
+            }
+            if (tenantId.value === this.scopeTenant.getId()) {
+                ownIds.push(user_id);
+            }
+        }
+        /*
+         * From before root's map, two tenants can have the same email on different storages. The map
+         * gives it to one of them, and the other one's login is still a login of a tenant in use.
+         */
+        const users: Array<{ id: string; tenant: string }> = await this.coreTables.users
+            .query()
+            .whereIn("id", ownIds)
+            .select("id", "tenant");
+        const tenantIds = [...new Set(users.map(user => user.tenant))];
+        const running = await this.storageTenants.pickRunningHere(tenantIds);
+        const inUse = new Set(users.filter(user => running.has(user.tenant)).map(user => user.id));
+        return ownIds.filter(id => !inUse.has(id));
+    }
+
     /*
      * Finds the users by their id alone, which has an index. Postgres would read all of the tenant's
      * users instead if the query named the tenant in a condition on the rows.
@@ -73,5 +102,12 @@ class SqlTenantLoginsImpl implements TenantLogins.Interface {
 
 export const SqlTenantLogins = TenantLogins.createImplementation({
     implementation: SqlTenantLoginsImpl,
-    dependencies: [KnexClient, CredentialsTable, CoreTables, ScopeTenant]
+    dependencies: [
+        KnexClient,
+        CredentialsTable,
+        CoreTables,
+        ScopeTenant,
+        LoginEmailsRepository,
+        StorageTenants
+    ]
 });

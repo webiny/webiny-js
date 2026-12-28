@@ -2,9 +2,9 @@
  * A single stored credential. Kept in a table separate from admin users so that password material
  * never rides along on user reads.
  *
- * Credentials are global (keyed by `userId`, with `email` as the unique login key) — the same model
- * as Cognito's user pool. A user's tenant membership lives in the security layer (roles/teams), not
- * here, so credentials carry no tenant.
+ * A credential is on the storage of its user's tenant, keyed by `userId`, with `email` unique in the
+ * storage. It carries no tenant: root's map of emails says which tenant signs in with it
+ * (`LoginDirectory`), across all storages.
  */
 export interface StorageCredential {
     userId: string;

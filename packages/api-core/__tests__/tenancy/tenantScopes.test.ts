@@ -296,6 +296,25 @@ describe("Tenant scopes", () => {
         );
     });
 
+    it("enters a disabled tenant's scope only for a caller that allows it", async () => {
+        const { run } = createProbeHandler();
+
+        const entered = await run("acme", async ctx => {
+            const closed = await getTenant(ctx, "closed");
+            const readTenant = async (scope: TenantScope.Interface) => {
+                return scope.resolve(TenantContext).getTenant();
+            };
+            const options = { allowDisabled: true };
+            const allowed = await ctx.tenantScopes.withTenant(closed, readTenant, options);
+            // The scope is cached now, and still refuses everybody else.
+            const refused = await ctx.tenantScopes.withTenant(closed, readTenant).catch(e => e);
+            return { allowed, refused };
+        });
+
+        expect(entered.allowed).toMatchObject({ id: "closed", status: "disabled" });
+        expect(entered.refused).toBeInstanceOf(TenantIsDisabledError);
+    });
+
     it("keeps the request container tenant-neutral", async () => {
         const { run, getRequestContainer } = createProbeHandler();
 

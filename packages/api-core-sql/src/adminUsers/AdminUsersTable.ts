@@ -12,7 +12,7 @@ export class AdminUsersTable extends CoreTable<AdminUser, IAdminUserRow> {
     public static readonly NAME = "webiny_core_admin_users";
 
     public constructor(knex: Knex, tableManager: TableManager) {
-        // The user→tenant index: finds every tenant's record of one user.
+        // Finds a user's records in several tenants.
         const idIndexName = `${tableManager.resolve(AdminUsersTable.NAME)}_id_index`;
 
         super({

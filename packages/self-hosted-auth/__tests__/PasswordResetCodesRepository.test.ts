@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/feature/api";
 import type { StoredPasswordResetCode } from "~/api/storage/passwordResetCodes/index.js";
 import { PasswordResetCodesRepository } from "~/api/repositories/PasswordResetCodesRepository.js";
-import { PasswordResetCodesRepositoryFeature } from "~/api/repositories/PasswordResetCodesRepository.js";
+import { PasswordResetCodesRepositoryFeature } from "~/api/repositories/PasswordResetCodesRepositoryFeature.js";
 import { createInMemoryPasswordResetCodes } from "./helpers/inMemoryPasswordResetCodes.js";
 import type { PasswordResetCodeOperationOverrides } from "./helpers/inMemoryPasswordResetCodes.js";
 

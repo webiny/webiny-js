@@ -71,8 +71,7 @@ class LinkUserUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new CognitoAccountExistsError(email));
         }
 
-        // Exhaustive, so records from before the user→tenant index get indexed now.
-        const recordsResult = await this.findUserRecords.execute(id, { exhaustive: true });
+        const recordsResult = await this.findUserRecords.execute(id);
         if (recordsResult.isFail()) {
             return Result.fail(recordsResult.error);
         }
