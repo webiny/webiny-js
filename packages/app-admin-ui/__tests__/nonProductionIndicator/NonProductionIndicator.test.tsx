@@ -57,25 +57,25 @@ const setup = (pinned: boolean) => {
 
 describe("NonProductionIndicator", () => {
     it("opens the popover on click and closes it on a second click", () => {
-        const row = setup(true);
+        const button = setup(true);
         expect(screen.queryByText(notice.title)).toBeNull();
 
-        fireEvent.click(row);
+        fireEvent.click(button);
         expect(screen.getByText(notice.title)).toBeTruthy();
         expect(screen.getByText(notice.description)).toBeTruthy();
         const link = screen.getByText("Learn more");
         expect(link.getAttribute("href")).toBe(notice.learnMoreUrl);
 
-        fireEvent.click(row);
+        fireEvent.click(button);
         expect(screen.queryByText(notice.title)).toBeNull();
     });
 
-    it.each(["Enter", " "])("is in the tab order and opens with the key %j", key => {
-        const row = setup(true);
-        expect(row.tabIndex).toBe(0);
+    it("is a native button in the tab order", () => {
+        const button = setup(true);
 
-        fireEvent.keyDown(row, { key });
-        expect(screen.getByText(notice.title)).toBeTruthy();
+        // The browser turns Enter and Space on a native button into a click.
+        expect(button.tagName).toBe("BUTTON");
+        expect(button.tabIndex).toBe(0);
     });
 
     it("closes with Escape", () => {
@@ -86,11 +86,11 @@ describe("NonProductionIndicator", () => {
     });
 
     it("expands the collapsed rail instead of opening the popover", () => {
-        const row = setup(false);
-        expect(row.textContent).toBe("Non-production");
+        const button = setup(false);
+        expect(button.textContent).toBe("Non-production");
         expect(screen.queryByText("More information")).toBeNull();
 
-        fireEvent.click(row);
+        fireEvent.click(button);
         expect(screen.queryByText(notice.title)).toBeNull();
         expect(screen.getByText("More information")).toBeTruthy();
     });

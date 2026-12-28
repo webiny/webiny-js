@@ -5,7 +5,6 @@ import type { WcpEnvironmentNoticePresenter } from "@webiny/app-admin";
 import { Icon } from "@webiny/admin-ui";
 import { Link } from "@webiny/admin-ui";
 import { Popover } from "@webiny/admin-ui";
-import { Sidebar } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { useSidebar } from "@webiny/admin-ui";
@@ -53,49 +52,75 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
     );
     let info: React.ReactNode = null;
     if (expanded) {
-        content = <Tag variant={"warning-light"} content={notice.label} icon={<BuildIcon />} />;
+        content = (
+            <Tag
+                variant={"warning-light"}
+                className={"hover:bg-warning-disabled"}
+                content={notice.label}
+                icon={<BuildIcon />}
+            />
+        );
         info = (
             <Icon
                 label={"More information"}
                 icon={<InfoIcon />}
                 size={"sm"}
                 color={"neutral-strong"}
-                className={"ml-auto"}
             />
         );
     }
 
     return (
-        // Not modal: a modal popover turns off pointer events on the page, which the sidebar takes
-        // for the mouse leaving it, and it collapses under the open popover.
-        <Popover
-            open={open}
-            onOpenChange={onOpenChange}
-            modal={false}
-            side={"top"}
-            align={"start"}
-            trigger={<Sidebar.Item text={content} badge={info} aria-label={notice.label} />}
-            content={
-                <div className={"flex flex-col gap-xs w-[288px]"}>
-                    <Text size={"md"} as={"div"} className={"font-semibold text-neutral-primary"}>
-                        {notice.title}
-                    </Text>
-                    <Text size={"md"} as={"div"} className={"text-neutral-strong"}>
-                        {notice.description}
-                    </Text>
-                    <Text size={"md"} as={"div"}>
-                        <Link
-                            to={notice.learnMoreUrl}
-                            target={"_blank"}
-                            rel={"noopener noreferrer"}
-                            variant={"primary"}
-                            underline={true}
+        // Spaced like a sidebar item, but the row itself is not a button and has no hover.
+        <li className={"flex px-xs-plus"}>
+            <div className={"flex px-sm py-xs-plus"}>
+                {/* Not modal: a modal popover turns off pointer events on the page, which the sidebar
+                    takes for the mouse leaving it, and it collapses under the open popover. */}
+                <Popover
+                    open={open}
+                    onOpenChange={onOpenChange}
+                    modal={false}
+                    side={"top"}
+                    align={"start"}
+                    trigger={
+                        <button
+                            type={"button"}
+                            aria-label={notice.label}
+                            className={
+                                "flex items-center gap-xs rounded-sm cursor-pointer outline-none focus-visible:ring-lg focus-visible:ring-primary-dimmed"
+                            }
                         >
-                            Learn more
-                        </Link>
-                    </Text>
-                </div>
-            }
-        />
+                            {content}
+                            {info}
+                        </button>
+                    }
+                    content={
+                        <div className={"flex flex-col gap-xs w-[288px]"}>
+                            <Text
+                                size={"md"}
+                                as={"div"}
+                                className={"font-semibold text-neutral-primary"}
+                            >
+                                {notice.title}
+                            </Text>
+                            <Text size={"md"} as={"div"} className={"text-neutral-strong"}>
+                                {notice.description}
+                            </Text>
+                            <Text size={"md"} as={"div"}>
+                                <Link
+                                    to={notice.learnMoreUrl}
+                                    target={"_blank"}
+                                    rel={"noopener noreferrer"}
+                                    variant={"primary"}
+                                    underline={true}
+                                >
+                                    Learn more
+                                </Link>
+                            </Text>
+                        </div>
+                    }
+                />
+            </div>
+        </li>
     );
 };
