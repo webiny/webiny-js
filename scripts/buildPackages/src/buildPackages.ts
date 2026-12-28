@@ -1,6 +1,5 @@
 import yargs from "yargs";
 import { writeJsonFileSync } from "write-json-file";
-import { Listr, ListrTask } from "listr2";
 import { getBatches } from "./getBatches";
 import { META_FILE_PATH } from "./constants";
 import { getBuildMeta } from "./getBuildMeta";
@@ -13,7 +12,8 @@ import notifier from "toasted-notifier";
 import os from "os";
 import path from "path";
 import { hideBin } from "yargs/helpers";
-import { PackageBuildError } from "./PackageBuildError";
+import { PackageScheduler } from "./PackageScheduler";
+import { BatchTracker } from "./BatchTracker";
 import { queueMetaWrite } from "./writeMetaQueue";
 import { createReporter } from "./reporter";
 import { previewBuild } from "./previewBuild";
@@ -23,14 +23,6 @@ import { warnIfNoCodeGraph } from "./warnIfNoCodeGraph";
 const argv = yargs(hideBin(process.argv)).parse();
 
 const projectFolder = path.basename(process.cwd());
-
-// Listr wraps every task title to `process.stdout.columns`, and only falls back to 80 columns
-// when that is nullish. A pty that reports no size (0 columns, e.g. when the build runs inside
-// an embedded terminal) therefore gets a negative width, and each title is hard-wrapped to one
-// character per line. Give it a usable width instead.
-if (process.stdout.isTTY && !process.stdout.columns) {
-    process.stdout.columns = 80;
-}
 
 const sendNotification = (title: string, message: string) => {
     try {
@@ -60,13 +52,8 @@ interface BuildOptions {
     preview?: boolean;
 }
 
-interface BuildContext {
-    [key: string]: boolean;
-}
-
-// Packages within a batch are built side by side, one per CPU. Starting the whole batch at
-// once (up to ~25 packages, each with a 4 GB heap limit) would exhaust the memory of a
-// standard 4-CPU / 16 GB CI runner.
+// One package per CPU. Starting every ready package at once (up to ~25, each with a 4 GB heap
+// limit) would exhaust the memory of a standard 4-CPU / 16 GB CI runner.
 const concurrency = os.availableParallelism();
 
 export const buildPackages = async () => {
@@ -101,6 +88,7 @@ export const buildPackages = async () => {
 
     const {
         batches,
+        dependencies,
         packagesNoCache,
         packagesUseCache,
         restoredFromCache,
@@ -135,12 +123,13 @@ export const buildPackages = async () => {
         reporter.packageStart(pkg.packageJson.name, 0);
 
         try {
-            await buildPackage(
-                pkg,
-                options.buildOverrides,
-                reporter.machineReadable ? undefined : "inherit",
-                options.safeReplace
-            );
+            await buildPackage(pkg, {
+                buildOverrides: options.buildOverrides,
+                stdio: reporter.machineReadable
+                    ? undefined
+                    : ["inherit", "inherit", "inherit", "ipc"],
+                safeReplace: options.safeReplace
+            });
 
             // Record the dependency-aware build key so a later build treats this
             // package as a cache hit (the cache→dist copy is then skipped when
@@ -196,196 +185,74 @@ export const buildPackages = async () => {
         return;
     }
 
-    const totalBatches = `${batches.length}`.padStart(2, "0");
-
-    // A failure in any batch skips every later batch, so the packages in them never
-    // report a result. Tracked here so the final report can account for all of them.
     const succeededPackages = new Set<string>();
-    const failedPackages = new Set<string>();
-    const skipReported = new Set<number>();
+    const errors: { name: string; message: string }[] = [];
+    const tracker = new BatchTracker(batches, reporter);
 
-    const tasks = new Listr<BuildContext>(
-        batches.map<ListrTask>((packageNames, index) => {
-            const batchNumber = index + 1;
-            const id = `${batchNumber}`.padStart(2, "0");
-            const title = `[${id}/${totalBatches}] Batch #${id} (${packageNames.length} packages)`;
+    const buildAndReport = async (name: string, onBuilt: () => void) => {
+        const pkg = allPackages.find(pkg => pkg.name === name)!;
+        const batch = tracker.getBatchNumber(name);
+        const packageStart = Date.now();
 
-            const packages = allPackages.filter(pkg => packageNames.includes(pkg.name));
+        tracker.packageStarted(name);
+        reporter.packageStart(name, batch);
 
-            const batchInfo = {
-                batch: batchNumber,
-                totalBatches: batches.length,
-                packages: packages.map(pkg => pkg.packageJson.name)
-            };
+        try {
+            await buildPackage(pkg, {
+                buildOverrides: options.buildOverrides,
+                safeReplace: options.safeReplace,
+                onBuilt
+            });
 
-            return {
-                title,
-                skip: ctx => {
-                    if (!ctx.skip) {
-                        return false;
-                    }
+            // Store the dependency-aware build key.
+            await queueMetaWrite(async () => {
+                const currentMeta = getBuildMeta();
+                currentMeta.packages[name] = { sourceHash: buildKeys.get(name) ?? "" };
+                return writeJsonFileSync(META_FILE_PATH, currentMeta);
+            });
 
-                    // `skip` may be consulted more than once — report the batch only once.
-                    if (!skipReported.has(batchNumber)) {
-                        skipReported.add(batchNumber);
-                        reporter.batchSkipped(batchInfo);
-                    }
+            succeededPackages.add(name);
+            reporter.packageEnd({ name, batch, duration: Date.now() - packageStart });
+            tracker.packageSettled(name, true);
+        } catch (err) {
+            const { message } = err as Error;
 
-                    return true;
-                },
-                task: (ctx, task) => {
-                    const batchStart = Date.now();
-                    let succeeded = 0;
-                    let failed = 0;
-                    let settled = 0;
+            errors.push({ name, message });
+            reporter.packageEnd({
+                name,
+                batch,
+                duration: Date.now() - packageStart,
+                error: message
+            });
+            tracker.packageSettled(name, false);
 
-                    reporter.batchStart(batchInfo);
-
-                    const reportBatchEnd = () => {
-                        reporter.batchEnd({
-                            ...batchInfo,
-                            succeeded,
-                            failed,
-                            duration: Date.now() - batchStart
-                        });
-                    };
-
-                    // Nothing will settle, so the batch has to close itself out. Every
-                    // `batch:start` is paired with a `batch:end` in the JSON event stream.
-                    if (!packages.length) {
-                        reportBatchEnd();
-                        return;
-                    }
-
-                    // Reported by the last package to settle rather than after the subtask list
-                    // has run, because the list has to be returned to Listr (see below) and
-                    // there is no point after that where this task still has control.
-                    const reportBatchEndOnLastSettled = () => {
-                        if (++settled === packages.length) {
-                            reportBatchEnd();
-                        }
-                    };
-
-                    const subtasks = packages.map(pkg => {
-                        return {
-                            title: `${pkg.name}`,
-                            task: async () => {
-                                const packageStart = Date.now();
-
-                                reporter.packageStart(pkg.packageJson.name, batchNumber);
-
-                                try {
-                                    await buildPackage(
-                                        pkg,
-                                        options.buildOverrides,
-                                        undefined,
-                                        options.safeReplace
-                                    );
-
-                                    // Store the dependency-aware build key.
-                                    const key = buildKeys.get(pkg.name) ?? "";
-                                    await queueMetaWrite(async () => {
-                                        const currentMeta = getBuildMeta();
-                                        currentMeta.packages[pkg.packageJson.name] = {
-                                            sourceHash: key
-                                        };
-                                        return writeJsonFileSync(META_FILE_PATH, currentMeta);
-                                    });
-
-                                    succeeded++;
-                                    succeededPackages.add(pkg.packageJson.name);
-                                    reporter.packageEnd({
-                                        name: pkg.packageJson.name,
-                                        batch: batchNumber,
-                                        duration: Date.now() - packageStart
-                                    });
-                                } catch (err) {
-                                    failed++;
-                                    failedPackages.add(pkg.packageJson.name);
-                                    reporter.packageEnd({
-                                        name: pkg.packageJson.name,
-                                        batch: batchNumber,
-                                        duration: Date.now() - packageStart,
-                                        error: (err as Error).message
-                                    });
-
-                                    ctx.skip = true;
-                                    throw new PackageBuildError(pkg, err as Error);
-                                } finally {
-                                    reportBatchEndOnLastSettled();
-                                }
-                            }
-                        };
-                    });
-
-                    // The list has to be returned, not run here. Listr only takes a subtask
-                    // list over when it is returned from a task: it then swaps the nested
-                    // list onto the silent renderer and hands its tasks to the renderer that
-                    // is already drawing. Calling `.run()` on it instead leaves it with a
-                    // renderer of its own, and the two then draw over each other. Neither can
-                    // erase the other's frame, so every redraw appends another copy of the
-                    // package list.
-                    return task.newListr(subtasks, {
-                        concurrent: concurrency,
-                        exitOnError: false,
-                        collectErrors: true,
-                        rendererOptions: { showErrorMessage: false }
-                    });
-                }
-            };
-        }),
-        {
-            concurrent: false,
-            collectErrors: true,
-            // Suppresses the interactive UI for this list and all of its subtasks, leaving
-            // the JSON reporter as the only thing writing to stdout.
-            silentRendererCondition: reporter.machineReadable,
-            rendererOptions: {
-                timer: {
-                    condition: true,
-                    field: duration => {
-                        return `${Math.round(duration / 1000)}s`;
-                    },
-                    format: () => {
-                        return time => {
-                            return time || "";
-                        };
-                    }
-                },
-                collapseSubtasks: true
-            }
+            throw err;
         }
-    );
+    };
 
-    await tasks.run();
+    const scheduler = new PackageScheduler({
+        packages: batches.flat(),
+        dependencies,
+        concurrency,
+        build: buildAndReport
+    });
+
+    const skippedPackages = await scheduler.run();
+    tracker.packagesSkipped(skippedPackages);
 
     const duration = (Date.now() - start) / 1000;
 
-    if (tasks.errors?.length) {
-        const errors = tasks.errors.map(listrError => {
-            const pkgBuildError = listrError.error as PackageBuildError;
-            return {
-                name: pkgBuildError.getPackage().name,
-                message: pkgBuildError.getBuildError().message
-            };
-        });
-
+    if (errors.length) {
         sendNotification(
             `Webiny Build (${projectFolder})`,
             `Build failed after ${duration} seconds`
         );
 
-        // Packages in the batches that got skipped never ran, so they count as neither
-        // built nor failed.
-        const skippedPackages = packagesNoCache
-            .map(pkg => pkg.packageJson.name)
-            .filter(name => !succeededPackages.has(name) && !failedPackages.has(name));
-
         reporter.end({
             success: false,
             duration,
             built: succeededPackages.size,
-            failed: failedPackages.size,
+            failed: errors.length,
             skipped: skippedPackages.length,
             skippedPackages,
             errors

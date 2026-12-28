@@ -9,7 +9,7 @@ import type { Package } from "./types";
 // next to its cache folder: `.webiny/cached-packages/<name>.hash`. Written when
 // the cache is generated, read at runtime to decide whether dist already
 // matches — so only `dist` is hashed at build time, never the cache twice.
-function storedHashPath(pkg: Package): string {
+export function getStoredHashPath(pkg: Package): string {
     return path.join(CACHE_FOLDER_PATH, `${pkg.packageJson.name}.hash`);
 }
 
@@ -26,7 +26,7 @@ export async function hashBuildOutput(dir: string): Promise<string | null> {
 }
 
 export function readStoredCacheHash(pkg: Package): string | null {
-    const file = storedHashPath(pkg);
+    const file = getStoredHashPath(pkg);
     try {
         return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim() : null;
     } catch {
@@ -35,7 +35,7 @@ export function readStoredCacheHash(pkg: Package): string | null {
 }
 
 export function writeStoredCacheHash(pkg: Package, hash: string): void {
-    const file = storedHashPath(pkg);
+    const file = getStoredHashPath(pkg);
     fs.ensureDirSync(path.dirname(file));
     fs.writeFileSync(file, hash);
 }

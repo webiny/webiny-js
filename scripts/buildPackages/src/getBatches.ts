@@ -112,6 +112,7 @@ export async function getBatches(options: GetBatchesOptions = {}) {
     if (packagesNoCache.length === 0) {
         return {
             batches: [],
+            dependencies: {},
             packagesNoCache,
             packagesUseCache,
             restoredFromCache,
@@ -121,7 +122,7 @@ export async function getBatches(options: GetBatchesOptions = {}) {
         };
     }
 
-    const rawPackagesList = workspaceGraph.toposort();
+    const rawPackagesList = workspaceGraph.toposort() as Record<string, string[]>;
 
     const packagesList: Record<string, string[]> = {};
 
@@ -153,6 +154,7 @@ export async function getBatches(options: GetBatchesOptions = {}) {
 
     return {
         batches,
+        dependencies: rawPackagesList,
         packagesNoCache,
         packagesUseCache,
         restoredFromCache,
