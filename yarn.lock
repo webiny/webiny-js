@@ -13227,8 +13227,8 @@ __metadata:
     vitest: "npm:^5.1.2"
     zod: "npm:4.6.7"
   peerDependencies:
-    "@pulumi/aws": ^7.55.0
-    "@pulumi/pulumi": ^3.278.0
+    "@pulumi/aws": ^7.58.0
+    "@pulumi/pulumi": ^3.283.0
     "@webiny/project-aws": 0.0.0
     "@webiny/pulumi": 0.0.0
   peerDependenciesMeta:
@@ -13772,8 +13772,8 @@ __metadata:
     vitest: "npm:^5.1.2"
     zod: "npm:4.6.7"
   peerDependencies:
-    "@pulumi/aws": ^7.55.0
-    "@pulumi/pulumi": ^3.278.0
+    "@pulumi/aws": ^7.58.0
+    "@pulumi/pulumi": ^3.283.0
     "@webiny/project-aws": 0.0.0
     "@webiny/pulumi": 0.0.0
   peerDependenciesMeta:
