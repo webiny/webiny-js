@@ -6,6 +6,7 @@ import type { PulumiApp } from "@webiny/pulumi";
 import type { PulumiAppModule } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
 import { ApiGraphql } from "./ApiGraphql.js";
+import { LAMBDA_RUNTIME } from "~/pulumi/constants.js";
 
 /**
  * How many requests one web function environment serves at once, by default. Lambda's own default is
@@ -176,7 +177,9 @@ export const ApiGraphqlWeb = createAppModule({
             config: {
                 functionName: fn.output.functionName,
                 buildConfig: {
-                    runtimeConfig: { runtime: "nodejs24.x" },
+                    runtimeConfig: {
+                        runtime: LAMBDA_RUNTIME
+                    },
                     codeConfig: {
                         s3Object: {
                             bucket: bundle.output.bucket,

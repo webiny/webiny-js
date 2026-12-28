@@ -25,14 +25,14 @@
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
+    "@testing-library/user-event": "^14.6.15",
     "@types/invariant": "^2.2.37",
     "@types/lodash": "^4.17.28",
     "@webiny/build-tools": "0.0.0",
     "mobx": "^7.1.8",
     "mobx-react-lite": "^5.1.4",
-    "rimraf": "^6.1.4",
-    "typescript": "^7.0.2",
+    "rimraf": "^6.1.6",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {

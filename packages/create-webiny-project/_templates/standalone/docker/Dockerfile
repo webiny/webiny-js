@@ -14,10 +14,11 @@
 # --- deps: install dependencies once, for both builds -----------------------------------------------
 # The builds run on Linux, so native modules in the api build (sharp, the SQLite driver) match the
 # Linux image they run in, even when you build on a Mac.
-FROM node:24-bookworm AS deps
+FROM node:26-bookworm AS deps
 WORKDIR /project
 COPY . .
-RUN corepack enable && yarn install --immutable
+# The Node.js 26 image has neither yarn nor corepack.
+RUN npm install --global corepack && corepack enable && yarn install --immutable
 
 # --- build-api --------------------------------------------------------------------------------------
 FROM deps AS build-api
@@ -33,7 +34,7 @@ ENV WEBINY_ADMIN_API_URL=$WEBINY_ADMIN_API_URL
 RUN yarn webiny build admin
 
 # --- api --------------------------------------------------------------------------------------------
-FROM node:24-bookworm-slim AS api
+FROM node:26-bookworm-slim AS api
 WORKDIR /app
 COPY --from=build-api /project/.webiny/workspace/apps/api/graphql/build ./
 ENV NODE_ENV=production

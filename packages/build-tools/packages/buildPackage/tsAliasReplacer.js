@@ -24,9 +24,10 @@ export const replaceTscAliases = async ({ distDir, cwd, debug = false }) => {
         let content = fs.readFileSync(dtsFile, "utf8").toString();
         let modified = false;
 
-        // Replace all imports/exports with ~/ alias
+        // Replace the ~/ alias in `from "~/x"`, `import "~/x"`, `declare module "~/x"`, and in the
+        // `import("~/x")` types TypeScript writes when it infers a type the file doesn't import.
         content = content.replace(
-            /(from\s+["'])~\/([^"']+)(["'])/g,
+            /((?:from\s+|import\s+|module\s+|import\s*\(\s*)["'])~\/([^"']+)(["'])/g,
             (_, prefix, importPath, suffix) => {
                 modified = true;
                 // Calculate relative path from current file to dist root

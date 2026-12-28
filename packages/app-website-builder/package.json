@@ -13,9 +13,9 @@
   "author": "Pavel Denisjuk",
   "license": "MIT",
   "dependencies": {
-    "@lexical/utils": "^0.53.0",
+    "@lexical/utils": "^0.54.0",
     "@monaco-editor/react": "^4.7.0",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@webiny/admin-ui": "0.0.0",
     "@webiny/app": "0.0.0",
     "@webiny/app-aco": "0.0.0",
@@ -46,7 +46,7 @@
     "mobx": "^7.1.8",
     "mobx-react-lite": "^5.1.4",
     "pluralize": "^8.0.0",
-    "radix-ui": "^1.8.1",
+    "radix-ui": "^1.9.1",
     "react": "19.3.1",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
@@ -60,8 +60,8 @@
     "@webiny/build-tools": "0.0.0",
     "@webiny/feature-flags": "0.0.0",
     "execa": "^10.2.1",
-    "rimraf": "^6.1.4",
-    "typescript": "^7.0.2",
+    "rimraf": "^6.1.6",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "publishConfig": {

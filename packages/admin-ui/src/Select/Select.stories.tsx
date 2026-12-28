@@ -10,7 +10,7 @@ const meta: Meta<typeof Select> = {
         onOpenChange: { action: "onOpenChange" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {

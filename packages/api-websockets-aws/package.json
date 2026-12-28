@@ -46,9 +46,9 @@
     "@webiny/wcp": "0.0.0",
     "aws-sdk-client-mock": "^4.1.0",
     "graphql": "^16.15.0",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.6",
     "type-fest": "^6.0.3",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "publishConfig": {
