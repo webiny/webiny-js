@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useMemo } from "react";
 import debounce from "lodash/debounce.js";
 import { OnChangePlugin as BaseOnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
-import { HISTORY_MERGE_TAG } from "lexical";
 import type { EditorState, LexicalEditor } from "lexical";
 import { $isRootTextContentEmpty } from "@lexical/text";
 import { generateInitialLexicalValue, prepareLexicalState } from "@webiny/lexical-nodes";
@@ -78,17 +77,11 @@ export const StateHandlingPlugin = (props: OnChangeProps) => {
 
         // We must set the state outside the `editor.update()` callback to prevent freezing.
         // https://lexical.dev/docs/api/classes/lexical.LexicalEditor#seteditorstate
-        // Loading a value is not an edit. The tag keeps it from `OnChangePlugin`, so the value the
-        // editor serializes for it, in its own key order and node format, is not reported back as
-        // a change, and the form does not turn dirty on load.
         if (newState) {
             const state = newState;
             queueMicrotask(() => {
                 try {
-                    editor.setEditorState(state, { tag: HISTORY_MERGE_TAG });
-                    // The loaded value is what the form has now, so an edit back to the value
-                    // emitted before it is a change again.
-                    lastEmittedRef.current = JSON.stringify(state.toJSON());
+                    editor.setEditorState(state);
                 } catch (e) {
                     console.error(e);
                 }
