@@ -94,6 +94,8 @@ By reading the code, running scripts against the built packages with stubbed sto
 
 On `dev`, 200 read requests from the two tenants, 50 at a time, all returned the right tenant's entries. That query had no `ref` field with several models, so finding 1 did not affect it.
 
+After the fixes were deployed to `dev`, the same 40 parallel requests from two tenants returned the right type name every time.
+
 Not checked:
 
 - Findings 2 and 3 on a deployed environment.
