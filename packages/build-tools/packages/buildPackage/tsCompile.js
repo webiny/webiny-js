@@ -8,7 +8,16 @@ import { readTsConfig } from "./typescript/readTsConfig.js";
 import { runTsc } from "./typescript/runTsc.js";
 import { writeTempTsConfig } from "./typescript/writeTempTsConfig.js";
 
-export const tsCompile = async ({ cwd = "", overrides, debug, outputDir, checkOnly = false }) => {
+/**
+ * Runs the type compiler. In the declarations it writes, the `~` alias is not replaced yet.
+ */
+export const runTypeCompiler = async ({
+    cwd = "",
+    overrides,
+    debug,
+    outputDir,
+    checkOnly = false
+}) => {
     const normalizedCwd = cwd || process.cwd();
     const compilerPath = await getCompilerPath();
 
@@ -55,17 +64,22 @@ export const tsCompile = async ({ cwd = "", overrides, debug, outputDir, checkOn
             args.push("--noEmit");
         }
 
-        runTsc(compilerPath, args, normalizedCwd);
+        await runTsc(compilerPath, args, normalizedCwd);
     } finally {
         if (tempConfigPath) {
             fs.rmSync(tempConfigPath, { force: true });
         }
     }
 
-    if (!checkOnly) {
-        const distDir =
-            outputDir || resolveDistDir(normalizedCwd, originalConfigPath, resolvedOutDir);
-        await replaceTscAliases({ distDir, cwd: normalizedCwd, debug });
+    return outputDir || resolveDistDir(normalizedCwd, originalConfigPath, resolvedOutDir);
+};
+
+export const tsCompile = async options => {
+    const distDir = await runTypeCompiler(options);
+
+    if (!options.checkOnly) {
+        const cwd = options.cwd || process.cwd();
+        await replaceTscAliases({ distDir, cwd, debug: options.debug });
     }
 };
 

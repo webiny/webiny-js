@@ -5,7 +5,7 @@ const { green, red } = chalk;
 export interface BuildInfo {
     projectFolder: string;
     runner: string;
-    /** How many packages of a batch are built at the same time. */
+    /** How many packages are built at the same time. */
     concurrency: number;
     cpuCount: number;
     cpuName: string;
@@ -64,7 +64,7 @@ export interface BuildResult {
     duration: number;
     built: number;
     failed: number;
-    /** Packages that never ran, because an earlier batch failed. */
+    /** Packages that never ran, because another package failed. */
     skipped: number;
     skippedPackages: string[];
     errors: { name: string; message: string }[];
@@ -83,7 +83,7 @@ export interface BuildReporter {
     preview(preview: BuildPreview): void;
     batchStart(batch: BatchInfo): void;
     batchEnd(batch: BatchInfo & { succeeded: number; failed: number; duration: number }): void;
-    /** A batch was abandoned without running, because an earlier batch failed. */
+    /** These packages of a batch never ran, because another package failed. */
     batchSkipped(batch: BatchInfo): void;
     packageStart(name: string, batch: number): void;
     packageEnd(result: PackageResult): void;
@@ -101,13 +101,15 @@ const toMB = (bytes: number) => {
 };
 
 /**
- * Human-readable reporter — reproduces the output the build has always printed.
- * Per-package progress is rendered by Listr, so `batchStart`/`packageEnd` are no-ops here.
+ * Human-readable reporter. Prints one line for each finished package. Batches are only
+ * reported in the JSON output.
  */
 class TextReporter implements BuildReporter {
     readonly machineReadable = false;
 
     private batched = false;
+    private total = 0;
+    private completed = 0;
 
     info(info: BuildInfo) {
         console.log(
@@ -124,6 +126,7 @@ class TextReporter implements BuildReporter {
 
     plan(plan: BuildPlan) {
         this.batched = plan.batches > 0;
+        this.total = plan.packages.length;
 
         console.log(`There is a total of ${green(plan.totalPackages)} packages.`);
 
@@ -167,13 +170,7 @@ class TextReporter implements BuildReporter {
             }
         }
 
-        if (plan.batches > 0) {
-            console.log(
-                `\nThe build process will be performed in ${green(plan.batches)} ${
-                    plan.batches > 1 ? "batches" : "batch"
-                }.\n`
-            );
-        }
+        console.log();
     }
 
     preview(preview: BuildPreview) {
@@ -199,35 +196,37 @@ class TextReporter implements BuildReporter {
             if (rest > 0) {
                 console.log(`…and ${red(rest)} more.`);
             }
-
-            console.log(
-                `\nThe build would be performed in ${green(preview.batches)} ${
-                    preview.batches === 1 ? "batch" : "batches"
-                }.`
-            );
         }
 
         console.log(`\nPreview took ${green(preview.duration)} seconds.`);
     }
 
     batchStart() {
-        // Rendered by Listr.
+        // Not printed.
     }
 
     batchEnd() {
-        // Rendered by Listr.
+        // Not printed.
     }
 
     batchSkipped() {
-        // Rendered by Listr.
+        // Not printed.
     }
 
     packageStart() {
-        // Rendered by Listr.
+        // Only finished packages are printed.
     }
 
-    packageEnd() {
-        // Rendered by Listr.
+    packageEnd(result: PackageResult) {
+        if (!this.batched) {
+            return;
+        }
+
+        this.completed++;
+
+        const mark = result.error ? red("✖") : green("✔");
+        const seconds = (result.duration / 1000).toFixed(1);
+        console.log(`${mark} [${this.completed}/${this.total}] ${result.name} (${seconds}s)`);
     }
 
     end(result: BuildResult) {
@@ -268,11 +267,11 @@ class TextReporter implements BuildReporter {
  * Event types, in order of emission:
  *   `build:info`     — hardware/runner/tsc details, once at startup
  *   `build:plan`     — what will be built, what came from cache, how many batches
- *   `batch:start`    — a batch begins
+ *   `batch:start`    — the first package of a batch begins; batches can overlap
  *   `package:start`  — a package build begins
  *   `package:end`    — a package build finished (`error` set when it failed)
  *   `batch:end`      — a batch finished
- *   `batch:skipped`  — a batch was abandoned without running, an earlier batch having failed
+ *   `batch:skipped`  — packages of a batch that never ran, because another package failed
  *   `build:end`      — final result; always emitted, even when nothing was built
  *   `log`            — free-form human message that has no structured equivalent
  *
