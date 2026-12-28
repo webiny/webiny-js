@@ -14,7 +14,7 @@ GraphQL schemas are built once and reused by later requests in the same process.
 
 | # | Finding | Crosses | Status |
 | --- | --- | --- | --- |
-| 1 | `ref` type names are shared between tenants | Tenants | Reproduced |
+| 1 | `ref` type names are shared between tenants | Tenants | Reproduced on a deployed environment |
 | 2 | The CMS cache key ignores the license | Requests | Stale cache reproduced, live license change not tested |
 | 3 | The CMS cache key ignores fields of code-defined models | Requests | Stale cache reproduced, real-world trigger is plausible |
 | SEC-70 | Tracked privately | | |
@@ -45,6 +45,7 @@ Abstract type "Page_Target" was resolved to a type "NewsArticle" that does not e
 
 - It affects the read and preview endpoints, for `ref` fields that point to two or more models.
 - The field stays broken for tenant A until its schema is rebuilt, which can then break tenant B, or until the process restarts.
+- On the deployed environment, 40 parallel requests from two tenants gave 17 failed `ref` fields: 16 for one tenant and 1 for the other.
 - If tenant B's name also exists in tenant A's union, tenant A should get the wrong `__typename` with no error. This variant was not run.
 - Only the type name crosses tenants. Entries do not.
 
@@ -94,11 +95,14 @@ Models defined in code have no `savedOn`, so the key contains `unknown` for them
 
 ## How it was checked
 
-By reading the code and running scripts against the built packages, with storage, identity and tenant context stubbed.
+By reading the code, running scripts against the built packages with stubbed storage and identity, and testing over HTTP on the `dev` AWS environment. A deploy preview showed no changes, so `dev` already ran this code. The live test used two temporary tenants with the same model IDs and different API names. Both were deleted afterwards.
+
+On `dev`, 200 read requests from the two tenants, 50 at a time, all returned the right tenant's entries. That query had no `ref` field with several models, so finding 1 did not affect it.
 
 Not checked:
 
-- Two real tenants over HTTP, or on a deployed environment.
+- Findings 2 and 3 on a deployed environment.
+- The standalone server.
 - Third-party extensions.
 - The OpenSearch model index cache.
 - The key of the Postgres `estimateCache`, SDK client caches and the SQL schema-memory maps.
