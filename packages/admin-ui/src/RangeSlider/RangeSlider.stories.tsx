@@ -10,7 +10,7 @@ const meta: Meta<typeof RangeSlider> = {
         onValuesCommit: { action: "onValuesCommit" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {
@@ -177,7 +177,7 @@ export const Documentation: Story = {
         showTooltip: {
             description: "Whether to show tooltips with the current values",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         transformValue: {
             description:

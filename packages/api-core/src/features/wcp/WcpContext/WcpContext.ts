@@ -1,4 +1,5 @@
 import type { WCP_FEATURE_LABEL } from "@webiny/wcp";
+import type { ProjectStatus } from "@webiny/wcp";
 import { getWcpApiUrl, getWcpAppUrl, getWcpProjectEnvironment } from "@webiny/wcp";
 import WError from "@webiny/error";
 import type {
@@ -195,6 +196,10 @@ export class WcpContextImpl implements WcpContext.Interface {
 
     canUseLanguages(): boolean {
         return this.license.canUseLanguages();
+    }
+
+    getProjectStatus(): ProjectStatus {
+        return this.license.getProjectStatus();
     }
 
     ensureCanUseFeature(wcpFeatureId: keyof typeof WCP_FEATURE_LABEL): void {

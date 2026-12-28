@@ -5,9 +5,10 @@ import { getStandaloneDatabase } from "~/deploy/getStandaloneDbDriver.js";
 import { toTenantStoragesEnv } from "~/deploy/tenantStoragesEnv.js";
 
 /**
- * `<Infra.TenantStorage.Postgres>`'s `schema` and `setup`: the storage's tables in a schema of their
- * own, and its schema setup on a connection of its own (another port or user). They reach the API
- * in the storage's `WEBINY_TENANT_STORAGES` entry, under the names the default storage's env uses.
+ * `<Infra.Core.TenantStorage.Postgres>`'s `schema` and `setup`: the storage's tables in a schema of
+ * their own, and its schema setup on a connection of its own (another port or user). They reach the
+ * API in the storage's `WEBINY_TENANT_STORAGES` entry, under the names the default storage's env
+ * uses.
  */
 
 const configWith = (params: Record<string, unknown>) => ({
@@ -38,7 +39,7 @@ const paramsSchema = TenantStoragePostgres.def.paramsSchema as {
     safeParse(params: unknown): { success: boolean };
 };
 
-describe("<Infra.TenantStorage.Postgres> with a schema and a setup connection", () => {
+describe("<Infra.Core.TenantStorage.Postgres> with a schema and a setup connection", () => {
     it("puts the schema and the setup's connection into the storage's entry", async () => {
         const entry = await entryOf({
             ...storage,
@@ -80,7 +81,7 @@ describe("<Infra.TenantStorage.Postgres> with a schema and a setup connection", 
                 setup: { port: 5432 }
             })
         ).rejects.toThrow(
-            '<Infra.TenantStorage.Postgres id="s1"> can\'t take both `setup` and `connectionString`'
+            '<Infra.Core.TenantStorage.Postgres id="s1"> can\'t take both `setup` and `connectionString`'
         );
     });
 

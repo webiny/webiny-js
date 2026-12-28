@@ -1,7 +1,9 @@
 /** The file a PlanetScale project's one-time database setup runs, inside the created project. */
 export const PLANETSCALE_ROLES_SQL = "node_modules/@webiny/planetscale/infra/planetscale-roles.sql";
 
-/** The variables the created `webiny.config.tsx` reads `<Infra.PlanetScale />`'s settings from. */
+/**
+ * The variables the created `webiny.config.tsx` reads `<Infra.Core.PlanetScale />`'s settings from.
+ */
 export const PLANETSCALE_ENV_VARS = [
     ["PLANETSCALE_HOST", "the branch's host, from the database's Connect page"],
     ["PLANETSCALE_BRANCH_ID", "the branch's id (the <branch id> in the postgres.<branch id> user)"],
@@ -25,7 +27,7 @@ export type PlanetScaleNextStepsHosting = "aws" | "standalone";
  * What a project created with "Postgres (PlanetScale)" needs before it first runs, printed instead
  * of the offer to deploy it (AWS) or alongside the command that starts it (standalone): neither can
  * succeed until the database is set up and the config's variables are set. One
- * `<Infra.PlanetScale />` with the same settings in both hostings, so the same steps.
+ * `<Infra.Core.PlanetScale />` with the same settings in both hostings, so the same steps.
  */
 export const planetScaleNextSteps = (
     projectName: string,

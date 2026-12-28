@@ -42,6 +42,7 @@ import {
     TenantScopeRequestContextFeature
 } from "~/features/requestContext/index.js";
 import { RequestContainer } from "@webiny/api-kernel-core";
+import { TenantStorages } from "~/features/tenancy/TenantStorages/TenantStorages.js";
 import { SingleContainerTenantScopes } from "~/features/tenancy/TenantScopes/SingleContainerTenantScopes.js";
 import { SingleContainerRequestTenantLoader } from "~/features/requestContext/SingleContainerRequestTenantLoader.js";
 import { ApiCoreSchemaFactory } from "~/graphql/ApiCoreSchemaFactory.js";
@@ -85,6 +86,7 @@ export const ApiCoreFeature = createFeature({
          * itself, and its `TenantScopes` serves only the container's own tenant.
          */
         if (!config.tenantScope) {
+            container.register(TenantStorages).inSingletonScope();
             container.register(DefaultTenancyStorageOperationsProvider);
             TenantRegistryFeature.register(
                 container,

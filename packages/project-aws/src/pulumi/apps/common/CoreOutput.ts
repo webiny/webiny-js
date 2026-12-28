@@ -17,8 +17,9 @@ export interface ICoreOutput {
     fileManagerBucketId: string;
     fileManagerBucketArn: string;
     /*
-     * The core's DynamoDB tables. Absent with `<Infra.AuroraPostgres />`: the core creates none.
-     * The types stay non-optional so existing `CorePulumi` / `ApiPulumi` code keeps compiling.
+     * The core's DynamoDB tables. Absent with a Postgres default storage: the core creates
+     * none. The types stay non-optional so existing `CorePulumi` / `ApiPulumi` code keeps
+     * compiling.
      */
     primaryDynamodbTableArn: string;
     primaryDynamodbTableName: string;
@@ -40,8 +41,8 @@ export interface ICoreOutput {
     opensearchDynamodbTableArn: string | undefined;
     opensearchDynamodbTableName: string | undefined;
     /*
-     * Set with `<Infra.AuroraPostgres />`. The password is in the `pgSecretArn` secret, never here.
-     * `pgProxyHost` is set with `<Infra.AuroraPostgres rdsProxy />` only.
+     * Set with `<Infra.Core.AuroraPostgres />`. The password is in the `pgSecretArn` secret, never
+     * here. `pgProxyHost` is set with `<Infra.Core.AuroraPostgres rdsProxy />` only.
      */
     pgWriterHost: string | undefined;
     pgReaderHost: string | undefined;
@@ -51,15 +52,15 @@ export interface ICoreOutput {
     pgUser: string | undefined;
     pgSecretArn: string | undefined;
     /*
-     * Set with `<Infra.AuroraPostgres />`: the core's service manifests (`core`, and any a
+     * Set with a Postgres default storage: the core's service manifests (`core`, and any a
      * `CorePulumi` extension adds). The core deploys before the api's schema-setup function exists,
      * so the api deploy stores them in the database.
      */
     serviceManifests: ServiceManifest[] | undefined;
     /*
-     * Every `<Infra.TenantStorage.AuroraPostgres>`, with its cluster's connection outputs, then every
-     * external storage, with `external: true` and none. An empty list without declarations; absent on
-     * a core deployed before tenant storages existed.
+     * Every `<Infra.Core.TenantStorage.AuroraPostgres>`, with its cluster's connection outputs,
+     * then every external storage, with `external: true` and none. An empty list without
+     * declarations; absent on a core deployed before tenant storages existed.
      */
     storages: TenantStorageOutput[] | undefined;
 }
@@ -86,6 +87,8 @@ export interface TenantStorageOutput extends PostgresOutputs {
     id: string;
     label: string;
     retired: boolean;
+    /** Marked with `default`: the project's default storage. Absent on every other storage. */
+    default?: boolean;
     /** Its family, e.g. "Aurora Postgres"; absent on a core deployed before it was recorded. */
     family?: string;
     /** The component that declared it; absent on a core deployed before it was recorded. */

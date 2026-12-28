@@ -4,11 +4,14 @@ import type {
     TenancyStorageOperations,
     Tenant
 } from "@webiny/api-core/types/tenancy.js";
+import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
 import { TenantPath } from "@webiny/api-core/features/tenancy/shared/TenantPath.js";
 import WebinyError from "@webiny/error";
 import type { TableManager } from "~/TableManager.js";
 
 const TABLE_NAME = "webiny_core_tenants";
+
+const MAX_RECORD_STORAGE_ATTEMPTS = 5;
 
 interface ITenantRow {
     id: string;
@@ -204,6 +207,47 @@ export const createStorageOperations = (
                     data: { tenant: data }
                 });
             }
+        },
+
+        async recordTenantStorage(tenant: Tenant, storage: string): Promise<Tenant | null> {
+            await ensureTable();
+
+            const { id } = tenant;
+            const storageId = TenantStorageId.from(storage);
+
+            try {
+                for (let attempt = 0; attempt < MAX_RECORD_STORAGE_ATTEMPTS; attempt++) {
+                    const row: ITenantRow | undefined = await query().where("id", id).first();
+                    if (!row) {
+                        return null;
+                    }
+                    const stored = rowToTenant(row);
+                    if (TenantStorageId.parse(stored.settings?.storage)) {
+                        return stored;
+                    }
+
+                    stored.settings = storageId.recordIn(stored.settings);
+                    // Only over the record just read, so a concurrent change is never lost.
+                    const updated = await query()
+                        .where({ id, data: row.data })
+                        .update({ data: JSON.stringify(stored) });
+                    if (updated > 0) {
+                        return stored;
+                    }
+                }
+            } catch (err) {
+                throw WebinyError.from(err, {
+                    message: "Could not record the tenant's storage.",
+                    code: "RECORD_TENANT_STORAGE_ERROR",
+                    data: { id, storage }
+                });
+            }
+
+            throw new WebinyError({
+                message: `Could not record the storage of tenant "${id}": its record keeps changing.`,
+                code: "RECORD_TENANT_STORAGE_ERROR",
+                data: { id, storage }
+            });
         },
 
         async deleteTenant(id: string): Promise<void> {

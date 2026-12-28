@@ -5,7 +5,6 @@ import type { Knex } from "knex";
 import { vi } from "vitest";
 import { createSqliteStorage } from "@webiny/api-storage-sqlite";
 import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
-import type { CreateSqlApiHandlerConfig } from "~/createWebinyApiHandler.js";
 import { diskFileStorage } from "./diskFileStorage.js";
 import { selfHostedAuth } from "./selfHostedAuth.js";
 
@@ -38,7 +37,7 @@ export interface CreateServerOptions {
 }
 
 export const createServer = async (
-    extensions: CreateSqlApiHandlerConfig["extensions"] = () => [],
+    extensions: () => unknown[] = () => [],
     /** Env overrides, applied after the defaults below, e.g. a blank value to test a missing one. */
     env: Record<string, string> = {},
     options: CreateServerOptions = {}

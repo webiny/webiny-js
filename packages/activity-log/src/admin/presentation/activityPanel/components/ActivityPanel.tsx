@@ -5,6 +5,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { useSidebarPanel } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { RevisionsListFeature } from "@webiny/app-headless-cms/presentation/contentEntries/revisionsList/feature.js";
+import { isActivityLogEnabled } from "~/shared/isActivityLogEnabled.js";
 import { ContentEntryFormToActivityEntryMapper } from "../ContentEntryFormToActivityEntryMapper.js";
 import { ActivityPanelFeature } from "../feature.js";
 import { ActivityPanelToolbar } from "./ActivityPanelToolbar.js";
@@ -25,8 +26,10 @@ export const ActivityPanel = createReactiveComponent(() => {
     const { presenter: revisions } = useFeature(RevisionsListFeature);
     const { presenter } = useFeature(ActivityPanelFeature);
     const { vm } = presenter;
+    const hidden = !isActivityLogEnabled(formPresenter.vm.model);
     // An entry that is not saved has no activity yet, so the button waits for the first save.
     const panel = useSidebarPanel({
+        hidden,
         disabled: vm.available ? null : "Save the entry to see its activity"
     });
 

@@ -1,58 +1,37 @@
+import { SearchableJsonCondition } from "@webiny/api-headless-cms/domain/contentEntry/SearchableJsonCondition.js";
+import { InvalidWhereConditionError } from "@webiny/api-headless-cms/domain/contentEntry/errors/InvalidWhereConditionError.js";
 import type { FieldFilterCreateRegistry } from "../features/fieldFilterCreate/abstractions.js";
-import { extractWhereParams } from "../filtering/where.js";
-
-function dotFlatten(obj: Record<string, any>, prefix = ""): Record<string, any> {
-    return Object.entries(obj).reduce<Record<string, any>>((acc, [key, val]) => {
-        const path = prefix ? `${prefix}.${key}` : key;
-        if (val && typeof val === "object" && !Array.isArray(val)) {
-            Object.assign(acc, dotFlatten(val, path));
-        } else {
-            acc[path] = val;
-        }
-        return acc;
-    }, {});
-}
 
 export const createSearchableJsonFilterCreateHandler = (): FieldFilterCreateRegistry.Handler => {
     return {
         create: params => {
-            const { value: objectValue, valueFilterRegistry, field: parentField } = params;
+            const { value, valueFilterRegistry, field: parentField, operation, negate } = params;
+            const fieldId = parentField.fieldId;
 
+            SearchableJsonCondition.assertNoFieldOperator(fieldId, operation, negate);
+
+            const condition = SearchableJsonCondition.from(fieldId, value);
+
+            const basePath = parentField.createPath({ field: parentField });
             const filters: FieldFilterCreateRegistry.Result[] = [];
-            const accessPatterns = dotFlatten(objectValue);
-
-            for (const key in accessPatterns) {
-                const value = accessPatterns[key];
-                if (value === undefined) {
-                    continue;
-                }
-
-                const whereParams = extractWhereParams(key);
-                if (!whereParams) {
-                    continue;
-                }
-                const { negate, operation } = whereParams;
-
-                const transformValueCallable = (value: any) => {
-                    return value;
-                };
-
-                const fieldId = `${parentField.fieldId}.${whereParams.fieldId ?? key}`;
-
-                const filter = valueFilterRegistry.get(operation);
+            for (const leaf of condition.leaves) {
+                const filter = valueFilterRegistry.get(leaf.operator);
                 if (!filter) {
-                    console.error(`Missing operation filter for "${operation}".`);
-                    continue;
+                    throw new InvalidWhereConditionError(
+                        `Missing operation filter for "${leaf.operator}".`,
+                        { [params.key]: value }
+                    );
                 }
 
+                const path = `${basePath}.${leaf.path.join(".")}`;
                 filters.push({
                     field: parentField,
-                    path: `values.${fieldId}`,
-                    fieldPathId: `values.${fieldId}`,
-                    negate,
+                    path,
+                    fieldPathId: path,
+                    negate: leaf.negate,
                     filter,
-                    compareValue: value,
-                    transformValue: transformValueCallable
+                    compareValue: leaf.value,
+                    transformValue: <I, O>(input: I) => input as unknown as O
                 });
             }
             return filters;

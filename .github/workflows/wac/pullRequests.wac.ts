@@ -203,11 +203,10 @@ export const pullRequests = createWorkflow({
                 {
                     name: "Detect changed packages",
                     id: "detect-changed-packages",
-                    run: runNodeScript(
-                        "listChangedPackages",
-                        "${{ steps.detect-changed-files.outputs.changed_files }}",
-                        { outputAs: "changed-packages" }
-                    )
+                    run: runNodeScript("listChangedPackages", "", {
+                        stdin: "${{ steps.detect-changed-files.outputs.changed_files }}",
+                        outputAs: "changed-packages"
+                    })
                 },
                 {
                     name: "Get latest Webiny version on NPM",
@@ -277,6 +276,10 @@ export const pullRequests = createWorkflow({
                         { name: "Check dependencies", run: "yarn adio" },
                         { name: "Check TS configs", run: "yarn check-ts-configs" },
                         { name: "Lint", run: "yarn lint" },
+                        {
+                            name: "Test workflow code",
+                            run: "yarn vitest run --config .github/workflows/wac/vitest.config.ts"
+                        },
                         {
                             name: "Check Package Node Modules",
                             run: "yarn check:node-modules:ci"

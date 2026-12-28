@@ -15,7 +15,7 @@ const meta: Meta<typeof TagsPrimitive> = {
         onValueRemove: { action: "onValueRemove" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {

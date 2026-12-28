@@ -23,7 +23,7 @@ export const Extensions = () => {
                 example in `.env`, which git ignores. Don't name them `WEBINY_*`: the deploy copies
                 every `WEBINY_*` variable into the API functions' env, where anyone who can view the
                 functions would read the passwords. */}
-            <Infra.PlanetScale
+            <Infra.Core.PlanetScale
                 host={process.env.PLANETSCALE_HOST || ""}
                 branchId={process.env.PLANETSCALE_BRANCH_ID || ""}
                 appPassword={process.env.PLANETSCALE_APP_PASSWORD || ""}

@@ -4,15 +4,12 @@ import {
     GetProjectConfigService,
     ProjectSdkParamsService
 } from "@webiny/project/abstractions/index.js";
-import { GracefulError } from "@webiny/project";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 import { assertPostgresNetwork } from "./assertPostgresNetwork.js";
-import { getOsConfigFromExtension } from "~/pulumi/apps/extensions/getOsConfigFromExtension.js";
-import { getBgDeploymentsConfigFromExtension } from "~/pulumi/apps/extensions/getBgDeploymentsConfigFromExtension.js";
-
-const CONFIG_FILE = "webiny.config.tsx";
 
 /**
- * Stops `deploy core` when `<Infra.AuroraPostgres />` is combined with settings it can't run with:
+ * Stops `deploy core` when `<Infra.Core.AuroraPostgres />` is combined with settings it can't run
+ * with:
  *
  * - no VPC: the database sits in private subnets, and the functions reach Secrets Manager through
  *   the VPC's NAT gateway. Production environments get a VPC by default, so this only asks for
@@ -38,37 +35,9 @@ export class ValidatePostgresBeforeCoreDeployImpl implements CoreBeforeDeploy.In
         assertPostgresNetwork({
             projectConfig,
             isProduction,
-            component: "<Infra.AuroraPostgres />"
+            component: DefaultStorage.AURORA_POSTGRES_COMPONENT
         });
-
-        if (getOsConfigFromExtension(projectConfig)) {
-            throw GracefulError.from(
-                new Error("Cannot deploy Postgres with OpenSearch enabled."),
-                [
-                    "OpenSearch only works with the DynamoDB database setup.",
-                    "",
-                    "Remove %s, or remove %s, from your %s config file."
-                ].join("\n"),
-                "<Infra.OpenSearch enabled />",
-                "<Infra.AuroraPostgres />",
-                CONFIG_FILE
-            );
-        }
-
-        const bgDeploymentsConfig = getBgDeploymentsConfigFromExtension(projectConfig);
-        if (bgDeploymentsConfig && bgDeploymentsConfig.enabled) {
-            throw GracefulError.from(
-                new Error("Cannot deploy Postgres with blue-green deployments."),
-                [
-                    "Blue-green deployments and the Sync System only work with the DynamoDB database setup.",
-                    "",
-                    "Remove %s, or remove %s, from your %s config file."
-                ].join("\n"),
-                "<Infra.BlueGreenDeployments enabled />",
-                "<Infra.AuroraPostgres />",
-                CONFIG_FILE
-            );
-        }
+        DefaultStorage.fromProjectConfig(projectConfig).assertNoDynamoDbOnlySettings(projectConfig);
     }
 }
 

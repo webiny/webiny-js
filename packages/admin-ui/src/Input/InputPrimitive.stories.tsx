@@ -39,7 +39,7 @@ const meta: Meta<typeof InputPrimitive> = {
                 "reset",
                 "image"
             ],
-            defaultValue: "text"
+            table: { defaultValue: { summary: "text" } }
         }
     },
     parameters: {

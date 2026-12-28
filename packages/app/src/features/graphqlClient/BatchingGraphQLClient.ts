@@ -172,6 +172,10 @@ class BatchingGraphQLClientImpl implements GraphQLClient.Interface {
         }
 
         if (!Array.isArray(json)) {
+            // A coded error body, the way the non-batched client throws a non-200 response.
+            if (json?.code) {
+                throw { message: json.message, code: json.code, data: json.data };
+            }
             throw new Error("Expected batch response to be an array");
         }
 

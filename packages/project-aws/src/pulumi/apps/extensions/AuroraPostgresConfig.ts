@@ -16,7 +16,7 @@ interface AuroraPostgresParams {
     rdsProxy?: boolean;
 }
 
-/** The Aurora cluster `<Infra.AuroraPostgres />` renders, which the core app creates. */
+/** The Aurora cluster `<Infra.Core.AuroraPostgres />` renders, which the core app creates. */
 export class AuroraPostgresConfig implements PostgresDatabaseConfig {
     private constructor(
         public readonly minCapacity: number,

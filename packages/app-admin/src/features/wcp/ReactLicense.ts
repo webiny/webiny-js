@@ -1,5 +1,6 @@
 import type { DecryptedWcpProjectLicense, ILicense, WcpProject } from "@webiny/wcp/types.js";
 import type { WCP_FEATURE_LABEL } from "@webiny/wcp";
+import type { ProjectStatus } from "@webiny/wcp";
 
 export class ReactLicense implements ILicense {
     private readonly license: ILicense;
@@ -114,6 +115,10 @@ export class ReactLicense implements ILicense {
 
     canUseLanguages(): boolean {
         return this.license.canUseLanguages();
+    }
+
+    getProjectStatus(): ProjectStatus {
+        return this.license.getProjectStatus();
     }
 
     toDto(): DecryptedWcpProjectLicense | null {

@@ -45,9 +45,9 @@ export interface PgConnectionEnv {
 }
 
 /**
- * The Postgres connection settings in the env, under the `WEBINY_PG_*` names `<Infra.Postgres>`
- * sets. Shared by every handler that connects to Postgres (the standalone server and Lambda), so
- * they read the same variables the same way.
+ * The Postgres connection settings in the env, under the `WEBINY_PG_*` names
+ * `<Infra.Core.Postgres>` sets. Shared by every handler that connects to Postgres (the standalone
+ * server and Lambda), so they read the same variables the same way.
  *
  * TLS is set either in `WEBINY_PG_CONNECTION_STRING` (`sslmode`, `sslrootcert`, …) or with the
  * `WEBINY_PG_SSL*` variables, not both: node-postgres lets the connection string's TLS settings
@@ -199,7 +199,8 @@ export function readPgConnectionEnv(env: Env = process.env): PgConnectionEnv {
 
     return {
         connection,
-        // A database that serves one connection at a time (`<Infra.Pglite>`) sets the pool size.
+        // A database that serves one connection at a time (`<Infra.Core.Pglite>`) sets the pool
+        // size.
         poolMax: envInt("WEBINY_PG_POOL_MAX"),
         retryMs: envInt("WEBINY_PG_RETRY_MS")
     };

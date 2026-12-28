@@ -182,4 +182,31 @@ describe("attachToDynamoDbDocument", () => {
 
         expect(commands[0]).toMatchObject({});
     });
+
+    it("should call every method on the client it decorates", async () => {
+        const calledOn = vi.fn();
+        const method = async function (this: unknown) {
+            calledOn(this);
+        };
+        const client = {
+            batchWrite: method,
+            delete: method,
+            put: method,
+            update: method,
+            send: method
+        } as unknown as DynamoDBDocument;
+        const handler: IHandler = { id: "", add: () => {}, flush: async () => null };
+
+        const decorated = decorateClientWithHandler({ handler, client });
+        await decorated.batchWrite({} as BatchWriteCommandInput);
+        await decorated.put({} as PutCommandInput);
+        await decorated.update({} as UpdateCommandInput);
+        await decorated.delete({} as DeleteCommandInput);
+        await decorated.send(new PutCommand({} as PutCommandInput));
+
+        expect(calledOn).toHaveBeenCalledTimes(5);
+        for (const [target] of calledOn.mock.calls) {
+            expect(target).toBe(client);
+        }
+    });
 });

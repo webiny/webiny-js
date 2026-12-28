@@ -48,7 +48,8 @@ export class ApiStreamRequestError extends Error {
     constructor(
         message: string,
         readonly statusCode: number,
-        readonly code?: string
+        readonly code?: string,
+        readonly data?: unknown
     ) {
         super(message);
     }

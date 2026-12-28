@@ -49,7 +49,7 @@ export interface CreatePgServerOptions {
 
 /**
  * Boots the full standalone server on the Postgres storage, against a fresh in-memory Postgres
- * (PGlite, as `<Infra.Pglite>` runs it: over the wire protocol, one connection), and returns a
+ * (PGlite, as `<Infra.Core.Pglite>` runs it: over the wire protocol, one connection), and returns a
  * function that sends one GraphQL request to it, the Knex client for checking what was stored, the
  * DDL the server ran since it started (`ddlAfterStart`), and a `close` to shut everything down.
  */
@@ -60,7 +60,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
     const socketServer = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1" });
     await socketServer.start();
 
-    // As `createPgConnection` builds it for `<Infra.Pglite>` (WEBINY_PG_POOL_MAX=1).
+    // As `createPgConnection` builds it for `<Infra.Core.Pglite>` (WEBINY_PG_POOL_MAX=1).
     const knex: Knex = knexLib({
         client: "pg",
         connection: {

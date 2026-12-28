@@ -1,6 +1,7 @@
 import type { Knex } from "knex";
 import type { Container } from "@webiny/di";
 import type { AwsTenantStorages } from "@webiny/api-composition-aws";
+import { type SqlStorage, SqlStorages } from "@webiny/api-core-sql";
 import {
     createPgStorage,
     PgSchema,
@@ -66,16 +67,24 @@ const apiConnectionToWaitFor = (settings: Env, storageKnex: Knex): (() => Knex) 
     return withStorageErrorHandlers(storageKnex, () => createLambdaPgConnection({ env: settings }));
 };
 
-const registerStorages = async (
+/**
+ * Registers the declared Postgres storages in the root (see `createAwsPgTenantStorages`).
+ *
+ * @param options.mainStorage whether the API has a main storage, registered before these. Without
+ * one, one of these must be the default storage.
+ */
+export const registerAwsPgTenantStorages = async (
     container: Container,
-    options: CreateAwsPgTenantStoragesOptions
+    options: CreateAwsPgTenantStoragesOptions & { mainStorage: boolean }
 ): Promise<void> => {
     const env = options.env ?? process.env;
     const entries = await readTenantStorages(env);
-    if (!entries.length) {
+    if (options.mainStorage && !entries.length) {
         return;
     }
 
+    const storages: SqlStorage[] = [];
+    const setupConnections: SqlSchemaSetupConnection.Interface[] = [];
     for (const entry of entries) {
         if (entry.type !== POSTGRES) {
             throw new Error(
@@ -90,14 +99,14 @@ const registerStorages = async (
         const storage = createPgStorage({
             id: entry.id,
             label: entry.label,
-            retired: entry.retired === true,
+            retired: entry.isRetired(),
+            isDefault: entry.isDefault(),
             knex,
             // The schema-setup event set every storage up before the deploy finished.
             schemaManaged: true
         });
-        storage.register(container);
-
-        container.registerInstance(SqlSchemaSetupConnection, {
+        storages.push(storage);
+        setupConnections.push({
             storage: storage.id,
             schema: PgSchema.parse(settings.WEBINY_PG_SCHEMA),
             // A storage's setup logs in with the storage's own settings, as its API does, unless
@@ -116,6 +125,18 @@ const registerStorages = async (
         });
     }
 
+    // Next to a main storage, which is the default one and may not be a SQL storage, these are only
+    // some of the deploy's storages.
+    const ordered = options.mainStorage
+        ? storages
+        : SqlStorages.from({ storages }).inRegistrationOrder();
+    for (const storage of ordered) {
+        storage.register(container);
+    }
+    for (const setupConnection of setupConnections) {
+        container.registerInstance(SqlSchemaSetupConnection, setupConnection);
+    }
+
     // Every deploy sets each storage's schema up with the schema-setup event, whatever the default
     // storage is: a DynamoDB default has none of its own.
     SqlSchemaSetupFeature.register(container);
@@ -128,11 +149,11 @@ const registerStorages = async (
 /**
  * The extra Postgres storages of the API on AWS, for the `tenantStorages` of the DynamoDB, DynamoDB +
  * OpenSearch and Postgres handlers: each an Aurora cluster the deploy provisions
- * (`<Infra.TenantStorage.AuroraPostgres>`), or a database the project connects to that a provider's
- * extension adds. Their connections are read once, as the API starts, from the Secrets Manager secret
- * the deploy keeps them in (`WEBINY_TENANT_STORAGES_SECRET_ARN` and `_VERSION` on every API function),
- * or from an inline `WEBINY_TENANT_STORAGES`, which wins: a JSON list of
- * `{ id, label, retired, type, connection }`, where `connection` holds the storage's `WEBINY_PG_*`
+ * (`<Infra.Core.TenantStorage.AuroraPostgres>`), or a database the project connects to that a
+ * provider's extension adds. Their connections are read once, as the API starts, from the Secrets
+ * Manager secret the deploy keeps them in (`WEBINY_TENANT_STORAGES_SECRET_ARN` and `_VERSION` on
+ * every API function), or from an inline `WEBINY_TENANT_STORAGES`, which wins: a JSON list of
+ * `{ id, label, retired, default, type, connection }`, where `connection` holds the storage's `WEBINY_PG_*`
  * settings (its proxy or writer host, its writer host, its secret's ARN, its `WEBINY_PG_SCHEMA`).
  * Neither set, or an empty list: no extra storage.
  *
@@ -147,6 +168,8 @@ export function createAwsPgTenantStorages(
     options: CreateAwsPgTenantStoragesOptions = {}
 ): AwsTenantStorages {
     return {
-        register: container => registerStorages(container, options)
+        register: container => {
+            return registerAwsPgTenantStorages(container, { ...options, mainStorage: true });
+        }
     };
 }

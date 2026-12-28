@@ -50,13 +50,13 @@ const createHook = (
     const messages: string[] = [];
 
     const apiGqlClient: ApiGqlClient.Interface = {
-        query: async ({ query }) => {
+        query: async <T>({ query }: { query: string }) => {
             queries.push(query);
-            return { data: { system: { isSystemInstalled: { data: isInstalled } } } };
+            return { data: { system: { isSystemInstalled: { data: isInstalled } } } as T };
         },
-        mutation: async params => {
+        mutation: async <T>(params: { mutation: string; variables?: Record<string, any> }) => {
             mutations.push(params);
-            return { data: { system: { installSystem: { data: true } } } };
+            return { data: { system: { installSystem: { data: true } } } as T };
         }
     };
 

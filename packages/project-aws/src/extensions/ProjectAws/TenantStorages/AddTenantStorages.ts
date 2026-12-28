@@ -20,19 +20,19 @@ export interface AddTenantStorageClustersOptions {
 }
 
 /**
- * Adds a cluster to the core app for every `<Infra.TenantStorage.AuroraPostgres>`, retired ones
- * included (a retired storage keeps its database), and writes the `storages` output: each storage's
- * record (`TenantStorage.toOutput`: id, label, `retired`, family and component), and its cluster's
- * connection outputs. Then every external
+ * Adds a cluster to the core app for every `<Infra.Core.TenantStorage.AuroraPostgres>`, retired
+ * ones included (a retired storage keeps its database), and writes the `storages` output: each
+ * storage's record (`TenantStorage.toOutput`: id, label, `retired`, family and component), and its
+ * cluster's connection outputs. Then every external
  * storage (`ExternalTenantStorage`), with `external: true` and no connection: the core creates
  * nothing for it, and its provider gives the API its connection. They are in the output so the next
  * deploy refuses to drop one that wasn't retired (`EnsureStoragesNotRemoved`). Without declarations
  * it writes an empty list.
  *
  * Each cluster is `CorePostgres` with the resource names prefixed by the storage's id, in the same
- * network as `<Infra.AuroraPostgres />` would use, and with the same production protections: Pulumi
- * `protect`, deletion protection, 35 days of backups that outlive the cluster with a final snapshot,
- * and the secret's 7-day recovery window.
+ * network as `<Infra.Core.AuroraPostgres />` would use, and with the same production protections:
+ * Pulumi `protect`, deletion protection, 35 days of backups that outlive the cluster with a final
+ * snapshot, and the secret's 7-day recovery window.
  */
 export const addTenantStorageClusters = (
     app: CorePulumiApp,

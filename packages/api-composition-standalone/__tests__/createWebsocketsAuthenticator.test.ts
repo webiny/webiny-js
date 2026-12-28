@@ -15,6 +15,7 @@ import { RequestContextFeature } from "@webiny/api-core/features/requestContext/
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { WcpLicenseProvider } from "@webiny/api-core/features/wcp/WcpLicenseProvider.js";
 import { createWebsocketsAuthenticator } from "~/websockets/createWebsocketsAuthenticator.js";
 import { createMockLogger } from "./createMockLogger.js";
 
@@ -73,6 +74,12 @@ describe("createWebsocketsAuthenticator", () => {
             }
         } as unknown as IdentityContext.Interface);
         container.registerInstance(Logger, logger);
+        // An active project: WCP's project status refuses nothing here.
+        container.registerInstance(WcpLicenseProvider, {
+            get: () => ({
+                getProjectStatus: () => ({ isShutDown: () => false, isLoginBlocked: () => false })
+            })
+        } as unknown as WcpLicenseProvider.Interface);
         // The tenant's scope: here, the same container, with the scope's tenant set when entered.
         // Root's, where the requested tenant's record is read, is the same container too.
         const enter: TenantScopes.Interface["withTenant"] = async (tenant, cb) => {

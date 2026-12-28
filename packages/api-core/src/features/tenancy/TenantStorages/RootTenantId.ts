@@ -1,6 +1,6 @@
 /**
  * The root tenant's id. Root is the catalog of every tenant, always runs on the default storage
- * (see `TenantStorageId.forTenant`), and is the tenant a request with no tenant id runs as.
+ * (see `TenantStorages.forTenant`), and is the tenant a request with no tenant id runs as.
  */
 export class RootTenantId {
     static readonly VALUE = "root";

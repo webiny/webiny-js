@@ -47,7 +47,7 @@ class GraphQLClientImpl implements GraphQLClient.Interface {
 
         // Check for generic API errors
         if (response.status !== 200) {
-            throw { message: json.message, code: json.code };
+            throw { message: json.message, code: json.code, data: json.data };
         }
 
         /*

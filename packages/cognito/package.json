@@ -13,8 +13,8 @@
   "description": "Security plugins for Cognito",
   "author": "Webiny Ltd.",
   "dependencies": {
-    "@smithy/signature-v4": "^5.7.5",
-    "@smithy/types": "^4.20.0",
+    "@smithy/signature-v4": "^5.7.6",
+    "@smithy/types": "^4.21.0",
     "@webiny/admin-ui": "0.0.0",
     "@webiny/api-core": "0.0.0",
     "@webiny/api-graphql": "0.0.0",
@@ -28,7 +28,7 @@
     "@webiny/project-aws": "0.0.0",
     "@webiny/react-properties": "0.0.0",
     "@webiny/validation": "0.0.0",
-    "aws-amplify": "^6.22.2",
+    "aws-amplify": "^6.22.3",
     "graphql": "^16.15.0",
     "jsonwebtoken": "^9.0.3",
     "lodash": "^4.18.1",
@@ -39,7 +39,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@webiny/api-kernel-core": "0.0.0",
     "@webiny/build-tools": "0.0.0",
     "@webiny/wcp": "0.0.0",

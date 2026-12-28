@@ -3,7 +3,7 @@ import type { PulumiApp } from "@webiny/pulumi";
 import type { CoreOutput } from "~/pulumi/apps/common/CoreOutput.js";
 
 /*
- * The api app's references to the core's DynamoDB tables. With `<Infra.AuroraPostgres />` the core
+ * The api app's references to the core's DynamoDB tables. With a Postgres default storage the core
  * has neither the primary nor the audit logs table, so there is no env or output for them. The
  * OpenSearch table belongs to `CoreOpenSearch` and exists whenever OpenSearch is configured, with
  * or without Postgres, so its env stays. The GraphQL policy's DynamoDB statement follows the

@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - name: Create global cache key
         id: global-cache-key
@@ -48,10 +48,17 @@ jobs:
       - name: Detect changed packages
         id: detect-changed-packages
         run: >-
-          echo "changed-packages=$(node
-          .github/workflows/wac/utils/runNodeScripts/listChangedPackages.js '${{
-          steps.detect-changed-files.outputs.changed_files }}')" >>
-          "$GITHUB_OUTPUT"
+          output=$(node
+          .github/workflows/wac/utils/runNodeScripts/listChangedPackages.js ''
+          <<'WEBINY_STDIN_END'
+
+          ${{ steps.detect-changed-files.outputs.changed_files }}
+
+          WEBINY_STDIN_END
+
+          )
+
+          echo "changed-packages=$output" >> "$GITHUB_OUTPUT"
       - name: Get latest Webiny version on NPM
         id: latest-webiny-version
         run: >-
@@ -71,7 +78,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -116,7 +123,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -163,7 +170,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -195,6 +202,9 @@ jobs:
       - name: Lint
         run: yarn lint
         working-directory: ${{ github.base_ref }}
+      - name: Test workflow code
+        run: yarn vitest run --config .github/workflows/wac/vitest.config.ts
+        working-directory: ${{ github.base_ref }}
       - name: Check Package Node Modules
         run: yarn check:node-modules:ci
         working-directory: ${{ github.base_ref }}
@@ -216,7 +226,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -255,7 +265,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -290,7 +300,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -298,10 +308,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -326,7 +337,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: ${{ fromJSON(needs.vitest-constants.outputs.vitest-test-commands) }}
     runs-on: ${{ matrix.os }}
     env:
@@ -346,7 +357,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -385,7 +396,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -393,10 +404,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["ddb", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["ddb", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -421,7 +433,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{ fromJSON(needs.vitest-ddb-constants.outputs.vitest-test-commands)
           }}
@@ -435,7 +447,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -481,7 +493,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -489,10 +501,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["ddb-os,ddb", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["ddb-os,ddb", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -517,7 +530,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{
           fromJSON(needs.vitest-ddb-os-constants.outputs.vitest-test-commands)
@@ -543,7 +556,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -608,7 +621,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -616,10 +629,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["sql", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["sql", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -644,7 +658,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{ fromJSON(needs.vitest-sql-constants.outputs.vitest-test-commands)
           }}
@@ -658,7 +672,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -704,7 +718,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: ${{ github.base_ref }}
@@ -712,10 +726,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: ${{ github.base_ref }}
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["pg,sql", ${{ needs.constants.outputs.changed-packages }}]')" >>
-          "$GITHUB_OUTPUT"
+          '["pg,sql", ${{ needs.constants.outputs.changed-packages }}]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
       - name: Packages to test with Vitest
         id: list-packages
         run: >-
@@ -740,7 +755,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{ fromJSON(needs.vitest-pg-constants.outputs.vitest-test-commands)
           }}
@@ -755,7 +770,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7

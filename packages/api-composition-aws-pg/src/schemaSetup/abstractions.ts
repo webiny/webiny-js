@@ -44,11 +44,8 @@ export namespace SqlSchemaSetupInputHandler {
 }
 
 export interface ISqlSchemaSetupConnection {
-    /**
-     * The id of the storage it connects to: `default` (the deploy's own storage), or an extra
-     * storage's. Default: `default`.
-     */
-    readonly storage?: string;
+    /** The id of the storage it connects to (`SqlSchemaSetupRunner.storage`). */
+    readonly storage: string;
     /**
      * The storage's table prefix. The default storage stores the service manifests in its
      * `service_manifests` table under it.

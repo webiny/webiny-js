@@ -234,6 +234,18 @@ describe("the activity panel in the entry editor", () => {
         expect(gateway.execute).not.toHaveBeenCalled();
     });
 
+    it("takes the panel off the rail on a model tagged $collaboration:false", async () => {
+        const model = { ...MODEL, modelId: "wbyTenant", tags: ["$collaboration:false"] };
+        const { gateway, offered } = renderEditor({
+            entry: savedEntry("v1"),
+            model: model as unknown as CmsModel
+        });
+        await settle();
+
+        expect(offered()).toBe(false);
+        expect(gateway.execute).not.toHaveBeenCalled();
+    });
+
     it("enables the panel on a saved entry", async () => {
         const { disabled } = renderEditor({ entry: savedEntry("v1") });
         await settle();

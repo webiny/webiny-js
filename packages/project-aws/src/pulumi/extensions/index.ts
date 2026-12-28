@@ -4,6 +4,7 @@ import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminCustomDomains } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiCustomDomains } from "@webiny/project-extensions-aws/extensions/index.js";
 import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/index.js";
+import { DynamoDb } from "@webiny/project-extensions-aws/extensions/index.js";
 import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/index.js";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CorePulumi } from "./CorePulumi.js";
@@ -30,6 +31,7 @@ export { BlueGreenDeployments };
 export { CorePulumi };
 export { ApiPulumi };
 export { AdminPulumi };
+export { DynamoDb };
 export { DynamoDbPitr };
 export { S3BucketVersioning };
 
@@ -43,6 +45,7 @@ export const definitions = [
     CorePulumi.def,
     ApiPulumi.def,
     AdminPulumi.def,
+    DynamoDb.def,
     DynamoDbPitr.def,
     S3BucketVersioning.def,
     AdminStackOutputValue.def,

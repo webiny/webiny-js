@@ -72,6 +72,18 @@ describe("range operators on a field with a keyword", () => {
         }
     );
 
+    it("filters numbers on the base path, they have no keyword", () => {
+        const query = createBlankQuery();
+
+        registry.get("gt")!.apply(query, { ...keywordField, value: 5 });
+        registry.get("between")!.apply(query, { ...keywordField, value: [1, 9] });
+
+        expect(query.filter).toEqual([
+            { range: { "values.sequence": { gt: 5 } } },
+            { range: { "values.sequence": { gte: 1, lte: 9 } } }
+        ]);
+    });
+
     it("between filters on the keyword path", () => {
         const query = createBlankQuery();
 

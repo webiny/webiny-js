@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Assign milestone
         run: >-
           set -euo pipefail

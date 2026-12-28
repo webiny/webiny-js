@@ -6,13 +6,13 @@ import type { CoreVpc } from "./CoreVpc.js";
 export interface CoreVpcEndpointsParams {
     vpc: Pick<CoreVpc, "vpc" | "subnets" | "routeTables">;
     region: pulumi.Input<string>;
-    /* The project has `<Infra.AuroraPostgres />`. */
+    /* The default storage is a Postgres one: a main storage, or a tenant storage marked `default`. */
     usesPostgres: boolean;
 }
 
 /**
  * The VPC endpoints of `<Infra.Vpc useVpcEndpoints />`: gateways for S3 and DynamoDB, interfaces for
- * SQS and EventBridge. With `<Infra.AuroraPostgres />` there's no DynamoDB endpoint: nothing in the
+ * SQS and EventBridge. With a Postgres default storage there's no DynamoDB endpoint: nothing in the
  * VPC talks to DynamoDB.
  */
 export const addCoreVpcEndpoints = (app: PulumiApp, params: CoreVpcEndpointsParams) => {
@@ -60,8 +60,8 @@ export const addCoreVpcEndpoints = (app: PulumiApp, params: CoreVpcEndpointsPara
 /**
  * The DynamoDB gateway endpoint: DynamoDB traffic from the private subnets goes to it instead of
  * through the NAT gateway. Gateway endpoints cost nothing. Added by `<Infra.Vpc useVpcEndpoints />`,
- * and on a DynamoDB default storage with a `<Infra.TenantStorage.AuroraPostgres>`, whose API functions
- * run in the VPC.
+ * and on a DynamoDB default storage with a `<Infra.Core.TenantStorage.AuroraPostgres>`, whose API
+ * functions run in the VPC.
  */
 export const addDynamoDbGatewayEndpoint = (
     app: PulumiApp,

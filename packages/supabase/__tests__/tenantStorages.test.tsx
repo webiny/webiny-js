@@ -11,6 +11,8 @@ import type {
 } from "@webiny/project/abstractions/index.js";
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
+    AuroraPostgres,
+    DynamoDb,
     ExternalTenantStorage,
     TenantStorageAuroraPostgres,
     Vpc
@@ -23,6 +25,7 @@ import { getPostgresLambdaEnv } from "@webiny/project-aws/pulumi/apps/api/ApiSch
 import { addTenantStorageClusters } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
 import { ValidateTenantStoragesBeforeCoreDeployImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
 import { EnsureStoragesNotRemovedImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
+import { RefuseSecondMainStorageImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseSecondMainStorage.js";
 import { hasTenantStorages } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 import type { CorePulumiApp } from "@webiny/project-aws/pulumi/apps/core/createCorePulumiApp.js";
 import { Supabase } from "~/Supabase.js";
@@ -40,7 +43,7 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/rend
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 /**
- * `<Infra.TenantStorage.Supabase>`: an extra storage tenants can be placed on, in a Supabase
+ * `<Infra.Core.TenantStorage.Supabase>`: an extra storage tenants can be placed on, in a Supabase
  * database, next to any default storage. Each storage has a role pair and a schema of its own, so
  * one Supabase project can hold the default storage and a tenant storage (`schema`, default
  * `webiny`).
@@ -48,7 +51,7 @@ import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 const POOLER = "aws-0-eu-west-1.pooler.supabase.com";
 const REF = "abcdefghijklmnopqrst";
-const COMPONENT = "<Infra.TenantStorage.Supabase>";
+const COMPONENT = "<Infra.Core.TenantStorage.Supabase>";
 
 const DEFAULT_PARAMS = {
     poolerHost: POOLER,
@@ -153,7 +156,7 @@ const policyResources = (policy: string): string[] => {
     );
 };
 
-describe("<Infra.TenantStorage.Supabase>", () => {
+describe("<Infra.Core.TenantStorage.Supabase>", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -181,6 +184,21 @@ describe("<Infra.TenantStorage.Supabase>", () => {
             });
             expect(hasTenantStorages(config)).toBe(true);
             expect(SupabaseTenantStorage.allFromProjectConfig(config)).toEqual([S1]);
+        });
+
+        it("passes `default` on when it's set", async () => {
+            const config = await render(<TenantStorageSupabase {...S1_PARAMS} default />);
+            const [declared] = config.extensionsByType(ExternalTenantStorage).map(e => e.params);
+            expect(declared).toMatchObject({ id: "s1", default: true });
+        });
+
+        it("brings its own pool size when it's the default storage, and none next to one", async () => {
+            const poolSizes = async (element: React.ReactElement) => {
+                const config = await render(element);
+                return config.extensionsByType(ExternalTenantStorage).map(e => e.params.poolSize);
+            };
+            expect(await poolSizes(<TenantStorageSupabase {...S1_PARAMS} default />)).toEqual([8]);
+            expect(await poolSizes(<TenantStorageSupabase {...S1_PARAMS} />)).toEqual([undefined]);
         });
 
         it("registers its definition and the package's deploy steps, with the Postgres CMS and folders", async () => {
@@ -311,6 +329,13 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 // The default storage stays DynamoDB: no Postgres connection of its own.
                 expect(envs[name].WEBINY_PG_HOST, name).toBeUndefined();
             }
+        });
+
+        it("marks its entry with `default` when it's the default storage", async () => {
+            const storages = [SupabaseTenantStorage.fromParams({ ...S1_PARAMS, default: true })];
+            const api = deploy({ default: "dynamodb", storages });
+            api.create();
+            expect(await api.storageEntries()).toEqual([{ ...S1_ENTRY, default: true }]);
         });
 
         it("gives the functions the same env with 1 storage and with 5", async () => {
@@ -525,13 +550,48 @@ describe("<Infra.TenantStorage.Supabase>", () => {
 
         it("passes without a VPC next to DynamoDB + OpenSearch, which only the default storage runs on", async () => {
             const config = toProjectConfig({
-                ...(await renderAwsConfig(<TenantStorageSupabase {...S1_PARAMS} />)),
+                ...(await renderAwsConfig(
+                    <>
+                        <DynamoDb />
+                        <TenantStorageSupabase {...S1_PARAMS} />
+                    </>
+                )),
                 [PulumiOpenSearch.def.type]: { enabled: true }
             });
             await new ValidateSupabaseBeforeCoreDeployImpl(
                 getProjectConfigService(config)
             ).execute();
         });
+
+        it.each([
+            [
+                "<Infra.Core.DynamoDb />",
+                <React.Fragment key="ddb">
+                    <DynamoDb />
+                </React.Fragment>
+            ],
+            ["<Infra.Core.AuroraPostgres />", <AuroraPostgres key="aurora" />]
+        ])(
+            "refuses a Supabase default next to %s, naming both, but allows a tenant storage",
+            async (name, mainStorage) => {
+                const refuse = async (storage: React.ReactNode) => {
+                    const config = await render(
+                        <>
+                            {mainStorage}
+                            {storage}
+                        </>
+                    );
+                    await new RefuseSecondMainStorageImpl(
+                        getProjectConfigService(config)
+                    ).execute();
+                };
+
+                const result = await failure(() => refuse(<Supabase {...DEFAULT_PARAMS} />));
+                expect(result.message).toContain(`${name} and <Infra.Core.Supabase />`);
+
+                await refuse(<TenantStorageSupabase {...S1_PARAMS} />);
+            }
+        );
 
         it("refuses two Supabase storages in the same project and schema", async () => {
             const result = await failure(() =>
@@ -548,7 +608,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.Supabase /> and ${COMPONENT} "s1" both use the schema "webiny" of the Supabase project "${REF}".`
+                `<Infra.Core.Supabase /> and ${COMPONENT} "s1" both use the schema "webiny" of the Supabase project "${REF}".`
             );
         });
 
@@ -563,7 +623,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.Supabase /> and ${COMPONENT} "s1" both use the role "webiny_app" of the Supabase project "${REF}", for different schemas.`
+                `<Infra.Core.Supabase /> and ${COMPONENT} "s1" both use the role "webiny_app" of the Supabase project "${REF}", for different schemas.`
             );
         });
 
@@ -587,6 +647,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
             const result = await failure(() =>
                 validate(
                     <>
+                        <DynamoDb />
                         <Vpc enabled />
                         <TenantStorageAuroraPostgres id="s1" label="Aurora" />
                         <TenantStorageSupabase {...S1_PARAMS} />
@@ -594,7 +655,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "s1".`
+                `<Infra.Core.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "s1".`
             );
         });
 
@@ -625,7 +686,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                     ).execute()
                 );
 
-            const result = await failure(() => guard(null));
+            const result = await failure(() => guard(<DynamoDb />));
             expect(result.reason).toBe("Storage `s1` was removed but not retired.");
             expect(result.message).toContain(`put its ${COMPONENT} back`);
             await guard(<TenantStorageSupabase {...S1_PARAMS} />);

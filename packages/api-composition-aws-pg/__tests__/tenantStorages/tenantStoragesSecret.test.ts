@@ -68,6 +68,22 @@ describe("createAwsPgTenantStorages with the deploy's secret", () => {
         });
     });
 
+    it("reads which storage is the default one from the secret", async () => {
+        const list = JSON.parse(listOf(["ps-1", "ps-2"]));
+        list[1].default = true;
+        secrets.send.mockResolvedValue({ SecretString: JSON.stringify(list) });
+
+        const root = new Container();
+        BuildParamsFeature.register(root);
+        await createAwsPgTenantStorages({ env: DEPLOYED_ENV }).register(root);
+
+        const backends = root.resolveAll(TenantStorageBackend);
+        expect(backends.map(backend => [backend.id, backend.isDefault])).toEqual([
+            ["ps-1", false],
+            ["ps-2", true]
+        ]);
+    });
+
     it("reads the list and the storages' passwords with one client", async () => {
         secrets.send.mockResolvedValueOnce({ SecretString: listOf(["ps-1"]) });
         secrets.send.mockResolvedValue({ SecretString: JSON.stringify({ password: "secret" }) });

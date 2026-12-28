@@ -6,7 +6,6 @@ import { ApiCoreFeature } from "@webiny/api-core";
 import { TenantNeutralRequestFeature } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TenantScopeRegistration } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
-import { DEFAULT_TENANT_STORAGE } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { createDefaultTenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
@@ -146,7 +145,7 @@ export async function registerApiRequestStackInOneContainer(
 
 const getDefaultBackend = (container: Container): TenantStorageBackend.Interface => {
     const [storages] = container.resolveAll(TenantStorages);
-    const declared = storages?.getBackend(DEFAULT_TENANT_STORAGE);
+    const declared = storages?.getBackend(storages.getDefault().id);
     return declared ?? createDefaultTenantStorageBackend();
 };
 

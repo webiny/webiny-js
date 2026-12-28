@@ -5,7 +5,7 @@ import {
 } from "~/extensions/AuroraPostgresCluster.js";
 import { Vpc } from "~/extensions/Vpc.js";
 
-describe("<Infra.AuroraPostgres> params", () => {
+describe("<Infra.Core.AuroraPostgres> params", () => {
     it("accepts no params, so every setting has a default", () => {
         expect(postgresParamsSchema.safeParse({}).success).toBe(true);
     });

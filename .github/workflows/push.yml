@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - name: Create global cache key
         id: global-cache-key
@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -91,7 +91,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -141,7 +141,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -180,7 +180,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -214,7 +214,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -222,9 +222,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: v6
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '[""]')" >> "$GITHUB_OUTPUT"
+          '[""]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -243,7 +245,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: ${{ fromJSON(needs.vitest-constants.outputs.vitest-test-commands) }}
     runs-on: ${{ matrix.os }}
     env:
@@ -262,7 +264,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -300,7 +302,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -308,9 +310,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: v6
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["ddb"]')" >> "$GITHUB_OUTPUT"
+          '["ddb"]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -329,7 +333,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{ fromJSON(needs.vitest-ddb-constants.outputs.vitest-test-commands)
           }}
@@ -342,7 +346,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -387,7 +391,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -395,9 +399,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: v6
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["ddb-os,ddb"]')" >> "$GITHUB_OUTPUT"
+          '["ddb-os,ddb"]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -416,7 +422,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{
           fromJSON(needs.vitest-ddb-os-constants.outputs.vitest-test-commands)
@@ -439,7 +445,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -503,7 +509,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -511,9 +517,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: v6
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["sql"]')" >> "$GITHUB_OUTPUT"
+          '["sql"]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -532,7 +540,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{ fromJSON(needs.vitest-sql-constants.outputs.vitest-test-commands)
           }}
@@ -545,7 +553,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -590,7 +598,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -598,9 +606,11 @@ jobs:
         name: List Vitest Test Commands
         working-directory: v6
         run: >-
-          echo "vitest-test-commands=$(node
+          output=$(node
           .github/workflows/wac/utils/runNodeScripts/listVitestTestCommands.js
-          '["pg,sql"]')" >> "$GITHUB_OUTPUT"
+          '["pg,sql"]')
+
+          echo "vitest-test-commands=$output" >> "$GITHUB_OUTPUT"
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -619,7 +629,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{ fromJSON(needs.vitest-pg-constants.outputs.vitest-test-commands)
           }}
@@ -633,7 +643,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -677,7 +687,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -774,7 +784,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -943,7 +953,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -1046,7 +1056,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: >-
           aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
@@ -1096,8 +1106,9 @@ jobs:
       - name: Configure OpenSearch domain name and index prefix in webiny.config.tsx
         working-directory: new-webiny-project
         run: >-
-          sed -i 's|<Infra.OpenSearch enabled={true} />|<Infra.OpenSearch
-          enabled={true} domainName={process.env.AWS_OPENSEARCH_DOMAIN_NAME \|\|
+          sed -i 's|<Infra\.\(Core\.\)\{0,1\}OpenSearch enabled={true}
+          />|<Infra.\1OpenSearch enabled={true}
+          domainName={process.env.AWS_OPENSEARCH_DOMAIN_NAME \|\|
           "webiny-e2e-os"} indexPrefix={process.env.OPENSEARCH_INDEX_PREFIX \|\|
           ""} endpoint={process.env.OPENSEARCH_ENDPOINT}
           username={process.env.OPENSEARCH_USERNAME}
@@ -1231,7 +1242,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -1316,7 +1327,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -1413,7 +1424,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -1615,7 +1626,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -1724,7 +1735,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -1928,7 +1939,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -2045,7 +2056,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -2299,7 +2310,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -2400,7 +2411,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -2610,7 +2621,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -2724,7 +2735,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -2938,7 +2949,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6
@@ -3061,7 +3072,7 @@ jobs:
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           path: v6

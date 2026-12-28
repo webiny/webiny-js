@@ -11,9 +11,9 @@ import { createStorageProbe } from "./storageProbe.js";
 import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
 
 /**
- * The storages a project declares with `<Infra.TenantStorage.*>`, as the standalone server gets
- * them: their connections from `WEBINY_TENANT_STORAGES` (`createPgTenantStorages`, what the generated
- * entry calls), and the guard against removing one that tenants may still run on.
+ * The storages a project declares with `<Infra.Core.TenantStorage.*>`, as the standalone server
+ * gets them: their connections from `WEBINY_TENANT_STORAGES` (`createPgTenantStorages`, what the
+ * generated entry calls), and the guard against removing one that tenants may still run on.
  */
 
 const PG = "pg-b";
@@ -181,6 +181,38 @@ describe("api-composition-standalone-sql — declared storages", () => {
         expect(
             await keyValueRows(removed.connections.default, DECLARED_TENANT_STORAGES_KEY)
         ).toEqual([`global/${DECLARED_TENANT_STORAGES_KEY}`]);
+    });
+
+    it("starts when a declared storage became the default one", async () => {
+        const databases = { default: await database(), [PG]: await database() };
+
+        const before = await createMultiStorageServer({
+            defaultStorage: "pglite",
+            extraStorages: [PG],
+            databases
+        });
+        await before.close();
+
+        // Root's data is moved to it, the record of the declared storages with it.
+        const table = "webiny_core_key_value";
+        const [record] = await databases.default
+            .knex(table)
+            .where({ key: DECLARED_TENANT_STORAGES_KEY });
+        expect(JSON.stringify(record)).toContain(PG);
+        await databases[PG].knex(table).insert(record);
+
+        const after = await createMultiStorageServer({
+            defaultStorage: null,
+            extraStorages: [PG],
+            flagged: PG,
+            databases
+        });
+        toClose.push(after);
+        // Recorded as an extra storage no more.
+        const [updated] = await after.connections[PG](table).where({
+            key: DECLARED_TENANT_STORAGES_KEY
+        });
+        expect(JSON.stringify(updated)).not.toContain(PG);
     });
 
     it("records nothing when no storage is ever declared", async () => {

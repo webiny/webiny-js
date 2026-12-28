@@ -12,24 +12,24 @@ const meta: Meta<typeof IconButton> = {
             description: "Type",
             control: "select",
             options: ["primary", "secondary", "tertiary", "ghost", "ghost-negative"],
-            defaultValue: "primary"
+            table: { defaultValue: { summary: "primary" } }
         },
         size: {
             description: "Size",
             control: "select",
             options: ["xxs", "xs", "sm", "md", "lg", "xl"],
-            defaultValue: "md"
+            table: { defaultValue: { summary: "md" } }
         },
         iconSize: {
             description: "Icon Size",
             control: "select",
             options: ["default", "lg"],
-            defaultValue: "default"
+            table: { defaultValue: { summary: "default" } }
         },
         disabled: {
             description: "State",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         icon: {
             description: "Please refer to the example above for usage information."

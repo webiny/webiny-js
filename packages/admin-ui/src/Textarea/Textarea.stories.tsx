@@ -9,7 +9,7 @@ const meta: Meta<typeof Textarea> = {
         onChange: { action: "onChange" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {
@@ -46,13 +46,13 @@ export const Documentation: Story = {
             description: "Textarea field size",
             control: "select",
             options: ["md", "lg", "xl"],
-            defaultValue: "lg"
+            table: { defaultValue: { summary: "lg" } }
         },
         variant: {
             description: "Textarea field style variant",
             control: "select",
             options: ["primary", "secondary", "ghost", "ghost-negative"],
-            defaultValue: "primary"
+            table: { defaultValue: { summary: "primary" } }
         },
         label: {
             description: "Label text for the textarea",

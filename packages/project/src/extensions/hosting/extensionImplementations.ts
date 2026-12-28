@@ -2,7 +2,7 @@ import type React from "react";
 
 /**
  * Some extensions need code from a hosting package when they render. For example,
- * `Infra.OpenSearch` renders infrastructure hooks that live in `@webiny/project-aws`, which the
+ * `Infra.Core.OpenSearch` renders infrastructure hooks that live in `@webiny/project-aws`, which the
  * shared namespaces can't depend on. The hosting package registers its component for the extension
  * type (`registerExtensionImplementation`), and every component created with `defineExtension` for
  * that type renders the registered one in projects of that hosting type

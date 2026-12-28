@@ -1,4 +1,5 @@
 import fs from "fs";
+import type { DefinePlugin } from "webpack";
 import type { WebpackPluginInstance } from "webpack";
 import type { AcceptedPlugin } from "postcss";
 import postcss from "postcss";
@@ -26,7 +27,7 @@ export const injectThemeCss = async (entry: string, variableName?: string) => {
     const initialCss = await buildThemeCss(entry);
 
     // Inject as a global constant available in your app.
-    let definePlugin: WebpackPluginInstance;
+    let definePlugin: DefinePlugin;
 
     const getPlugins = (context: WebpackConfigContext) => {
         const { dev, webpack } = context;

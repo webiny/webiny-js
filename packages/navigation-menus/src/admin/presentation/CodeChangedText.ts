@@ -1,0 +1,57 @@
+import type { CodeChanges } from "~/admin/domain/settings/CodeChanges.js";
+import type { CodeChangePart } from "~/admin/domain/settings/CodeChangePart.js";
+
+const TITLE = "Code changed since the last build";
+const TRUNCATED_LINE = "Only the latest 500 builds were checked.";
+
+interface PartLabel {
+    part: string;
+    label: string;
+    withNames: boolean;
+}
+
+const PART_LABELS: PartLabel[] = [
+    { part: "nodeTypes", label: "Node types", withNames: true },
+    { part: "nodeFields", label: "Node fields", withNames: false },
+    { part: "settings", label: "Settings", withNames: false }
+];
+
+export class CodeChangedText {
+    private constructor(private readonly changes: CodeChanges) {}
+
+    static from(changes: CodeChanges): CodeChangedText {
+        return new CodeChangedText(changes);
+    }
+
+    title(): string {
+        return TITLE;
+    }
+
+    lines(): string[] {
+        const lines: string[] = [];
+        for (const item of PART_LABELS) {
+            const change = this.changes.changes.find(entry => entry.part === item.part);
+            if (change) {
+                lines.push(CodeChangedText.partLine(item, change));
+            }
+        }
+        const { outdatedMenus, builtMenus } = this.changes;
+        lines.push(`${outdatedMenus} of ${builtMenus} menus were built with older code.`);
+        return lines;
+    }
+
+    note(): string | null {
+        return this.changes.truncated ? TRUNCATED_LINE : null;
+    }
+
+    action(): string {
+        return `Rebuild all ${this.changes.outdatedMenus} menus`;
+    }
+
+    private static partLine(item: PartLabel, change: CodeChangePart): string {
+        if (!item.withNames || change.names.length === 0) {
+            return item.label;
+        }
+        return `${item.label}: ${change.names.join(", ")}`;
+    }
+}

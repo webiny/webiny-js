@@ -178,7 +178,7 @@ function createGraphqlLambdaPolicy(app: PulumiApp) {
                     Version: "2012-10-17",
                     Statement: [
                         // The core's DynamoDB tables: only the OpenSearch one, if any, with
-                        // `<Infra.AuroraPostgres />`.
+                        // `<Infra.Core.AuroraPostgres />`.
                         ...createDynamoDbStatements(core),
                         {
                             Sid: "PermissionForS3",
@@ -245,7 +245,7 @@ function createGraphqlLambdaPolicy(app: PulumiApp) {
 
 /*
  * Every DynamoDB action on the core's tables that exist: the primary and audit logs ones (none with
- * `<Infra.AuroraPostgres />`) and the OpenSearch one (with OpenSearch). No statement without
+ * `<Infra.Core.AuroraPostgres />`) and the OpenSearch one (with OpenSearch). No statement without
  * tables.
  */
 function createDynamoDbStatements(core: {
