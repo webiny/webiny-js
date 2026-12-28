@@ -19,10 +19,10 @@ export interface PreviewBuildOptions {
 export const previewBuild = async (options: PreviewBuildOptions, reporter: BuildReporter) => {
     const start = Date.now();
 
+    const packagesWhitelist = getPackagesWhitelist(options.p);
     const { packagesNoCache, packagesUseCache, cacheEnabled, allPackages } = await getBuildPlan({
         cache: options.cache ?? true,
-        packagesWhitelist: getPackagesWhitelist(options.p),
-        skipCacheRestore: true
+        packagesWhitelist
     });
 
     reporter.preview({

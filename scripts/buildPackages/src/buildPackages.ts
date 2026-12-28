@@ -1,6 +1,7 @@
 import yargs from "yargs";
 import { writeJsonFileSync } from "write-json-file";
 import { getBuildPlan } from "./getBuildPlan";
+import { restoreFromCache } from "./restoreFromCache";
 import { META_FILE_PATH } from "./constants";
 import { getBuildMeta } from "./getBuildMeta";
 import { buildPackage } from "./buildSinglePackage";
@@ -90,7 +91,6 @@ export const buildPackages = async () => {
         dependencies,
         packagesNoCache,
         packagesUseCache,
-        restoredFromCache,
         cacheEnabled,
         allPackages,
         buildKeys
@@ -98,6 +98,8 @@ export const buildPackages = async () => {
         cache: options.cache ?? true,
         packagesWhitelist
     });
+
+    const restoredFromCache = await restoreFromCache(packagesUseCache);
 
     const start = Date.now();
 
@@ -110,7 +112,15 @@ export const buildPackages = async () => {
     });
 
     if (!packagesNoCache.length) {
-        reporter.end({ success: true, duration: 0, built: 0, failed: 0, errors: [] });
+        reporter.end({
+            success: true,
+            duration: 0,
+            built: 0,
+            failed: 0,
+            skipped: 0,
+            skippedPackages: [],
+            errors: []
+        });
         return;
     }
 
@@ -146,6 +156,8 @@ export const buildPackages = async () => {
                 duration: duration / 1000,
                 built: 1,
                 failed: 0,
+                skipped: 0,
+                skippedPackages: [],
                 errors: []
             });
         } catch (err) {
@@ -165,6 +177,8 @@ export const buildPackages = async () => {
                 duration: duration / 1000,
                 built: 0,
                 failed: 1,
+                skipped: 0,
+                skippedPackages: [],
                 errors: [{ name: pkg.packageJson.name, message: error.message }]
             });
 
@@ -209,7 +223,7 @@ export const buildPackages = async () => {
     };
 
     const scheduler = new PackageScheduler({
-        packages: buildOrder,
+        buildOrder,
         dependencies,
         concurrency,
         build

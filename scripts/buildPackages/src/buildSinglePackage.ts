@@ -1,7 +1,5 @@
 import type { Package } from "./types";
-import { getBuildOutputFolder } from "./getBuildOutputFolder";
-import { getPackageCacheFolderPath } from "./getPackageCacheFolderPath";
-import { getStoredHashPath } from "./getStoredHashPath";
+import { getPackageCachePaths } from "./getPackageCachePaths";
 import { fork, type StdioOptions } from "child_process";
 import path from "path";
 import { deserializeError } from "serialize-error";
@@ -16,20 +14,10 @@ export interface BuildPackageOptions {
 export const buildPackage = async (pkg: Package, options: BuildPackageOptions = {}) => {
     const workerPath = path.join(import.meta.dirname, "buildPackageWorker.js");
 
-    const buildFolder = getBuildOutputFolder(pkg);
-    const cacheFolder = getPackageCacheFolderPath(pkg);
-    const hashFile = getStoredHashPath(pkg);
-
-    const workerOptions = JSON.stringify({
-        buildOverrides: JSON.parse(options.buildOverrides || "{}"),
-        safeReplace: options.safeReplace === true,
-        // Absolute, because the worker runs in the package folder.
-        cache: {
-            buildFolder: path.resolve(buildFolder),
-            cacheFolder: path.resolve(cacheFolder),
-            hashFile: path.resolve(hashFile)
-        }
-    });
+    const buildOverrides = JSON.parse(options.buildOverrides || "{}");
+    const safeReplace = options.safeReplace === true;
+    const cachePaths = getPackageCachePaths(pkg);
+    const workerOptions = JSON.stringify({ buildOverrides, safeReplace, cachePaths });
 
     const childProcess = fork(workerPath, [workerOptions], {
         env: process.env,

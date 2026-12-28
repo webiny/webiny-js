@@ -2,7 +2,7 @@ import "tsx/esm";
 import path from "path";
 import { serializeError } from "serialize-error";
 import { pathToFileURL } from "url";
-import { saveToCache } from "./saveToCache";
+import { PackageCache } from "./PackageCache";
 
 const sendError = (err: Error) => {
     const response = {
@@ -26,7 +26,7 @@ process.on("unhandledRejection", reason => {
     sendError(err);
 });
 
-const { buildOverrides, safeReplace, cache } = JSON.parse(process.argv[2]);
+const { buildOverrides, safeReplace, cachePaths } = JSON.parse(process.argv[2]);
 const webinyConfigPath = pathToFileURL(path.join(process.cwd(), "webiny.config.js")).href;
 
 try {
@@ -36,7 +36,8 @@ try {
 
     send("built");
 
-    await saveToCache(cache);
+    const cache = new PackageCache(cachePaths);
+    await cache.save();
 
     send("done");
 } catch (ex) {

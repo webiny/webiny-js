@@ -5,7 +5,6 @@ const { green, red } = chalk;
 export interface BuildInfo {
     projectFolder: string;
     runner: string;
-    /** How many packages are built at the same time. */
     concurrency: number;
     cpuCount: number;
     cpuName: string;
@@ -53,7 +52,6 @@ export interface BuildResult {
     duration: number;
     built: number;
     failed: number;
-    /** Packages that never ran, because another package failed. */
     skipped: number;
     skippedPackages: string[];
     errors: { name: string; message: string }[];
@@ -203,9 +201,7 @@ class TextReporter implements BuildReporter {
     }
 
     end(result: BuildResult) {
-        // A build of several packages prints a summary. A single package builds with inherited
-        // stdio, so the package's own build output is already the summary — and on failure
-        // the error is rethrown and printed by Node. Nothing-to-build says so in `plan`.
+        // A single package prints its own output, and `plan` says when there is nothing to build.
         if (!this.printsProgress) {
             return;
         }
@@ -247,7 +243,8 @@ class TextReporter implements BuildReporter {
  *
  * `package:end` carries `completed`/`total`/`progress`, so a progress bar can be driven
  * without the consumer tracking counts itself. Packages that never ran, because another
- * package failed, are listed in `skippedPackages` of `build:end`.
+ * package failed, are listed in `skippedPackages` of `build:end`. `progress` then stays
+ * below 1.
  *
  * `--preview` is the exception: it emits a single `build:preview` event and nothing
  * else, so its stdout can be read with a plain `JSON.parse`.
