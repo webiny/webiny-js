@@ -41,8 +41,8 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
                     icon={<CodeIcon />}
                 />
                 <Tooltip
-                    variant={"subtle"}
-                    side={"top"}
+                    variant={"accent"}
+                    side={"right"}
                     className={"max-w-[312px]"}
                     trigger={
                         // A button, so that the keyboard can focus it, which opens the tooltip.
@@ -50,7 +50,7 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
                             type={"button"}
                             aria-label={"More information"}
                             className={
-                                "flex rounded-sm cursor-help outline-none focus-visible:ring-lg focus-visible:ring-primary-dimmed"
+                                "flex rounded-sm outline-none focus-visible:ring-lg focus-visible:ring-primary-dimmed"
                             }
                         >
                             <Icon
@@ -63,14 +63,10 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
                     }
                     content={
                         <div className={"flex flex-col gap-xs"}>
-                            <Text
-                                size={"md"}
-                                as={"div"}
-                                className={"font-semibold text-neutral-primary"}
-                            >
+                            <Text size={"md"} as={"div"} className={"font-semibold"}>
                                 {notice.title}
                             </Text>
-                            <Text size={"md"} as={"div"} className={"text-neutral-strong"}>
+                            <Text size={"md"} as={"div"}>
                                 {notice.description}
                             </Text>
                             <Text size={"md"} as={"div"}>
@@ -78,7 +74,7 @@ export const NonProductionIndicator = ({ notice }: NonProductionIndicatorProps) 
                                     to={notice.learnMoreUrl}
                                     target={"_blank"}
                                     rel={"noopener noreferrer"}
-                                    variant={"primary"}
+                                    variant={"secondary-negative"}
                                     underline={true}
                                 >
                                     Learn more
