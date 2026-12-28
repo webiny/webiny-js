@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { copyFolder } from "./copyFolder";
-import { hashBuildOutput } from "./hashBuildOutput";
+import { copyFolder } from "./copyFolder.ts";
+import { hashBuildOutput } from "./hashBuildOutput.ts";
 
 export interface PackageCachePaths {
     buildFolder: string;

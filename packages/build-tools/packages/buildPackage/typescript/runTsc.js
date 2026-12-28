@@ -1,10 +1,12 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
-export function runTsc(tscPath, args, cwd) {
+const execFileAsync = promisify(execFile);
+
+export async function runTsc(tscPath, args, cwd) {
     try {
-        execFileSync(tscPath, args, {
+        await execFileAsync(tscPath, args, {
             cwd,
-            stdio: ["pipe", "pipe", "pipe"],
             encoding: "utf8",
             maxBuffer: 10 * 1024 * 1024
         });

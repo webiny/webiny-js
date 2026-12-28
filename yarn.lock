@@ -9799,7 +9799,6 @@ __metadata:
     load-json-file: "npm:^7.0.1"
     serialize-error: "npm:^13.1.0"
     toasted-notifier: "npm:^10.1.0"
-    tsx: "npm:4.23.16"
     vitest: "npm:^5.1.2"
     write-json-file: "npm:^7.0.0"
     yargs: "npm:^18.2.1"

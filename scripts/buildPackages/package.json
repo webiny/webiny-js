@@ -15,7 +15,6 @@
     "load-json-file": "^7.0.1",
     "serialize-error": "^13.1.0",
     "toasted-notifier": "^10.1.0",
-    "tsx": "4.23.16",
     "write-json-file": "^7.0.0",
     "yargs": "^18.2.1"
   },

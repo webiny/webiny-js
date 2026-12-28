@@ -1,45 +1,54 @@
-import "tsx/esm";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { serializeError } from "serialize-error";
-import { pathToFileURL } from "url";
-import { PackageCache } from "./PackageCache";
+import { PackageCache } from "./PackageCache.ts";
 
-const sendError = (err: Error) => {
-    const response = {
-        type: "error",
-        error: serializeError(err)
-    };
+// Runs in plain Node, because loading `tsx` takes longer than building a small package.
 
-    process.send!(response);
+type WorkerMessage = { type: "built" | "done" } | { type: "error"; error: unknown };
+
+const send = (message: WorkerMessage) => {
+    return new Promise(resolve => process.send!(message, resolve));
 };
 
-const send = (type: "built" | "done") => {
-    process.send!({ type });
+const fail = async (error: unknown) => {
+    await send({ type: "error", error: serializeError(error) });
+    process.exit(1);
 };
 
-process.on("uncaughtException", err => {
-    sendError(err);
-});
+process.on("uncaughtException", fail);
 
 process.on("unhandledRejection", reason => {
-    const err = reason instanceof Error ? reason : new Error(String(reason));
-    sendError(err);
+    const error = reason instanceof Error ? reason : new Error(String(reason));
+    return fail(error);
 });
 
+const getConfigPath = () => {
+    const jsPath = path.join(process.cwd(), "webiny.config.js");
+    if (fs.existsSync(jsPath)) {
+        return jsPath;
+    }
+
+    return path.join(process.cwd(), "webiny.config.ts");
+};
+
 const { buildOverrides, safeReplace, cachePaths } = JSON.parse(process.argv[2]);
-const webinyConfigPath = pathToFileURL(path.join(process.cwd(), "webiny.config.js")).href;
 
 try {
-    const { default: webinyConfigTs } = await import(webinyConfigPath);
+    const configPath = getConfigPath();
+    const configUrl = pathToFileURL(configPath);
+    const { default: webinyConfig } = await import(configUrl.href);
 
-    await webinyConfigTs.commands.build({ overrides: buildOverrides, safeReplace });
+    await webinyConfig.commands.build({ overrides: buildOverrides, safeReplace });
 
-    send("built");
+    await send({ type: "built" });
 
     const cache = new PackageCache(cachePaths);
     await cache.save();
 
-    send("done");
-} catch (ex) {
-    sendError(ex);
+    await send({ type: "done" });
+    process.exit(0);
+} catch (error) {
+    await fail(error);
 }
