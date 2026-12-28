@@ -7,6 +7,7 @@ import { AssumePermissionsFeature } from "~/features/assumePermissions/index.js"
 import { AssumePermissionsPresenterFeature } from "~/presentation/assumePermissions/feature.js";
 import { BannersPresenterFeature } from "~/presentation/banners/feature.js";
 import { ProjectStatusPresenterFeature } from "~/presentation/projectStatus/feature.js";
+import { WcpEnvironmentNoticePresenterFeature } from "~/presentation/wcpEnvironment/feature.js";
 import { TenantSwitcherFeature } from "~/features/tenantSwitcher/feature.js";
 import { TenantSwitcherPresenterFeature } from "~/presentation/tenantSwitcher/feature.js";
 import { DebuggerFeature } from "~/features/debugger/feature.js";
@@ -60,6 +61,8 @@ export const registerAdminFeatures = (
     BannersPresenterFeature.register(container);
     // The gate wraps the whole app, so its presenter has to exist before the first render.
     ProjectStatusPresenterFeature.register(container);
+    // The navigation footer renders the notice, so it has to exist before the Layout mounts.
+    WcpEnvironmentNoticePresenterFeature.register(container);
     // The navigation renders the tenant switcher, so it has to exist before the Layout mounts.
     TenantSwitcherFeature.register(container);
     TenantSwitcherPresenterFeature.register(container);

@@ -1,6 +1,6 @@
 import { LocalStorageService } from "~/abstractions/index.js";
 import { WcpGqlClient } from "./WcpGqlClient.js";
-import { fetchProjectEnvironmentByApiKey } from "./fetchProjectEnvironmentByApiKey.js";
+import { fetchWcpEnvironment } from "@webiny/wcp";
 import { IGetProjectEnvironmentParams } from "~/abstractions/services/WcpService.js";
 import { IWcpEnvironmentDto } from "~/abstractions/models/index.js";
 import { WcpEnvironmentModel } from "~/models/index.js";
@@ -99,7 +99,7 @@ export class GetProjectEnvironment {
             // existed, and keeps working against a WCP that doesn't have the endpoint.
             if (orgId && projectId) {
                 try {
-                    const environment = await fetchProjectEnvironmentByApiKey({
+                    const environment = await fetchWcpEnvironment({
                         apiKey,
                         orgId,
                         projectId
