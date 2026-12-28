@@ -16,8 +16,6 @@ import { CmsEntryOpenSearchFilter } from "../abstractions/CmsEntryOpenSearchFilt
  * holding "" has no terms, only the `keyword` sub-field exists for it; numbers and booleans have
  * no sub-field): missing for `eq`, existing for `not`.
  */
-const RANGE_OPERATORS = ["gt", "gte", "lt", "lte", "between"];
-
 class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
     public readonly fieldType = "searchable-json";
 
@@ -78,16 +76,6 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
                         wildcard: { [keywordPath]: { value: pattern, case_insensitive: true } }
                     });
                 }
-            } else if (
-                RANGE_OPERATORS.includes(leaf.operator) &&
-                [leaf.value].flat().every(value => typeof value === "number")
-            ) {
-                // Numbers have no `keyword` sub-field, and the range operators query it by default.
-                applyFiltering({
-                    ...leafParams,
-                    field: { ...field, keyword: false },
-                    query: leafQuery
-                });
             } else {
                 applyFiltering({ ...leafParams, query: leafQuery });
             }
