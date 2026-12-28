@@ -42,6 +42,8 @@ export interface IAiSdkFactory {
     readonly id: string; // machine id, e.g. "anthropic"
     readonly name: string; // human-friendly name, e.g. "Anthropic"
     readonly models: readonly IAiSdkModel[]; // static model list, no API call needed
+    /** Provider shutdown dates also apply when the published catalog is stale. */
+    readonly retirements?: ReadonlyMap<string, Date>;
     execute(apiKey?: string): Promise<IAiSdk>;
 }
 

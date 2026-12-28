@@ -66,7 +66,7 @@ When a model reaches its `endOfLife` date, remove it from the catalog, which tak
 
 ### Anthropic (`AnthropicSdkFactory.ts`)
 
-All Anthropic models listed are **Active**. Anthropic commits to a "not sooner than" retirement date but does not deprecate models until closer to retirement.
+The registry checks [Anthropic’s retirement dates](https://platform.claude.com/docs/en/about-claude/model-deprecations) for both aliases and dated snapshots, even if the published catalog still lists them. Claude Sonnet 4.5 retired on November 30, 2026. Claude Opus 4.5 remains available until January 22, 2027 (UTC).
 
 | Model ID            | Name              | Status          | Retirement (not sooner than) |
 | ------------------- | ----------------- | --------------- | ---------------------------- |
@@ -78,9 +78,8 @@ All Anthropic models listed are **Active**. Anthropic commits to a "not sooner t
 | `claude-opus-4-8`   | Claude Opus 4.8   | Active (legacy) | May 28, 2027                 |
 | `claude-opus-4-7`   | Claude Opus 4.7   | Active (legacy) | April 16, 2027               |
 | `claude-opus-4-6`   | Claude Opus 4.6   | Active (legacy) | February 5, 2027             |
-| `claude-opus-4-5`   | Claude Opus 4.5   | Active (legacy) | November 24, 2026            |
 | `claude-sonnet-4-6` | Claude Sonnet 4.6 | Active (legacy) | February 17, 2027            |
-| `claude-sonnet-4-5` | Claude Sonnet 4.5 | Active (legacy) | September 29, 2026           |
+| `claude-opus-4-5`   | Claude Opus 4.5   | Deprecated      | January 22, 2027             |
 
 All Claude models support tool use. Env var fallback: `WEBINY_API_ANTHROPIC_API_KEY`.
 

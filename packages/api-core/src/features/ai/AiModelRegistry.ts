@@ -11,6 +11,7 @@ class AiModelRegistryImpl implements AiModelRegistryAbstraction.Interface {
 
     async listModels(): Promise<AiModel[]> {
         const providers = await this.catalog.listProviders();
+        const now = Date.now();
 
         /*
          * A provider is only offered when an SDK factory can serve it. The catalog decides its
@@ -22,13 +23,18 @@ class AiModelRegistryImpl implements AiModelRegistryAbstraction.Interface {
             const providerName = provider?.name ?? factory.name;
             const models = provider?.models ?? factory.models;
 
-            return models.map(m => ({
+            const available = models.filter(model => {
+                const retirement = factory.retirements?.get(model.id);
+                return !retirement || retirement.getTime() > now;
+            });
+
+            return available.map(m => ({
                 providerId: factory.id,
                 providerName,
                 modelId: m.id,
                 modelName: m.name,
                 deprecated: m.deprecated,
-                endOfLife: m.endOfLife,
+                endOfLife: factory.retirements?.get(m.id) ?? m.endOfLife,
                 supports: m.supports
             }));
         });
