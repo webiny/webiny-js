@@ -7,7 +7,7 @@ export async function hashBuildOutput(folder: string): Promise<string | null> {
     }
 
     try {
-        const { hash } = await hashFolderAsync(folder, { excludeFiles: [".webiny-build-hash"] });
+        const { hash } = await hashFolderAsync(folder);
         return hash;
     } catch {
         return null;

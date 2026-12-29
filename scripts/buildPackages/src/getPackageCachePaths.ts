@@ -12,6 +12,7 @@ export function getPackageCachePaths(pkg: Package): PackageCachePaths {
     return {
         buildFolder: path.resolve(buildFolder),
         cacheFolder: path.resolve(CACHE_FOLDER_PATH, name),
-        hashFile: path.resolve(CACHE_FOLDER_PATH, `${name}.hash`)
+        hashFile: path.resolve(CACHE_FOLDER_PATH, `${name}.hash`),
+        fingerprintFile: path.resolve(CACHE_FOLDER_PATH, `${name}.fingerprint`)
     };
 }

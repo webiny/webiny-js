@@ -6,6 +6,7 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { PackageCache } from "../src/PackageCache";
 
 describe("PackageCache", () => {
@@ -27,7 +28,8 @@ describe("PackageCache", () => {
         cache = new PackageCache({
             buildFolder,
             cacheFolder: path.join(root, "cache", "@webiny", "test"),
-            hashFile: path.join(root, "cache", "@webiny", "test.hash")
+            hashFile: path.join(root, "cache", "@webiny", "test.hash"),
+            fingerprintFile: path.join(root, "cache", "@webiny", "test.fingerprint")
         });
 
         write("index.js", "built");
@@ -46,6 +48,47 @@ describe("PackageCache", () => {
 
         write("index.js", "edited");
         expect(await cache.matchesBuildFolder()).toBe(false);
+    });
+
+    it("matches after the timestamps change but the content does not", async () => {
+        await cache.save();
+        write("index.js", "built");
+
+        expect(await cache.matchesBuildFolder()).toBe(true);
+        expect(await cache.matchesBuildFolder()).toBe(true);
+    });
+
+    it("notices an edit that keeps the file size and the modified time", async () => {
+        await cache.save();
+        const indexPath = path.join(buildFolder, "index.js");
+        const { atime, mtime } = fs.statSync(indexPath);
+
+        write("index.js", "BUILT");
+        fs.utimesSync(indexPath, atime, mtime);
+
+        expect(await cache.matchesBuildFolder()).toBe(false);
+    });
+
+    it("notices a deleted file", async () => {
+        await cache.save();
+        const binPath = path.join(buildFolder, "nested/bin.js");
+        fs.rmSync(binPath);
+
+        expect(await cache.matchesBuildFolder()).toBe(false);
+    });
+
+    it("does not throw when a file is deleted during the check", async () => {
+        await cache.save();
+        const indexPath = path.join(buildFolder, "index.js");
+        const lstat = fs.lstatSync;
+        const spy = vi.spyOn(fs, "lstatSync").mockImplementation(((filePath: string) => {
+            spy.mockRestore();
+            fs.unlinkSync(indexPath);
+            return lstat(filePath);
+        }) as typeof fs.lstatSync);
+
+        expect(await cache.matchesBuildFolder()).toBe(false);
+        expect(fs.existsSync(indexPath)).toBe(false);
     });
 
     it("removes files that are not in the cache when it restores", async () => {
