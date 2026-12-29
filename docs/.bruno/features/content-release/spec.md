@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D125 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
+Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D126 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D125) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D126) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -205,7 +205,7 @@ When a step fails, its code decides what happens, separately for each failure:
 - Each item gets its own result, based on what is actually live: an item that went live but reported an error counts as succeeded, with the error shown as a warning. What happens when an item fails depends on the "If items fail" setting.
 - Only one run, retry or undo can be active per release. The release becomes Running before the final check starts.
 - The previous live state of each item is saved before the item is changed, so an interrupted run continues where it stopped. If it cannot be resumed, its unfinished items count as failed.
-- Without a valid license at the run time, the release does not run and returns to Draft. The recipients are notified.
+- Without a valid license at the run time, the release does not run and returns to Draft. The recipients are notified. The same happens when the scheduled run cannot be started because of repeated system errors (10 attempts, about 15 minutes).
 - The release is locked while it runs, and the detail page shows progress (4e).
 
 ### If items fail: "Keep what succeeded"
@@ -273,9 +273,9 @@ A failed step is shown with a red error icon instead of a check mark, and with "
 
 "Partially released" has a yellow tag with a warning icon and its own entry in the status filter.
 
-**Failure report.** A release that is a Draft because its last attempt to run failed shows an alert at the top of its detail page. This covers a failed final check, an automatic revert, a step that stopped the run before "Release Content", and a missing license. The alert says what failed (4g). "View report" opens a drawer with the result of each step and the failed items with their errors, or with the errors of the final check (at most 100). For a missing license there is no drawer.
+**Failure report.** A release that is a Draft because its last attempt to run failed shows an alert at the top of its detail page. This covers a failed final check, an automatic revert, a step that stopped the run before "Release Content", a missing license, and a scheduled run that could not be started because of system errors. The alert says what failed (4g). "View report" opens a drawer with the result of each step and the failed items with their errors, or with the errors of the final check (at most 100). For a missing license or a run that could not be started there is no drawer.
 
-The alert, and "Last run failed" in the release list, are shown only while the release is a Draft. Scheduling the release and cancelling the schedule do not remove the report. It is removed when the next run starts, or when a user with "Manage releases" dismisses it, which removes it for everyone. A run that started its steps stays in the run history. A failed final check and a missing license have no entry there, so their report is then gone.
+The alert, and "Last run failed" in the release list, are shown only while the release is a Draft. Scheduling the release and cancelling the schedule do not remove the report. It is removed when the next run starts, or when a user with "Manage releases" dismisses it, which removes it for everyone. A run that started its steps stays in the run history. A failed final check, a missing license and a run that could not be started have no entry there, so their report is then gone.
 
 If scheduling fails because the check does not pass or the run time has become too close, the release stays a Draft and says why. This is a separate message: it is not a failed run and does not replace the failure report.
 
@@ -287,7 +287,7 @@ Sent in-app and by email. All emails use one layout (7b) with their own text.
 | --- | --- | --- |
 | Early check failed | Release's Notify list | Release |
 | Final check failed | Release's Notify list | Release |
-| Run had failed items, a step stopped or reverted it, or it did not start because of a missing license | Release's Notify list | Release |
+| Run had failed items, a step stopped or reverted it, or it did not start because of a missing license or system errors | Release's Notify list | Release |
 | Item withdrawn from a release | Release's Notify list | Release |
 | Revision replaced in a release | Release's Notify list | Release |
 | Eligibility removed by a release manager | User who marked the item | Content |
@@ -355,4 +355,6 @@ Known differences:
 - The canvas still calls the name "Partially released" provisional (D124).
 - The opened copy of a cloned release (5j) gives the reason why an item was left out, but not the name of the other release or the kind of schedule, because the API does not return them.
 - During an undo, items that are not finished read "Waiting", not "Restoring…" (4h), because the start of a restore is not stored.
-- There is no filter for waiting items, because the API has none.
+- There is no filter for waiting items, because the API has none. The filter "Done" on a Running release is called "Changed", as on a finished one.
+- The editor offers "Edit revision" also for a marked revision that was published before (section 2); the canvas leaves it out.
+- After an undo, items read only "Restored", without what is live again, because the API does not return the earlier state.

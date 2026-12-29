@@ -14,7 +14,7 @@
 
 | Spec | Decisions |
 | --- | --- |
-| Section 2, admin side: entry points, conditions, confirmation, release bar, Release column, read-only form, blocked publishing, withdrawing, re-marking, no editing or deleting while the release runs or a retry or undo changes the content | D34, D42, D44, D47–D49, D59, D60, D64, D67, D74, D75, D89, D92, D94, D104, D108, D118, D120–D122 |
+| Section 2, admin side: entry points, conditions, confirmation, release bar, Release column, read-only form, blocked publishing, withdrawing, re-marking, no editing or deleting while the release runs or a retry or undo changes the content | D34, D42, D44, D47–D49, D59, D60, D64, D67, D74, D75, D89, D92, D94, D104, D108, D118–D122, D125 |
 | Section 10: nothing renders without the license; "Mark content eligible" and "View releases" in the content apps | D45, D57 |
 | Section 12: existing components only; browser time zone | D73 |
 | Section 2: release name link, dialogs, redirects, blocked marking | D60, D64, D67, D85, D89, D115, D119, D122 |
@@ -42,7 +42,13 @@ Tasks 4 and 5 finish the CMS part without anything from phase 6. Phase 9 starts 
 
 ## Provisional texts
 
-All texts below that are not on the canvas are provisional (spec.md, "Design status"). They are in one class per dialog, so changing them touches one file.
+The texts of this phase come from the canvas. The ones below are not on it, because the canvas does not draw the case or its text would not be true there. The owner confirms them all at once, before the user guide is written (phase 10, task 7). They are in one class per dialog, so changing them touches one file.
+
+- **Mark dialog (1b):** the three rows for redirects; an action that changes, in a Scheduled release, in no release, or from publishing to unpublishing; the text for a busy release.
+- **Withdraw dialog (5e):** title and action for the purpose `edit`.
+- **Release bar (1c, 1e, 1i):** "unpublishes this content" and "turns this redirect off"; "This redirect is locked …"; the detail of a bar that shows only because publishing is blocked, for eligible content and for content in a release; the edit alert of content that is only eligible, and the one of a revision that was published before. The canvas leaves the last one out, but spec section 2 has "Edit revision" there.
+- **Blocked "Publish":** "Marked for release. Withdraw it first."
+- **Schedule dialog (1h):** every row except the Scheduled release, and all texts for redirects.
 
 ## Review Focus
 
@@ -157,7 +163,7 @@ Rules of `TargetRelease`:
 - Create `abstractions.ts`, `ReleaseTargetActionsPresenter.ts`, `feature.ts`, `constants.ts` (dialog names)
 - Create `text/MarkEligibleText.ts`, `text/WithdrawText.ts`, `text/ReleaseBarText.ts`, `text/ReleaseCellText.ts`, `text/BlockedActionText.ts` (the reasons)
 - Create `components/MarkEligibleDialog.tsx`, `WithdrawDialog.tsx`, `ReleaseMenuItems.tsx`, `ReleaseActionButton.tsx`, `ReleaseBar.tsx`, `ReleaseCell.tsx`, `ReleaseName.tsx`, `BlockedByRelease.tsx`
-- Modify `src/admin/Extension.tsx`: `AdminConfig.Dialog` for both dialogs (copy `app-workflows/src/review/publishingOverrides/components/ForcePublishConfirmConfig.tsx`)
+- Modify `src/admin/Extension.tsx`: `AdminConfig.Dialog` for both dialogs (copy `workflows/src/admin/review/publishingOverrides/components/ForcePublishConfirmConfig.tsx`)
 - Test: `__tests__/admin/presentation/<Name>.test.tsx` for the presenter, the texts, both dialogs, the menu items, the button, the bar and the cell
 
 **Interfaces:**
@@ -193,7 +199,7 @@ interface BlockedByReleaseProps { label: string; icon: React.ReactElement; reaso
 | reason `Target/NotAuthorized`, `Target/NotSupported`, `Target/NotFound` or `Release/NotAuthorized` | no item |
 | reason `Release/Busy`, `Link/Busy` | the item is enabled, and the dialog explains |
 | `canWithdraw` | "Withdraw from release". The preview is loaded for it too: disabled while it loads, no item for `Target/NotAuthorized` and `Target/NotSupported`, enabled for every other reason and when the preview failed. Both items show when another revision than the marked one is open. |
-| running and open, whatever the revision | "Withdraw from release", disabled, with "Locked while the release runs" under it, also when `state.lock` is set: only the run prevents it. Not shown for `Target/NotAuthorized` and `Target/NotSupported` |
+| running and open, whatever the revision | "Withdraw from release", disabled, with "Locked while the release runs" under it, also when `state.lock` is set: only the run prevents it. When another revision than the marked one is shown, "Mark eligible for release" is there too, disabled, with the same reason (D125), or with that of the next row when `state.lock` is set. Both are not shown for `Target/NotAuthorized` and `Target/NotSupported` |
 | `state.lock` is set, or reason `Target/Locked` with `reasonDetail` `retryOrUndo` | "Mark eligible for release", disabled, with "Locked during retry or undo" under it, for every revision (D122) and with the same rule about rights; not shown for the marked revision, as without a lock. When `canWithdraw`, "Withdraw from release" is there too and works (D121) |
 | reason `Target/Locked` with `run`, when the state does not show the run yet | "Mark eligible for release", disabled, with "Locked while the release runs" under it |
 
@@ -243,11 +249,11 @@ A locked revision cannot be edited in place, so the sentence about editing would
 
 | State | Text |
 | --- | --- |
-| eligible only | `"Title", revision #4, is no longer eligible for release.` |
-| Draft release | `"Title", revision #4, leaves Name and is no longer eligible for release.` |
+| eligible only | `Title, revision #4, is no longer eligible for release.` |
+| Draft release | `Title, revision #4, leaves Name and is no longer eligible for release.` |
 | Scheduled release | the Draft text, and `Name is scheduled, so it goes back to Draft and has to be scheduled again.` |
 
-The revision is the marked one, not the one on the screen. For redirects it is left out.
+`Title` and `Name` are in bold and without quotation marks. The revision is the marked one, not the one on the screen. For redirects it is left out.
 
 **Release bar** (`Card`, 1c and 1e). `layout: "strip"` is the full-width form for the page editor.
 
@@ -264,25 +270,25 @@ The revision is the marked one, not the one on the screen. For redirects it is l
 - **While Running** the bar has no actions. When the marked revision is shown, an info `Alert` says `Name is running. This revision is locked until it finishes.`, for redirects `This redirect is locked …`, also in the redirect dialog. Another revision stays editable, so it gets no alert.
 - **With `state.lock`** (1e) the first bar has no actions and no alert: its detail already names the lock. When the content is eligible or in another open release, the second bar shows that state with its own "Withdraw from release". It has no edit alert, because `editAction` is null during a lock, and it names the marked revision, which can be another one than the one on the screen. Withdrawing there removes the second bar only. The form stays locked when it shows the locked revision; another revision can be edited again. If the open release is Running at that moment, the second bar is the one of 1i, without actions.
 - After a run that returned the release to Draft, the item is still in it, and the bar shows the Draft state again.
-- When the bar shows only because publishing is blocked, and the target is not being changed, the detail is `The release will unpublish this content. Withdraw it to publish a revision.`
-- "Withdraw from release" shows with the permission and `canWithdraw`, by the same rule about rights as the menu item, always in the bar of the open link.
+- When the bar shows only because publishing is blocked, and the target is not being changed, the detail is `The release will unpublish this content. Withdraw it to publish a revision.` When the content is only eligible, no release may ever take it: `This content is marked to be unpublished. Withdraw it to publish a revision.`
+- "Withdraw from release" shows with the permission and `canWithdraw`, by the same rule about rights as the menu item, always in the bar of the open link. With `hasActions`, the bar loads the preview for this rule once when it appears with an open link and `canWithdraw`, and again when the open link is another one. The button is disabled while it loads. When loading fails, it is enabled, as in the menu.
 - With `hasActions` false the bars show only title, detail and the alert of a Running release, for the redirect dialog, whose footer has the button.
-- With an `editAction`, a warning `Alert` inside the bar says `Editing removes this revision from the release. You must mark it eligible again.` with the action "Edit revision". For `newRevision` it says `This revision was published before. Editing creates a new revision.` and calls `onNewRevision`; nothing is withdrawn.
+- With an `editAction`, a warning `Alert` inside the bar has the action "Edit revision". For a revision in a release it says `This revision is read-only while it's in a release. If you edit it, it leaves Name and has to be marked eligible again.`; for one that is only eligible `This revision is read-only while it's eligible for release. If you edit it, it has to be marked eligible again.` For `newRevision` it says `This revision was published before. Editing creates a new revision.` and calls `onNewRevision`; nothing is withdrawn.
 - The release name is a `SimpleLink` to `Routes.ContentReleases.Detail` when `canViewRelease`, else plain text (`ReleaseName`, also used by the cell).
 
 **Release cell** (1d, 1j): `Eligible for release`; for a release two lines, its name and below it `Scheduled · 9 Jan, 10:00`, `Draft` or `Running`; with `state.lock`, before the others, the name of its release and `Retry or undo in progress`, also when the content is in another open release; else `-`. Folder rows and failed loads show `-`.
 
-`BlockedByRelease` stands in for a blocked action, with the label and icon of that action. For "Publish" it is a disabled `OptionsMenuItem` or `BulkActionButton` with the reason as a tooltip and for screen readers: `Marked for release. Withdraw it first.`, or the reason of the lock while it is being changed. For "Edit" and "Delete" in a menu the reason of the lock is the second line, as in the menu items above (copy `app-headless-cms-workflows/src/Components/CmsEntriesList/PublishBlocked.tsx` and `BulkPublishBlocked.tsx`).
+`BlockedByRelease` stands in for a blocked action, with the label and icon of that action. For "Publish" it is a disabled `OptionsMenuItem` or `BulkActionButton` with the reason as a tooltip and for screen readers: `Marked for release. Withdraw it first.`, or the reason of the lock while it is being changed. For "Edit" and "Delete" in a menu the reason of the lock is the second line, as in the menu items above (copy `workflows-cms/src/admin/Components/CmsEntriesList/PublishBlocked.tsx` and `BulkPublishBlocked.tsx`).
 
 - [ ] **Step 1: Write the failing tests**
   - Texts: one exact string per row of the tables above; "a changed action in a release without Release Content does not say that the release publishes or unpublishes"; "a live revision that replaces a draft says it the other way round"
   - "a user who may mark but not publish this content sees no Withdraw", in the menu, the bar and the redirect footer
-  - Menu items: one case per row; "during a retry or undo Mark is disabled for the locked revision and for another one"; "a locked entry with its own schedule shows Locked during retry or undo", and so does one without approval, one that is invalid, and one whose preview loads or has failed; "a locked entry shows no item to a user without the right"; "during a lock, Withdraw is disabled only while the open release is Running"; "a missing approval has its reason in a list and none in the editor"; "opening one row's menu loads one preview"; "`isDisabled` disables marking only"; "the reason is part of the disabled item": label and reason in the item with the role `menuitem` and `aria-disabled`
+  - Menu items: one case per row; "during a retry or undo Mark is disabled for the locked revision and for another one"; "a locked entry with its own schedule shows Locked during retry or undo", and so does one without approval, one that is invalid, and one whose preview loads or has failed; "a locked entry shows no item to a user without the right"; "during a lock, Withdraw is disabled only while the open release is Running"; "while Running, another revision has a disabled Mark and a disabled Withdraw, both with Locked while the release runs; the marked one has only Withdraw"; "a missing approval has its reason in a list and none in the editor"; "opening one row's menu loads one preview"; "`isDisabled` disables marking only"; "the reason is part of the disabled item": label and reason in the item with the role `menuitem` and `aria-disabled`
   - `BlockedByRelease`: "keeps the label and icon of the action, is disabled and names the reason", for publish, edit and delete; "content that is only eligible is not said to be in a release"
   - Button: "while Running it is a disabled Withdraw with the reason as a tooltip"; "the disabled button can get focus and is described by its reason"; "marks, then offers Withdraw, then marks again"; "during a retry or undo it withdraws an eligible redirect, then is a disabled Mark with the tooltip Locked during retry or undo"; "an own schedule disables it with the reason as a tooltip"; "a user without the right sees nothing"
   - Mark: "confirming marks the target, shows a success toast and refreshes the state"; "a refusal shows the API's message and closes the dialog"; "cancel sends nothing"; "a busy target has no confirm button"; "a schedule created after the menu opened is refused with the API's message"; "so is a target that a retry or undo has locked since": "This content is locked until a retry or undo of its release finishes.", and the menu then shows the reason
   - Withdraw: "each state has its own text"; "resolves true only when it was withdrawn"
-  - Bar: one case per state; "a user without View releases sees the name without a link"; "a user without the permission sees no withdraw and no edit action"; "with a workflow there is no alert"; "a Running release has no actions and names the lock, also without `hasActions`"; "another revision of a Running release has no alert"; "a lock without an open link shows one bar with its release, no actions and no alert"; "on another revision that bar does not say that the revision is locked"; "**a lock and an open link show two bars**", the one of the lock first, for an eligible target, one in a Draft and one in a Scheduled release: only the second has Withdraw from release, and it names its own release and revision; "withdrawing from the second bar leaves the first one"; "the form then stays locked for the locked revision, and another revision can be edited"; "a user without the right to withdraw sees both bars without a button"; "both names are links only with View releases"; "a missing marker name leaves no gap in the sentence"; "without `hasActions` there is no withdraw button and no edit alert, for a user with every right"
+  - Bar: one case per state; "a user without View releases sees the name without a link"; "a user without the permission sees no withdraw and no edit action"; "the edit alert names the release, and does not mention a release for a revision that is only eligible"; "another revision of eligible content that will be unpublished has its own detail, which names no release"; "the bar loads one preview, its button is disabled meanwhile, and works when the preview failed"; "without `hasActions`, or without the permission, it loads none"; "with a workflow there is no alert"; "a Running release has no actions and names the lock, also without `hasActions`"; "another revision of a Running release has no alert"; "a lock without an open link shows one bar with its release, no actions and no alert"; "on another revision that bar does not say that the revision is locked"; "**a lock and an open link show two bars**", the one of the lock first, for an eligible target, one in a Draft and one in a Scheduled release: only the second has Withdraw from release, and it names its own release and revision; "withdrawing from the second bar leaves the first one"; "the form then stays locked for the locked revision, and another revision can be edited"; "a user without the right to withdraw sees both bars without a button"; "both names are links only with View releases"; "a missing marker name leaves no gap in the sentence"; "without `hasActions` there is no withdraw button and no edit alert, for a user with every right"
   - Cell: one case per state; "a lock comes before the open link in another release"; "a page of 50 cells sends one request"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement. Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the release bar, cell and marking dialogs`
@@ -301,14 +307,14 @@ The revision is the marked one, not the one on the screen. For redirects it is l
 
 | State | Text |
 | --- | --- |
-| Eligible | `Revision #4 of this entry is eligible for release. Withdraw it first to schedule the entry on its own.` |
-| Draft release | `Revision #4 of this entry is in Name. Withdraw it first to schedule the entry on its own.` |
-| Scheduled release | `Revision #4 of this entry is in Name, which publishes it on 9 Jan, 10:00. Withdraw it first to schedule the entry on its own.` |
+| Eligible | `Revision #4 of this entry is eligible for release. Withdraw it to schedule any revision on its own.` |
+| Draft release | `Revision #4 of this entry is in Name. Withdraw it from the release to schedule any revision on its own.` |
+| Scheduled release | `Revision #4 of this entry is in Name, which publishes it on Sat, 9 Jan at 10:00. Withdraw it from the release to schedule any revision on its own.` |
 | Running release | `Revision #4 of this entry is in Name, which is running.` |
 | `state.lock` is set, before all others | `This entry is being changed by a retry or undo of Name.` |
 
 - "publishes it" becomes "unpublishes it", "turns it on" or "turns it off". When the action is null, the part from "which" is left out.
-- Except for a lock, the text always names the marked revision, also when it is the one on the screen. For pages "entry" becomes "page". For redirects the text starts with `This redirect` and, where it says how to go on, ends with `to schedule it on its own`.
+- Except for a lock, the text always names the marked revision, also when it is the one on the screen. For pages "entry" becomes "page". Redirects have no revisions: the text starts with `This redirect` and, where it says how to go on, ends with `to schedule it on its own`.
 
 If the state is not loaded when the user clicks, the normal form opens and the API refuses with `ContentReleases/Target/InRelease` or `ContentReleases/Target/Locked`; `useScheduleDialog` shows that message already.
 
@@ -329,10 +335,10 @@ If the state is not loaded when the user clicks, the normal form opens and the A
 - Create `src/admin/domain/CmsEntryReleaseTarget.ts` (entry and model → `ReleaseTarget`)
 - Create `src/admin/features/boundWorkflow/useHasWorkflow.ts`
 - Create `src/admin/presentation/editor/`: `EntryReleaseBar.tsx` (decorates `ContentEntryFormContent`), `EntryReleaseFormLock.tsx` (decorates `ContentEntryForm`), `EntryReleaseMenuItems.tsx` (`InternalContentEntryEditorConfig.Actions.MenuItemAction`, name `"release"`), `EntryDeleteMenuItemGate.tsx` (decorates `InternalContentEntryEditorConfig.Actions.MenuItemAction`, name `"delete"`), `EntryFormPresenterReleaseDecorator.ts`, `RevisionsListPresenterReleaseDecorator.ts`, `EntryScheduleNotice.tsx`, `feature.ts`
-- Test: `__tests__/admin/editor/<Name>.test.tsx`; copy the harness `app-headless-cms-workflows/src/testing/renderEditorTree.tsx`
+- Test: `__tests__/admin/editor/<Name>.test.tsx`; copy the harness `workflows-cms/src/admin/testing/renderEditorTree.tsx`
 
 **Interfaces:**
-- Consumes: tasks 1–3; `ContentEntryFormPresenter`, `RevisionsListPresenter`, `ContentEntryForm`, `ContentEntryFormContent`, `IsModelPublishable` from `app-headless-cms`; `BoundWorkflowFeature` from `app-workflows`.
+- Consumes: tasks 1–3; `ContentEntryFormPresenter`, `RevisionsListPresenter`, `ContentEntryForm`, `ContentEntryFormContent`, `IsModelPublishable` from `app-headless-cms`; `BoundWorkflowFeature` from `@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js`.
 - Produces: `useHasWorkflow(namespace: string): boolean | null`. False without the `advancedPublishingWorkflow` flag, because the workflows features are not registered then; `bound` → true, `unbound` → false, `loading` and `failed` → null. Task 7 has its own copy for pages.
 
 | Part | Rule |
@@ -343,11 +349,11 @@ If the state is not loaded when the user clicks, the normal form opens and the A
 | Revisions drawer | `canPublish` of an item is false when publishing that revision is blocked |
 | Editor menu, "Trash entry" | `BlockedByRelease` in its place while `blocksDeleting`. Like the original it is not shown to a user who may not delete the entry |
 | Revisions drawer, "Delete revision" | stays enabled, because `RevisionListItem` has no way to disable it from outside. While `blocksDeleting`, `deleteRevision` of the presenter decorator shows the reason of the lock as an error toast and returns false without asking; without this the drawer would show nothing, because it ignores the API's message |
-| Form lock | a `fieldset disabled` with `inert`, as `CmsEntryReviewFormLock.tsx` |
+| Form lock | a `fieldset disabled` with `inert`, as `FormLock` in `workflows-cms/src/admin/Components/ContentEntryForm/CmsEntryFormLock.tsx` |
 | "Mark eligible for release" | disabled while the form is dirty: the stored revision is marked, not what is on the screen |
-| "Edit revision" | `withdraw`, or `RevisionsListPresenter.createRevision` and the route of the new revision, as `useCreateNewRevision.ts` in the workflows package |
+| "Edit revision" | `withdraw`, or `RevisionsListPresenter.createRevision` and the route of the new revision, as `workflows-cms/src/admin/Components/ContentEntryForm/useCreateNewRevision.ts` |
 
-- **Two locks, no shared state.** The presenter decorators of both packages only ever add a condition with `&&`, so their order does not matter. The two field sets are nested, and either one is enough. Do **not** use or copy `CmsEntryFormFieldLock` of the workflows package: it remembers which fields it disabled, and two such locks would enable each other's fields. While only a release locks the form, the reference field therefore still shows its buttons, but they are inert.
+- **Two locks, no shared state.** The presenter decorators of both packages only ever add a condition with `&&`, so their order does not matter. The two field sets are nested, and either one is enough. Do **not** use or copy `CmsEntryFormFieldLock` of `workflows-cms`: it remembers which fields it disabled, and two such locks would enable each other's fields. While only a release locks the form, the reference field therefore still shows its buttons, but they are inert.
 - Nothing is shown for a new entry before its first save, or for models without publishing.
 - Singleton models use the same editor body and presenters, so they work the same way.
 
@@ -367,14 +373,14 @@ If the state is not loaded when the user clicks, the normal form opens and the A
   - Schedule: "the schedule dialog of a marked entry shows the notice, for every revision of it"
   - "without the license the editor is unchanged": same tree with and without the extension
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
-- [ ] **Step 4: Run them**, then the existing `packages/app-headless-cms-workflows/src/presentation/CmsEntryFormPresenterReviewDecorator.test.ts` and `src/index.editor.test.tsx`. Expected: PASS.
+- [ ] **Step 4: Run them**, then the existing `packages/workflows-cms/src/admin/presentation/CmsEntryFormPresenterReviewDecorator.test.ts` and `packages/workflows-cms/src/admin/index.editor.test.tsx`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases-cms): mark, withdraw and lock entries in the editor`
 
 ### Task 5: CMS entry list
 
 **Files** (in `packages/content-releases-cms/src/admin/presentation/list/`):
 - Create `EntryListReleaseConfig.tsx` (column and row action), `EntryReleaseCell.tsx`, `EntryRowMenuItems.tsx`, `EntryPublishGate.tsx` (decorates `Browser.Entry.Action`, name `"status"`), `EntryBulkPublishGate.tsx` (decorates `Browser.BulkAction`, name `"publish"`), `EntryLockGate.tsx` (decorates `Browser.Entry.Action`, names `"edit"` and `"delete"`)
-- Test: `__tests__/admin/list/<Name>.test.tsx`; copy the setup of `app-headless-cms-workflows/src/Components/CmsEntriesList/CmsReviewPublishEntryAction.test.tsx` and `BulkPublishGate.test.tsx`
+- Test: `__tests__/admin/list/<Name>.test.tsx`; copy the setup of `workflows-cms/src/admin/Components/CmsEntriesList/CmsReviewPublishEntryAction.test.tsx` and `BulkPublishGate.test.tsx`
 
 **Interfaces:** Consumes: `ReleaseCell`, `ReleaseMenuItems`, `BlockedByRelease`, `useTargetRelease`.
 
@@ -383,13 +389,13 @@ If the state is not loaded when the user clicks, the normal form opens and the A
 - **While Running** (1j), and during a retry or undo: "Edit" is disabled when the row shows the marked or locked revision (`blocksEditing`), "Delete" for every revision (`blocksDeleting`), and, only while Running, "Withdraw from release" (task 2). `BlockedByRelease` keeps the label of the action, which is "Trash" for entries and pages. A user without the right still sees no item. The reasons are those of `BlockedActionText`. The title of the row still opens the read-only editor.
 - Bulk "Delete" is not gated: the API refuses the locked entries, and the report of the bulk action shows its message per entry.
 - Bulk "Publish": disabled when a selected row is blocked. The gate asks for the states of the selected rows, so it also works when the column is hidden. With "select all", entries that are not loaded cannot be checked; see "Known limits".
-- The gates of the workflows package wrap the same actions. Both return the element they were given when they have nothing to block, so the order does not matter.
+- The gates of `workflows-cms` wrap the same actions. Both return the element they were given when they have nothing to block, so the order does not matter.
 
 - [ ] **Step 1: Write the failing tests**
   - "shows the release state per row, with one request for 50 rows"; "folder rows show `-`"; "loading more rows asks only for the new ones"
   - Row menu: "marks a draft"; "offers Withdraw for a marked entry"; "offers both when the latest revision is not the marked one"
   - Publish: "is disabled with a reason for the marked revision"; "is available for a newer draft when the marked revision will be published"; "is disabled for every revision when the entry will be unpublished"; "Unpublish is not affected"
-  - Running: "Edit is disabled with This revision is locked, Delete and Withdraw with Locked while the release runs, for the marked revision"; "Edit works for another revision, Delete does not"; "a user who may not edit or delete sees no disabled item"; "during a retry or undo Edit, Delete and Publish are disabled with Locked during retry or undo, and so is Mark eligible, for an entry in no open release; an eligible one can be withdrawn"; "in Draft and Scheduled Edit and Delete are not affected"
+  - Running: "Edit is disabled with This revision is locked, Delete and Withdraw with Locked while the release runs, for the marked revision"; "Edit works for another revision; Delete, Withdraw and Mark do not"; "a user who may not edit or delete sees no disabled item"; "during a retry or undo Edit, Delete and Publish are disabled with Locked during retry or undo, and so is Mark eligible, for an entry in no open release; an eligible one can be withdrawn"; "in Draft and Scheduled Edit and Delete are not affected"
   - Bulk: "the report names the entry that is locked while its release runs, and the others are trashed"; "one blocked entry in the selection disables Publish"; "a selection without one does not"; "Unpublish, Move and Delete are not affected"
   - "with the workflows gate as well, Publish is offered only when both allow it", in both orders
   - "the column is missing for a model without publishing and without the license"
@@ -404,8 +410,8 @@ If the state is not loaded when the user clicks, the normal form opens and the A
 **Files:**
 - Modify `packages/app-website-builder/src/editorSdk/Editor.ts`
 - Modify `packages/app-website-builder/src/BaseEditor/defaultConfig/Content/Preview/KeyboardShortcuts.tsx`
-- Modify `packages/app-website-builder-workflows/src/Components/PageEditor/PageReadOnlySync.tsx`
-- Test: `packages/app-website-builder/src/editorSdk/Editor.readOnly.test.ts`, `KeyboardShortcuts.test.tsx` next to the component; extend `packages/app-website-builder-workflows/src/Components/PageEditor/PageEditorLayout.test.tsx`
+- Modify `packages/workflows-wb/src/admin/Components/PageEditor/PageReadOnlySync.tsx`
+- Test: `packages/app-website-builder/src/editorSdk/Editor.readOnly.test.ts`, `KeyboardShortcuts.test.tsx` next to the component; extend `packages/workflows-wb/src/admin/Components/PageEditor/PageEditorLayout.test.tsx`
 
 **Interfaces:** Produces, on `Editor`:
 
@@ -426,17 +432,17 @@ Today `PageReadOnlySync` writes `state.isReadOnly` from the options and the revi
   - "a review that allows editing does not remove another lock": `setReadOnly("contentReleases", true)`, then the review changes to one that allows editing → still read-only
   - The existing table of `PageEditorLayout.test.tsx` stays unchanged and passes
 - [ ] **Step 2: Run them.** Expected: the new ones FAIL. **Step 3: Implement.**
-- [ ] **Step 4: Run them**, then `PageEditorAutoSave.test.tsx`, `publishMatrix.test.tsx` and `src/editorGlue.wiring.test.tsx` of `app-website-builder-workflows`. Expected: PASS.
+- [ ] **Step 4: Run them**, then `PageEditorAutoSave.test.tsx` and `publishMatrix.test.tsx` next to `PageReadOnlySync.tsx`, and `packages/workflows-wb/src/admin/editorGlue.wiring.test.tsx`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(app-website-builder): compose the read-only state of the page editor from several sources`
 
 ### Task 7: Page editor and page list
 
 **Files** (in `packages/content-releases-wb`):
 - Modify `src/ContentReleasesWb.tsx`, `package.json`, `vitest.config.ts` (svg alias); create `src/admin/Extension.tsx`
-- Create `src/admin/domain/WbPageReleaseTarget.ts`, `src/admin/features/boundWorkflow/useHasWorkflow.ts` (namespace `wb.page`, as in `app-website-builder-workflows/src/constants.ts`; the constant of the same name in `app-website-builder` is `wb:page`, the folder type)
+- Create `src/admin/domain/WbPageReleaseTarget.ts`, `src/admin/features/boundWorkflow/useHasWorkflow.ts` (namespace `wb.page`, the value of `workflows-wb/src/shared/WB_PAGE_NAMESPACE.ts`; not `WB_PAGE_APP` of `app-website-builder/src/constants.ts`, which is `wb:page`, the folder type)
 - Create `src/admin/presentation/pageEditor/`: `PageReleaseBar.tsx` (decorates `Ui.TopBar.Layout`), `PageReleaseReadOnlySync.tsx` (decorates `Ui.Layout`), `PageReleaseMenuItems.tsx` (`Ui.TopBar.DropdownAction`, name `"release"`), `PagePublishGate.tsx` (decorates `Ui.TopBar.Action`), `RevisionListPresenterReleaseDecorator.ts`, `PageScheduleNotice.tsx`
 - Create `src/admin/presentation/pageList/`: the same parts as task 5, for `PageListConfig`: column `release`, row action `"release"`, gates for `"changeStatus"`, `"edit"`, `"delete"` and the bulk action `"publishPages"`
-- Test: `__tests__/admin/pageEditor/<Name>.test.tsx`, `__tests__/admin/pageList/<Name>.test.tsx`; copy `app-website-builder-workflows/src/testing/WbEditorHarness.tsx` and `createPageEditor.ts`
+- Test: `__tests__/admin/pageEditor/<Name>.test.tsx`, `__tests__/admin/pageList/<Name>.test.tsx`; copy `workflows-wb/src/admin/testing/WbEditorHarness.tsx` and `createPageEditor.ts`
 
 **Interfaces:** Consumes: `Editor.setReadOnly` (task 6), tasks 1–3, `useCreatePageRevisionFrom`.
 
@@ -460,7 +466,7 @@ Today `PageReadOnlySync` writes `state.isReadOnly` from the options and the revi
   - "during an undo a page in another Draft release shows both bars; after withdrawing, the locked revision stays read-only and another one can be edited"
   - "without the license the editor and the list are unchanged"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
-- [ ] **Step 4: Run them**, then `packages/app-website-builder-workflows/src/pageListGlue.wiring.test.tsx` and `src/editorGlue.wiring.test.tsx`. Expected: PASS.
+- [ ] **Step 4: Run them**, then `packages/workflows-wb/src/admin/pageListGlue.wiring.test.tsx` and `packages/workflows-wb/src/admin/editorGlue.wiring.test.tsx`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases-wb): mark, withdraw and lock pages`
 
 ### Task 8: Redirects
@@ -514,4 +520,4 @@ export const EditRedirectDialogFooterStart = makeDecoratable("EditRedirectDialog
 - [ ] Screens 1a–1j and 5e work for entries, pages and redirects, as in D115 and D118–D122.
 - [ ] No combination of review lock and release lock makes a locked form editable (tasks 4, 6, 7).
 - [ ] Without the license, the three editors, the three lists and the schedule dialog render as before.
-- [ ] `yarn check -p` passes for `content-releases`, `content-releases-cms`, `content-releases-wb`, `app-website-builder`, `app-website-builder-workflows` and `app-scheduler`.
+- [ ] `yarn check -p` passes for `content-releases`, `content-releases-cms`, `content-releases-wb`, `app-website-builder`, `workflows-wb` and `app-scheduler`.

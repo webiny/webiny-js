@@ -8,7 +8,7 @@
 
 **Tech Stack:** `e2e` / `@e2e-dev/web` (TesterArmy) in `e2e/`, GitHub Actions through `github-actions-wac`, vitest, `tsx` scripts, MDX in `docs.webiny.com`.
 
-**Spec:** [spec.md](../spec.md), all sections, as a whole. Decisions D90–D123 where the documentation must state them. Master plan: [plan.md](../plan.md), "Risks" and "Order of work". Names: [contracts.md](./contracts.md).
+**Spec:** [spec.md](../spec.md), all sections, as a whole. Decisions D90–D126 where the documentation must state them. Master plan: [plan.md](../plan.md), "Risks" and "Order of work". Names: [contracts.md](./contracts.md).
 
 ## Global Constraints
 
@@ -24,7 +24,7 @@
 
 1. The license server sends `contentReleases` for the project in the CI secret `E2E_WEBINY_PROJECT_ID` (task 1), and for one AWS test project (task 5).
 2. Somebody with an AWS account deploys three licensed projects: DynamoDB only and DynamoDB with OpenSearch (tasks 5 and 6), and Postgres (task 6 only).
-3. The provisional texts of phases 8 and 9 (those that are not in the design, see spec.md, "Design status") are confirmed before the user guide is written (task 7).
+3. The texts of phases 8 and 9 that are not on the canvas (section "Provisional texts" in both plans) are confirmed by the owner, all at once, before the user guide is written (task 7).
 
 ## Review Focus
 
@@ -138,7 +138,8 @@ Entries are marked and releases created through the API; the run time is set the
   - "a run, an undo, a check and a clone never list link records": 0 calls of the CMS list use case, with 300 finished links of other releases present
   - "the cost per item is constant": reads and writes for 100 and for 200 items; the difference per item is the same as for the first 100, plus at most one page read per 200 items (`CHECK_PASS_SIZE`)
   - "a check calls each handler once per 200 items"
-  - "the largest run history fits a DynamoDB record": 10 runs of 5 steps, each run with 100 failed items, and a failure report with 100 items. Every error message is a normal sentence, like "Cannot publish entry <id>: the field <name> references <id>, which does not exist.", with its own ids, repeated with other ids up to 500 characters. Four steps of the last run have states of 10,000 bytes: a JSON list of ids. The stored record, after the JSON fields were compressed, is smaller than 400 KB. Do not use random characters: they hardly compress and exceed the limit (about 564 KB in the review; random words gave about 163 KB), and no real message looks like that. If the test fails, stop and report: the limits in contracts.md ("Step states and the 400 KB limit") must become smaller
+  - "a preview calls each handler once and never lists link records": `getUndoPreview` and `getRetryPreview` of a release with 200 items of all three types
+  - "the largest run history fits a DynamoDB record": 10 runs of 5 steps, each run with 100 failed items, and a failure report with 100 items. Every error message is a normal sentence, like "Cannot publish entry <id>: the field <name> references <id>, which does not exist.", with its own ids, repeated with other ids up to 500 characters. Four steps of the last run have states of 10,000 bytes: a JSON list of ids. The stored record, after the JSON fields were compressed, is smaller than 400 KB. Do not use random characters: they hardly compress and exceed the limit (about 564 KB in the review; random words gave about 163 KB), and no real message looks like that. Two more records must fit in the same way: the undo of that run with four step undo states of 10,000 bytes, which are kept next to the step states; and a release that adds 10,000 items of which all are skipped, so that `operationReport.skipped` and `activeOperation.input.linkIds` are at their largest. If the test fails, stop and report: the limits in contracts.md ("Step states and the 400 KB limit") must become smaller
 - [ ] **Step 2: Run them** with `yarn test`. Expected: PASS; a failure is a bug in phases 2 to 4.
 - [ ] **Step 2b: Date-like texts.** Create `__tests__/api/releases/dateLikeNames.test.ts` and run it with `yarn test:os`: in an empty index, create a release "2026-12-24", then "Spring launch" → `listReleases` returns both, and the name search finds each. The same for link records with these two titles in the eligible list. The index must be the one OpenSearch creates by itself, as in production; if the test setup creates it from a configuration, delete it first
   - Why: `date_detection` is set nowhere, so the first text that looks like a date can map the field as a date. OpenSearch then rejects "Spring launch", and one rejected record makes the whole sync throw (`api-sync-to-opensearch`, `ExecuteSync.ts`)
@@ -170,6 +171,8 @@ The script gets the API URL and an API key with full access from the environment
 | `listReleaseItems` with counts, 1,000 items | 3 s | | |
 | `getRelease`, polled every 3 seconds | 1 s | | |
 | `getTargetsReleaseState`, 50 targets | 1 s | | |
+| `getUndoPreview`, 1,000 items; once with 10,000 | 3 s; under 30 s | | |
+| `getRetryPreview`, 10 failed items in a release of 1,000 items | 3 s | | |
 | Add 1,000 items; clone | 5 min each | | |
 | Check, 1,000 items | 2 min | | |
 | Run, 1,000 items; undo | 15 min each | | |
@@ -182,7 +185,7 @@ The 3 seconds come from phase 2. The other limits are proposals of this plan: a 
 
 - [ ] **Step 1: Write the script** and run it against a local project with 20 entries. Expected: the table is printed, and the content ends as it began.
 - [ ] **Step 2: Run it** on both AWS projects. Marking through an API key identity was not verified; if it is refused, use a user's token and renew it.
-- [ ] **Step 3: Run once with 10,000 items** on the DynamoDB project. From the time per item and per page of links, confirm or correct the 30 seconds per call of phase 4.
+- [ ] **Step 3: Run once with 10,000 items** on the DynamoDB project, then open the undo preview once. From the time per item and per page of links, confirm or correct the 30 seconds per call of phase 4.
 - [ ] **Step 4: Fill in the table**, with date, commit and region.
 - [ ] **Step 5: Commit** `chore(content-releases): add the load script and its results`
 
@@ -193,6 +196,7 @@ The 3 seconds come from phase 2. The other limits are proposals of this plan: a 
 | Items of one release, DynamoDB only | Read them by id from the item index, as the check does, and filter and count in memory. The cost then follows the size of the release, not of the model |
 | Eligible list, DynamoDB only | The same with a new `KeyValueStore` collection of eligible link ids, kept like the item index. Or accept it and document a size from which OpenSearch is recommended; the docs already recommend it for larger projects ("Database Setups") |
 | Release list, DynamoDB only | Move the run history out of the release record, since every list loads it |
+| Undo or retry preview | Return the first 100 changed items without the exact count, or compute the preview in a background task |
 | Any list with OpenSearch | Look at the query first; nothing in the design loads all records there |
 | Run or undo | Find the slowest call per item and fix that. Items are not run in parallel: order and recovery depend on one at a time |
 
@@ -210,8 +214,8 @@ Every point that a plan or a review could not verify. "Test" is automatic, "AWS"
 | V4 | Trash and restore on SQL and OpenSearch (review of 6 and 8) | The trash tests of phase 6, task 4, on all four presets | Test |
 | V5 | About 10 history events per iteration, 2 per wait (phase 4) | Task 5 counts them | AWS |
 | V6 | Time per item and per page of links (phase 4; reviews) | Task 5 | AWS |
-| V7 | A task killed on AWS is resumed after about 20 minutes (phase 4) | A temporary step that remembers in `KeyValueStore` that it ran, then calls `process.exit(1)` once. The release must finish without help, with attempt 2 | AWS |
-| V8 | Lambda repeats a failed asynchronous call (phase 5) | Temporarily let the run job throw on its first call; the release still runs | AWS |
+| V7 | A task killed on AWS is resumed after about 20 minutes (phase 4) | A temporary step that remembers in `KeyValueStore` that it ran, then calls `process.exit(1)` once. The release must finish without help, with attempt 2. Once more during an undo: the content stays locked until the undo continues (D120), and the undo finishes | AWS |
+| V8 | Lambda repeats a failed asynchronous call (phase 5) | Temporarily let the run job throw on its first call; the release still runs. Then let it throw on every call: after 10 attempts, about 15 minutes, the release is a Draft with its failure report, and the recipients got one mail (D126) | AWS |
 | V9 | A schedule is moved at the moment EventBridge fires it (review of 4 and 5) | Change the run time within the last 5 seconds, 10 times. Each time the release either ran once or is a Draft, never Scheduled in the past | AWS |
 | V10 | The early-check mail is sent twice when the platform repeats the task (review of 7 and 9) | Count the mails during V7 and V8. A duplicate is written down as a known limit | AWS |
 | V11 | A slow mail server delays saving an entry that is in a release; no timeout was found (review of 7 and 9) | An SMTP host that accepts and never answers; edit an entry in a release. If saving takes over 5 seconds, sending must move out of the request: report it | Person |
@@ -245,7 +249,7 @@ If V1 or the test of task 4, step 2b, shows a mapping that breaks a filter, a so
 | Glossary | The terms of spec section 1, the statuses of section 8, "a release is not a transaction" |
 | Mark content | Who can mark, why the action can be disabled and the reason it shows, own schedules, what an edit does, that content can be neither edited nor deleted while its release runs, or while a retry or undo of its release changes it, that during both no revision of it can be marked, that during a retry or undo it can still be withdrawn from another release, withdrawing, redirects as on/off |
 | Create and run | Items, steps, check results and what blocks, that nothing runs when the final check fails, schedule and early check, why a release was not scheduled, what returns a Scheduled release to Draft, "If items fail", the global settings with the default steps and that an empty "Notify" means the creator of the release, while an empty list on an existing release notifies nobody, the three permissions and that a license is needed |
-| Retry and undo | Both ways to retry and that there is no choice when the step that failed or stopped is the first one, the undo window, that undo and retry can overwrite later changes, what the dialogs show about them and when user and time are missing, which content is locked meanwhile (from a moment after the click; after a crash for 30 minutes or longer), "Retry undo" and dismissing its failures; the failure report of a Draft, how long it stays, and that dismissing it removes it for everyone |
+| Retry and undo | Both ways to retry and that there is no choice when the step that failed or stopped is the first one, the undo window, that undo and retry can overwrite later changes, what the dialogs show about them and when user and time are missing, which content is locked meanwhile (from a moment after the click; after a crash for 30 minutes or longer), "Retry undo" and dismissing its failures; the failure report of a Draft, that a scheduled run which could not be started because of system errors ends there too and can be scheduled again or run by hand, how long the report stays, and that dismissing it removes it for everyone |
 | Limits, at the end of the page they belong to | References are not checked; content in the trash is not restored; bulk "select all" can publish marked entries; a page experiment is not handled |
 | Release steps | The guide below |
 

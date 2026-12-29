@@ -93,9 +93,9 @@ There is no other storage implementation: `api-core-sql` serves SQLite, Postgres
   - "get and getMany return the same values with `consistent: true`", on DynamoDB and SQL, for a present, a missing and an expired key
   - "asks DynamoDB for a consistent read only when told to", in the new file `packages/api-core-ddb/__tests__/keyValueStore/consistentRead.test.ts`: spy on the document client's `send`; `get` and `getMany` with the option send `ConsistentRead: true`, without it they do not. The local emulator never returns stale data, so the request itself is asserted
   - "does not read another scope" for the global store; for `KeyValueStore`: a key of another tenant is absent
-- [ ] **Step 2: Run** `yarn test packages/api-core/__tests__/keyValueStore/keyValueStore.test.ts` and `yarn test:sql` with the same file. Expected: FAIL. (Both presets were checked while planning: 60 tests run and none are skipped.)
+- [ ] **Step 2: Run** `yarn test packages/api-core/__tests__/keyValueStore/keyValueStore.test.ts` and `yarn test:sql` with the same file, and `yarn test packages/api-core-ddb/__tests__/keyValueStore/consistentRead.test.ts`. Expected: FAIL. (Both presets were checked for the first file while planning: 60 tests run and none are skipped.)
 - [ ] **Step 3: Implement.** Duplicates are removed in `KeyValueStoreRepository`. DynamoDB: batch read of `createKeys({ scopedKey })`, consistent when asked. SQL: `whereIn("scopedKey", …)` in chunks of 500, because SQLite limits bound parameters. Neither deletes expired rows.
-- [ ] **Step 4: Run both commands again**, plus the four files with in-memory stores. Expected: PASS.
+- [ ] **Step 4: Run all three commands again**, plus the four files with in-memory stores. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(api-core): add getMany and consistent reads to the key-value store`
 
 ### Task 3: Package skeleton and registration
@@ -105,7 +105,7 @@ There is no other storage implementation: `api-core-sql` serves SQLite, Postgres
 - Modify `packages/project-template-base/src/DefaultExtensions.tsx` (`<ContentReleases />` after `<NotificationsIntegrations />`) and `package.json` there. `node scripts/generateTsConfigsInPackages.js` updates its tsconfig files.
 - Test: `packages/content-releases/__tests__/project/contentReleasesExtension.test.tsx`, copied from `activity-log/__tests__/project/activityLogExtension.test.tsx`
 
-Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `feature`, `project-extensions`, `utils`, `react`. Dev: `api-core-testing`, `api-headless-cms-testing`, `build-tools`, `di`, `project`, `wcp`, `typescript`, `vitest`. Later phases add their own; `yarn adio` fails on unused ones.
+Dependencies in this task: `@webiny/feature`, `@webiny/project-extensions`, `react`. Each later task adds what it first imports: task 5 `@webiny/api-headless-cms` and `@webiny/utils`, task 6 `@webiny/api-core`, task 7 `@webiny/api-graphql`. Dev: `api-core-testing`, `api-headless-cms-testing`, `build-tools`, `di`, `project`, `wcp`, `typescript`, `vitest`. Later phases do the same; `yarn adio` fails on unused dependencies.
 
 **Interfaces:**
 - Produces: `ContentReleases` component with one `<Api.Extension>`; the shared types and constants of contracts.md.
@@ -138,13 +138,14 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
     - "removeFromRelease returns it to eligible": `releaseId`, `check`, `run`, `runOutcome` and `undoOutcome` null, `isReplaced` false (start from a stored link that has them all)
     - "runOrder puts entries before pages before redirects, and publishes before unpublishes": the six values are 0, 1, 2, 3, 4, 5
     - "survives toDto and fromStored unchanged"
-  - `ItemCheck`: worst severity wins (error over warning over info); no findings → `"ok"`
+  - `ItemCheck`: worst severity wins (error over warning over info); no findings → `"ok"`; "survives toDto and fromStored unchanged"
   - `ReadinessCheck`
     - "is not checked when the token differs", "… when no token is stored", "… when the check has not completed", "… when it is empty"
     - "fails with an error, passes with warnings only"; "fails with an unavailable step and no item errors"; "passes without items when it is not empty by the release's rule"
     - "`empty` keeps the unavailable steps": `empty(token, ["buildFrontend"], now)` → `"failed"` when "Release Content" is not in the list, `"notChecked"` when it is
     - "withItemChange moves one item": counts `{ errors: 1, warnings: 0 }`, previous `error` → next `ok` gives `errors: 0`; previous null adds; next null removes; the new token is stored
     - "is in progress only for the current token, and only until 15 minutes after its last progress"; "withProgress extends it"; "a stopped check is not checked and not in progress"
+    - "survives toDto and fromStored unchanged", for a started, a completed and a stopped check; `checkedOn` is set only for the completed one
   - `ContentRelease`
     - "create trims the name and rejects an empty one": `"   "` → `ContentReleases/Release/ValidationError`
     - "keeps the steps in the order it was given"; "rejects an empty list and a repeated step": `ContentReleases/Release/ValidationError`. Whether a step is registered is not the entity's business (phase 3)
@@ -160,6 +161,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
     - "a value that did not change has no effect": the same run time, and the same steps in the same order → both flags false
     - "withItemsChanged returns a Scheduled release to Draft and keeps the run time"
     - "allows one operation at a time": second `startOperation` → `ContentReleases/Release/Busy`; `isBusy(sameId)` is false; `finishOperation` with another id changes nothing
+    - "survives toDto and fromStored unchanged", with a check, an active operation and an operation report
   - `ReleaseSettings`
     - "defaults": 360, 30, `[]`, `"keep"`, `["releaseContent"]`
     - "accepts null, 60, 360, 1440 and 10080 minutes as the window, and rejects every other value, such as 0 and 120"; "rejects an unknown early check and 101 recipients"; "rejects an empty step list and a repeated step"
@@ -176,10 +178,10 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
 - Create `src/api/domain/ContentReleaseModel.ts`, `ReleaseLinkModel.ts`, `ReleaseSettingsModel.ts` (copy `activity-log/src/api/domain/ActivityRecordModel.ts`)
 - Create `src/api/features/storage/ContentReleaseRepository/` and `ReleaseLinkRepository/`: `abstractions.ts`, the class, its entry mapper, `feature.ts`, `index.ts`
 - Modify `src/api/Extension.ts`
-- Create `__tests__/api/__helpers/context.ts` (copy `api-workflows/__tests__/__helpers/handler.ts`: `createCmsTestHandler` with `setup: container => Extension.register(container)` and `testProjectLicense: createTestWcpLicense({ contentReleases: licensed ?? true })`) and `__tests__/api/__helpers/links.ts` (builders for a target description, link and release)
+- Create `__tests__/api/__helpers/context.ts` (copy `workflows/__tests__/api/__helpers/handler.ts`, without its workflows stand-ins: `createCmsTestHandler` with `setup: container => Extension.register(container)` and `testProjectLicense: createTestWcpLicense({ contentReleases: licensed ?? true })`) and `__tests__/api/__helpers/links.ts` (builders for a target description, link and release)
 - Test: `__tests__/api/storage/ContentReleaseRepository.test.ts`, `ReleaseLinkRepository.test.ts`
 
-Copy from `api-workflows/src/features/review/shared/ReviewRepository.ts` (`get`, `getMany`, `create`, `update`) and `ReviewEntryMapper` for the mapper. The model provider of that package is not needed: the repository calls `GetModelUseCase` itself, as activity-log does.
+Copy from `workflows/src/api/features/review/shared/ReviewRepository.ts` (`get`, `getMany`, `create`, `update`) and `ReviewEntryMapper` for the mapper. The model provider of that package is not needed: the repository calls `GetModelUseCase` itself, as activity-log does.
 
 **Interfaces:**
 - Produces: `IContentReleaseRepository` and `IReleaseLinkRepository` without the methods marked phase 2 or 3.
@@ -248,11 +250,11 @@ Copy the conditional writes from `background-tasks-standalone/src/claim/KeyValue
 
 **Files:**
 - Create `src/api/domain/permissionsSchema.ts`, `src/api/domain/ReleaseAccess.ts`, `src/api/features/permissions/{abstractions,feature,index}.ts` (copy the same files of activity-log)
-- Create `src/api/features/storage/ReleaseSettingsRepository/` (copy `api-workflows/src/features/settings/shared/WorkflowSettingsRepository.ts` and its mapper)
+- Create `src/api/features/storage/ReleaseSettingsRepository/` (copy `workflows/src/api/features/settings/shared/WorkflowSettingsRepository.ts` and its mapper)
 - Create `src/api/features/settings/GetReleaseSettings/`, `UpdateReleaseSettings/`
 - Create `src/api/graphql/ContentReleasesSchema.ts`, `ReleaseSettingsToGraphQLMapper.ts`
-- Modify `src/api/Extension.ts`: `container.register(ContentReleasesSchema)` only when `container.resolve(FeatureFlags).get().isEnabled("contentReleases")` (the check in `api-workflows/src/WorkflowsFeature.ts`)
-- Test: `__tests__/api/domain/ReleaseAccess.test.ts`, `__tests__/api/settings/settings.test.ts`, `__tests__/api/graphql/license.test.ts` (copy `api-workflows/__tests__/graphql/workflowsSchemaLicense.test.ts`), `__tests__/api/graphql/settings.test.ts`
+- Modify `src/api/Extension.ts`: `container.register(ContentReleasesSchema)` only when `container.resolve(FeatureFlags).get().isEnabled("contentReleases")` (the check in `workflows/src/api/WorkflowsFeature.ts`)
+- Test: `__tests__/api/domain/ReleaseAccess.test.ts`, `__tests__/api/settings/settings.test.ts`, `__tests__/api/graphql/license.test.ts` (copy `workflows/__tests__/api/graphql/workflowsSchemaLicense.test.ts`), `__tests__/api/graphql/settings.test.ts`
 
 **Interfaces:**
 - Consumes: `ReleaseSettings` (task 4).

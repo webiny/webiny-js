@@ -193,3 +193,4 @@ Decisions made after an independent review of spec.md against the code.
 - D125 (last answers of the designer, 2026-12-29, passed on by the owner):
   - A failed step has a red error icon and no check mark, with the words in its label: "Clear cache (failed)", "Release Content (3 failed)". This applies whether the release continued, stopped or was reverted, to a failed step undo, and to "Release Content" with failed items. The steps are also shown on finished releases with a failure (4b, 4i, 4j).
   - "Mark eligible for release" is disabled during a run, with "Locked while the release runs".
+- D126: When a scheduled release cannot be started because of repeated system errors, and the system gives up (10 attempts, about 15 minutes), the release returns to Draft with a failure report, and the recipients are notified, as after a missing license. If even this cannot be saved, it is only logged.

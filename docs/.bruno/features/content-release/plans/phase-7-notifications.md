@@ -8,7 +8,7 @@
 
 **Tech Stack:** `@webiny/notifications`, `@webiny/notifications-integrations`, `SendMailUseCase` from `@webiny/api-mailer`, `ListUsersUseCase` and `PublicUrls` from `@webiny/api-core`.
 
-**Spec:** [spec.md](../spec.md) section 9, section 6 (who is notified on failures), section 3 ("Remove eligibility"), section 12 (times). Decisions D30, D31, D39, D44, D63, D72, D73, D92, D98, D108, D122. Design screens 7a and 7b; where they differ, the spec applies. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
+**Spec:** [spec.md](../spec.md) section 9, section 6 (who is notified on failures), section 3 ("Remove eligibility"), section 12 (times). Decisions D30, D31, D39, D44, D63, D72, D73, D92, D98, D108, D122, D126. Design screens 7a and 7b; where they differ, the spec applies. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
 
 ## Global Constraints
 
@@ -39,7 +39,14 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 
 ## Why the workflows mail transport is not reused
 
-D30 asks to reuse it; D112 decides for the general mail service instead, so that release emails do not depend on the workflows license. `MailNotificationTransport` is registered only with the workflows license (`api-workflows/src/WorkflowsFeature.ts:86`), and its layout has fixed workflow rows ("Step", "Requested by"; `renderNotificationMail.ts`). This phase uses the same mailer, `SendMailUseCase`, copies its sending rules, and imports the helpers `escapeHtml`, `toSingleLine` and `getErrorLogFields` and the constant `MAIL_BCC_CHUNK_SIZE` (50) from `@webiny/api-workflows`, which is already a dependency.
+D30 asks to reuse it; D112 decides for the general mail service instead, so that release emails do not depend on the workflows license. `MailNotificationTransport` is registered only with the workflows license (`workflows/src/api/WorkflowsFeature.ts`), and its layout has fixed workflow rows ("Step", "Requested by"; `NotificationMail.ts`). This phase uses the same mailer, `SendMailUseCase`, copies its sending rules, and imports from `@webiny/workflows`, which is already a dependency:
+
+- `NotificationMail.escapeHtml` (`api/features/notifications/NotificationTransport/NotificationMail.js`)
+- `NotificationMessages.toSingleLine` (`api/domain/notifications/NotificationMessages.js`)
+- `ErrorLogFields.from` (`api/features/notifications/shared/ErrorLogFields.js`)
+- `MAIL_BCC_CHUNK_SIZE`, 50 (`api/features/notifications/shared/constants.js`)
+
+The first three are static methods and the last one a constant, so they work without the workflows license, when nothing of that package is registered.
 
 ---
 
@@ -52,7 +59,7 @@ D30 asks to reuse it; D112 decides for the general mail service instead, so that
 - Modify `src/api/features/CreateNotification/abstractions.ts`, `CreateNotificationUseCase.ts`
 - Modify `src/api/features/UpdateNotification/UpdateNotificationRepository.ts`: it lists every field, so a new one is lost on "mark as read" unless it is added
 - Modify `src/api/graphql/notifications.ts`: `NotificationTypeValue`, `NotificationLink.path`, `Notification.relevantOn`
-- Modify `vitest.config.ts` and `package.json` (devDependencies), create `ci.config.json`: storage presets as in `packages/activity-log`, without the svg alias
+- Modify `vitest.config.ts` and `package.json` (devDependencies), create `ci.config.json`: the test setup of `packages/activity-log` without the svg alias, and the four storage presets of contracts.md, "Tests", as in `packages/workflows/ci.config.json`
 - Test: `__tests__/api/releaseNotifications.test.ts`
 
 **Interfaces:**
@@ -118,6 +125,7 @@ interface CheckErrorItem { title: string; message: string }
 | Run, `reverted`, before the two rows above: no item was put back (`undo.counts.restored` is 0) and `unresolvedUndoCount` is 0 | R was reverted | No content was changed. (Draft: also "The release is a draft again.") |
 | Run, `reverted`, `unresolvedUndoCount` 2 | R was reverted | 2 items or steps could not be restored. |
 | Run, `license` | R did not run | There is no valid Content Releases license. The release is a draft again. |
+| Run, `notStarted` (D126) | R did not run | It could not be started because of a system error. The release is a draft again. |
 | Item withdrawn | Withdrawn from R | I, by A |
 | Item withdrawn, `automatic` | Withdrawn from R | I was edited by A and is no longer part of the release. |
 | Revision replaced | Revision replaced: R | I, #6 → #7 |
@@ -135,6 +143,7 @@ If a replacement changes the action and the release has "Release Content", the s
 | `stepStopped` | Release stopped, failure | "Build frontend" failed and stopped R. | Partially released: as the snippet, then the retry sentence of the row above. Draft: The release stopped before it changed any content and is a draft again. What earlier steps did stays in place. | the step with its error |
 | `reverted` | Release reverted, failure | R failed and was reverted. | The snippet. With unresolved ones, also: Open the release to retry the undo. | failed items, else the step that decided it; then each step whose undo failed |
 | `license` | Release did not run, failure | R did not run because there is no valid Content Releases license. | Nothing ran. The release is a draft again. Renew the license, then schedule it again. | – |
+| `notStarted` | Release did not run, failure | R did not run because of a system error. | Nothing ran. The release is a draft again. Schedule it again or run it. | – |
 | Item withdrawn | Item withdrawn, info | A withdrew I from R. For `automatic` the snippet | The release is a draft now and does not run on its own. Check it, then schedule it or run it. | – |
 | Revision replaced | Revision replaced, info | A replaced #6 of I with #7 in R. Same or no revision number: A marked I again in R. | same as above | – |
 | Eligibility removed | Removed from eligible content, info | the snippet | It cannot be added to a release. To release it later, mark it as eligible again. | – |
@@ -144,7 +153,8 @@ If a replacement changes the action and the release has "Release Content", the s
 - An unavailable step is listed first, as `Step "buildFrontend" is no longer available`, and counts as one error in "2 errors".
 - "The release is a draft now" is always true for a withdrawal and a replacement: both return a Scheduled release to Draft. The event does not say whether it was scheduled.
 - The undo of a reverted run is `run.undo`, or for a retry the `undo` of the release.
-- For the run, the data come from `run`: the step with `status` `"failed"` and `decision` `"stop"` or `"revert"`, and `content.failedItems`.
+- `run` is null for `license` and `notStarted`. These two texts use only the release, and never the error itself.
+- For the other reasons, the data come from `run`: the step with `status` `"failed"` and `decision` `"stop"` or `"revert"`, and `content.failedItems`.
 
 - [ ] **Step 1: Write the failing tests**
   - "formats UTC, whatever the server's time zone": `"2026-12-03T15:00:00.000Z"` → `"3 Dec 2026, 15:00 UTC"`, `"2026-12-03T00:05:00.000Z"` → `"3 Dec 2026, 00:05 UTC"`, also with `TZ=America/New_York`
@@ -157,7 +167,7 @@ If a replacement changes the action and the release has "Release Content", the s
   - "a run in which every item failed says nothing about other changes in the email"
   - "no snippet and no title contains a time": over all rows
   - `relevantOn`: early check → `runAt`; `failedItems` and `stepStopped` on a partially released release → `undoDeadline`, or null when `canRetry(now)` is false; every other row → null
-  - "lists 10 of 12 failed items and 2 more"; "one error, one item in the singular"; "an unavailable step without item errors is 1 error"
+  - "lists 10 of 12 failed items and 2 more"; "a run that did not start, for both reasons, has no `undefined` in any field and no code or message of the error"; "one error, one item in the singular"; "an unavailable step without item errors is 1 error"
   - "a redirect replacement says turn it off"; "a release without Release Content says nothing about the action"
 - [ ] **Step 2: Run them** with `yarn test packages/notifications-integrations/__tests__/contentReleases/messages.test.ts`. Expected: FAIL. **Step 3: Implement.** **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(notifications-integrations): add the content release notification texts`
@@ -180,7 +190,7 @@ class ReleaseMailSender {
 }
 ```
 
-Layout (7b), for all events: tag, headline, what happens next, items with "and 2 more", button. Inline CSS in the neutral style of `renderNotificationMail.ts`; the tag is red for `failure` and grey for `info`. The text part has the same parts as lines.
+Layout (7b), for all events: tag, headline, what happens next, items with "and 2 more", button. Inline CSS in the neutral style of `NotificationMail.ts`, whose style constants are private and therefore copied; the tag is red for `failure` and grey for `info`. The text part has the same parts as lines.
 
 Sending rules, as `MailNotificationTransport.ts`: only plain addresses (same pattern), each once, `bcc` in chunks of 50, no transport is not an error, other failures are logged without the error's message.
 
@@ -262,9 +272,10 @@ Each handler builds the message and calls the notifier. It catches everything, b
     - "a failing early check and a failing final check": item titles and errors in the email, `relevantOn` is the run time for the first
     - "a run with failed items, a stopped step, an automatic revert": one notification each
     - "without the license at the run time": the notification is sent although the feature is off
+    - "a scheduled run that could not be started": one notification to the Notify list, link to the release, from `ReleaseRunFailedEvent` with `run` null and the reason `notStarted`
     - "without a mailer the change still succeeds"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
-- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then the existing tests `__tests__/workflows/reviewDecisionNotifications.test.ts`, `reviewRequestedNotifications.test.ts` and `getReviewNotificationLink.test.ts`. Expected: PASS.
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then the existing tests `__tests__/workflows/reviewDecisionNotifications.test.ts`, `reviewRequestedNotifications.test.ts` and `ReviewNotificationLink.test.ts`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(notifications-integrations): notify about content releases`
 
 ## Done when

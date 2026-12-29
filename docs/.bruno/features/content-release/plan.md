@@ -15,7 +15,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 - No code reads all content across models. Lists read link records only.
 - Times are stored in UTC.
 - Use cases return `Result`; GraphQL resolvers call one use case and hold no logic.
-- New abstractions need approval. Approved so far: `ReleaseTargetHandler` (D97), `ReleaseRunScope` and four events (D99). `ReleaseStep` follows D100–D106.
+- New abstractions need approval. Approved so far: `ReleaseTargetHandler` (D97), `ReleaseRunScope` and four events (D99). Still to be approved: see [contracts.md](./plans/contracts.md), "Needs approval".
 
 ## Packages
 
@@ -40,7 +40,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | `api-core` and its storage packages | On `KeyValueStore`: a batched `getMany(keys)`, and a `consistent` read option for `get` and `getMany`, because DynamoDB reads can otherwise return an older value. |
 | `api-headless-cms` | Internal `skipValidation` option on `PublishEntryUseCase` and `CreatePublishEntryDataFactory`. |
 | `api-website-builder` | The same option on `PublishPageUseCase` and its repository. |
-| `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
+| `workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
 | `app-website-builder` | Two slots in the redirect edit dialog: around the form and on the left of the footer. The row actions of the redirect list become decoratable, as those of the page list are. One composed read-only source in the page editor. |
 | `webiny` | The public export `webiny/api/content-releases` with `ReleaseStep` and its types. |
 | `app-scheduler` | A slot in the shared schedule dialog, filled by the providers with the "in a release" state. The package itself cannot depend on an extension. |
@@ -161,6 +161,7 @@ interface ReleaseStepContext {
 
 - Three scheduler namespaces: `ContentRelease/Run`, `ContentRelease/EarlyCheck` and `ContentRelease/Watchdog`. One job exists per namespace, action and target, so they must be separate. The job id also contains the time the job is due, so a leftover job of an old run time cannot affect the new one. They all use the action type `publish`, so the closed type list stays as it is.
 - The handlers are registered without the license check and check it when they run. Otherwise a due release on an expired license would fail silently instead of returning to Draft.
+- When a due run cannot be started 10 times in a row because of system errors, about 15 minutes, the run job gives up: the release returns to Draft with a failure report and the recipients are notified (D126). If that cannot be saved either, it is only logged.
 - Release jobs are scheduled and cancelled inside `withoutAuthorization`, after the use case has checked "Manage releases". The namespace handlers refuse them when authorization is on, so the generic scheduler API cannot create release jobs.
 - A decorator on `ScheduleActionUseCase` refuses schedules for targets with an open link record.
 
@@ -175,7 +176,7 @@ interface ReleaseStepContext {
 
 The own changes of a run, retry or undo are ignored for their own release, except in the row for deletes: none of them deletes content, so a delete is always refused. While a retry or undo changes a target, it cannot be marked or scheduled on its own either (D121). It can still be withdrawn, and added to, removed from, checked and scheduled in another release; only the final check of that release fails.
 
-**Without a license**, the guards and the schedule refusal let everything through, so content is never stuck behind a hidden feature. Only content that a run, retry or undo is working on keeps its protection. Models and run handlers stay registered. `api-workflows` registers nothing without its own license, so its review lookups and restore scope are optional dependencies.
+**Without a license**, the guards and the schedule refusal let everything through, so content is never stuck behind a hidden feature. Only content that a run, retry or undo is working on keeps its protection. Models and run handlers stay registered. `workflows` registers nothing without its own license, so its review lookups and restore scope are optional dependencies.
 
 ### GraphQL
 
@@ -226,8 +227,8 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 | 1. Foundation | Main package, license flag, permissions, models, settings, conditional-write guards, `getMany` | Flag off hides the API; two parallel claims on one target give one winner; an orphaned claim is taken over |
 | 2. Marking (CMS entries) | `content-releases-cms` with its target handler, mark, withdraw, replace, eligible list, guards on updates, deletes and schedules | Rules of spec sections 2 and 3 pass for entries |
 | 3. Releases | Create, edit, items, step list, clone, delete, readiness check | Rules of spec sections 4 and 5 pass; GraphQL API is stable for the admin |
-| 4. Runs | Steps with "Release Content" as the first one, "Run now", both failure modes, retry, undo, recovery with the watchdog, publishing without checks for restores | The run and undo rules of spec sections 6 and 7 pass, including a task killed between two items |
-| 5. Scheduling | Schedule, cancel, early check, final check, license expiry | A scheduled release runs, and a failing one returns to Draft |
+| 4. Runs | Steps with "Release Content" as the first one, "Run now" with the final check, both failure modes, retry, undo, recovery with the watchdog, publishing without checks for restores | The run and undo rules of spec sections 6 and 7 pass, including a task killed between two items |
+| 5. Scheduling | Schedule, cancel, early check, the scheduled run, license expiry | A scheduled release runs, and one that fails its final check or cannot be started returns to Draft |
 | 6. Pages and redirects | `content-releases-wb` with the other two target handlers and their guards | The tests of phases 2–5 pass for all three types |
 | 7. Notifications | Six events, in-app and by email | Each event reaches the right people with the right link |
 | 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content, editing and deleting blocked while Running and during a retry or undo | Screens 1a–1j, 5e |
@@ -236,7 +237,7 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 
 Phase 8 can start with CMS entries after phase 3, and adds pages and redirects after phase 6. Phase 9 can start after phase 5 and the first two tasks of phase 8; its notification links need phase 7. Phases 8 and 9 ship together, because the editors link to the release screen.
 
-API tests run with the DynamoDB and the OpenSearch storage presets, as in `api-workflows`.
+API tests run on all four storage presets: DynamoDB, DynamoDB with OpenSearch, SQL and Postgres ([contracts.md](./plans/contracts.md), "Tests").
 
 **Do not ship phase 3 without phase 4.** On AWS, an interrupted add, delete or clone stays unfinished until the watchdog of phase 4 exists.
 

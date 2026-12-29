@@ -55,13 +55,13 @@ Checked in the code:
 **Files:**
 - Modify `packages/api-headless-cms/src/features/contentEntry/PublishEntry/abstractions.ts`, `PublishEntryUseCase.ts`
 - Modify `packages/api-headless-cms/src/features/contentEntry/entryDataFactories/CreatePublishEntryDataFactory/abstractions.ts`, `CreatePublishEntryDataFactory.ts`
-- Create `packages/api-workflows/src/features/publishRule/RestorePublishRun/` (`abstractions.ts`, `RestorePublishRun.ts`, `index.ts`; copy `ScheduledPublishRun/`)
-- Modify `packages/api-workflows/src/features/publishRule/ApprovedReviewPublishRule/ApprovedReviewPublishRule.ts`, `publishRule/feature.ts` (`.inSingletonScope()`)
-- Test: `packages/api-headless-cms/__tests__/contentEntry/publishSkipValidation.test.ts`, `packages/api-workflows/__tests__/publishRule/RestorePublishRun.test.ts`, `packages/api-headless-cms-workflows/__tests__/hooks/restorePublishRule.test.ts`
+- Create `packages/workflows/src/api/features/publishRule/RestorePublishRun/` (`abstractions.ts`, `RestorePublishRun.ts`, `index.ts`; copy `ScheduledPublishRun/`)
+- Modify `packages/workflows/src/api/features/publishRule/ApprovedReviewPublishRule/ApprovedReviewPublishRule.ts`, `publishRule/feature.ts` (`.inSingletonScope()`)
+- Test: `packages/api-headless-cms/__tests__/contentEntry/publishSkipValidation.test.ts`, `packages/workflows/__tests__/api/publishRule/RestorePublishRun.test.ts`, `packages/workflows-cms/__tests__/api/hooks/restorePublishRule.test.ts`
 
 **Interfaces:** Produces: `skipValidation` and `RestorePublishRun`, exactly as in contracts.md ("Changes to other packages used later").
 
-The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDecorator.ts`, `api-headless-cms-workflows/.../OpenForcePublishScopeOnPublishDecorator.ts`) already pass the options on.
+The two decorators of `PublishEntryUseCase` (`api-aco/src/features/cms/decorators/PublishEntryWithFlpDecorator.ts`, `workflows-cms/src/api/features/publishRule/OpenForcePublishScopeOnPublishDecorator.ts`) already pass the options on.
 
 - [ ] **Step 1: Write the failing tests**
   - "publishes a revision that no longer passes validation, only with skipValidation": create and publish an entry, add a required field to the model → without the option `Cms/Entry/ValidationError`; with it the status is `"published"`
@@ -71,7 +71,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
   - "publishes an unapproved revision inside run, and refuses it outside": outside `Workflows/Review/PublishBlocked`
   - "a review that is not approved stays as it is after a restore": its state is unchanged and not `overridden`
 - [ ] **Step 2: Run them**, one `yarn test <file>` at a time. Expected: FAIL. **Step 3: Implement.** The option's comment says `@internal` and names its only use.
-- [ ] **Step 4: Run them**, then `yarn test packages/api-headless-cms-workflows` and `yarn test packages/api-website-builder` (its page repository uses the use case). Expected: PASS.
+- [ ] **Step 4: Run them**, then `yarn test packages/workflows-cms` and `yarn test packages/api-website-builder` (its page repository uses the use case). Expected: PASS.
 - [ ] **Step 5: Commit** `feat(api-headless-cms): publish without validation and approval for restores`
 
 ### Task 2: `apply` and `restore` for CMS entries
@@ -114,9 +114,10 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
 
 - [ ] **Step 1: Write the failing tests** (no storage, fixed `now`)
   - One table per transition: each listed status succeeds, every other one gives `ContentReleases/Release/InvalidStatus`. "startRun refuses an empty release": `ContentReleases/Release/NotReady`, `reason` `"empty"`; "… but not one without Release Content"; "startRun clears the failure report"
-  - "every start sets the active operation and every finish clears it"; "a second start is refused": `ContentReleases/Release/Busy`
-  - `finishRun` and `finishRetry`: one case per cell of "How a run ends". Also: "a failure with continue does not count"; "a stopped run gives Draft only while Release Content was ahead: stop in the step before it → draft, in the step after it → partiallyReleased, without it in the list → partiallyReleased"
+  - "every start sets the active operation and every finish clears it"; "a second start of a retry or an undo is refused": `ContentReleases/Release/Busy`
+  - `finishRun` and `finishRetry`: one case per cell of "How a run ends". Also: "steps that never started are `notRun` in the finished entry", the same for `finishRevert` and a retry that reverted; "a failure with continue does not count"; "a stopped run gives Draft only while Release Content was ahead: stop in the step before it → draft, in the step after it → partiallyReleased, without it in the list → partiallyReleased"
   - "the undo deadline is the end of the last step plus the window at the start": last step ends 10:00Z, window 360 → `16:00Z`, although `finishRun` is called at 10:07Z and the setting is now 60; "no window gives no deadline"; "a retry keeps the deadline"
+  - `rejectRun`: "returns a Scheduled release to Draft", with a report of kind `license` and of kind `notStarted` (used by phase 5): `scheduledBy` null, run time and `runs` unchanged, the report stored as given; "returns a Running release to Draft" with kind `finalCheck`
   - `finishRevert`: "returns to Draft with a report of kind autoRevert"; "ends as reverted when an item was not restored"; "a failed step undo alone still ends as draft"
   - "a revert in a retry ends as reverted and closes the retry's run entry": outcome `"reverted"`, `finishedOn` set
   - History: "a new run clears the step states of earlier runs", in `steps` and `undo`; "a retry keeps the states of its run and of earlier retries, and undo gets the latest one of each step"; "failed items are kept for 10 runs, counts for all"; "keeps 100 failed items and the exact count"; "cuts an error message to 500 characters"
@@ -134,7 +135,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
 ### Task 4: Watchdog, lock renewal and resuming
 
 **Files:**
-- Create `src/api/features/runs/OperationWatchdog/` (internal: `arm`), `runs/ResumeOperation/`, `runs/watchdog/WatchdogActionHandler.ts`, `feature.ts`, and `src/api/features/scheduling/ReleaseNamespaceHandler.ts`, one `NamespaceHandler` for all three release namespaces (phase 5 adds the jobs of the other two)
+- Create `src/api/features/runs/OperationWatchdog/` (internal: `arm`), `runs/ResumeOperation/`, `runs/watchdog/WatchdogActionHandler.ts`, `feature.ts`, `src/api/domain/errors/ReleaseOperationInterruptedError.ts`, and `src/api/features/scheduling/ReleaseNamespaceHandler.ts`, one `NamespaceHandler` for all three release namespaces (phase 5 adds the jobs of the other two)
 - Create `src/api/features/runs/engine/LockRenewal.ts`, `OperationSession.ts`, `RunLinks.ts`
 - Create `__tests__/api/__helpers/StaleReads.ts`: a decorator on the CMS reads by id that returns the previous version of a record until 1.5 seconds (test clock) after its write
 - Modify `AddItems`, `DeleteRelease`, `CloneRelease` (arm before the save), `AddItemsTask`, `DeleteReleaseTask`, `CloneReleaseTask` (arm and save progress in every iteration)
@@ -175,8 +176,8 @@ Decisions:
 - **The watchdog is armed before the release is saved**, with the same `now` that becomes `progressOn`. A crash between the two leaves a job that finds no such operation. The other order would leave a Running release that nothing ever looks at.
 - When arming fails at the start of an operation, the operation does not start. In a later iteration the failure is logged: the job of the previous iteration still exists.
 - `ReleaseNamespaceHandler` returns `SchedulerNotAuthorizedError` whenever `identityContext.isAuthorizationEnabled()`, for `schedule` and `cancel`, also for full access. Otherwise it returns the title "Content release"; it does not read the release. `WatchdogActionHandler` parses the target id, calls `ResumeOperation` and throws when it fails, for example when the next watchdog could not be armed, so that the failure is recorded and AWS tries again.
-- `ResumeOperation`, in this order: take the lock, or arm `watch` + 1 when it is busy; read the release; nothing to do → end; progress newer than 20 minutes → arm `watch` + 1; arm the watchdog of `attempt` + 1; save the raised attempt; release the lock; trigger the task with the raised attempt and the start delay. A failed trigger is only logged, since the next watchdog is armed.
-- Attempts 1 to 3 work normally. From attempt 4 on a run task **gives up**: it fails what is unfinished and finishes the operation (tasks 6, 7 and 9 say how). An add, delete or clone has no such mode: instead of a 4th attempt `ResumeOperation` calls `finishOperation`, starts a full check and deletes the operation key, so the release can be used again with what was done.
+- `ResumeOperation`, in this order: take the lock, or arm `watch` + 1 when it is busy; read the release; nothing to do → end; progress newer than 20 minutes → arm `watch` + 1; arm the watchdog of the raised attempt with `watch` 0, or with `watch` + 1 of the job that fired when that job already has this attempt (its save was lost): the scheduler deletes the fired job after its handler returns, and the same id would go with it; save the raised attempt; release the lock; trigger the task with the raised attempt and the start delay. A failed trigger is only logged, since the next watchdog is armed.
+- Attempts 1 to 3 work normally. From attempt 4 on a run task **gives up**: it fails what is unfinished and finishes the operation (tasks 6, 7 and 9 say how). An add, delete or clone has no such mode: instead of a 4th attempt `ResumeOperation` calls `finishOperation`, starts a full check and deletes the operation key, so the release can be used again with what was done. For add and clone the report has the operation's type, no skipped items and the error `ReleaseOperationInterruptedError` with the message of its type (contracts.md, "Error codes"), so the user learns that the release is incomplete. For delete it is null: the release is still there with the items that are left.
 
 `OperationDriver` plays the background-task runtime and the scheduler: it runs triggered tasks to their end, each iteration in a new container of the test handler, moves the clock over waits, and fires due jobs through `ScheduledActionHandler`, deleting each job afterwards. Later tasks use it for every run.
 
@@ -189,10 +190,10 @@ Decisions:
     - "a watchdog that finds the lock held is armed again after its job was deleted": target id `<release>:<operation>:1:1`
     - "arming again moves the existing job": two iterations → one job with `watch` 0
     - "does nothing for a finished operation, a deleted release, and an older attempt"
-    - "a watchdog whose attempt was never saved resumes the operation": crash between arming attempt 2 and saving it → its job starts a task
+    - "a watchdog whose attempt was never saved resumes the operation": crash between arming attempt 2 and saving it → its job starts a task, and a watchdog for attempt 2 (`<release>:<operation>:2:1`) still exists after the fired job was deleted, also when the trigger fails
     - "two watchdogs firing together start one task"
     - "the generic scheduler API cannot create or cancel a watchdog job": `Scheduler/ScheduledAction/NotAuthorized`
-  - Phase 3 operations: for add, delete and clone "a task killed halfway is finished by the watchdog"; "a task that never started is started by the watchdog"; "after three attempts the release can be used again": no active operation, `itemCount` is right, a check was started
+  - Phase 3 operations: for add, delete and clone "a task killed halfway is finished by the watchdog"; "a task that never started is started by the watchdog"; "after three attempts the release can be used again": no active operation, `itemCount` is right, a check was started; "an add or clone that gave up says so": `operationReport` `{ type, skipped: [], error, scheduling: null }` with the code `ContentReleases/Release/OperationInterrupted` and the message of its type; null after a delete; the next start clears it
   - "without a scheduler the operations still work"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.** Copy `LockRenewal` from `background-tasks-standalone/src/claim/ClaimRenewal.ts`; its `stop()` does not wait.
 - [ ] **Step 4: Run them**, and the phase 3 tests in `__tests__/api/releases/`. Expected: PASS.
@@ -214,8 +215,8 @@ Decisions:
 type PhaseResult = { type: "done" } | { type: "yield"; waitSeconds: number | null } | { type: "ended" };   // ended: the operation is finished
 ```
 
-`StartReleaseRun`, under the release lock: with trigger `"schedule"` the two checks below → busy check → license → `startRun` → operation key → arm the watchdog → save → release the lock → trigger with `TASK_START_DELAY_SECONDS`. `operation.input` holds the task input and what the task needs later (contracts.md, "Types"). When the key, the arming or the trigger fails, it puts back the release as it was, deletes the key and returns the error; after a failed trigger it takes the lock again for that.
-- With trigger `"schedule"` the release must be Scheduled, else `ReleaseStatusError`: the job and "Cancel schedule" can meet here. `dueAt` must be its current `runAt` in whole seconds, else `ReleaseNotReadyError` `"otherRunTime"`: a delayed job of an old run time can meet a new schedule.
+`StartReleaseRun`, under the release lock: the status, and with trigger `"schedule"` also `dueAt`, both below → busy check → license → `startRun` → operation key → arm the watchdog → save → release the lock → trigger with `TASK_START_DELAY_SECONDS`. `operation.input` holds the task input and what the task needs later (contracts.md, "Types"). When the key, the arming or the trigger fails, it puts back the release as it was, deletes the key and returns the error; after a failed trigger it takes the lock again for that.
+- The status comes before the busy check (contracts.md, rule 7), so "Run now" on a Running or finished release gives `ReleaseStatusError`. With trigger `"schedule"` the release must be Scheduled, else `ReleaseStatusError`: the job and "Cancel schedule" can meet here. `dueAt` must be its current `runAt` in whole seconds, else `ReleaseNotReadyError` `"otherRunTime"`: a delayed job of an old run time can meet a new schedule.
 - License: `FeatureFlags.get().isEnabled("contentReleases")`. Without it: trigger `"schedule"` → `rejectRun` with a report of kind `license`, returned as success; trigger `"manual"` → `ReleaseNotAuthorizedError`.
 - No passing check is asked for beforehand. The final check decides.
 
@@ -224,12 +225,12 @@ One iteration of the run task:
 1. Hold the lock: `renew` with `input.lockOwner`, else `acquire`. Busy → `continue` after `TASK_BUSY_WAIT_SECONDS` with the same input.
 2. Read the release. The operation is no longer active → remove its operation key and, from task 9 on, its markers, release the lock, done. It is active with another attempt → release the lock, done: key and markers belong to the newer task.
 3. Start the renewal, arm the watchdog, save `progressOn`.
-4. Do phase after phase until one yields. The phase follows from the records: an unfinished `undo` → revert or undo (task 8); no run entry with the operation's id → final check; a step without a final status → steps (task 6); otherwise → finish.
+4. Do phase after phase until one yields. The phase follows from the records; the first match decides: an unfinished `undo` → revert or undo (task 8); no run entry with the operation's id → final check; a step of that entry that asks for a revert (decision `revert`, or a finished "Release Content" with failed items and "Revert everything") → `beginRevert` (task 8); a step with the decision `stop` → finish; a step without a final status → steps (task 6); otherwise → finish.
 5. Before returning `continue`, with a wait of at least `TASK_CONTINUE_MIN_SECONDS`: stop the renewal, extend the lock to the wait plus `TASK_LOCK_TTL_MS`, pass `lockOwner` on.
 
 A thrown error is logged and rethrown without releasing the lock: the watchdog, or the runtime on standalone, continues.
 
-The final check follows contracts.md ("Final check inside a run"). It can take several iterations for a large release, without a cursor in the input: a link whose `check.checkedOn` is not older than the operation's `startedOn` and whose `run` is null is done; every other link is saved with `prepareForRun`, one write for the check and the cleared results; and the counts are added up from the links at the end. The token is reset only when the stored check began before the operation. The item counts are compared and corrected as in `contentReleasesCheckRelease`.
+The final check follows contracts.md ("Final check inside a run"). It can take several iterations for a large release, without a cursor in the input: a link whose `check.checkedOn` is not older than the operation's `startedOn` and whose `run` is null is done; every other link is saved with `prepareForRun`, one write for the check and the cleared results; and the counts are added up from the links at the end. The token is reset only when the stored check began before the operation. The item counts are compared and corrected as in `contentReleasesCheckRelease`. The message of `changingElsewhere` is "A retry or undo of another release is changing this content. Try again when it has finished."
 
 **Failed check:** `rejectRun` with a report of kind `finalCheck`, whose `items` are the first 100 items with an error and whose `itemCount` is their exact number, save, delete the key, release the lock, publish the event. When the task gives up during the check, it does the same with `check: null`, no items and `error` `{ code: "ContentReleases/Step/Failed", message: "The final check could not be completed." }`. Phases 7 and 9 show this message, because there is no count.
 
@@ -239,7 +240,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
   - "runs a Draft and a Scheduled release": status `"running"`, `activeOperation` `{ type: "run", done: 0 }`, one task, one watchdog; "refuses the four other statuses": `ContentReleases/Release/InvalidStatus`
   - "refuses an empty release": `NotReady`, `"empty"`; "runs an empty release without Release Content"
   - "needs Manage releases, and no right on the content"
-  - "two clicks give one run": `Promise.all` of two → one success, one `ContentReleases/Release/Busy`, one task
+  - "two clicks give one run": `Promise.all` of two → one success, one task; the other call fails with `ContentReleases/Release/Busy`, or with `InvalidStatus` when the first has already saved the release as Running
   - "**a withdrawal and a starting run**: 20 rounds of `Promise.all`" → either the run's release has no such item, or the item runs and the withdrawal failed with `Release/Busy` or `Target/Locked`; `itemCount`, index and links agree in every round
   - "a failed trigger leaves the release as it was": same status and run time, no key, the next run works
   - "a scheduled run of a release that is a Draft again does nothing": `InvalidStatus`
@@ -250,7 +251,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
     - "an error stops the run before anything is published": `apply` count 0, status `"draft"`, run time kept, report `finalCheck` with counts and with title, type and error of the item, one `ReleaseFinalCheckFailedEvent`, `runs` `[]`
     - "a Scheduled release ends as Draft too, without ReleaseReturnedToDraftEvent"
     - "warnings do not stop it"; "a step that is not registered stops it"
-    - "a target that another release's undo is changing stops it": marker of `op-x` → finding `changingElsewhere` on that item; "without Release Content markers are not read"
+    - "a target that another release's undo is changing stops it": marker of `op-x` → finding `changingElsewhere` on that item, with its message; "without Release Content markers are not read"
     - "450 items over three iterations are each checked once"
     - "clears the results of an earlier run": a Draft after an automatic revert → after the final check `run`, `runOutcome` and `undoOutcome` are null, `runOutcome` is not counted, and a step before Release Content sees `outcome: null`; also without Release Content
     - "a final check that fails or is killed halfway can be repeated": some links cleared, some not → the content is unchanged, and the next run clears the rest
@@ -406,7 +407,7 @@ class TargetMarkers {
 }
 ```
 
-`UndoRelease` and `RetryUndo` start like `StartReleaseRun`, without a license report and without a final check.
+`UndoRelease` and `RetryUndo` start like `StartReleaseRun`, without a license report and without a final check. `DismissUndoFailures` takes the release lock and does the busy check, as `DismissFailureReport` does.
 
 **Markers.** One write per target, so the task places them, not the request: `TargetMarkers.hold` is steps 1 to 3 of "Undo and retry against a starting run", called before anything else while nothing has been changed yet, and in every iteration before its first item is applied or put back, also when the iteration began with another step. An iteration that only goes on with another step does not call it: the default lifetime would cut the longer one set for that step. Blocked are the targets in `links` that another release has marked or that are in a Running release.
 - **The markers are the content lock** (D120). An undo holds the items the run changed, a retry undo the failed ones that are not dismissed. Both methods find the operation's own markers by reading those of all items of the release in batches, so finished items stay locked while later items, steps and step undos run. Before a step or its undo is called for the first time, `hold` gets no links and the longer `ttlMs`, before `startedOn` is saved.
@@ -417,7 +418,7 @@ class TargetMarkers {
 - Nothing changed yet (no link has a result of this operation, no step of a retry has started) and something is blocked → remove the own markers, `refuseOperation` with the code `ContentReleases/Target/Busy`, end. The release then shows it in `operationReport.error`.
 - Otherwise the operation was interrupted longer than its markers lasted, another release started between two iterations, or a retry reverts. The blocked items fail with `ContentReleases/Target/Busy` and the rest continues; "Retry undo" or another retry covers them. Waiting instead could let two interrupted operations wait for each other.
 
-**Preview:** `total` is the number of items the undo would change. An item has changed when `exists`, `isLive` or `liveRevisionId` differs from `resultState`; `savedOn`, `changedBy` and `changedOn` do not count (contracts.md, "Types"). One `getLiveState` per handler, which also gives the user, the time and the live revision (D123), so nothing else is read. `ChangedItems` sets `change` by the table "What changed" of contracts.md.
+**Preview:** A release for which `canUndo` (`canRetry` for the retry preview) is false is refused with `ReleaseStatusError`. `total` is the number of items the undo would change. An item has changed when `exists`, `isLive` or `liveRevisionId` differs from `resultState`; `savedOn`, `changedBy` and `changedOn` do not count (contracts.md, "Types"). One `getLiveState` per handler, which also gives the user, the time and the live revision (D123), so nothing else is read. `ChangedItems` sets `change` by the table "What changed" of contracts.md.
 
 - [ ] **Step 1: Write the failing tests**
   - "undoes a Released and a Partially released release": every changed item back, `"reverted"`, `undo.counts`, `startedBy` is the manager while each item is attributed to its publishing user; the status stays `"released"` and `activeOperation` shows progress until the end
@@ -437,8 +438,8 @@ class TargetMarkers {
     - "content is not locked before the task has started"; "after a crash it is locked until the marker expires, and again, for the items still to do, when the operation continues"; "a late task of an older attempt removes no markers"
   - "a failed item gives Reverted with one unresolved": outcome `"failed"`, its error stored
   - Retry undo: "handles only failed, not dismissed items and steps"; "works after the deadline"; "ends with nothing unresolved when all succeed"; "a deleted previous revision keeps failing and can be dismissed"
-  - Dismiss: "an unknown, foreign or restored item, and a step without a failed undo, are refused": `ContentReleases/Release/ValidationError`; "is one write for 100 items"; "after dismissing all, retry undo is refused"
-  - Preview: "lists the first 100 changed items and counts all": 120 changed of 150; "reads nothing per item"; "an item deleted since is listed"; "a redirect whose path was edited since is not listed, one that was switched is"
+  - Dismiss: "an unknown, foreign or restored item, and a step without a failed undo, are refused": `ContentReleases/Release/ValidationError`; "is one write for 100 items"; "a busy release is refused": `ContentReleases/Release/Busy`; "after dismissing all, retry undo is refused"
+  - Preview: "lists the first 100 changed items and counts all": 120 changed of 150; "is refused for a Draft, a Reverted release and after the deadline": `InvalidStatus`; "reads nothing per item"; "an item deleted since is listed"; "a redirect whose path was edited since is not listed, one that was switched is"
   - Preview, what changed: "another revision was published": run left #5, now #6 → `"published"`, `live.liveRevisionId` of #6, its user and time; "an unpublished item was published again, also in the same revision" → `"published"`; "unpublished" and "deleted" → no user and no time; "the marked revision was deleted" → `"deleted"`, with another one live or not, unless that one was published since → `"published"`; "the live revision of an unpublish item was unpublished again, or deleted while the entry stays" → `"unpublished"`; a redirect switched → `"published"`, `"unpublished"`, with the last save (fake redirect); "publishing the live revision again is no change"; "a change by another release is listed with the publishing user of that release's item"; "an unknown user or time is null, and the item is still listed"
   - "all need Manage releases"; "none can start while another operation is active": `Busy`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
@@ -478,7 +479,7 @@ class TargetMarkers {
   - "**a retry that reverts locks the items it puts back, before the first one is changed**", also when it started after Release Content; "an item that is in a Running release by then fails with `ContentReleases/Target/Busy`, the others go back, and Retry undo restores it later"; "nothing is locked afterwards"
   - "an item that fails again keeps the release Partially released, with one event per retry"
   - "is refused while a target is in a Running release": the run history has no new entry, and `operationReport` has the type `"retry"` and the error
-  - Preview: 3 failed items, 1 published since → `total` 3, `changedCount` 1, `change` `"published"` with user, time and revision, for the item's own revision and for another one
+  - Preview: 3 failed items, 1 published since → `total` 3, `changedCount` 1, `change` `"published"` with user, time and revision, for the item's own revision and for another one; "is refused for a Released release and after the deadline": `InvalidStatus`
   - Preview, an item that failed because it was in the trash: "still there → not listed"; "restored → `restored`, also when an old revision is live again"; "restored and then published → `published`, with the user"
   - Preview, the marked revision was already missing at the run: "the other live revision was unpublished since → `unpublished`, not `deleted`"; "another one was published since → `published`"; "the entry was in the trash and came back with an old revision live → `restored`"; "a new draft got the number of the deleted revision → `restored`"
   - Preview: "every changed pair of states gives one code": a table of all combinations of `exists`, nothing, the marked or another revision live, before and after, with the expected code
@@ -501,7 +502,7 @@ class TargetMarkers {
   - "`retryRelease` accepts only failure and start"
   - "failed undo": `undo.unresolved` 2, `canRetryUndo` true, `undoDismissed` true for the item after `dismissUndoFailures`
   - "the previews return what changed": `changed { item { id } change liveRevisionNumber changedBy { id displayName } changedOn }`, for a published item (6, user, time), an unpublished one (null, null, null) and a redirect (null, user, time)
-  - "a refused undo shows its error": `operationReport { type error { code } }`
+  - "a refused undo shows its error, and so does an add that gave up": `operationReport { type error { code message } }`
   - "the failure report of a Draft has kind, counts, unavailable steps, failed items and `itemCount`"; "`dismissFailureReport` returns the release without it"
   - "each operation returns the error code of its use case": one call without rights per operation
   - "without the license none of them exist"
@@ -524,6 +525,7 @@ Each scenario first runs without a crash and counts its changes, N. It then runs
 | --- | --- |
 | Run, keep | 3 items (publish, unpublish, already live), one failing; steps: A, "Release Content", B that waits once |
 | Run, revert | the same with "Revert everything", and undos on A and B |
+| Run that stops | steps: A answers `stop`, "Release Content", B; and the same with "Release Content" before A |
 | Failed final check | one item with an error |
 | Undo and retry undo | after the first scenario; one item cannot be restored |
 | Retry, both ways | after the first scenario |
@@ -591,4 +593,4 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - [ ] Every test that contracts.md ("Tests") asks of this plan exists: task 3 (two), task 4 (two), task 6 (one), tasks 8 and 10 (four), and for the content lock tasks 9 (one) and 10 (two).
 - [ ] `yarn test`, `yarn test:os`, `yarn test:sql` and the Postgres run (contracts.md, "Tests") pass for `packages/content-releases` and `packages/content-releases-cms`, with no skipped tests except the performance one of phase 2.
 - [ ] A step written with `webiny` imports only passes the type check (task 13).
-- [ ] `yarn check -p` passes for `webiny`, `@webiny/content-releases`, `@webiny/content-releases-cms`, `@webiny/api-headless-cms` and `@webiny/api-workflows`.
+- [ ] `yarn check -p` passes for `webiny`, `@webiny/content-releases`, `@webiny/content-releases-cms`, `@webiny/api-headless-cms` and `@webiny/workflows`.

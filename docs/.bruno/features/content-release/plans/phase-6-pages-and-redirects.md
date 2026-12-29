@@ -60,7 +60,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 | Deleting a page from the trash publishes `PageBeforeDelete` as well | `features/pages/DeletePage/DeletePageUseCase.ts` |
 | Redirects are deleted permanently and have no trash | `features/redirects/DeleteRedirect/DeleteRedirectRepository.ts` |
 | Deleting the only revision of a page also publishes the page-delete events | `features/pages/DeletePageRevision/DeletePageRevisionUseCase.ts` |
-| Moving publishes its own events; the review sync writes with `UpdateEntrySystemUseCase`. Neither is an update | `features/pages/MovePage/`, `api-website-builder-workflows/…/WbPageReviewTargetSync.ts` |
+| Moving publishes its own events; the review sync writes with `UpdateEntrySystemUseCase`. Neither is an update | `features/pages/MovePage/`, `workflows-wb/src/api/features/target/WbPageReviewTargetSync.ts` |
 
 ---
 
@@ -70,7 +70,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - Create `packages/content-releases-wb/` with the same root files as `packages/content-releases-cms` (phase 2, task 5); `src/ContentReleasesWb.tsx`, `src/index.ts`, `src/api/Extension.ts`
 - Create `src/api/features/pageTarget/WbPageReleaseTargetHandler.ts`, `WbPageApproval/` (`abstractions.ts`, `WbPageApproval.ts`, `index.ts`; internal), `feature.ts`
 - Modify `packages/project-template-base/src/DefaultExtensions.tsx` (`<ContentReleasesWb />` after `<ContentReleasesCms />`) and `package.json`
-- Create `__tests__/__helpers/context.ts`: copy `api-website-builder-workflows/__tests__/__helpers/handler.ts`, add `SchedulerFeature`, `WebsiteBuilderSchedulerFeature` and `CmsSchedulerFeature` as in `api-website-builder-scheduler/__tests__/__mocks/context/useHandler.ts`, then the three content-releases extensions. An option leaves the workflows features out, another replaces `NoopFolderLevelPermissions` by a fake that allows read and refuses write for one folder. Create `pages.ts` (copy the `createPage` helper there) and `redirects.ts`
+- Create `__tests__/__helpers/context.ts`: copy `workflows-wb/__tests__/api/__helpers/handler.ts`; register `CmsWorkflowsFeature` (`@webiny/workflows-cms/api`, a dev dependency) in place of its stand-ins `FakeCmsWorkflowModelParser` and `FakeCmsEntryTargetLoader`, because task 5 also runs entries with a workflow; add `SchedulerFeature`, `WebsiteBuilderSchedulerFeature` and `CmsSchedulerFeature` as in `api-website-builder-scheduler/__tests__/__mocks/context/useHandler.ts`, then the three content-releases extensions. An option leaves the workflows features out, another replaces `NoopFolderLevelPermissions` by a fake that allows read and refuses write for one folder. Create `pages.ts` (copy `createPage` from the `pages.ts` next to that handler) and `redirects.ts`
 - Test: `__tests__/project/extension.test.tsx`, `__tests__/api/pages/describe.test.ts`, `check.test.ts`, `liveState.test.ts`, `schedules.test.ts`
 
 **Interfaces:**
@@ -213,7 +213,7 @@ Handler abstractions come from `@webiny/api-website-builder/features/pages/<Name
   - Schedules: "a publish and an unpublish schedule for a marked page is refused, on every revision": `ContentReleases/Target/InRelease`; the same for redirects; "works again after withdrawing"; "a schedule of a redirect that is due while a marker is in place fails with an error and changes nothing", for enabling and disabling; "a page with its own schedule cannot be marked": `ContentReleases/Target/HasSchedule`
   - "without the license an update leaves the record and passes, and so does a delete; both are refused while Running and while there is a marker"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
-- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then `packages/api-website-builder-scheduler/__tests__/redirectActionHandlers.test.ts` and `packages/api-website-builder-workflows/__tests__/registration.test.ts`. Expected: PASS.
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then `packages/api-website-builder-scheduler/__tests__/redirectActionHandlers.test.ts` and `packages/workflows-wb/__tests__/api/registration.test.ts`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases-wb): react to page, redirect and review changes`
 
 ### Task 5: The rules of phases 2–5 for all three types

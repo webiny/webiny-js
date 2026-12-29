@@ -65,7 +65,7 @@ Decisions:
   - Steps: "a new release starts with the default steps"; "an unavailable default step is copied and the check reports it": it is in `unavailableStepIds`; without "Release Content" `checkStatus` is `"failed"`, with it `"notChecked"` until the release has an item, then `"failed"`; "adds, removes and reorders steps"; "Release Content can be removed, also when the release has items": the items stay; "an empty list and a repeated step are refused": `ContentReleases/Release/ValidationError`; "a given unknown step is refused": `ContentReleases/Step/NotAvailable`; "a step whose package was removed can stay, be moved and be removed, but not be added again"
   - Global settings: "an unknown step is refused as a new default": `ContentReleases/Step/NotAvailable`; "a default step whose package was removed can stay, be moved and be removed, but not be added again"
   - `getAvailableSteps`: "lists Release Content and every registered step with label and description"; "two steps with one id are listed once"; "a step cannot replace Release Content": three fakes with the id `releaseContent`, one registered before the main extension, one after it, and one with `registerInstance` → the list has one entry, the built-in one; "needs Manage releases"
-  - "a finished and a Running release cannot be edited": `ContentReleases/Release/NotEditable`
+  - "a finished and a Running release cannot be edited": `ContentReleases/Release/NotEditable`, for the Running one also while its operation key is set (contracts.md, rule 7)
   - "a locked release is refused": `ContentReleases/Release/Busy`; "so is one with an active operation"
   - "needs Manage releases" for create and update; "View releases can read"
   - List: "filters by two statuses", "searches the name without regard to case", "sorts by creation, name and run time", "pages with a cursor", "reads the check tokens of a page with one call"
@@ -79,7 +79,7 @@ Decisions:
 - Create `src/api/features/check/CheckItems/`, `StartFullCheck/`, `CheckRelease/`; extend `ApplyItemChange/` from phase 2
 - Create `src/api/features/tasks/CheckReleaseTask.ts` and `feature.ts` (copy the structure of `activity-log/src/api/features/purgeActivity/PurgeActivityRecordsTask.ts`)
 - Modify `UpdateRelease` (start a full check when `resetsCheck`)
-- Create `__tests__/api/__helpers/RecordingTaskService.ts` and `FakeTaskController.ts` (copy `packages/activity-log/__tests__/api/integration/RecordingTaskService.ts` and `packages/activity-log/__tests__/api/support/FakeTaskController.ts`)
+- Create `__tests__/api/__helpers/RecordingTaskService.ts` and `FakeTaskController.ts` (copy `packages/activity-log/__tests__/api/integration/RecordingTaskService.ts` and `packages/activity-log/__tests__/api/support/FakeTaskController.ts`). `RecordingTaskService` also records `delay`
 - Test: `__tests__/api/check/checkItems.test.ts`, `applyItemChange.test.ts`, `checkReleaseTask.test.ts`; extend `markEligible.test.ts` and `withdraw.test.ts`
 
 **Interfaces:**

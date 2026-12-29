@@ -6,7 +6,7 @@
 
 **Architecture:** The main package owns marking and the guards as use cases that know nothing about entries. `@webiny/content-releases-cms` implements `ReleaseTargetHandler` for entries and adds thin CMS and workflow event handlers that call the guard use cases.
 
-**Tech Stack:** as phase 1, plus `@webiny/api-scheduler`, `@webiny/api-headless-cms-scheduler`, `@webiny/api-workflows`, and in `content-releases-cms` `@webiny/api-aco` for the folder rights.
+**Tech Stack:** as phase 1, plus `@webiny/api-scheduler`, `@webiny/api-headless-cms-scheduler`, `@webiny/workflows` (the tests of `content-releases-cms` also need `@webiny/workflows-cms`), and in `content-releases-cms` `@webiny/api-aco` for the folder rights.
 
 **Spec:** [spec.md](../spec.md) sections 2, 3, 10. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
 
@@ -37,8 +37,8 @@ Building releases, the readiness check run and the check after a change (phase 3
 ### Task 1: Run scope and events
 
 **Files** (in `packages/content-releases`):
-- Create `src/api/features/runScope/ReleaseRunScope/` (copy `api-workflows/src/features/publishRule/ScheduledPublishRun/`)
-- Create `src/api/features/marking/events/`: one event class with its handler abstraction per file, for the four events in contracts.md (copy `api-workflows/src/features/review/CancelReview/events.ts`)
+- Create `src/api/features/runScope/ReleaseRunScope/` (copy `workflows/src/api/features/publishRule/ScheduledPublishRun/`)
+- Create `src/api/features/marking/events/`: one event class with its handler abstraction per file, for the four events in contracts.md (copy `workflows/src/api/features/review/CancelReview/events.ts`)
 - Test: `__tests__/api/runScope/ReleaseRunScope.test.ts`
 
 **Interfaces:** Produces: `ReleaseRunScope`, the four events (approved, D99).
@@ -54,7 +54,7 @@ Building releases, the readiness check run and the check after a change (phase 3
 
 **Files** (in `packages/content-releases`):
 - Create `src/api/features/marking/MarkEligible/`, `GetMarkingPreview/`
-- Create `src/api/features/check/ApplyItemChange/` with the kinds `replace` and `delete`: reset the token, write in the order of contracts.md rule 3, save the release with `withItemsChanged` and its new counts per action. Phase 3 adds the item check and the other kinds
+- Create `src/api/features/check/ApplyItemChange/` with the kinds `replace` and `delete`: reset the token, write in the order of contracts.md rule 3, save the release with `withItemsChanged` and its new counts per action. `check` is the stored one, unchanged: its token is now old, so the release shows "not checked". Phase 3 adds the item check and the other kinds
 - Create `__tests__/api/__helpers/FakeTargetHandler.ts`: a `ReleaseTargetHandler` for type `cmsEntry` whose answers a test sets, and which counts calls per method
 - Test: `__tests__/api/marking/markEligible.test.ts`, `getMarkingPreview.test.ts`
 
@@ -131,9 +131,9 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 
 **Files** (in `packages/content-releases`):
 - Create `src/api/features/guards/GuardTargetUpdate/`, `GuardTargetsDelete/`, `WithdrawUpdatedTarget/`, `ResetTargetsCheck/`
-- Create `src/api/features/scheduleGuard/RefuseScheduleInReleaseDecorator.ts` and `feature.ts` (copy `api-headless-cms-workflows/src/features/scheduler/RequireApprovedReviewOnSchedulePublishDecorator.ts`, and the module augmentation from `api-workflows/src/features/publishRule/ApprovedReviewPublishRule/abstractions.ts`)
+- Create `src/api/features/scheduleGuard/RefuseScheduleInReleaseDecorator.ts` and `feature.ts` (copy `workflows-cms/src/api/features/scheduler/RequireApprovedReviewOnSchedulePublishDecorator.ts`, and the module augmentation from `workflows/src/api/features/publishRule/ApprovedReviewPublishRule/abstractions.ts`)
 - Modify `src/api/Extension.ts`; add the `@webiny/api-scheduler` dependency
-- Test: `__tests__/api/guards/<name>.test.ts`, `__tests__/api/scheduleGuard/refuseSchedule.test.ts` (fake scheduler: create `__tests__/api/__helpers/RecordingScheduleAction.ts`, a copy of `api-headless-cms-workflows/__tests__/__helpers/RecordingScheduleAction.ts`)
+- Test: `__tests__/api/guards/<name>.test.ts`, `__tests__/api/scheduleGuard/refuseSchedule.test.ts` (fake scheduler: create `__tests__/api/__helpers/RecordingScheduleAction.ts`, a copy of `workflows-cms/__tests__/api/__helpers/RecordingScheduleAction.ts`)
 
 **Interfaces:** Produces: the four guard use cases, the decorator.
 
@@ -177,7 +177,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 - Create `packages/content-releases-cms/` with the files of phase 1 task 3, with `@webiny/api-aco` as a dependency (`FolderLevelPermissions`, `canAccessEntryFolder`); `src/ContentReleasesCms.tsx`, `src/api/Extension.ts`
 - Create `src/api/features/target/CmsEntryReleaseTargetHandler.ts`, `CmsEntryApproval/` (`abstractions.ts`, `CmsEntryApproval.ts`, `index.ts`; internal to this package), `feature.ts`
 - Modify `packages/project-template-base/src/DefaultExtensions.tsx` and `package.json`
-- Create `__tests__/__helpers/context.ts`: `createCmsTestHandler` with `SchedulerFeature`, `CmsSchedulerFeature`, `WorkflowsFeature` and `CmsWorkflowsFeature` as in `api-headless-cms-workflows/__tests__/__handler/context.ts` and `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts`, then both content-releases extensions; an option leaves the workflows features out, another replaces `NoopFolderLevelPermissions` by a fake that allows read and refuses write for one folder. Create `testModel.ts` (copy `activity-log/__tests__/api/integration/ArticleTestModel.ts`; `title` required)
+- Create `__tests__/__helpers/context.ts`: `createCmsTestHandler` with `SchedulerFeature`, `CmsSchedulerFeature`, `WorkflowsFeature` and `CmsWorkflowsFeature` as in `workflows-cms/__tests__/api/__handler/context.ts` (copy its stand-ins for tasks, mailer, websockets, folders, the notification trigger and the `wb.page` parser too: the workflows features do not work without them) and `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts`, then both content-releases extensions; an option leaves the workflows features out, another replaces `NoopFolderLevelPermissions` by a fake that allows read and refuses write for one folder. Create `testModel.ts` (copy `activity-log/__tests__/api/integration/ArticleTestModel.ts`; `title` required)
 - Test: `__tests__/project/extension.test.tsx`, `__tests__/api/target/describe.test.ts`, `check.test.ts`, `liveState.test.ts`, `schedules.test.ts`
 
 **Interfaces:**
@@ -217,10 +217,10 @@ Decisions:
 
 **Files** (in `packages/content-releases-cms`, one class per file):
 - Create `src/api/features/entryGuards/`: `RefuseUpdateWhileLocked.ts` (`EntryBeforeUpdateEventHandler`), `RefuseDeleteWhileLocked.ts` (`EntryBeforeDeleteEventHandler`: trash and permanent), `RefuseRevisionDeleteWhileLocked.ts` (`EntryRevisionBeforeDeleteEventHandler`), `RefuseDeleteMultipleWhileLocked.ts` (`EntryBeforeDeleteMultipleEventHandler`), `WithdrawOnUpdate.ts` (`EntryAfterUpdateEventHandler`), and check resets on `EntryAfterPublish`, `EntryAfterRepublish`, `EntryAfterUnpublish`, `EntryAfterDelete` (bin and permanent), `EntryRevisionAfterDelete`, `EntryAfterDeleteMultiple`, `EntryAfterRestoreFromBin`, and `EntryRevisionAfterCreate` when `entry.status` is `"published"`; `feature.ts`
-- Create `src/api/features/reviewGuards/`: resets on `ReviewApproved`, `ReviewOverridden`, `ReviewCancelled`, `ReviewStepRejected`, `ReviewStepRestarted` and `ReviewRequested`, for reviews whose `model` starts with `cms.`; `feature.ts`. The handler abstractions are in `@webiny/api-workflows/features/review/<Name>/index.js` (see `activity-log/src/api/features/captureReviewActivity/`)
+- Create `src/api/features/reviewGuards/`: resets on `ReviewApproved`, `ReviewOverridden`, `ReviewCancelled`, `ReviewStepRejected`, `ReviewStepRestarted` and `ReviewRequested`, for reviews whose `model` starts with `cms.`; `feature.ts`. The handler abstractions are in `@webiny/workflows/api/features/review/<Name>/index.js`: the folders are `ApproveReviewStep`, `OverrideReview`, `CancelReview`, `RejectReviewStep`, `RestartReviewStep` and `RequestReview` (see `activity-log/src/api/features/captureReviewActivity/`)
 - Test: `__tests__/api/guards/entryUpdate.test.ts`, `entryDelete.test.ts`, `entryEvents.test.ts`, `reviewEvents.test.ts`, `schedule.test.ts`
 
-Handlers skip private models. Copy the shape of `api-headless-cms-workflows/src/features/hooks/BlockUpdateWhileInReview.ts`. The before-handler throws the error, which `UpdateEntryUseCase` returns as a failed result. After-handlers never throw: the entry is already saved and a throw would report the save as failed; they log through `Logger`. Moves, revision descriptions and `UpdateEntrySystem` publish other events and are not edits.
+Handlers skip private models. Copy the shape of `workflows-cms/src/api/features/hooks/BlockUpdateWhileInReview.ts`. The before-handler throws the error, which `UpdateEntryUseCase` returns as a failed result. After-handlers never throw: the entry is already saved and a throw would report the save as failed; they log through `Logger`. Moves, revision descriptions and `UpdateEntrySystem` publish other events and are not edits.
 
 The three delete handlers call `GuardTargetsDelete` and throw its error in the same way; the delete use cases of the CMS also return a thrown error as a failed result. The bulk handler passes all `ids` of the event in one call, so one locked entry refuses the whole batch. Deleting the only revision publishes only `EntryBeforeDelete`. `force` does not get around the guard: `ForceDeleteDecorator` acts only on "not found".
 
@@ -250,7 +250,7 @@ The three delete handlers call `GuardTargetsDelete` and throw its error in the s
 - Create `src/api/features/marking/ListEligibleContent/`, `GetEligibleContentFilters/`, `GetTargetsReleaseState/`
 - Test: `__tests__/api/marking/listEligibleContent.test.ts`, `filters.test.ts`, `targetsReleaseState.test.ts`, `__tests__/api/performance/eligibleList.test.ts`
 
-Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUseCase`, `where: { values }`, sorts with the `values_` prefix, titles sorted by the lower-cased `titleSortKey`, and listed rows read again by id, because OpenSearch can list a record that has changed since. Rows that are no longer eligible are dropped, so a page can be shorter than `limit`. An empty `_in` list throws on OpenSearch: leave the filter out.
+Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUseCase`, `where: { values }`, sorts with the `values_` prefix, and titles sorted by the lower-cased `titleSortKey`. `ReviewRepository.list` returns the listed rows as they are; here they are read again by id with `getMany`, as its `listConfirmed` does, because OpenSearch can list a record that has changed since. Rows that are no longer eligible are dropped, so a page can be shorter than `limit`. An empty `_in` list throws on OpenSearch: leave the filter out.
 
 - [ ] **Step 1: Write the failing tests**
   - "lists only records that are not in a release and not finished"

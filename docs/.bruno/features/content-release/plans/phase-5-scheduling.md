@@ -8,7 +8,7 @@
 
 **Tech Stack:** as phases 1–4. `@webiny/api-scheduler` with both transports: `api-scheduler-aws` (EventBridge) and `api-scheduler-standalone` (timers).
 
-**Spec:** [spec.md](../spec.md) section 4 ("Changes to a Scheduled release"), section 5 (when the check runs), section 6 (Schedule, Early check, Final check, Run now, Cancel schedule, missing license), section 8 (Draft and Scheduled). Decisions D3, D23, D27–D29, D55, D56, D61, D65, D68, D76, D77, D90, D91, D115, D117. Master plan: [plan.md](../plan.md) "Scheduling", review-focus case 2. Names: [contracts.md](./contracts.md).
+**Spec:** [spec.md](../spec.md) section 4 ("Changes to a Scheduled release"), section 5 (when the check runs), section 6 (Schedule, Early check, Final check, Run now, Cancel schedule, missing license), section 8 (Draft and Scheduled). Decisions D3, D23, D27–D29, D55, D56, D61, D65, D68, D76, D77, D90, D91, D115, D117, D126. Master plan: [plan.md](../plan.md) "Scheduling", review-focus case 2. Names: [contracts.md](./contracts.md).
 
 ## Global Constraints
 
@@ -17,6 +17,7 @@
 - Early check: 15 minutes, 30 minutes (default), 1 hour or 4 hours before the run time. Skipped when its time has already passed at scheduling. On failure the release stays Scheduled.
 - When the final check fails, nothing is published, nothing is retried automatically, and the release returns to Draft with the report.
 - Without a valid license at the run time, the release does not run and returns to Draft.
+- When a due run cannot be started after 10 attempts, the release returns to Draft with a report of kind `notStarted`, and the recipients are notified (D126).
 - The scheduler handlers are registered with and without the license, like the models.
 - Release jobs are created and cancelled inside `withoutAuthorization`, after the use case has checked "Manage releases".
 - Times are stored in UTC.
@@ -46,7 +47,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - Test: `__tests__/api/domain/scheduleTransitions.test.ts`
 
 **Interfaces:**
-- Produces: `schedule`, `recordSchedulingFailure`, `cancelSchedule`, `clearOperationReport`, exactly as in contracts.md, "Transitions on `ContentRelease`"; `finishOperation` (phase 1) now keeps a scheduling failure when its own report has skipped items.
+- Produces: `schedule`, `recordSchedulingFailure`, `cancelSchedule`, `clearOperationReport`, exactly as in contracts.md, "Transitions on `ContentRelease`"; `finishOperation` (phase 1) now keeps a scheduling failure when its own report has skipped items and no error.
 
 - [ ] **Step 1: Write the failing tests** (now is `2026-12-03T14:00:00.000Z`)
   - "a Draft with a passed check becomes Scheduled": status `"scheduled"`, `scheduledBy` is the given user, `operationReport` null, `failureReport` and `runAt` unchanged
@@ -56,7 +57,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
   - "only a Draft can be scheduled": the other five statuses → `ContentReleases/Release/InvalidStatus`
   - `cancelSchedule`: "returns to Draft and keeps items, run time, check and failure report"; `scheduledBy` null; the other five statuses → `InvalidStatus`
   - `recordSchedulingFailure`: "stores an operation report of type `schedule`, keeps the failure report and stays Draft"; "keeps the skipped items of the stored report"; every other status → `InvalidStatus`
-  - `finishOperation`: "a report with skipped items is added to a stored scheduling failure": type `"schedule"`, its `createdOn`, `error` and `scheduling` stay, `skipped` is the new list; "without a stored one it is stored as it is"; "null changes nothing"
+  - `finishOperation`: "a report with skipped items is added to a stored scheduling failure": type `"schedule"`, its `createdOn`, `error` and `scheduling` stay, `skipped` is the new list; "a report with an error replaces it": an add that gave up; "without a stored one it is stored as it is"; "null changes nothing"
 - [ ] **Step 2: Run them** with `yarn test packages/content-releases/__tests__/api/domain/scheduleTransitions.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the schedule transitions`
@@ -120,14 +121,14 @@ Decisions:
 - Create `src/api/features/scheduling/ScheduleRelease/`, `CancelSchedule/`, `HandleCheckFollowUp/`
 - Create `src/api/features/scheduling/CancelJobsOnReturnToDraft.ts` (a `ReleaseReturnedToDraft` event handler)
 - Modify `src/api/features/check/StartFullCheck/`, `src/api/features/tasks/CheckReleaseTask.ts`
-- Modify `src/api/graphql/ContentReleasesSchema.ts`: `scheduleRelease`, `cancelSchedule`
+- Modify `src/api/graphql/ContentReleasesSchema.ts`: `scheduleRelease`, `cancelSchedule`, the type `ContentReleaseSchedulingFailure`; `ReleaseViewToGraphQLMapper.ts`: `operationReport.scheduling`
 - Test: `__tests__/api/scheduling/scheduleRelease.test.ts`, `cancelSchedule.test.ts`, `__tests__/api/graphql/scheduling.test.ts`; extend `__tests__/api/check/checkReleaseTask.test.ts`
 
 **Interfaces:**
 - Consumes: `ReleaseJobs`, the transitions of task 1, `StartFullCheckUseCase`, which gets its second argument here.
 - Produces: `ScheduleReleaseUseCase`, `CancelScheduleUseCase`, `HandleCheckFollowUpUseCase`.
 
-**`ScheduleRelease`**, under the release lock: right, busy check, status Draft, then refuse at once what a check cannot repair (`"empty"`, `"runTimeTooClose"`; wrong counts after a crash are corrected by "Check release"), then `StartFullCheck(release.clearOperationReport(), { type: "schedule", requestedBy })`, so the message of an earlier attempt disappears. A stored failed check does not refuse: the new check decides. The answer is still a Draft with `checkInProgress` true. If the task could not be started, the use case saves a scheduling failure and returns the release with it.
+**`ScheduleRelease`**, after the right was checked, under the release lock: status Draft, busy check (contracts.md, rule 7), then refuse at once what a check cannot repair (`"empty"`, `"runTimeTooClose"`; wrong counts after a crash are corrected by "Check release"), then `StartFullCheck(release.clearOperationReport(), { type: "schedule", requestedBy })`, so the message of an earlier attempt disappears. A stored failed check does not refuse: the new check decides. The answer is still a Draft with `checkInProgress` true. If the task could not be started, the use case saves a scheduling failure and returns the release with it.
 
 **The check task** calls `HandleCheckFollowUp` after it has saved the completed check, under the same lock:
 
@@ -184,12 +185,14 @@ The admin builds its texts from the reason (4l and the release list, phase 9).
 ### Task 4: The run job
 
 **Files:**
-- Create `src/api/features/scheduling/RunReleaseActionHandler.ts` (a `ScheduledActionHandler` for `ContentRelease/Run`)
+- Create `src/api/features/scheduling/RunReleaseActionHandler.ts` (a `ScheduledActionHandler` for `ContentRelease/Run`), `RejectUnstartedRun/`, `src/api/domain/errors/ReleaseRunNotStartedError.ts`
+- Modify `src/shared/constants.ts` (the two `RUN_JOB_…` limits)
 - Modify `src/api/Extension.ts`, outside the license check
-- Test: `__tests__/api/scheduling/runJob.test.ts`
+- Test: `__tests__/api/scheduling/runJob.test.ts`, `rejectUnstartedRun.test.ts`
 
 **Interfaces:**
-- Consumes: `StartReleaseRunUseCase`, `RunReleaseUseCase` (phase 4), `ReleaseJobs.repeat`, `ExecuteScheduledActionUseCase` (tests run the job through it).
+- Consumes: `StartReleaseRunUseCase`, `RunReleaseUseCase` (phase 4), `ReleaseJobs.repeat`, `ExecuteScheduledActionUseCase` (tests run the job through it); `rejectRun` and `ReleaseRunFailedEvent` (phase 4).
+- Produces: `RejectUnstartedRunUseCase`.
 
 The handler parses the target id (another form: log and end), calls `StartReleaseRun({ releaseId, trigger: "schedule", startedBy: action.scheduledBy, dueAt })` and reads nothing itself:
 
@@ -198,8 +201,17 @@ The handler parses the target id (another form: log and end), calls `StartReleas
 | ok | done. Also when the license was missing: `StartReleaseRun` has returned the release to Draft and published `ReleaseRunFailedEvent` |
 | `ReleaseNotFoundError`, `ReleaseStatusError` | done: deleted, a Draft again, already running or finished |
 | `ReleaseNotReadyError`, `"otherRunTime"` | done: a leftover of an old schedule. The new time has its own job |
-| anything else, such as `ReleaseBusyError` | `repeat`. When that fails too, throw: the failure is recorded on the job, and AWS tries it again. From attempt 10 on, log an error and end |
+| anything else, such as `ReleaseBusyError` | `repeat`. When that fails too, throw: the failure is recorded on the job, and AWS tries it again. After the last attempt (`attempt` 9): give up, see below |
 
+**Giving up** follows contracts.md, "Scheduler jobs". The handler logs the last error with its code and calls `RejectUnstartedRun({ releaseId, dueAt })`. A job with `attempt` 10 or higher does only this, without `StartReleaseRun`:
+
+| Result of `RejectUnstartedRun` | Handler |
+| --- | --- |
+| ok, `ReleaseNotFoundError`, `ReleaseStatusError`, `"otherRunTime"` | done |
+| `ReleaseBusyError` | `repeat`, up to `attempt` 14. Then log an error and end |
+| anything else, or the `repeat` fails | log an error and end. Nothing is thrown: this is the known limit of D126 |
+
+- 5 more attempts of 90 seconds outlast every lock and the operation key (300 seconds each) that a crashed attempt can leave behind.
 - Repeating is not left to the platform: standalone waits a day after a failed job (`RunScheduledActionOnceDecorator.ts`, `RETRY_AFTER_FAILURE_MS`).
 - 10 attempts of 90 seconds outlast every lock (`TASK_LOCK_TTL_MS` is 300 seconds).
 - A run that was missed because the standalone server was down starts when the server is back: its recovery runs overdue jobs (`TimerSchedulerService.recover`). The spec sets no limit for this.
@@ -215,7 +227,13 @@ The handler parses the target id (another form: log and end), calls `StartReleas
     - "the run of Run now has finished": `"released"` stays, `runs` has one entry
     - "the final check of Run now failed": `"draft"` stays, and no run starts at the old run time
   - "a release that is locked when its time comes still runs": hold the lock, execute the job → a job with target `<id>:<dueAt>:1` 90 seconds ahead; release the lock, execute it → `"running"`
-  - "gives up after 10 attempts and logs"
+  - **"gives up after 10 attempts"**: `StartReleaseRun` fails with a storage error whose message is `"secret"` → `attempt` 0 to 8 each create the next job; after `attempt` 9 the status is `"draft"`, `scheduledBy` null, run time, items, links and claims unchanged, `runs` has no new entry, no new job; the report has the kind `"notStarted"`, `runId`, `stepId` and `check` null, no items, `itemCount` 0 and the code and message of `ReleaseRunNotStartedError`, without `"secret"`; one `ReleaseRunFailedEvent` with reason `"notStarted"` and `run` null, after the lock is free, and no `ReleaseReturnedToDraftEvent`
+  - "an attempt that works before that starts the run": `attempt` 9 succeeds → `"running"`, no report
+  - "the release can be scheduled again or run after giving up", and the next run clears the report; "the report can be dismissed"; "GraphQL returns its kind and error"
+  - "gives up later when the release is locked": hold the lock at `attempt` 9 → a job with `attempt` 10; release the lock, execute it → `"draft"`, and `StartReleaseRun` was not called again; "still locked at `attempt` 14: logs, no further job, stays Scheduled"
+  - `RejectUnstartedRun` leaves alone: "a Draft", "a Running release", "a finished one": `InvalidStatus`; "one that was rescheduled": `NotReady`, `"otherRunTime"`; "one whose operation key shows a run although the record still says Scheduled": `Busy`. Record, jobs and claims unchanged, no event
+  - "a final save that fails is logged and nothing is thrown": stays Scheduled, no event, no further job
+  - "a job that gives up twice publishes one event"
   - "a late job of an old time leaves the new schedule in place": reschedule from 15:00 to 16:00, execute the 15:00 job at 15:01 → it ends and only its own record is gone; execute the 16:00 job → `"running"`
   - **"a job of the old time that meets a locked release leaves the new job in place"**: the 15:00 job fires while the check task holds the lock and schedules 16:00 → a repeated job `<id>:<15:00>:1` that later does nothing, the 16:00 record is unchanged, and the release runs at 16:00; the same on standalone, where no claim blocks 16:00
   - "a repeat that fails is thrown": the job's record has the error, and executing it again starts the run
@@ -234,7 +252,7 @@ The handler parses the target id (another form: log and end), calls `StartReleas
 
 **Interfaces:** Produces: `ReleaseEarlyCheckFailedEvent` (phase 7 sends the notification).
 
-The handler takes the release lock, reads the release and calls `StartFullCheck(release, { type: "earlyCheck" })`. It ends without doing anything when the release is missing, not Scheduled or busy with an operation, or when there is no license: the run job handles a missing license. It also ends when `ReleaseJobTarget.forEarlyCheck(release)` has another `dueAt` than the job. A held lock, and any failure to start: `repeat`, and throw when that fails, as in task 4.
+The handler takes the release lock, reads the release and calls `StartFullCheck(release, { type: "earlyCheck" })`. It ends without doing anything when the release is missing, not Scheduled or busy with an operation, or when there is no license: the run job handles a missing license. It also ends when `ReleaseJobTarget.forEarlyCheck(release)` has another `dueAt` than the job. A held lock, and any failure to start: `repeat`, and throw when that fails, as in task 4. After `RUN_JOB_MAX_ATTEMPTS` attempts it logs an error and ends; the release stays Scheduled, because the final check still protects the run.
 
 `HandleCheckFollowUp` for `earlyCheck` changes nothing on the release. It sets `earlyCheckFailed` when the check failed and the release is still Scheduled.
 
@@ -251,7 +269,7 @@ If the early check cannot be completed (task error, maximum iterations), this is
   - "a release that returned to Draft during the check publishes nothing"
   - "an outside change during the check starts it again": one event, from the second check; "a check started by a user is not replaced": no further task
   - "does nothing for a Draft, a Running release and without the license"
-  - "a locked release is checked 90 seconds later"
+  - "a locked release is checked 90 seconds later"; "after 10 attempts it only logs": still `"scheduled"`, no report, no event, run job unchanged
   - "a late job of an old time does nothing and leaves the new early check in place", also when it meets a locked release; "a job that was scheduled 65 seconds ahead instead of its due time still runs"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -276,7 +294,7 @@ No product code is expected here. On standalone, `RunScheduledActionOnceDecorato
 ## Done when
 
 - [ ] A scheduled release runs at its time, and one whose final check fails returns to Draft with its report, on all storage presets and without skipped tests.
-- [ ] No sequence of "Run now", cancel, reschedule and a firing job gives two runs, or a Scheduled release without a job.
+- [ ] No sequence of "Run now", cancel, reschedule and a firing job gives two runs, or a Scheduled release without a job, except when the release cannot be saved as a Draft after the last attempt (task 4; logged, D126).
 - [ ] The generic scheduler API cannot create or cancel a release job.
 - [ ] `yarn check -p` passes for both packages.
 
