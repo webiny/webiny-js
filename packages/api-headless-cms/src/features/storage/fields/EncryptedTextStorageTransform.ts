@@ -29,11 +29,8 @@ class EncryptedTextStorageTransformImpl implements StorageTransform.Interface<st
             return value as string;
         }
 
-        try {
-            return await this.encryption.encrypt(value);
-        } catch {
-            return value;
-        }
+        // Errors are not caught, so a value that can't be encrypted is never stored as plain text.
+        return await this.encryption.encrypt(value);
     }
 }
 
