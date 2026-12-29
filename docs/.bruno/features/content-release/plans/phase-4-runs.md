@@ -237,7 +237,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
 **`DismissFailureReport`** takes the release lock, does the busy check, calls `dismissFailureReport` and saves. It publishes no event. A failed final check has no entry in `runs`, so its report is gone afterwards (D117).
 
 - [ ] **Step 1: Write the failing tests**
-  - "runs a Draft and a Scheduled release": status `"running"`, `activeOperation` `{ type: "run", done: 0 }`, one task, one watchdog; "refuses the four other statuses": `ContentReleases/Release/InvalidStatus`
+  - "runs a Draft and a Scheduled release": status `"running"`, `activeOperation` `{ type: "run", done: 0 }` with `total` `itemCount`, 0 without Release Content, one task, one watchdog; "refuses the four other statuses": `ContentReleases/Release/InvalidStatus`
   - "refuses an empty release": `NotReady`, `"empty"`; "runs an empty release without Release Content"
   - "needs Manage releases, and no right on the content"
   - "two clicks give one run": `Promise.all` of two → one success, one task; the other call fails with `ContentReleases/Release/Busy`, or with `InvalidStatus` when the first has already saved the release as Running
@@ -342,7 +342,7 @@ One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
   - "a guard ignores the run's own changes, and resets the check of another release"
   - "after three dead attempts the unfinished items count as failed": item 2 kills every attempt → item 1 `"succeeded"`, 2 and 3 `"failed"`, no further step, `"partiallyReleased"`, reason `"stepStopped"`
   - "an item missing from the index stops the step instead of being left out", and `total` still counts it
-  - "shows progress": `activeOperation.done` grows between two calls
+  - "shows progress": `activeOperation.done` grows between two calls; "after a crash `done` still counts the items that have a result", and `total` stays the same
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): publish and unpublish release items`
@@ -376,6 +376,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "a failing item is tried three times": fails twice, then works → `"succeeded"`, no revert; three failures → `apply` count 3
   - "a published item returns to its previous revision, or goes offline"; "an unpublished one is published again"; "skipped and unchanged failed items are left alone": `undoOutcome` `"unchanged"`
   - "an item that could not be restored makes the release Reverted": `revertFailed`, `undo.counts.failed` 1, links finished, claims free
+  - "during an automatic revert `total` is the number of items that go back, and `done` starts at 0": 3 of 5 items changed → 0 of 3, then up to 3 of 3; killed after the first one → the resumed task goes on with 1 of 3
   - "during the revert the release stays Running": an update of a marked draft is refused
   - "a step that reverts after Release Content": content back first, then the undos of all steps that ran, in list order and including the failed one; "before Release Content only the steps are undone, and the release is a Draft"
   - "a failed step undo does not stop the next one, and the release still returns to Draft"; "an undo gets the state from done, then its own"; "runs as the user who started the run"; "an undo can wait"; "a removed step counts as a failed undo"
@@ -422,6 +423,7 @@ class TargetMarkers {
 
 - [ ] **Step 1: Write the failing tests**
   - "undoes a Released and a Partially released release": every changed item back, `"reverted"`, `undo.counts`, `startedBy` is the manager while each item is attributed to its publishing user; the status stays `"released"` and `activeOperation` shows progress until the end
+  - "`total` of an undo is the number of items the run changed": 5 items, 1 skipped and 1 failed without a change → `total` 3 before the first one goes back; a retry undo with 2 failed items, one dismissed → 1; an undo without Release Content → 0; "killed after 1 of 3 items: goes on with `done` 1 and `total` 3"
   - "is refused after the deadline, at the deadline, and for other statuses": `InvalidStatus`; "has no limit when the window is off"; "changing the window later changes nothing"
   - "overwrites a revision published after the run"; "leaves a failed, unchanged item alone although someone published it since"
   - "does not check approval, validation or the publishing user's rights"
@@ -466,6 +468,7 @@ class TargetMarkers {
 - [ ] **Step 1: Write the failing tests**
   - "from the failure": Release Content with 1 failed item, then step B → only that item is applied again, B runs again with `previous` set to its earlier result and state, `"released"`, the steps before are `"notRun"`
   - "from the start": a step before Release Content runs again and is told its earlier result; items that succeeded are not applied again, also when someone changed them since
+  - "a retry of 3 failed items has `total` 3", also after a crash when one of them has succeeded: `done` 1; "one that starts after Release Content has `total` 0"; "when a retry reverts, `total` becomes the number of items that go back, and `done` starts at 0"
   - "a step that stopped is where the retry starts, although no item failed"
   - "a second retry starts where the first one stopped": run with 1 failed item, then step B; retry 1 publishes the item and B stops; retry 2 → Release Content is `"notRun"`, no item is applied, B runs with `previous` from retry 1
   - "uses the same revision and publishing user"; "the results of the run are still there when the retry starts"; "an item someone published in the meantime is not published again and counts as succeeded"
@@ -573,6 +576,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 
 ## Known limits
 
+- On AWS, a watchdog whose handler fails and whose Lambda retries fail too is gone. If the task is also dead, the release stays Running (after a retry or undo: busy) and its content locked until somebody repairs the record; the markers of a retry or undo expire by themselves. On standalone the watchdog is tried again after 24 hours.
 - A crash between the final save and the event loses that one notification. The release itself is right. Publishing first could announce a result that was never saved.
 - After `apply` succeeded, the task trusts it over a read that shows the old state. The state read **before** a change can be equally old if someone published the target within the replication delay; undo would then restore the older one.
 - Undo leaves content in the trash alone and reports it as restored when it was offline before the run. The trash keeps the published record, so restoring the content from the trash later puts the released revision live again.

@@ -348,7 +348,7 @@ Release preview, calendar view, pinning to the latest revision, delivery API cha
 
 ## Design status
 
-The design is finished (2026-12-29). The designer answered all points (D115, D119, D122, D125) and updated the canvas and the design spec. If the two differ, the canvas applies; where they differ from this spec, this spec applies. Texts that the design does not have are marked in the plans of phases 8 and 9.
+The design is finished (2026-12-29). The designer answered all points (D115, D119, D122, D125) and updated the canvas and the design spec. If the two differ, the canvas applies; where they differ from this spec, this spec applies. Texts that the design does not have are listed under "Provisional texts" in the plans of phases 7, 8 and 9.
 
 Known differences:
 
@@ -358,3 +358,6 @@ Known differences:
 - There is no filter for waiting items, because the API has none. The filter "Done" on a Running release is called "Changed", as on a finished one.
 - The editor offers "Edit revision" also for a marked revision that was published before (section 2); the canvas leaves it out.
 - After an undo, items read only "Restored", without what is live again, because the API does not return the earlier state.
+- The line under the title of the release detail is the status line of the list. The tooltips of "Undo release" and "Retry" are left out, because the alert has the deadline.
+- The editor shows no bar for a schedule of its own (1g); the reason is in the menu.
+- The emails leave out the total number of items and the footer "You get this because …" (7b).

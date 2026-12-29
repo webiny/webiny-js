@@ -208,8 +208,7 @@ The handler parses the target id (another form: log and end), calls `StartReleas
 | Result of `RejectUnstartedRun` | Handler |
 | --- | --- |
 | ok, `ReleaseNotFoundError`, `ReleaseStatusError`, `"otherRunTime"` | done |
-| `ReleaseBusyError` | `repeat`, up to `attempt` 14. Then log an error and end |
-| anything else, or the `repeat` fails | log an error and end. Nothing is thrown: this is the known limit of D126 |
+| anything else, `ReleaseBusyError` included | `repeat`, up to `attempt` 14. When that one fails too, or the `repeat` fails: throw (known limit of D126, see contracts.md) |
 
 - 5 more attempts of 90 seconds outlast every lock and the operation key (300 seconds each) that a crashed attempt can leave behind.
 - Repeating is not left to the platform: standalone waits a day after a failed job (`RunScheduledActionOnceDecorator.ts`, `RETRY_AFTER_FAILURE_MS`).
@@ -230,9 +229,9 @@ The handler parses the target id (another form: log and end), calls `StartReleas
   - **"gives up after 10 attempts"**: `StartReleaseRun` fails with a storage error whose message is `"secret"` → `attempt` 0 to 8 each create the next job; after `attempt` 9 the status is `"draft"`, `scheduledBy` null, run time, items, links and claims unchanged, `runs` has no new entry, no new job; the report has the kind `"notStarted"`, `runId`, `stepId` and `check` null, no items, `itemCount` 0 and the code and message of `ReleaseRunNotStartedError`, without `"secret"`; one `ReleaseRunFailedEvent` with reason `"notStarted"` and `run` null, after the lock is free, and no `ReleaseReturnedToDraftEvent`
   - "an attempt that works before that starts the run": `attempt` 9 succeeds → `"running"`, no report
   - "the release can be scheduled again or run after giving up", and the next run clears the report; "the report can be dismissed"; "GraphQL returns its kind and error"
-  - "gives up later when the release is locked": hold the lock at `attempt` 9 → a job with `attempt` 10; release the lock, execute it → `"draft"`, and `StartReleaseRun` was not called again; "still locked at `attempt` 14: logs, no further job, stays Scheduled"
+  - "gives up later when the release is locked": hold the lock at `attempt` 9 → a job with `attempt` 10; release the lock, execute it → `"draft"`, and `StartReleaseRun` was not called again; "still locked at `attempt` 14: throws, no further job, stays Scheduled"
   - `RejectUnstartedRun` leaves alone: "a Draft", "a Running release", "a finished one": `InvalidStatus`; "one that was rescheduled": `NotReady`, `"otherRunTime"`; "one whose operation key shows a run although the record still says Scheduled": `Busy`. Record, jobs and claims unchanged, no event
-  - "a final save that fails is logged and nothing is thrown": stays Scheduled, no event, no further job
+  - "a final save that fails is repeated": a job with `attempt` 10, which then returns the release to Draft; "at `attempt` 14 it throws": the error is on the job's record, still Scheduled, no event, no further job
   - "a job that gives up twice publishes one event"
   - "a late job of an old time leaves the new schedule in place": reschedule from 15:00 to 16:00, execute the 15:00 job at 15:01 → it ends and only its own record is gone; execute the 16:00 job → `"running"`
   - **"a job of the old time that meets a locked release leaves the new job in place"**: the 15:00 job fires while the check task holds the lock and schedules 16:00 → a repeated job `<id>:<15:00>:1` that later does nothing, the 16:00 record is unchanged, and the release runs at 16:00; the same on standalone, where no claim blocks 16:00
@@ -294,7 +293,7 @@ No product code is expected here. On standalone, `RunScheduledActionOnceDecorato
 ## Done when
 
 - [ ] A scheduled release runs at its time, and one whose final check fails returns to Draft with its report, on all storage presets and without skipped tests.
-- [ ] No sequence of "Run now", cancel, reschedule and a firing job gives two runs, or a Scheduled release without a job, except when the release cannot be saved as a Draft after the last attempt (task 4; logged, D126).
+- [ ] No sequence of "Run now", cancel, reschedule and a firing job gives two runs, or a Scheduled release without a job, except when neither the run, its repeat nor the return to Draft can be saved (known limit, contracts.md, "Scheduler jobs").
 - [ ] The generic scheduler API cannot create or cancel a release job.
 - [ ] `yarn check -p` passes for both packages.
 

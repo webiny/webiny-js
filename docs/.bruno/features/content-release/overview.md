@@ -31,7 +31,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 - **Performance limits** proposed in phase 10: a release with 1,000 items runs within 15 minutes and is checked within 2.
 - **License server:** it must send the new flag, first for the CI project.
 - **AWS test projects**, before tasks 5 and 6 of phase 10: somebody deploys three licensed projects (DynamoDB, DynamoDB with OpenSearch, Postgres).
-- **Texts that are not on the canvas** (phases 8 and 9), confirmed before the user guide is written (phase 10, task 7).
+- **Texts that are not on the canvas** ("Provisional texts" in phases 7, 8 and 9), confirmed before the user guide is written (phase 10, task 7).
 
 ### Waiting for the designer
 

@@ -44,11 +44,12 @@ Tasks 4 and 5 finish the CMS part without anything from phase 6. Phase 9 starts 
 
 The texts of this phase come from the canvas. The ones below are not on it, because the canvas does not draw the case or its text would not be true there. The owner confirms them all at once, before the user guide is written (phase 10, task 7). They are in one class per dialog, so changing them touches one file.
 
-- **Mark dialog (1b):** the three rows for redirects; an action that changes, in a Scheduled release, in no release, or from publishing to unpublishing; the text for a busy release.
-- **Withdraw dialog (5e):** title and action for the purpose `edit`.
+- **Mark dialog (1b):** the two rows for redirects; an action that changes, in a Scheduled release, in no release, or from publishing to unpublishing; the text for a busy release.
+- **Withdraw dialog (5e):** title and action for the purpose `edit`; a redirect, without a revision.
+- **Toasts:** "Marked eligible for release" and "Withdrawn".
 - **Release bar (1c, 1e, 1i):** "unpublishes this content" and "turns this redirect off"; "This redirect is locked …"; the detail of a bar that shows only because publishing is blocked, for eligible content and for content in a release; the edit alert of content that is only eligible, and the one of a revision that was published before. The canvas leaves the last one out, but spec section 2 has "Edit revision" there.
 - **Blocked "Publish":** "Marked for release. Withdraw it first."
-- **Schedule dialog (1h):** every row except the Scheduled release, and all texts for redirects.
+- **Schedule dialog (1h):** every row except the Scheduled release; "unpublishes it"; the word "page"; all texts for redirects.
 
 ## Review Focus
 
@@ -255,6 +256,8 @@ A locked revision cannot be edited in place, so the sentence about editing would
 
 `Title` and `Name` are in bold and without quotation marks. The revision is the marked one, not the one on the screen. For redirects it is left out.
 
+**Toasts** after success: "Marked eligible for release", and after withdrawing, for both purposes, "Withdrawn".
+
 **Release bar** (`Card`, 1c and 1e). `layout: "strip"` is the full-width form for the page editor.
 
 | State | Title | Detail |
@@ -286,8 +289,8 @@ A locked revision cannot be edited in place, so the sentence about editing would
   - Menu items: one case per row; "during a retry or undo Mark is disabled for the locked revision and for another one"; "a locked entry with its own schedule shows Locked during retry or undo", and so does one without approval, one that is invalid, and one whose preview loads or has failed; "a locked entry shows no item to a user without the right"; "during a lock, Withdraw is disabled only while the open release is Running"; "while Running, another revision has a disabled Mark and a disabled Withdraw, both with Locked while the release runs; the marked one has only Withdraw"; "a missing approval has its reason in a list and none in the editor"; "opening one row's menu loads one preview"; "`isDisabled` disables marking only"; "the reason is part of the disabled item": label and reason in the item with the role `menuitem` and `aria-disabled`
   - `BlockedByRelease`: "keeps the label and icon of the action, is disabled and names the reason", for publish, edit and delete; "content that is only eligible is not said to be in a release"
   - Button: "while Running it is a disabled Withdraw with the reason as a tooltip"; "the disabled button can get focus and is described by its reason"; "marks, then offers Withdraw, then marks again"; "during a retry or undo it withdraws an eligible redirect, then is a disabled Mark with the tooltip Locked during retry or undo"; "an own schedule disables it with the reason as a tooltip"; "a user without the right sees nothing"
-  - Mark: "confirming marks the target, shows a success toast and refreshes the state"; "a refusal shows the API's message and closes the dialog"; "cancel sends nothing"; "a busy target has no confirm button"; "a schedule created after the menu opened is refused with the API's message"; "so is a target that a retry or undo has locked since": "This content is locked until a retry or undo of its release finishes.", and the menu then shows the reason
-  - Withdraw: "each state has its own text"; "resolves true only when it was withdrawn"
+  - Mark: "confirming marks the target, shows the toast Marked eligible for release and refreshes the state"; "a refusal shows the API's message and closes the dialog"; "cancel sends nothing"; "a busy target has no confirm button"; "a schedule created after the menu opened is refused with the API's message"; "so is a target that a retry or undo has locked since": "This content is locked until a retry or undo of its release finishes.", and the menu then shows the reason
+  - Withdraw: "each state has its own text"; "resolves true only when it was withdrawn, and only then shows the toast Withdrawn"
   - Bar: one case per state; "a user without View releases sees the name without a link"; "a user without the permission sees no withdraw and no edit action"; "the edit alert names the release, and does not mention a release for a revision that is only eligible"; "another revision of eligible content that will be unpublished has its own detail, which names no release"; "the bar loads one preview, its button is disabled meanwhile, and works when the preview failed"; "without `hasActions`, or without the permission, it loads none"; "with a workflow there is no alert"; "a Running release has no actions and names the lock, also without `hasActions`"; "another revision of a Running release has no alert"; "a lock without an open link shows one bar with its release, no actions and no alert"; "on another revision that bar does not say that the revision is locked"; "**a lock and an open link show two bars**", the one of the lock first, for an eligible target, one in a Draft and one in a Scheduled release: only the second has Withdraw from release, and it names its own release and revision; "withdrawing from the second bar leaves the first one"; "the form then stays locked for the locked revision, and another revision can be edited"; "a user without the right to withdraw sees both bars without a button"; "both names are links only with View releases"; "a missing marker name leaves no gap in the sentence"; "without `hasActions` there is no withdraw button and no edit alert, for a user with every right"
   - Cell: one case per state; "a lock comes before the open link in another release"; "a page of 50 cells sends one request"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement. Step 4: Run them.** Expected: PASS.
@@ -502,7 +505,7 @@ export const EditRedirectDialogFooterStart = makeDecoratable("EditRedirectDialog
   - "a redirect with its own schedule has a disabled button with the reason as a tooltip"
   - "while Running the dialog shows the bar with the lock and a disabled Withdraw button with its reason, and cannot be saved"; "… and during a retry or undo a disabled Mark button with Locked during retry or undo when it is not eligible; an eligible one shows both bars, can be withdrawn from the footer, and the form stays locked"
   - "marking is disabled for a dirty form"; "a user who may not edit the redirect sees no button": reason `Target/NotAuthorized`
-  - List: cell states and row menu; "while Running Edit is disabled with This revision is locked (redirects: This redirect is locked), Delete and Withdraw with Locked while the release runs"; "during a retry or undo Edit, Delete and Mark with Locked during retry or undo"; "the row actions are unchanged without a decorator"; schedule notice for `WebsiteBuilder/Type/redirect`
+  - List: cell states and row menu; "while Running Edit is disabled with This redirect is locked, Delete and Withdraw with Locked while the release runs"; "during a retry or undo Edit, Delete and Mark with Locked during retry or undo"; "the row actions are unchanged without a decorator"; schedule notice for `WebsiteBuilder/Type/redirect`
   - "without the license the dialog and the list are unchanged"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement. Step 4: Run them**, then `RedirectListPresenter.test.ts` of `app-website-builder`. Expected: PASS.
 - [ ] **Step 5: Check pages and redirects in a running admin**, as in task 5, step 5, with an approved page as well.

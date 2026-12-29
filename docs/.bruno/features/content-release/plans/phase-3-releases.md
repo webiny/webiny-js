@@ -183,7 +183,7 @@ Shared shape of the operation tasks (also task 5):
 3. Per item it renews the lock, takes the link's lock (release before link: the exception in contracts.md rule 2; busy: up to 3 tries, then `skipped` with `"busy"`), changes the item, and releases the link's lock. A failed renewal ends the iteration. Every `continue` waits at least `TASK_CONTINUE_MIN_SECONDS`, and a saved release or link is not read again in the same iteration (contracts.md, "Reads after a save"); this holds for the check task too.
 4. At the end: `finishOperation(operationId, report)`, save, delete the operation key, then release the lock.
 
-`AddItems` with two or more ids returns a Scheduled release to Draft when it starts, does not check items one by one, saves the counts per action with its progress, and calls `StartFullCheck` once at the end, which corrects them if a crash left them wrong. Items that are no longer eligible are skipped and reported, not an error.
+`AddItems` with two or more ids returns a Scheduled release to Draft when it starts, does not check items one by one, saves the counts per action with its progress, and calls `StartFullCheck` once at the end, which corrects them if a crash left them wrong. Items that are no longer eligible are skipped and reported, not an error. An item that is already in this release was added by an earlier attempt: it counts as done, not as skipped. `total` and `done` of all three operations: contracts.md, "Progress".
 
 `DeleteRelease` without items deletes the record at once and returns `deleted: true`. "Without items" means that the counts are 0 **and** the first page of the item index is empty: after a crash during an add the counts can be 0 although an item is in the release, and deleting only the record would leave that item in no release and not eligible. With items the task returns each to the eligible list, then deletes the release record and its check token.
 
@@ -192,7 +192,7 @@ Shared shape of the operation tasks (also task 5):
   - "the task adds all items, updates itemCount and starts one full check"
   - "items that are no longer eligible are skipped and reported": `operationReport.skipped[0].reason` is `"notEligible"`
   - "other changes are refused while the task is open": update, add, remove, delete, withdraw → `ContentReleases/Release/Busy`
-  - "running the task again after it stopped halfway adds nothing twice": stop after 3 of 5 items by throwing in the link repository, let the lock expire, run again → 5 items, `itemCount` 5
+  - "running the task again after it stopped halfway adds nothing twice": stop after 3 of 5 items by throwing in the link repository, let the lock expire, run again → 5 items, `itemCount` 5, `done` never above 5, nothing in `skipped`
   - "a change right after the start is refused although the release record is still the old one": only the operation key is set → `ContentReleases/Release/Busy`
   - "a task with an old operation id changes nothing"
   - "every task is triggered with a delay of 2 seconds and never continues with less": table over check, add, delete and clone

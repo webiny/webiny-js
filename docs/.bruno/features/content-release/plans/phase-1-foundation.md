@@ -161,6 +161,7 @@ Dependencies in this task: `@webiny/feature`, `@webiny/project-extensions`, `rea
     - "a value that did not change has no effect": the same run time, and the same steps in the same order → both flags false
     - "withItemsChanged returns a Scheduled release to Draft and keeps the run time"
     - "allows one operation at a time": second `startOperation` → `ContentReleases/Release/Busy`; `isBusy(sameId)` is false; `finishOperation` with another id changes nothing
+    - "withOperationProgress sets `done` and `progressOn`, and `total` only when it is given"
     - "survives toDto and fromStored unchanged", with a check, an active operation and an operation report
   - `ReleaseSettings`
     - "defaults": 360, 30, `[]`, `"keep"`, `["releaseContent"]`

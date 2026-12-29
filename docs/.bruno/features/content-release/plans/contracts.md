@@ -259,7 +259,7 @@ class ContentRelease {
     withItemCounts(counts: ItemActionCounts): ContentRelease;           // correction by a full check; changes nothing else
     withCheck(check: ReadinessCheck): ContentRelease;
     startOperation(op: ReleaseOperation): Result<ContentRelease, ReleaseBusyError>;   // clears operationReport
-    withOperationProgress(operationId: string, p: { done: number; now: Date; stepId?: string | null; waitingUntil?: string | null }): ContentRelease;   // sets progressOn; a missing field stays
+    withOperationProgress(operationId: string, p: { done: number; total?: number; now: Date; stepId?: string | null; waitingUntil?: string | null }): ContentRelease;   // sets progressOn; a missing field stays
     finishOperation(operationId: string, report: ReleaseOperationReport | null): ContentRelease;   // startOperation cleared the stored report, so one that is there now is a scheduling failure from meanwhile. null keeps it; a report with skipped items adds only its `skipped` to it, so type, createdOn, error and scheduling stay (phase 5); a report with an error replaces it (phase 4: an add or clone that gave up)
     clearOperationReport(): ContentRelease;                             // phase 5, when "Schedule" starts its check
 }
@@ -272,7 +272,7 @@ interface ReleaseSettingsInput {
 }
 interface ReleaseSettingsChange { release: ContentRelease; returnedToDraft: boolean; resetsCheck: boolean }
 interface ReleaseOperation {
-    id: string; type: ReleaseOperationType; startedOn: string; total: number; done: number; input: Record<string, unknown>;
+    id: string; type: ReleaseOperationType; startedOn: string; total: number; done: number; input: Record<string, unknown>;   // total and done: see "Progress" under "GraphQL"
     attempt: number; progressOn: string; stepId: string | null; waitingUntil: string | null;   // last two: runs only
 }
 type SchedulingFailureReason = "checkFailed" | "runTimeTooClose" | "changed" | "checkNotCompleted" | "empty" | "schedulerFailed";   // phase 5
@@ -830,7 +830,7 @@ Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses ever
 | `startRun(p: { operation: ReleaseOperation })` | draft, scheduled → running | `ReleaseNotReadyError` `"empty"`; clears `failureReport` |
 | `rejectRun(p: { report: ReleaseFailureReport })` | scheduled, running → draft | final check failed (from running) or no license, or the run could not be started (`notStarted`; both from scheduled); nothing is added to `runs`. Clears `scheduledBy` and keeps the run time; links and claims stay as they are |
 | `beginRun(p: { run: ReleaseRun })` | running | after the final check passed: appends the run, and clears the step states of all earlier runs, in `steps` and in `undo` |
-| `beginRevert(p: { runId: string; undo: ReleaseUndo })` | running; partiallyReleased during a retry | before the first item is put back. Stores the unfinished `undo` in the run, or on the release during a retry, so a resumed task continues reverting instead of running steps |
+| `beginRevert(p: { runId: string; undo: ReleaseUndo; total: number })` | running; partiallyReleased during a retry | before the first item is put back. Stores the unfinished `undo` in the run, or on the release during a retry, so a resumed task continues reverting instead of running steps. Sets `activeOperation.done` to 0 and its `total` to the number of items that go back |
 | `finishRun(p: { runId: string; now: Date })` | running → released, partiallyReleased, draft | follows "How a run ends" from the saved step results; sets `undoDeadline`, or for draft a `failureReport` of kind `step`; steps that never started get the status `notRun` |
 | `finishRevert(p: { runId: string; undo: ReleaseUndo; report: ReleaseFailureReport; now: Date })` | running → draft, or reverted when `undo.counts.failed > 0` | "Revert everything", or a step decided `revert`. Always stored in `run.undo`; on the release only when it ends as reverted, for "Retry undo". A failed step undo alone still ends as draft. Steps that never started get `notRun` |
 | `startRetry(p: { operation; from: "failure" \| "start"; now })`, `startUndo(p: { operation; now })` | partiallyReleased; released, partiallyReleased | `canRetry` / `canUndo`; the status stays. `startRetry` appends a run and clears no step states. `startUndo` creates `undo` on the release with `finishedOn: null`, all counts 0, and a `pending` entry for each step to undo |
@@ -881,8 +881,8 @@ Rules:
 - A job that meets a busy release creates a job with the same `dueAt` and the next `attempt`, 90 seconds ahead (`ReleaseJobs.repeat`). Only when that fails does it throw, so that the failure is recorded and AWS tries again.
 - **Giving up** (D126). A run job tries to start the run `RUN_JOB_MAX_ATTEMPTS` times: `attempt` 0 to 9, about 15 minutes. When the last one fails too, it calls `RejectUnstartedRun`, which takes the release lock, reads the release and saves `rejectRun` with a report of kind `notStarted`. After it has released the lock, it publishes `ReleaseRunFailedEvent` with the reason `notStarted` and `run` null. As after a missing license, items keep their links and claims, no `ReleaseReturnedToDraftEvent` is published, and a leftover job does nothing.
   - Checked under the lock, in this order: Scheduled, else `ReleaseStatusError`; `dueAt` is the current `runAt`, else `ReleaseNotReadyError` `"otherRunTime"`; not busy, else `ReleaseBusyError`. So a release that was changed, rescheduled or started meanwhile is not touched. The attempt needs no check: a new schedule is always in the future, so it never has the `dueAt` of a job that gives up.
-  - Lock or release busy: the job repeats itself, at most `RUN_JOB_MAX_REJECT_ATTEMPTS` times. A job with `attempt` 10 or higher only calls `RejectUnstartedRun` and never starts the run.
-  - Any other failure, also of the repeat, and a release that is still busy at the end are only logged. The release then stays Scheduled without a job (known limit).
+  - Lock or release busy, or any other failure: the job repeats itself, at most `RUN_JOB_MAX_REJECT_ATTEMPTS` times. A job with `attempt` 10 or higher only calls `RejectUnstartedRun` and never starts the run.
+  - When the last of these fails too, or a repeat cannot be created, the job throws: the error is recorded on it, AWS tries it again, and standalone after 24 hours. When that fails as well, the release stays Scheduled without a job (known limit). On AWS this can happen minutes after the run time, already at `attempt` 0, when the database or the scheduler is down for longer than Lambda's own retries.
 - `ReleaseReturnedToDraftEvent` cancels every run and early check job of the release. They are found with one `ListScheduledActionsUseCase` call, `namespace_startsWith` `ContentRelease/` and `targetId_startsWith` `<releaseId>:`, leaving out the watchdog jobs, because the release no longer knows its earlier run time. A list can miss a new job; that job is then a leftover.
 
 The watchdog does nothing when its operation is no longer the active one.
@@ -918,7 +918,14 @@ extend type ContentRelease {
 }
 ```
 
-Progress of a run, retry or undo is `activeOperation { type done total }`, polled through `getRelease`; `stepId` and `waitingUntil` name the current step. Step states are internal and are never returned. The fields are written into the types directly; `extend` only marks the phase.
+**Progress** of an operation is `activeOperation { type done total }`, polled through `getRelease`. Both numbers count items.
+
+- `total` is, for a run, `itemCount`, corrected with it by the final check; for a retry, the items it will handle; for an undo, the items the run changed; for a retry undo, those still to restore when it started. It is 0 without "Release Content" and for a retry that starts after it. When the request does not know the number, it saves 0 and the task sets it in its first iteration, before the first item.
+- `done` is how many of them have a result in this operation, whatever the result is. An item that an undo leaves `unchanged` is not one of them.
+- The task counts both from the link records and never adds to the stored numbers, so they are right after a crash: an item belongs to `total` when it is still to do **or** already has a result with this operation's id.
+- Adding, cloning and deleting: `total` is the number of ids given, the `itemCount` of the source, or that of the release. `done` counts every item handled, skipped ones too. A resumed add or clone starts its list again, so `done` starts at 0 again and counts what an earlier attempt already did. A resumed delete goes on from the stored number, because returned items are no longer in the index; it can stay a little too low.
+
+`stepId` and `waitingUntil` name the current step. Step states are internal and are never returned. The fields are written into the types directly; `extend` only marks the phase.
 
 ## Error codes
 
@@ -933,7 +940,7 @@ Classes extend `BaseError`, one per file in `api/domain/errors/`. Phase 1 create
 | `ReleaseStatusError` | `ContentReleases/Release/InvalidStatus` |
 | `ReleaseNotReadyError` | `ContentReleases/Release/NotReady` (phase 4), `data.reason`: `"checkNotPassed"`, `"empty"`, `"runTimeTooClose"` or `"otherRunTime"` |
 | `ReleaseBusyError` | `ContentReleases/Release/Busy` |
-| `ReleaseOperationInterruptedError` | `ContentReleases/Release/OperationInterrupted` (phase 4), only in `operationReport.error`. Adding: "The work was interrupted too often. The missing items are still in the eligible content."; cloning: "The work was interrupted too often. Delete this copy and clone the release again." |
+| `ReleaseOperationInterruptedError` | `ContentReleases/Release/OperationInterrupted` (phase 4), only in `operationReport.error`. Adding: "The work was interrupted too often. The missing items are still in the eligible content."; cloning: "The work was interrupted too often, so items are missing in this copy. Clone the original release again: the second copy gets the missing items." |
 | `ReleaseRunNotStartedError` | `ContentReleases/Release/RunNotStarted` (phase 5), only in the failure report `notStarted`: "The release could not be started because of repeated system errors. Run it now or schedule it again." |
 | `ReleasePersistenceError` | `ContentReleases/Release/PersistenceError` |
 | `ReleaseLinkNotFoundError` | `ContentReleases/Link/NotFound` |

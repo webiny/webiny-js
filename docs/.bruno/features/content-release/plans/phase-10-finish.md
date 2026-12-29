@@ -24,7 +24,7 @@
 
 1. The license server sends `contentReleases` for the project in the CI secret `E2E_WEBINY_PROJECT_ID` (task 1), and for one AWS test project (task 5).
 2. Somebody with an AWS account deploys three licensed projects: DynamoDB only and DynamoDB with OpenSearch (tasks 5 and 6), and Postgres (task 6 only).
-3. The texts of phases 8 and 9 that are not on the canvas (section "Provisional texts" in both plans) are confirmed by the owner, all at once, before the user guide is written (task 7).
+3. The texts of phases 7, 8 and 9 that are not on the canvas (section "Provisional texts" in each plan) are confirmed by the owner, all at once, before the user guide is written (task 7).
 
 ## Review Focus
 
@@ -215,7 +215,7 @@ Every point that a plan or a review could not verify. "Test" is automatic, "AWS"
 | V5 | About 10 history events per iteration, 2 per wait (phase 4) | Task 5 counts them | AWS |
 | V6 | Time per item and per page of links (phase 4; reviews) | Task 5 | AWS |
 | V7 | A task killed on AWS is resumed after about 20 minutes (phase 4) | A temporary step that remembers in `KeyValueStore` that it ran, then calls `process.exit(1)` once. The release must finish without help, with attempt 2. Once more during an undo: the content stays locked until the undo continues (D120), and the undo finishes | AWS |
-| V8 | Lambda repeats a failed asynchronous call (phase 5) | Temporarily let the run job throw on its first call; the release still runs. Then let it throw on every call: after 10 attempts, about 15 minutes, the release is a Draft with its failure report, and the recipients got one mail (D126) | AWS |
+| V8 | Lambda repeats a failed asynchronous call (phase 5) | Temporarily let the run job throw on its first call; the release still runs. Then let `StartReleaseRun` return an error on every call (the job counts its attempts itself, so it must not throw): after 10 attempts, about 15 minutes, the release is a Draft with its failure report, and the recipients got one mail (D126) | AWS |
 | V9 | A schedule is moved at the moment EventBridge fires it (review of 4 and 5) | Change the run time within the last 5 seconds, 10 times. Each time the release either ran once or is a Draft, never Scheduled in the past | AWS |
 | V10 | The early-check mail is sent twice when the platform repeats the task (review of 7 and 9) | Count the mails during V7 and V8. A duplicate is written down as a known limit | AWS |
 | V11 | A slow mail server delays saving an entry that is in a release; no timeout was found (review of 7 and 9) | An SMTP host that accepts and never answers; edit an entry in a release. If saving takes over 5 seconds, sending must move out of the request: report it | Person |
