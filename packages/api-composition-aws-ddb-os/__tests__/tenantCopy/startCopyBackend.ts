@@ -29,7 +29,6 @@ export const startCopyBackend = async (): Promise<CopyBackend> => {
         graphql: (query, variables) => graphql("root", query, variables),
         source: "default",
         target: PG,
-        areKeyValuesCountedByCopy: true,
         knex: pglite.createKnex(),
         close: pglite.stop
     };

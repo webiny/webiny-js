@@ -2,7 +2,7 @@ import { ScannedUpTo } from "@webiny/data-pipeline";
 import type { Scanner } from "@webiny/data-pipeline";
 import type { CopySource } from "./CopySource.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
-import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPage.js";
+import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPageSize.js";
 import type { TenantDataRecord } from "~/domain/tenancy/TenantDataRecord.js";
 
 export class TenantDataScanner implements Scanner.Interface<TenantDataRecord, string> {

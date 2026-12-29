@@ -8,6 +8,8 @@ export interface ITeamRow extends CoreRow {
     slug: string;
 }
 
+const UNIQUE_COLUMNS = ["slug"];
+
 export class TeamsTable extends CoreTable<StorageTeam, ITeamRow> {
     public static readonly NAME = "webiny_core_teams";
 
@@ -16,7 +18,8 @@ export class TeamsTable extends CoreTable<StorageTeam, ITeamRow> {
             knex,
             tableManager,
             name: TeamsTable.NAME,
-            creator: table => CoreTable.defineColumns(table, ["slug"])
+            uniqueColumns: UNIQUE_COLUMNS,
+            creator: table => CoreTable.defineColumns(table, UNIQUE_COLUMNS)
         });
     }
 

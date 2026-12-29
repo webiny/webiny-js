@@ -1,6 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { RefusedRecord } from "~/domain/tenancy/RefusedRecord.js";
+import { TenantDataConflict } from "~/domain/tenancy/TenantDataConflict.js";
 import { TenantDataCounts } from "~/domain/tenancy/TenantDataCounts.js";
 import { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
 import { TenantDataKinds } from "~/domain/tenancy/TenantDataKinds.js";
@@ -90,51 +92,56 @@ describe("TenantDataKind.findConflicts", () => {
             `one of the keys has no slug: "2"`
         ]);
     });
+
+    it("knows which records can't be stored: the first one that has a value keeps it", () => {
+        const records = [{ slug: "a" }, { slug: "a" }, {}, { slug: "a" }].map((data, index) => {
+            return TenantDataRecord.single(keys, String(index + 1), { ...data, token: index });
+        });
+        const refused = keys.findConflicts(records).flatMap(conflict => conflict.refusedRecords());
+        expect(refused).toMatchObject([
+            { key: "3", reason: "missing", field: "slug" },
+            { key: "2", reason: "taken", field: "slug" },
+            { key: "4", reason: "taken", field: "slug" }
+        ]);
+        const taken = TenantDataConflict.taken(keys, { name: "slug" }, "a", "1");
+        expect(taken.refusedRecords()).toMatchObject([
+            { key: "1", reason: "taken", field: "slug" }
+        ]);
+    });
+
+    it("waits for the last pass only with a record that can be stored or deleted by then", () => {
+        for (const refused of [
+            RefusedRecord.inUse("1"),
+            RefusedRecord.insideItself("1"),
+            RefusedRecord.needsRefused("1"),
+            RefusedRecord.takenForNow("1", "slug")
+        ]) {
+            expect(refused.isFinal(false)).toBe(false);
+            expect(refused.isFinal(true)).toBe(true);
+        }
+        const others = [
+            RefusedRecord.needsDeleted("1"),
+            RefusedRecord.taken("1", "slug"),
+            RefusedRecord.missing("1", "slug")
+        ];
+        expect(others.map(refused => refused.isFinal(false))).toEqual([true, true, true]);
+    });
 });
 
 describe("TenantDataCounts", () => {
-    it("adds up the items by type, without the skipped ones", () => {
-        const counts = TenantDataCounts.from({ entries: { page: 1 } });
-        const entry = (type: string, items: number, skipped = false) => {
-            return TenantDataRecord.create({ cursor: "a", type, items, skipped, data: null });
-        };
-        counts.add(entries, [entry("page", 2), entry("post", 1), entry("task", 5, true)]);
-        expect(counts.toData()).toEqual({ entries: { page: 3, post: 1 } });
-    });
-
-    it("finds what is missing on either side", () => {
-        const counts = TenantDataCounts.from({ entries: { page: 3, post: 1, same: 2 } });
-        const copy = TenantDataCounts.from();
-        copy.addCounts(entries, { page: 1, extra: 1 });
-        copy.addCounts(entries, { page: 1, same: 2 });
-        const differences = counts.findDifferences(entries, copy);
-        expect(differences.map(difference => difference.message)).toEqual([
-            `entries of "extra": 0 in the tenant, 1 in the copy`,
-            `entries of "page": 3 in the tenant, 2 in the copy`,
-            `entries of "post": 1 in the tenant, 0 in the copy`
-        ]);
+    it("counts the records of each type, and goes on after it was saved", () => {
+        const counts = TenantDataCounts.from();
+        counts.add(entries, ["page", "post", "page"]);
+        const saved = TenantDataCounts.from(JSON.parse(JSON.stringify(counts.toData())));
+        saved.add(entries, ["post"]);
+        saved.add(groups, []);
+        expect(saved.toData()).toEqual({ entries: { page: 2, post: 2 }, groups: {} });
     });
 
     it("counts a model whose id is the name of something every object has", () => {
         const counts = TenantDataCounts.from();
-        const types = ["constructor", "toString"];
-        counts.add(
-            entries,
-            types.map(type => {
-                return TenantDataRecord.create({
-                    cursor: type,
-                    type,
-                    items: 2,
-                    skipped: false,
-                    data: null
-                });
-            })
-        );
-        const saved = TenantDataCounts.from(JSON.parse(JSON.stringify(counts.toData())));
-        expect(saved.toData()).toEqual({ entries: { constructor: 2, toString: 2 } });
-        expect(saved.findDifferences(entries, counts)).toEqual([]);
-        const none = saved.findDifferences(entries, TenantDataCounts.from());
-        expect(none.map(({ target }) => target)).toEqual([0, 0]);
+        counts.add(entries, ["constructor", "toString", "constructor"]);
+        expect(counts.toData()).toEqual({ entries: { constructor: 2, toString: 1 } });
     });
 });
 

@@ -7,8 +7,6 @@ export interface CopyBackend {
     /* The storage ids. */
     source: string;
     target: string;
-    /* The source has no count of its own for key-values, so what expires after the copy still counts. */
-    areKeyValuesCountedByCopy: boolean;
     /* A connection to the target. */
     knex: Knex;
     close(): Promise<void>;

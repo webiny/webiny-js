@@ -28,6 +28,18 @@ class StoredUsersReaderImpl implements TenantDataReader.Interface<AdminUser> {
         return page;
     }
 
+    public async find({
+        keys
+    }: TenantDataReader.FindParams): Promise<TenantDataRecord<AdminUser>[]> {
+        const tenant = this.scopeTenant.getId();
+        const found = await Promise.all(
+            keys.map(id => this.storageOperations.getUser({ where: { id, tenant } }))
+        );
+        return found
+            .filter(item => item !== null)
+            .map(item => TenantDataRecord.single(this.kind, item.id, item));
+    }
+
     private async listUsers(): Promise<TenantDataRecord<AdminUser>[]> {
         const users = await this.storageOperations.listUsers({
             where: { tenant: this.scopeTenant.getId() }

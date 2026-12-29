@@ -28,11 +28,26 @@ class SqlTenantLoginsImpl implements TenantLogins.Interface {
         limit
     }: TenantLogins.ListPageParams): Promise<TenantLogins.Page> {
         const userIds = await this.listUserIds(after, limit);
-        const rows: CredentialsTable.Row[] = await this.credentials
-            .query()
-            .whereIn("user_id", userIds)
-            .orderBy("user_id");
+        const rows = await this.listRows(userIds);
         return { rows, next: userIds.length < limit ? null : userIds[userIds.length - 1] };
+    }
+
+    public async listByUserIds(userIds: string[]): Promise<CredentialsTable.Row[]> {
+        const tenant = this.scopeTenant.getId();
+        const users: Array<{ id: string; tenant: string }> = await this.coreTables.users
+            .query()
+            .whereIn("id", userIds)
+            .select("id", "tenant");
+        return this.listRows(users.filter(user => user.tenant === tenant).map(user => user.id));
+    }
+
+    public async pickSharedIds(userIds: string[], db?: Knex): Promise<string[]> {
+        return this.coreTables.users
+            .query(db)
+            .whereIn("id", userIds)
+            .whereNot("tenant", this.scopeTenant.getId())
+            .distinct("id")
+            .pluck("id");
     }
 
     public queryOwn(): Knex.QueryBuilder<CredentialsTable.Row> {
@@ -84,6 +99,14 @@ class SqlTenantLoginsImpl implements TenantLogins.Interface {
             .groupBy("id")
             .havingRaw("bool_and(tenant = ?)", [this.scopeTenant.getId()])
             .pluck("id");
+    }
+
+    private async listRows(userIds: string[]): Promise<CredentialsTable.Row[]> {
+        const rows: CredentialsTable.Row[] = await this.credentials
+            .query()
+            .whereIn("user_id", userIds)
+            .orderBy("user_id");
+        return rows;
     }
 
     private listUserIds(after: string | null, limit: number): Promise<string[]> {

@@ -31,6 +31,16 @@ export interface RunSchemaSetupStepsParams {
     backend?: TenantStorageBackend.Interface;
 }
 
+export interface SchemaSetupStepsResult {
+    /** The names of the steps it ran, in order. */
+    names: string[];
+    /**
+     * Runs what the steps do after the setup's transaction has committed (`ISqlSchemaSetup.afterCommit`),
+     * on the connection that the transaction was on.
+     */
+    afterCommit(knex: Knex): Promise<void>;
+}
+
 /**
  * The part of schema setup every SQL storage shares, run inside the runner's transaction. It builds
  * a container on the setup's connection the way a request's is built, and runs every schema setup
@@ -41,10 +51,12 @@ export interface RunSchemaSetupStepsParams {
  * every storage the request registers runs on it, including the ones built while the request
  * registers and the modules' singletons, which are built in the container that registers them.
  *
- * Checks `required` before running anything, so a missing module fails before any DDL. Returns the
- * names of the steps it ran, in order.
+ * Checks `required` before running anything, so a missing module fails before any DDL. The runner calls
+ * the result's `afterCommit` once its transaction has committed.
  */
-export async function runSchemaSetupSteps(params: RunSchemaSetupStepsParams): Promise<string[]> {
+export async function runSchemaSetupSteps(
+    params: RunSchemaSetupStepsParams
+): Promise<SchemaSetupStepsResult> {
     const { root, knex, dialect, tableNamePrefix, request, required = [], backend } = params;
 
     const container = root.createChildContainer();
@@ -67,12 +79,17 @@ export async function runSchemaSetupSteps(params: RunSchemaSetupStepsParams): Pr
         }
     }
 
-    const done: string[] = [];
     for (const step of steps) {
         await step.setup();
-        done.push(step.name);
     }
-    return done;
+    return {
+        names: steps.map(step => step.name),
+        afterCommit: async knex => {
+            for (const step of steps) {
+                await step.afterCommit?.(knex);
+            }
+        }
+    };
 }
 
 /**

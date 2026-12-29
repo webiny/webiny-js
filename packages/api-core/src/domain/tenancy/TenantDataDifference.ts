@@ -1,26 +1,27 @@
 import type { TenantDataKind } from "./TenantDataKind.js";
 
-interface CreateParams {
-    kind: TenantDataKind;
-    type: string;
-    source: number;
-    target: number;
-}
-
-/* A copy has more or fewer items of a type than the tenant. */
+/* How a copy differs from what was copied. */
 export class TenantDataDifference {
     private constructor(
         public readonly kind: string,
-        /* The model of the entries, or the kind itself. */
-        public readonly type: string,
-        public readonly source: number,
-        public readonly target: number,
+        /* `null` when it isn't about one record. */
+        public readonly key: string | null,
         public readonly message: string
     ) {}
 
-    static create({ kind, type, source, target }: CreateParams): TenantDataDifference {
-        const items = type === kind.id ? kind.label : `${kind.label} of "${type}"`;
-        const message = `${items}: ${source} in the tenant, ${target} in the copy`;
-        return new TenantDataDifference(kind.id, type, source, target, message);
+    static missing(kind: TenantDataKind, key: string): TenantDataDifference {
+        const message = `one of the ${kind.label} is missing in the copy: "${key}"`;
+        return new TenantDataDifference(kind.id, key, message);
+    }
+
+    static changed(kind: TenantDataKind, key: string): TenantDataDifference {
+        const message = `one of the ${kind.label} has other content in the copy: "${key}"`;
+        return new TenantDataDifference(kind.id, key, message);
+    }
+
+    /* The copy has more or fewer records than were written there. */
+    static count(kind: TenantDataKind, written: number, found: number): TenantDataDifference {
+        const message = `${kind.label}: ${written} were copied, ${found} are in the copy`;
+        return new TenantDataDifference(kind.id, null, message);
     }
 }

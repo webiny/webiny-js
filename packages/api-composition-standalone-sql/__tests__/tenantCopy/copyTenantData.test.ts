@@ -45,6 +45,15 @@ const actions = {
         const users = scope.resolve(AdminUsersStorageOperations);
         await users.deleteUser({ user: user(id, email) as never });
     },
+    /* A new password. */
+    changeLogin: async (scope: TenantScope.Interface, { id }: UserArgs) => {
+        const find = scope.resolve(GetCredentialByUserIdStorageOperation);
+        const credential = (await find.execute({ userId: id }))!;
+        const passwordHash = `new hash of ${id} on ${scope.storage}`;
+        await scope.resolve(SaveCredentialStorageOperation).execute({
+            credential: { ...credential, passwordHash }
+        });
+    },
     readLogin: (scope: TenantScope.Interface, { id }: UserArgs) => {
         return scope.resolve(GetCredentialByUserIdStorageOperation).execute({ userId: id });
     }
@@ -114,7 +123,7 @@ describe("copying a tenant's self-hosted logins", () => {
         expect(await listLogins()).toEqual(["ann", "bob"].filter(id => id !== copied));
     });
 
-    it("leaves no login behind of a user that was created after the users were copied", async () => {
+    it("brings a user with a login that was created after the users were copied", async () => {
         const { checkpoint } = await driver.copyUntil(
             ({ stats }) => stats.transferred["core/users"] === 2,
             { batchSize: 1 }
@@ -123,12 +132,14 @@ describe("copying a tenant's self-hosted logins", () => {
         // Its id is before the others, so the copy is past its place among the users.
         await createLogin(MOVED, "abe");
 
-        await expect(driver.copy({ from: checkpoint })).rejects.toThrow(
-            /users: 3 in the tenant, 2 in the copy; self-hosted logins: 3 in the tenant, 2 in the copy/
+        const { checkpoint: verified } = await driver.copyUntil(
+            ({ checkpoint }) => checkpoint.stage === "verify",
+            { from: checkpoint }
         );
+        // Without its user, nobody would know whose login it is.
         expect(await listLogins()).toEqual(["ann", "bob"]);
 
-        await driver.copy();
+        await driver.copy({ from: verified });
         expect(await listLogins()).toEqual(["abe", "ann", "bob"]);
     });
 
@@ -158,5 +169,51 @@ describe("copying a tenant's self-hosted logins", () => {
             /one of the self-hosted logins has the user \\+"ann\\+", which another tenant uses there/
         );
         expect(await backend.knex(LOGINS)).toEqual(rows);
+    });
+
+    it("carries over what was changed after the switch, and only that", async () => {
+        const { source, target } = backend;
+        await driver.run("createTenant", { tenant: "on-target", storage: target });
+        await driver.run("createLogin", {
+            tenant: "on-target",
+            id: "other-eve",
+            email: "eve@example.com"
+        });
+        await createLogin(MOVED, "carl");
+        await createLogin(MOVED, "dora");
+        await driver.copy();
+        await driver.run("setTenant", { tenant: MOVED, settings: { storage: target } });
+        const onSource = (action: string, id: string, email = `${id}@example.com`) => {
+            return driver.run(action, { tenant: MOVED, storage: source, id, email });
+        };
+        const onTarget = (action: string, id: string) => {
+            return driver.run(action, { tenant: MOVED, storage: target, id });
+        };
+        await onSource("changeLogin", "ann");
+        // Someone else has his email now.
+        await onSource("deleteLogin", "bob");
+        await onSource("createLogin", "new-bob", "bob@example.com");
+        await onSource("changeLogin", "carl");
+        await onTarget("changeLogin", "carl");
+        await onTarget("changeLogin", "dora");
+        await onSource("createLogin", "eve");
+
+        const { report } = await driver.catchUp();
+
+        expect(report?.changes["selfHostedAuth/logins"]).toEqual({
+            added: 1,
+            changed: 1,
+            deleted: 1,
+            conflicts: 2
+        });
+        expect(report?.conflicts.first).toMatchObject([
+            { key: "carl", reason: "changedInBoth" },
+            { key: "eve", reason: "taken", field: "email" }
+        ]);
+        expect(await listLogins()).toEqual(["ann", "carl", "dora", "new-bob", "other-eve"]);
+        expect((await onTarget("readLogin", "ann")).passwordHash).toContain("on default");
+        expect((await onTarget("readLogin", "carl")).passwordHash).toContain(`on ${target}`);
+        expect((await onTarget("readLogin", "dora")).passwordHash).toContain(`on ${target}`);
+        expect((await driver.catchUp()).report?.changes).toEqual({});
     });
 });

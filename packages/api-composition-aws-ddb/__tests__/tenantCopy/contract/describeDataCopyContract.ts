@@ -139,6 +139,27 @@ export const describeDataCopyContract = (name: string, start: () => Promise<Copy
             await expectExactCopy();
         });
 
+        it("stops an earlier copy that wakes up once another one has started", async () => {
+            const older = await driver.copyUntil(({ checkpoint }) => checkpoint.stage === "copy", {
+                copyId: "older"
+            });
+            const halfway = await driver.copy({
+                batches: 3,
+                from: older.checkpoint,
+                copyId: "older"
+            });
+            await driver.run("editData", { tenant: MOVED });
+            await driver.copy();
+            const rows = await rowsOf(MOVED, true);
+
+            const { checkpoint: from } = halfway;
+            await expect(driver.copy({ from, copyId: "older" })).rejects.toThrow(
+                "can no longer be changed by this copy"
+            );
+            expect(await rowsOf(MOVED, true)).toEqual(rows);
+            await expectExactCopy();
+        });
+
         it("stops before it changes anything when another tenant has one of the log ids", async () => {
             const tenant = NEIGHBOUR_ON_TARGET;
             await driver.copy();
@@ -155,50 +176,56 @@ export const describeDataCopyContract = (name: string, start: () => Promise<Copy
             expect(await rowsOf(MOVED, false)).toEqual(others);
         });
 
-        it("fails when the counts differ, and names every difference", async () => {
+        it("fails when a record is missing, has other content, or wasn't copied", async () => {
+            const { knex } = backend;
             const { checkpoint } = await driver.copyUntil(({ checkpoint }) => {
                 return checkpoint.stage === "verify";
             });
-            await backend
-                .knex("webiny_core_api_keys")
-                .where({ tenant: MOVED, id: "shop" })
-                .delete();
-            await backend
-                .knex("webiny_core_key_value")
-                .where({ scope: MOVED, key: "flag" })
-                .delete();
-            await driver.run("storeAuditLog", { tenant: MOVED, id: "late" });
+            const expectFailure = (message: RegExp) => {
+                return expect(driver.copy({ from: checkpoint })).rejects.toThrow(message);
+            };
+            const key = { tenant: MOVED, id: "shop" };
+            const stored = await knex("webiny_core_api_keys").where(key).first();
 
-            const failed = driver.copy({ from: checkpoint });
-            await expect(failed).rejects.toThrow("API keys: 3 in the tenant, 2 in the copy");
-            await expect(failed).rejects.toThrow(
-                "key-value records: 6 in the tenant, 5 in the copy"
-            );
-            await expect(failed).rejects.toThrow("audit logs: 3 in the tenant, 2 in the copy");
+            await knex("webiny_core_api_keys").where(key).delete();
+            await expectFailure(/one of the API keys is missing in the copy: \\+"shop\\+"/);
+
+            // The columns too, not only the record as a whole.
+            await knex("webiny_core_api_keys").insert({ ...stored, token: "wat_other" });
+            await expectFailure(/one of the API keys has other content in the copy: \\+"shop\\+"/);
+
+            await knex("webiny_core_api_keys").where(key).update(stored);
+            const extra = { ...stored, id: "extra", slug: "extra", token: "extra" };
+            await knex("webiny_core_api_keys").insert(extra);
+            await expectFailure(/API keys: 3 were copied, 4 are in the copy/);
+
+            await knex("webiny_core_api_keys").where({ id: "extra" }).delete();
+            await knex("webiny_core_key_value_collection").where({ scope: MOVED }).delete();
+            await expectFailure(/one of the key-value records has other content in the copy/);
 
             await driver.copy();
             await expectExactCopy();
         });
 
-        it("counts and checks in the source what a full read of it has", async () => {
+        it("finds and checks in the source what a full read of it has", async () => {
             const { source } = backend;
             await driver.run("createTenant", { tenant: NEIGHBOUR, storage: source });
             await driver.run("writeData", { tenant: NEIGHBOUR });
 
             const ways = await driver.run("readInEveryWay", { tenant: MOVED, storage: source });
             const logs = ways["auditLogs/logs"];
-            expect(logs.counted).toEqual({ "auditLogs/logs": 2 });
             expect(logs.checkedCursors).toEqual([`${MOVED}-log-1`, `${MOVED}-log-2`]);
             // Without the content.
             expect(logs.checkedData).toEqual({ id: `${MOVED}-log-1` });
 
+            const byKey = (a: { key: string }, b: { key: string }) => (a.key < b.key ? -1 : 1);
             for (const way of Object.values<any>(ways)) {
-                expect(way.counted ?? way.read).toEqual(way.read);
+                expect(way.found.sort(byKey)).toEqual(way.read.sort(byKey));
                 expect(way.checkedCursors ?? way.liveCursors).toEqual(way.liveCursors);
             }
         });
 
-        it("doesn't fail on what expires before the counts are compared", async () => {
+        it("doesn't fail on what expires before the copy is compared", async () => {
             const expiresAt = Date.now() + 4000;
             await driver.run("storeKeyValue", { tenant: MOVED, key: "soon", value: 1, expiresAt });
             await driver.run("storeAuditLog", { tenant: MOVED, id: "soon", expiresAt });
@@ -208,9 +235,19 @@ export const describeDataCopyContract = (name: string, start: () => Promise<Copy
             await new Promise(resolve => setTimeout(resolve, expiresAt + 1100 - Date.now()));
 
             const { report } = await driver.copy({ from: checkpoint });
-            const keyValues = backend.areKeyValuesCountedByCopy ? 7 : 6;
-            expect(report?.counts["core/keyValues"]).toEqual({ "core/keyValues": keyValues });
-            expect(report?.counts["auditLogs/logs"]).toEqual({ "auditLogs/logs": 2 });
+            expect(report?.counts["core/keyValues"]).toEqual({ "core/keyValues": 7 });
+            expect(report?.counts["auditLogs/logs"]).toEqual({ "auditLogs/logs": 3 });
+        });
+
+        it("notes the same fingerprints for what is read back from Postgres", async () => {
+            await driver.copy();
+            await driver.run("compareWithCopy", { tenant: MOVED, storage: backend.target });
+            const notes = await backend
+                .knex("webiny_tenant_copied_records")
+                .where({ tenant: MOVED })
+                .select("kind", "key", "changedIn", "seenIn");
+            expect(new Set(notes.map(note => note.kind)).size).toBeGreaterThan(5);
+            expect(notes.filter(note => note.changedIn !== null || note.seenIn !== 2)).toEqual([]);
         });
     });
 };

@@ -1,4 +1,5 @@
 import { KEY_VALUES } from "~/domain/tenancy/coreDataKinds.js";
+import { Expiry } from "~/domain/tenancy/Expiry.js";
 import { TenantDataRecord } from "~/domain/tenancy/TenantDataRecord.js";
 
 /* Plain JSON. */
@@ -24,8 +25,8 @@ export class StoredKeyValue {
 
     toRecord(cursor: string, now: Date): TenantDataRecord<StoredKeyValueData> {
         const { key, expiresAt } = this.data;
-        const hasExpired = expiresAt !== null && new Date(expiresAt) <= now;
+        const hasExpired = Expiry.from(expiresAt).hasPassed(now);
         const skipped = hasExpired || StoredKeyValue.KEYS_LEFT_BEHIND.includes(key);
-        return TenantDataRecord.single(KEY_VALUES, cursor, this.data, { skipped });
+        return TenantDataRecord.single(KEY_VALUES, cursor, this.data, { key, skipped, expiresAt });
     }
 }

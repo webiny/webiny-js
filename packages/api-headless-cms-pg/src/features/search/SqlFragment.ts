@@ -1,4 +1,5 @@
 import type { Knex } from "knex";
+import { PgTextArray } from "@webiny/api-core-sql/query/PgTextArray.js";
 
 /*
  * How to estimate the rows a predicate matches within its model (see estimateMatches):
@@ -55,10 +56,7 @@ export class SqlFragment {
      * estimates `tok @> ...` from the column statistics instead of a fixed guess.
      */
     public static textArray(values: string[]): SqlFragment {
-        const literal = values
-            .map(value => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`)
-            .join(",");
-        return new SqlFragment("?::text[]", [`{${literal}}`]);
+        return new SqlFragment("?::text[]", [PgTextArray.of(values)]);
     }
 
     /* Bindings for knex.raw(); values are produced by the compiler, so their types are known-safe. */

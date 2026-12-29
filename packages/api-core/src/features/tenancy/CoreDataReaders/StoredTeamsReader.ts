@@ -22,6 +22,16 @@ class StoredTeamsReaderImpl implements TenantDataReader.Interface<Team> {
         const records = teams.map(item => TenantDataRecord.single(this.kind, item.id, item));
         return TenantDataPage.ofList(records, params);
     }
+
+    public async find({ keys }: TenantDataReader.FindParams): Promise<TenantDataRecord<Team>[]> {
+        const tenant = this.scopeTenant.getId();
+        const found = await Promise.all(
+            keys.map(id => this.storageOperations.getTeam({ where: { id, tenant } }))
+        );
+        return found
+            .filter(item => item !== null)
+            .map(item => TenantDataRecord.single(this.kind, item.id, item));
+    }
 }
 
 export const StoredTeamsReader = TenantDataReader.createImplementation({

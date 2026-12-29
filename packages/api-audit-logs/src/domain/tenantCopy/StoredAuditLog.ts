@@ -1,3 +1,4 @@
+import { Expiry } from "@webiny/api-core/domain/tenancy/Expiry.js";
 import { TenantDataRecord } from "@webiny/api-core/domain/tenancy/TenantDataRecord.js";
 import { AUDIT_LOGS } from "./auditLogsKind.js";
 import type { IAuditLog } from "~/storage/types.js";
@@ -32,7 +33,7 @@ export class StoredAuditLog {
         { id, expiresAt }: Pick<IAuditLog, "id" | "expiresAt">,
         now: Date
     ): TenantDataRecord<AuditLogIdData> {
-        const skipped = StoredAuditLog.hasExpired(expiresAt, now);
+        const skipped = Expiry.from(expiresAt).hasPassed(now);
         return TenantDataRecord.single(AUDIT_LOGS, id, { id }, { skipped });
     }
 
@@ -47,12 +48,11 @@ export class StoredAuditLog {
             createdOn: createdOn.toISOString(),
             expiresAt: expiresAt.toISOString()
         };
-        const skipped = StoredAuditLog.hasExpired(expiresAt, now);
-        return TenantDataRecord.single(AUDIT_LOGS, id, data, { skipped });
-    }
-
-    /* DynamoDB deletes expired logs in its own time, and SQL storages never do. */
-    private static hasExpired(expiresAt: Date, now: Date): boolean {
-        return expiresAt <= now;
+        // DynamoDB deletes expired logs in its own time, and SQL storages never do.
+        const skipped = Expiry.from(expiresAt).hasPassed(now);
+        return TenantDataRecord.single(AUDIT_LOGS, id, data, {
+            skipped,
+            expiresAt: data.expiresAt
+        });
     }
 }

@@ -23,6 +23,18 @@ class StoredApiKeysReaderImpl implements TenantDataReader.Interface<StorageApiKe
         const records = apiKeys.map(item => TenantDataRecord.single(this.kind, item.id, item));
         return TenantDataPage.ofList(records, params);
     }
+
+    public async find({
+        keys
+    }: TenantDataReader.FindParams): Promise<TenantDataRecord<StorageApiKey>[]> {
+        const tenant = this.scopeTenant.getId();
+        const found = await Promise.all(
+            keys.map(id => this.storageOperations.getApiKey({ id, tenant }))
+        );
+        return found
+            .filter(item => item !== null)
+            .map(item => TenantDataRecord.single(this.kind, item.id, item));
+    }
 }
 
 export const StoredApiKeysReader = TenantDataReader.createImplementation({

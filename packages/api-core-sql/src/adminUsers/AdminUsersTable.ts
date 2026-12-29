@@ -8,6 +8,8 @@ export interface IAdminUserRow extends CoreRow {
     email: string;
 }
 
+const UNIQUE_COLUMNS = ["email"];
+
 export class AdminUsersTable extends CoreTable<AdminUser, IAdminUserRow> {
     public static readonly NAME = "webiny_core_admin_users";
 
@@ -19,8 +21,9 @@ export class AdminUsersTable extends CoreTable<AdminUser, IAdminUserRow> {
             knex,
             tableManager,
             name: AdminUsersTable.NAME,
+            uniqueColumns: UNIQUE_COLUMNS,
             creator: table => {
-                CoreTable.defineColumns(table, ["email"]);
+                CoreTable.defineColumns(table, UNIQUE_COLUMNS);
                 table.index(["id"], idIndexName);
             },
             upgrade: async (knex, tableName) => {

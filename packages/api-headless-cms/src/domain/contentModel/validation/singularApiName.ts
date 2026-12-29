@@ -1,5 +1,6 @@
 import WebinyError from "@webiny/error";
 import type { CmsModel } from "~/types/index.js";
+import { ModelApiNames } from "~/domain/contentModel/ModelApiNames.js";
 
 interface Params {
     existingModel: Pick<CmsModel, "singularApiName" | "pluralApiName">;
@@ -8,8 +9,9 @@ interface Params {
 
 export const validateSingularApiName = (params: Params): void => {
     const { existingModel, model } = params;
+    const takenField = ModelApiNames.from(existingModel).findField(model.singularApiName);
 
-    if (existingModel.singularApiName === model.singularApiName) {
+    if (takenField === "singularApiName") {
         throw new WebinyError(
             `Content model with singularApiName "${model.singularApiName}" already exists.`,
             "MODEL_SINGULAR_API_NAME_EXISTS",
@@ -17,7 +19,7 @@ export const validateSingularApiName = (params: Params): void => {
                 input: model.singularApiName
             }
         );
-    } else if (existingModel.pluralApiName === model.singularApiName) {
+    } else if (takenField === "pluralApiName") {
         throw new WebinyError(
             `Content model with pluralApiName "${model.singularApiName}" already exists.`,
             "MODEL_PLURAL_API_NAME_EXISTS",

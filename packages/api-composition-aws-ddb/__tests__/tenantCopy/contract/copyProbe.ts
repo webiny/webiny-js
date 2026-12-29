@@ -12,7 +12,9 @@ import { Authorizer } from "@webiny/api-core/features/security/authorization/Aut
 import { TenancyStorageOperations } from "@webiny/api-core/features/tenancy/shared/storageOperations.js";
 import { TenantDataCounts } from "@webiny/api-core/domain/tenancy/TenantDataCounts.js";
 import type { TenantDataRecord } from "@webiny/api-core/domain/tenancy/TenantDataRecord.js";
+import { TenantCatchUp } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantCopier } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
+import { TenantCopyLedger } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantDataReader } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantDataWriter } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
@@ -20,6 +22,7 @@ import { UpdateFolderUseCase } from "@webiny/api-aco/features/folder/UpdateFolde
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/abstractions.js";
 import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/abstractions.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/abstractions.js";
+import { catchUpActions } from "./catchUpContent.js";
 import { createEntry } from "./cmsContent.js";
 import { editCmsContent } from "./cmsContent.js";
 import { getModel } from "./cmsContent.js";
@@ -34,10 +37,13 @@ import { writeTenantData } from "./tenantData.js";
 import { listCms } from "./readCms.js";
 import { readCms } from "./readCms.js";
 
+const COPY_ID = "copy";
+
 export type CopyProbeAction = (scope: TenantScope.Interface, args: any) => Promise<unknown>;
 
 /* They run in the tenant's scope: on `args.storage`, or else where the tenant's record says. */
 const tenantActions: Record<string, CopyProbeAction> = {
+    ...catchUpActions,
     write: writeCmsContent,
     edit: editCmsContent,
     writeData: writeTenantData,
@@ -57,25 +63,26 @@ const tenantActions: Record<string, CopyProbeAction> = {
     },
     updateFolder: (scope, { id, data }) =>
         unwrap(scope.resolve(UpdateFolderUseCase).execute(id, data)),
+    /* Fails unless every record is as the move wrote it. */
     count: async scope => {
-        const writers = scope.resolveAll(TenantDataWriter);
-        const now = new Date();
         const total = TenantDataCounts.from();
-        for (const writer of writers) {
+        for (const writer of scope.resolveAll(TenantDataWriter)) {
             let after: string | null = null;
             do {
-                const part: TenantDataWriter.CountResult = await writer.count({
+                const part: TenantDataWriter.VerifyResult = await writer.verify({
                     after,
-                    limit: 2,
-                    now
+                    limit: 2
                 });
-                total.addCounts(writer.kind, part.counts);
+                if (part.differences.length > 0) {
+                    throw new Error(part.differences.map(({ message }) => message).join("; "));
+                }
+                total.add(writer.kind, part.types);
                 after = part.next;
             } while (after !== null);
         }
         return total.toData();
     },
-    /* What the readers' light reads answer with, next to what a full read does. */
+    /* What the readers' other reads answer with, next to what a full read does. */
     readInEveryWay: async scope => {
         const now = new Date();
         const ways: Record<string, unknown> = {};
@@ -84,27 +91,13 @@ const tenantActions: Record<string, CopyProbeAction> = {
             const read = await readAllPages(after => {
                 return reader.read({ after, limit: 2, maxBytes: Infinity, now });
             });
-            const inRead = TenantDataCounts.from();
-            inRead.add(kind, read);
             const isLive = (record: TenantDataRecord) => !record.skipped;
+            const found = await reader.find({ keys: [...read.map(({ key }) => key), "gone"], now });
             const way: Record<string, unknown> = {
-                read: inRead.toData()[kind.id],
+                read: read.map(({ key, data, skipped }) => ({ key, data, skipped })),
+                found: found.map(({ key, data, skipped }) => ({ key, data, skipped })),
                 liveCursors: read.filter(isLive).map(record => record.cursor)
             };
-            if (reader.count) {
-                const counted = TenantDataCounts.from();
-                let after: string | null = null;
-                do {
-                    const part: TenantDataReader.CountResult = await reader.count({
-                        after,
-                        limit: 2,
-                        now
-                    });
-                    counted.addCounts(kind, part.counts);
-                    after = part.next;
-                } while (after !== null);
-                way.counted = counted.toData()[kind.id];
-            }
             if (reader.readForCheck) {
                 const checked = await readAllPages(after => reader.readForCheck!({ after, now }));
                 way.checkedCursors = checked.filter(isLive).map(record => record.cursor);
@@ -113,6 +106,21 @@ const tenantActions: Record<string, CopyProbeAction> = {
             ways[kind.id] = way;
         }
         return ways;
+    },
+    /* Compares what the readers here answer with to what the copy noted from another storage. */
+    compareWithCopy: async (scope, { copyId = COPY_ID }) => {
+        const now = new Date();
+        const round = await scope.resolve(TenantCopyLedger).startRound(copyId);
+        const readers = scope.resolveAll(TenantDataReader);
+        for (const writer of scope.resolveAll(TenantDataWriter)) {
+            const reader = readers.find(reader => reader.kind.equals(writer.kind))!;
+            const records = await readAllPages(after => {
+                return reader.read({ after, limit: 50, maxBytes: Infinity, now });
+            });
+            const rest = { goneKeys: [], absentKeys: [], isLastPass: true, now };
+            await writer.catchUp({ copyId, round, records, ...rest });
+        }
+        return round;
     },
     /* Entries of two revisions: `true` for the ones that have expired. */
     writeExpiringRevisions: async (scope, { entries }) => {
@@ -178,6 +186,7 @@ const rootActions: Record<string, CopyProbeAction> = {
     copy: async (root, { tenant: id, source, target, batches, ...params }) => {
         let written = 0;
         const copying = root.resolve(TenantCopier).copy({
+            copyId: COPY_ID,
             ...params,
             tenant: await getTenant(root, id),
             source,
@@ -189,6 +198,39 @@ const rootActions: Record<string, CopyProbeAction> = {
             }
         });
         return unwrap(copying);
+    },
+    /*
+     * One call of a round, that ends after `batches` batches. Right before the round's change number
+     * `editBefore`, someone runs `edit` on the target.
+     */
+    catchUp: async (root, { tenant: id, target, batches, edit, editBefore, ...params }) => {
+        let written = 0;
+        let changes = 0;
+        const running = root.resolve(TenantCatchUp).runRound({
+            copyId: COPY_ID,
+            ...params,
+            target,
+            tenant: await getTenant(root, id),
+            beforeChange: async () => {
+                if (edit && ++changes === editBefore) {
+                    const { action, ...args } = edit;
+                    await root
+                        .resolve(TenantScopes)
+                        .withTenant(
+                            await getTenant(root, id),
+                            scope => tenantActions[action](scope, args),
+                            { storage: target }
+                        );
+                }
+            },
+            afterBatch: async () => (++written === batches ? "stop" : "continue")
+        });
+        return unwrap(running);
+    },
+    finishCatchUp: async (root, { tenant: id, target, copyId = COPY_ID }) => {
+        const tenant = await getTenant(root, id);
+        await unwrap(root.resolve(TenantCatchUp).finish({ tenant, target, copyId }));
+        return true;
     }
 };
 

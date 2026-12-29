@@ -1,4 +1,6 @@
+import { Expiry } from "@webiny/api-core/domain/tenancy/Expiry.js";
 import { TenantDataRecord } from "@webiny/api-core/domain/tenancy/TenantDataRecord.js";
+import { EntryKey } from "./EntryKey.js";
 
 export interface StoredEntryRevisionData {
     id: string;
@@ -48,29 +50,35 @@ export class StoredEntry {
     }
 
     /*
-     * An entry is copied until all its revisions have expired. DynamoDB deletes expired items in its
-     * own time, and Postgres never does.
+     * An entry expires with the last of its revisions. DynamoDB deletes expired items in its own time,
+     * and Postgres never does. `null` when a revision never expires.
      */
-    static hasExpired(revisions: Pick<StoredEntryRevisionData, "expiresAt">[], now: Date): boolean {
-        const nowInSeconds = now.getTime() / 1000;
-        return revisions.every(({ expiresAt }) => {
-            return typeof expiresAt === "number" && expiresAt <= nowInSeconds;
+    static expiresAt(revisions: Pick<StoredEntryRevisionData, "expiresAt">[]): string | null {
+        const times = revisions.map(({ expiresAt }) => {
+            return typeof expiresAt === "number" ? expiresAt * 1000 : Infinity;
+        });
+        const last = Math.max(...times);
+        return last === Infinity ? null : new Date(last).toISOString();
+    }
+
+    /* Without a cursor, its place is its key. */
+    toRecord(now: Date, cursor?: string): TenantDataRecord<StoredEntryData> {
+        const { modelId, entryId, revisions } = this.data;
+        const key = EntryKey.create(modelId, entryId).toString();
+        const expiresAt = StoredEntry.expiresAt(revisions.map(({ data }) => data));
+        const hasExpired = Expiry.from(expiresAt).hasPassed(now);
+        return TenantDataRecord.create({
+            key,
+            cursor: cursor ?? key,
+            type: modelId,
+            skipped: StoredEntry.isLeftBehind(modelId) || hasExpired,
+            expiresAt,
+            data: this.data
         });
     }
 
-    toRecord(cursor: string, now: Date): TenantDataRecord<StoredEntryData> {
-        const { modelId, revisions } = this.data;
-        const hasExpired = StoredEntry.hasExpired(
-            revisions.map(({ data }) => data),
-            now
-        );
-        return TenantDataRecord.create({
-            cursor,
-            type: modelId,
-            items: revisions.length,
-            skipped: StoredEntry.isLeftBehind(modelId) || hasExpired,
-            data: this.data
-        });
+    get latest(): StoredEntryRevision | undefined {
+        return this.data.revisions.find(revision => revision.isLatest);
     }
 
     toRevisions(): StandaloneEntryRevision[] {

@@ -25,6 +25,19 @@ type StoredRevision = Pick<CmsStorageEntry, "id" | "entryId" | "modelId" | "vers
 
 /* One revision of an entry, as the entries table has it. */
 export class EntryRow {
+    /* Named one by one where rows are compared, so that a new one doesn't make them differ. */
+    static readonly COLUMNS: readonly (keyof IEntryRow)[] = [
+        "tenant",
+        "model_id",
+        "id",
+        "entry_id",
+        "version",
+        "is_latest",
+        "is_published",
+        "wby_deleted",
+        "data"
+    ];
+
     /*
      * The escapes in JSON text that `jsonb` refuses: a NUL character, and half of a surrogate pair
      * (`JSON.stringify` escapes a half only when the other one is missing). An escaped backslash is
@@ -36,6 +49,14 @@ export class EntryRow {
         private readonly columns: Omit<IEntryRow, "data">,
         private readonly json: string
     ) {}
+
+    get id(): string {
+        return this.columns.id;
+    }
+
+    get modelId(): string {
+        return this.columns.model_id;
+    }
 
     /*
      * Values are stored by `storageId` (as in the DynamoDB storages), not by `fieldId`: a field

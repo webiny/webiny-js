@@ -78,14 +78,14 @@ export interface IScopeRegistry {
      * resets its slot map and index mode, so a model created under the same id starts clean. The
      * scope row and its id stay, so processes that still cache the scope keep a valid id.
      */
-    clear(model: CmsModel): Promise<void>;
+    clear(model: Pick<CmsModel, "modelId">): Promise<void>;
     /*
      * The same, for every model of the tenant, also the ones that no longer exist. One call deletes
      * up to `limit` rows of each table, and nothing may write to the tenant until there's no more.
      */
     clearPart(limit: number): Promise<IClearPartResult>;
     /* Drops the cached scope of a model, e.g. after its index mode changed. */
-    forget(model: CmsModel): void;
+    forget(model: Pick<CmsModel, "modelId">): void;
     reset(): void;
 }
 

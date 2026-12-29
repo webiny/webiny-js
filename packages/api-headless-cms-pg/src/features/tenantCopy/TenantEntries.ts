@@ -1,8 +1,10 @@
+import type { Knex } from "knex";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { KnexClient } from "@webiny/api-core-sql";
 import { IndexOrderedQuery } from "@webiny/api-core-sql/query/IndexOrderedQuery.js";
+import { EntryKey } from "@webiny/api-headless-cms/domain/tenantCopy/index.js";
 import { TenantEntries } from "./abstractions.js";
-import { EntryCursor } from "~/domain/EntryCursor.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 import type { IEntryRow } from "~/domain/EntryRow.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
 import { SqlFragment } from "~/features/search/SqlFragment.js";
@@ -14,7 +16,7 @@ class PgTenantEntriesImpl implements TenantEntries.Interface {
         private readonly scopeTenant: ScopeTenant.Interface
     ) {}
 
-    public async listCursors(after: EntryCursor | null, limit: number): Promise<EntryCursor[]> {
+    public async listKeys(after: EntryKey | null, limit: number): Promise<EntryKey[]> {
         const { entries } = this.schema.getTables();
         const rows = await new IndexOrderedQuery(this.knex.client).run(async trx => {
             const query = trx<IEntryRow>(entries)
@@ -28,54 +30,66 @@ class PgTenantEntriesImpl implements TenantEntries.Interface {
             const found: Pick<IEntryRow, "model_id" | "entry_id">[] = await query;
             return found;
         });
-        return rows.map(row => EntryCursor.create(row.model_id, row.entry_id));
+        return rows.map(row => EntryKey.create(row.model_id, row.entry_id));
     }
 
     /*
-     * When a revision expires is only in its `data`, which can be large: the search for a live one ends
-     * at the first.
+     * Looks up entry by entry in the (tenant, model_id, entry_id, version) index. With a plain
+     * `(model_id, entry_id) IN (...)`, Postgres can read all rows of a tenant that its statistics don't
+     * know yet, for example one that was just moved here. `OFFSET 0` keeps the lookup as is.
      */
-    public async countRevisions({
-        after,
-        limit,
-        now
-    }: TenantEntries.CountParams): Promise<TenantEntries.CountResult> {
-        const cursors = await this.listCursors(after ? EntryCursor.parse(after) : null, limit);
+    public async readRows(
+        keys: EntryKey[],
+        { db = this.knex.client, lock = false }: TenantEntries.ReadRowsOptions = {}
+    ): Promise<IEntryRow[]> {
         const { entries } = this.schema.getTables();
-        const tenant = this.scopeTenant.getId();
-        const modelIds = SqlFragment.textArray(cursors.map(cursor => cursor.modelId));
-        const entryIds = SqlFragment.textArray(cursors.map(cursor => cursor.entryId));
-        /*
-         * Looks up entry by entry in the (tenant, model_id, entry_id, version) index. With a plain
-         * `(model_id, entry_id) IN (...)`, Postgres can read all rows of a tenant that its statistics
-         * don't know yet. `OFFSET 0` keeps the lookup as is.
-         */
+        const modelIds = SqlFragment.textArray(keys.map(key => key.modelId));
+        const entryIds = SqlFragment.textArray(keys.map(key => key.entryId));
         const query = new SqlFragment(
-            `SELECT listed.model_id, count(*) AS count
+            `SELECT found.*
+             FROM unnest(${modelIds.sql}, ${entryIds.sql}) AS listed (model_id, entry_id)
+             CROSS JOIN LATERAL (
+                 SELECT ${EntryRow.COLUMNS.join(", ")} FROM "${entries}"
+                 WHERE tenant = ? AND model_id = listed.model_id AND entry_id = listed.entry_id
+                 ORDER BY version OFFSET 0 ${lock ? "FOR UPDATE" : ""}
+             ) found
+             ORDER BY found.model_id, found.entry_id, found.version`,
+            [...modelIds.bindings, ...entryIds.bindings, this.scopeTenant.getId()]
+        );
+        const result = await db.raw<{ rows: IEntryRow[] }>(query.sql, query.rawBindings());
+        return result.rows;
+    }
+
+    public async pickExisting(keys: EntryKey[], db: Knex): Promise<string[]> {
+        const { entries } = this.schema.getTables();
+        const modelIds = SqlFragment.textArray(keys.map(key => key.modelId));
+        const entryIds = SqlFragment.textArray(keys.map(key => key.entryId));
+        const query = new SqlFragment(
+            `SELECT listed.model_id, listed.entry_id
              FROM unnest(${modelIds.sql}, ${entryIds.sql}) AS listed (model_id, entry_id)
              CROSS JOIN LATERAL (
                  SELECT 1 FROM "${entries}"
                  WHERE tenant = ? AND model_id = listed.model_id AND entry_id = listed.entry_id
-                 AND CASE WHEN jsonb_typeof(data->'expiresAt') = 'number'
-                     THEN (data->>'expiresAt')::numeric > ? ELSE true END
-                 ORDER BY version DESC LIMIT 1
-             ) live
-             CROSS JOIN LATERAL (
-                 SELECT 1 FROM "${entries}"
-                 WHERE tenant = ? AND model_id = listed.model_id AND entry_id = listed.entry_id
-                 ORDER BY version OFFSET 0
-             ) revisions
-             GROUP BY listed.model_id`,
-            [...modelIds.bindings, ...entryIds.bindings, tenant, now.getTime() / 1000, tenant]
+                 LIMIT 1
+             ) found`,
+            [...modelIds.bindings, ...entryIds.bindings, this.scopeTenant.getId()]
         );
-        const result = await this.knex.client.raw<{ rows: { model_id: string; count: string }[] }>(
+        const result = await db.raw<{ rows: Pick<IEntryRow, "model_id" | "entry_id">[] }>(
             query.sql,
             query.rawBindings()
         );
-        return {
-            counts: Object.fromEntries(result.rows.map(row => [row.model_id, Number(row.count)])),
-            next: cursors.length < limit ? null : cursors[cursors.length - 1].toString()
-        };
+        return result.rows.map(row => EntryKey.create(row.model_id, row.entry_id).toString());
+    }
+
+    public async count(): Promise<number> {
+        const { entries } = this.schema.getTables();
+        const result = await this.knex.client.raw<{ rows: { count: string }[] }>(
+            `SELECT count(*) AS count FROM (
+                 SELECT DISTINCT model_id, entry_id FROM "${entries}" WHERE tenant = ?
+             ) entries`,
+            [this.scopeTenant.getId()]
+        );
+        return Number(result.rows[0].count);
     }
 }
 

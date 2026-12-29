@@ -1,9 +1,12 @@
 import type { CopyScope } from "./CopyScope.js";
 import { TenantDataReader } from "./abstractions.js";
 import { UnrecognisedRecordsFinder } from "./abstractions.js";
-import { TenantDataCounts } from "~/domain/tenancy/TenantDataCounts.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
 import { TenantDataKinds } from "~/domain/tenancy/TenantDataKinds.js";
+import { TenantDataPageSize } from "~/domain/tenancy/TenantDataPageSize.js";
+import type { TenantDataRecord } from "~/domain/tenancy/TenantDataRecord.js";
+
+const LOOKED_UP_AT_ONCE = 50;
 
 export class CopySource {
     public constructor(private readonly scope: CopyScope) {}
@@ -15,20 +18,43 @@ export class CopySource {
         });
     }
 
-    /* Counting them would read as much as the copy did. */
-    public getKindsCountedByCopy(): Promise<TenantDataKinds> {
-        return this.scope.run(async scope => {
-            const readers = scope.resolveAll(TenantDataReader);
-            const counted = readers.filter(reader => reader.isCountedByCopy);
-            return TenantDataKinds.from(counted.map(reader => reader.kind));
-        });
-    }
-
     public read(
         kind: TenantDataKind,
         params: TenantDataReader.Params
     ): Promise<TenantDataReader.Page> {
         return this.withReader(kind, reader => reader.read(params));
+    }
+
+    /* For a kind with unique fields, whose records must be compared with each other. */
+    public async readWhole(kind: TenantDataKind, now: Date): Promise<TenantDataRecord[]> {
+        const { limit, maxBytes } = TenantDataPageSize.ofWholeKind();
+        const records: TenantDataRecord[] = [];
+        let after: string | null = null;
+        do {
+            const page: TenantDataReader.Page = await this.read(kind, {
+                after,
+                now,
+                limit,
+                maxBytes
+            });
+            records.push(...page.records);
+            after = page.next;
+        } while (after !== null);
+        return records;
+    }
+
+    public async find(
+        kind: TenantDataKind,
+        keys: string[],
+        now: Date
+    ): Promise<TenantDataRecord[]> {
+        const records: TenantDataRecord[] = [];
+        for (let start = 0; start < keys.length; start += LOOKED_UP_AT_ONCE) {
+            const batch = keys.slice(start, start + LOOKED_UP_AT_ONCE);
+            const found = await this.withReader(kind, reader => reader.find({ keys: batch, now }));
+            records.push(...found);
+        }
+        return records;
     }
 
     /* Only what the target's conflict finder needs, if the kind has a reader that can do that. */
@@ -39,23 +65,6 @@ export class CopySource {
         const { after, now } = params;
         return this.withReader(kind, async reader => {
             return reader.readForCheck ? reader.readForCheck({ after, now }) : reader.read(params);
-        });
-    }
-
-    /* Reads the records to count them, if the kind's reader can't count. */
-    public count(
-        kind: TenantDataKind,
-        params: TenantDataReader.Params
-    ): Promise<TenantDataReader.CountResult> {
-        const { after, limit, now } = params;
-        return this.withReader(kind, async reader => {
-            if (reader.count) {
-                return reader.count({ after, limit, now });
-            }
-            const page = await reader.read(params);
-            const counts = TenantDataCounts.from();
-            counts.add(kind, page.records);
-            return { counts: counts.toData()[kind.id], next: page.next };
         });
     }
 

@@ -3,6 +3,7 @@ import { StoredAuditLog } from "@webiny/api-audit-logs/domain/tenantCopy/index.j
 import type { AuditLogIdData } from "@webiny/api-audit-logs/domain/tenantCopy/index.js";
 import type { StoredAuditLogData } from "@webiny/api-audit-logs/domain/tenantCopy/index.js";
 import { TenantDataPage } from "@webiny/api-core/domain/tenancy/TenantDataPage.js";
+import type { TenantDataRecord } from "@webiny/api-core/domain/tenancy/TenantDataRecord.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { TenantDataReader } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { DynamoDBClient } from "@webiny/db-dynamodb";
@@ -42,13 +43,12 @@ class DdbAuditLogsReaderImpl implements TenantDataReader.Interface<StoredAuditLo
         return TenantDataPage.empty<StoredAuditLogData>().withMore(records, next);
     }
 
-    public async count({
-        after,
+    public async find({
+        keys,
         now
-    }: TenantDataReader.CountParams): Promise<TenantDataReader.CountResult> {
-        const { records, next } = await this.readForCheck({ after, now });
-        const live = records.filter(record => !record.skipped);
-        return { counts: { [this.kind.id]: live.length }, next };
+    }: TenantDataReader.FindParams): Promise<TenantDataRecord<StoredAuditLogData>[]> {
+        const logs = await this.storage.findByIds(keys);
+        return logs.map(log => StoredAuditLog.from(log).toRecord(now));
     }
 
     public async readForCheck({

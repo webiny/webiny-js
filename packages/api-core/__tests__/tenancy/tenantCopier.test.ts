@@ -5,6 +5,7 @@ import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { TenantDataConflict } from "~/domain/tenancy/TenantDataConflict.js";
+import { TenantDataDifference } from "~/domain/tenancy/TenantDataDifference.js";
 import { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
 import { TenantDataPage } from "~/domain/tenancy/TenantDataPage.js";
 import { TenantDataRecord } from "~/domain/tenancy/TenantDataRecord.js";
@@ -13,11 +14,13 @@ import { NullLogger } from "~/features/logger/index.js";
 import { TenantCopyFeature } from "~/features/tenancy/TenantCopy/feature.js";
 import { DerivedTenantData } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantCopier } from "~/features/tenancy/TenantCopy/index.js";
+import { TenantCopyAccessNotRefreshedError } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantCopyCheckpointNotUsableError } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantCopyConflictsError } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantCopyDiffersError } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantCopyFailedError } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantCopyGuard } from "~/features/tenancy/TenantCopy/index.js";
+import { TenantCopyLedger } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantCopyTargetInUseError } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantDataConflictFinder } from "~/features/tenancy/TenantCopy/index.js";
 import { TenantDataReader } from "~/features/tenancy/TenantCopy/index.js";
@@ -31,6 +34,8 @@ const logins = TenantDataKind.create({
     id: "logins",
     label: "logins",
     after: [groups],
+    uniqueFields: [{ name: "email" }],
+    decidesAccess: true,
     isOptional: true
 });
 const list = ["a", "b", "c"].map(id => TenantDataRecord.single(groups, id, id));
@@ -40,7 +45,11 @@ describe("TenantCopier", () => {
     let written: string[];
     /* What the target was asked to do, in order. */
     let calls: string[];
-    let copied: number;
+    /* The records whose content isn't what was copied. */
+    let damaged: string[];
+    /* What the source's logins had when they were copied, and no longer lists. */
+    let gone: string[];
+    let conflicts: TenantCopyLedger.Summary["conflicts"];
     let source: Container;
     let target: Container;
     /* The steps that fail. */
@@ -57,20 +66,30 @@ describe("TenantCopier", () => {
 
     const copy = (params: Partial<TenantCopier.Params> = {}) => {
         const tenant = { id: "moved" } as Tenant;
-        return copier.copy({ tenant, source: "old", target: "new", batchSize: 1, ...params });
+        return copier.copy({
+            tenant,
+            source: "old",
+            target: "new",
+            copyId: "copy-1",
+            batchSize: 1,
+            ...params
+        });
     };
 
     beforeEach(() => {
         written = [];
         calls = [];
-        copied = 3;
+        damaged = [];
+        gone = [];
+        conflicts = [];
         broken = [];
         guarded = Promise.resolve(Result.ok());
 
         source = new Container();
         source.registerInstance(TenantDataReader, {
             kind: groups,
-            read: params => step("read", TenantDataPage.ofList(list, params))
+            read: params => step("read", TenantDataPage.ofList(list, params)),
+            find: async () => []
         });
         target = new Container();
         target.registerInstance(TenantDataWriter, {
@@ -79,16 +98,27 @@ describe("TenantCopier", () => {
                 calls.push("clear groups");
                 return step("clear", { hasMore: false });
             },
-            write: async records => {
+            write: async ({ records }) => {
                 await step("write", null);
                 calls.push("write groups");
-                written.push(...records.map(record => record.cursor));
+                written.push(...records.map(record => record.key));
             },
-            count: ({ after }) => {
-                // In two parts, the last one with a single item.
+            verify: ({ after }) => {
+                // In two parts, the last one with a single record.
                 const isFirst = after === null;
-                const counts = { groups: isFirst ? copied - 1 : 1 };
-                return step("count", { counts, next: isFirst ? "b" : null });
+                return step("verify", {
+                    types: isFirst ? ["groups", "groups"] : ["groups"],
+                    differences: isFirst
+                        ? []
+                        : damaged.map(key => {
+                              return TenantDataDifference.changed(groups, key);
+                          }),
+                    next: isFirst ? "b" : null
+                });
+            },
+            listUnseen: async () => [],
+            catchUp: async () => {
+                calls.push("catch up groups");
             }
         });
         target.registerInstance(TenantDataWriter, {
@@ -100,7 +130,21 @@ describe("TenantCopier", () => {
             write: async () => {
                 calls.push("write logins");
             },
-            count: async () => ({ counts: { logins: 1 }, next: null })
+            verify: async () => ({ types: ["logins"], differences: [], next: null }),
+            listUnseen: async () => gone,
+            catchUp: async ({ records, goneKeys }) => {
+                const keys = records.map(record => record.key);
+                calls.push(`catch up logins: ${keys}, gone: ${goneKeys}`);
+            }
+        });
+        target.registerInstance(TenantCopyLedger, {
+            open: async copyId => {
+                calls.push(`open ${copyId}`);
+                return step("open", { hasMore: false });
+            },
+            startRound: async () => 1,
+            summarise: async () => ({ changes: {}, conflictCount: conflicts.length, conflicts }),
+            close: async () => ({ hasMore: false })
         });
         target.registerInstance(DerivedTenantData, {
             from: groups,
@@ -110,7 +154,10 @@ describe("TenantCopier", () => {
         const container = new Container();
         TenantCopyFeature.register(container);
         container.registerInstance(Logger, new NullLogger());
-        container.registerInstance(TenantCopyGuard, { assertNotInUse: () => guarded });
+        container.registerInstance(TenantCopyGuard, {
+            assertNotInUse: () => guarded,
+            assertInUse: () => guarded
+        });
         container.registerInstance(TenantScopes, {
             withTenant: (
                 _: Tenant,
@@ -121,7 +168,19 @@ describe("TenantCopier", () => {
         copier = container.resolve(TenantCopier);
     });
 
-    it.each(["scope", "read", "clear", "write", "rebuild", "count"])(
+    /* "dan" isn't in the list, but can be looked up. */
+    const readLogins = (...ids: string[]) => {
+        const toRecord = (id: string) => {
+            return TenantDataRecord.single(logins, id, { email: `${id}@example.com` });
+        };
+        source.registerInstance(TenantDataReader, {
+            kind: logins,
+            read: async params => TenantDataPage.ofList(ids.map(toRecord), params),
+            find: async ({ keys }) => keys.filter(key => key === "dan").map(toRecord)
+        });
+    };
+
+    it.each(["scope", "read", "open", "clear", "write", "rebuild", "verify"])(
         "answers with the storage's error when it fails: %s",
         async name => {
             broken = [name];
@@ -144,7 +203,7 @@ describe("TenantCopier", () => {
         const superseded = new Error("There is a newer copy.");
         let changes = 0;
         const beforeChange = async () => {
-            if (++changes > 2) {
+            if (++changes > 3) {
                 throw superseded;
             }
         };
@@ -153,8 +212,8 @@ describe("TenantCopier", () => {
 
         expect(error).toBeInstanceOf(TenantCopyFailedError);
         expect(error.data).toEqual({ error: superseded });
-        // The third change would have been the second record.
-        expect(calls).toEqual(["clear groups", "write groups"]);
+        // The fourth change would have been the second record.
+        expect(calls).toEqual(["open copy-1", "clear groups", "write groups"]);
         expect(written).toEqual(["a"]);
     });
 
@@ -203,6 +262,36 @@ describe("TenantCopier", () => {
         }
     );
 
+    it("copies what a record needs with it, unless it's gone or skipped", async () => {
+        const needs: Record<string, string[]> = {
+            a: ["folder", "expired", "gone"],
+            folder: ["top"]
+        };
+        const [reader] = source.resolveAll(TenantDataReader);
+        const looks: string[][] = [];
+        reader.find = async ({ keys }) => {
+            looks.push(keys);
+            return keys
+                .filter(key => key !== "gone")
+                .map(key => {
+                    const skipped = key === "expired";
+                    return TenantDataRecord.single(groups, key, key, { skipped });
+                });
+        };
+        const [writer] = target.resolveAll(TenantDataWriter);
+        writer.findNeeded = async records => {
+            const needed = records.flatMap(record => needs[record.key] ?? []);
+            return needed.filter(key => !written.includes(key));
+        };
+
+        const { value } = await copy();
+
+        expect(written).toEqual(["a", "folder", "top", "b", "c"]);
+        expect(looks).toEqual([["folder", "expired", "gone"], ["top"]]);
+        // What the source listed.
+        expect(value.stats.transferred).toEqual({ groups: 3 });
+    });
+
     it("leaves out an optional kind that the source can't read", async () => {
         const result = await copy();
         expect(result.value.report).toEqual({
@@ -213,14 +302,37 @@ describe("TenantCopier", () => {
     });
 
     it("clears everything first, in the opposite order", async () => {
-        source.registerInstance(TenantDataReader, {
-            kind: logins,
-            read: async params => {
-                return TenantDataPage.ofList([TenantDataRecord.single(logins, "ann", {})], params);
-            }
-        });
+        readLogins("ann");
         expect((await copy({ batchSize: 5 })).isOk()).toBe(true);
-        expect(calls).toEqual(["clear logins", "clear groups", "write groups", "write logins"]);
+        expect(calls.slice(0, 5)).toEqual([
+            "open copy-1",
+            "clear logins",
+            "clear groups",
+            "write groups",
+            "write logins"
+        ]);
+    });
+
+    it("brings what decides who has access up to date at the very end", async () => {
+        readLogins("ann", "bob");
+        // One of them is still there, and only the list lacked it.
+        const { find } = source.resolveAll(TenantDataReader)[1];
+        gone = ["ann", "carl", "dan"];
+        expect(await find({ keys: ["dan"], now: new Date() })).toHaveLength(1);
+
+        expect((await copy()).isOk()).toBe(true);
+        expect(calls.at(-1)).toBe("catch up logins: ann,bob,dan, gone: carl");
+        expect(calls).not.toContain("catch up groups");
+    });
+
+    it("isn't finished when someone's access can't be brought up to date", async () => {
+        readLogins("ann");
+        conflicts = [{ kind: "logins", key: "ann", reason: "taken", field: "email" }];
+        const { error } = await copy();
+        expect(error).toBeInstanceOf(TenantCopyAccessNotRefreshedError);
+        expect(error.message).toBe(
+            `The tenant can't be moved to storage "new", because of a change made during the copy: one of the logins has the email of another record on the new storage: "ann".`
+        );
     });
 
     it("changes nothing when the target would refuse a record", async () => {
@@ -237,16 +349,16 @@ describe("TenantCopier", () => {
         expect(calls).toEqual([]);
     });
 
-    it("fails when the copy has another count", async () => {
-        copied = 2;
+    it("fails when a record isn't what was copied", async () => {
+        damaged = ["c"];
         const { error } = await copy();
         expect(error).toBeInstanceOf(TenantCopyDiffersError);
         expect(error.message).toBe(
-            `The copy on storage "new" differs from the tenant's data: groups: 3 in the tenant, 2 in the copy.`
+            `The copy on storage "new" differs from what was copied: one of the groups has other content in the copy: "c".`
         );
     });
 
-    it("reads the records only to copy them, when the reader can count and check without", async () => {
+    it("checks the records without reading their content, when the reader can", async () => {
         const reader = source.resolve(TenantDataReader);
         const reads: string[] = [];
         const found: unknown[] = [];
@@ -258,10 +370,7 @@ describe("TenantCopier", () => {
                 reads.push(stage);
                 return reader.read(params);
             },
-            count: async ({ after }) => {
-                const isFirst = after === null;
-                return { counts: { groups: isFirst ? 1 : 2 }, next: isFirst ? "1" : null };
-            },
+            find: async () => [],
             readForCheck: async ({ after }) => {
                 const record = TenantDataRecord.single(groups, after ?? "first", {});
                 return TenantDataPage.empty<object>().withMore([record], after ? null : "last");
@@ -270,7 +379,7 @@ describe("TenantCopier", () => {
         target.registerInstance(TenantDataConflictFinder, {
             kind: groups,
             find: async records => {
-                found.push(...records.map(record => record.cursor));
+                found.push(...records.map(record => record.key));
                 return [];
             }
         });
@@ -283,60 +392,9 @@ describe("TenantCopier", () => {
         });
         expect(result.value.report?.counts).toEqual({ groups: { groups: 3 } });
         expect(found).toEqual(["first", "last"]);
+        // The content on the target is compared with what was copied, not with the source.
         expect(new Set(reads)).toEqual(new Set(["copy"]));
         expect(written).toEqual(["a", "b", "c"]);
-    });
-
-    it("uses the copy's own count for a kind that is counted by it", async () => {
-        const reader = source.resolve(TenantDataReader);
-        const reads: string[] = [];
-        let stage = "check";
-        source = new Container();
-        source.registerInstance(TenantDataReader, {
-            kind: groups,
-            isCountedByCopy: true,
-            read: params => {
-                reads.push(stage);
-                return reader.read(params);
-            }
-        });
-        const writer = target.resolve(TenantDataWriter);
-        /* One of the copied records expired a minute ago. */
-        const expiredAt = new Date(Date.now() - 60_000);
-        target = new Container();
-        target.registerInstance(TenantDataWriter, {
-            kind: groups,
-            clear: () => writer.clear(),
-            write: records => writer.write(records),
-            count: async ({ now }) => {
-                return { counts: { groups: expiredAt > now ? copied : copied - 1 }, next: null };
-            }
-        });
-        const copyInManyCalls = async () => {
-            let from: TenantCopier.Checkpoint | undefined;
-            for (;;) {
-                const result = await copy({
-                    from,
-                    afterBatch: async checkpoint => {
-                        stage = checkpoint.stage;
-                        return "stop";
-                    }
-                });
-                if (result.isFail() || !result.value.checkpoint) {
-                    return result;
-                }
-                from = JSON.parse(JSON.stringify(result.value.checkpoint));
-            }
-        };
-
-        const { value } = await copyInManyCalls();
-        expect(value.report?.counts).toEqual({ groups: { groups: 3 } });
-        expect(new Set(reads)).toEqual(new Set(["copy"]));
-
-        copied = 2;
-        const { error } = await copyInManyCalls();
-        expect(error).toBeInstanceOf(TenantCopyDiffersError);
-        expect(error.message).toContain("groups: 3 in the tenant, 2 in the copy");
     });
 
     it("can stop after a page without records", async () => {
@@ -350,7 +408,8 @@ describe("TenantCopier", () => {
                     return TenantDataPage.empty().withMore([], params.after === null ? "1" : "2");
                 }
                 return read({ ...params, after: params.after === "2" ? null : params.after });
-            }
+            },
+            find: async () => []
         });
         const cursors: unknown[] = [];
         const result = await copy({
@@ -400,12 +459,10 @@ describe("TenantCopier", () => {
             "copy",
             "verify",
             "verify",
-            "verify",
-            "verify",
-            "verify",
             "report",
             "report",
-            "report"
+            "report",
+            "access"
         ]);
     });
 });

@@ -101,7 +101,7 @@ export const describeCmsCopyContract = (name: string, start: () => Promise<CopyB
             expect(stats.blackholed).toEqual({ "cms/entries:skipped": 2 });
 
             const counts = await run("count", { tenant: MOVED, storage: backend.target });
-            expect(counts["cms/entries"]).toMatchObject({ article: 7, gone: 1, wbyAcoFolder: 3 });
+            expect(counts["cms/entries"]).toMatchObject({ article: 5, gone: 1, wbyAcoFolder: 3 });
             expect(counts["cms/entries"]).not.toHaveProperty("wbyTask");
             expect(counts["cms/groups"]["cms/groups"]).toBe(stats.transferred["cms/groups"]);
             expect(counts["cms/models"]["cms/models"]).toBe(stats.transferred["cms/models"]);
@@ -249,33 +249,7 @@ export const describeCmsCopyContract = (name: string, start: () => Promise<CopyB
             expect(repeated).toEqual(await rowsOf(MOVED, true));
         });
 
-        it("counts all revisions of an entry until the last one has expired", async () => {
-            const { knex, target } = backend;
-            const now = Math.floor(Date.now() / 1000);
-            const revisions: [entryId: string, version: number, expiresAt: number | null][] = [
-                ["first-is-live", 1, null],
-                ["first-is-live", 2, now - 60],
-                ["last-is-live", 1, now - 60],
-                ["last-is-live", 2, now + 3600],
-                ["all-expired", 1, now - 60],
-                ["all-expired", 2, now - 60]
-            ];
-            const rows = revisions.map(([entryId, version, expiresAt]) => ({
-                tenant: MOVED,
-                model_id: "partly",
-                id: `${entryId}#${version}`,
-                entry_id: entryId,
-                version,
-                data: JSON.stringify({ expiresAt })
-            }));
-            await copy();
-            await knex("webiny_cms_entries").insert(rows);
-
-            const counts = await run("count", { tenant: MOVED, storage: target });
-            expect(counts["cms/entries"]).toMatchObject({ article: 7, partly: 4 });
-        });
-
-        it("counts in the source what a full read of it has", async () => {
+        it("finds in the source by key what a full read of it has", async () => {
             const { source } = backend;
             await run("createTenant", { tenant: NEIGHBOUR, storage: source });
             await run("write", { tenant: NEIGHBOUR });
@@ -287,24 +261,44 @@ export const describeCmsCopyContract = (name: string, start: () => Promise<CopyB
             await run("writeExpiringRevisions", { tenant: MOVED, entries });
 
             const ways = await run("readInEveryWay", { tenant: MOVED, storage: source });
-            const { read, counted } = ways["cms/entries"];
-            expect(counted).toMatchObject({ article: 11, gone: 1, wbyAcoFolder: 3 });
-            expect(counted).toEqual(read);
-
-            const { report } = await copy();
-            expect(report?.counts["cms/entries"]).toEqual(read);
+            const kinds = ["cms/groups", "cms/models", "cms/entries"];
+            for (const { read, found } of kinds.map(kind => ways[kind])) {
+                expect(read.length).toBeGreaterThan(0);
+                expect(found).toEqual(read);
+            }
+            const live = ways["cms/entries"].read
+                .filter((record: any) => !record.skipped)
+                .map((record: any) => record.key);
+            expect(live).toContain("article/first-is-live");
+            expect(live).toContain("article/last-is-live");
+            expect(live).not.toContain("article/all-expired");
         });
 
-        it("doesn't count an entry that expires before the counts are compared", async () => {
-            const expiresAt = Math.ceil(Date.now() / 1000) + 4;
-            await run("createEntry", { tenant: MOVED, id: "soon", expiresAt });
+        it("fails when the content of a record isn't what was copied", async () => {
+            const { knex } = backend;
             const { checkpoint } = await driver.copyUntil(({ checkpoint }) => {
                 return checkpoint.stage === "verify";
             });
-            await new Promise(resolve => setTimeout(resolve, expiresAt * 1000 + 100 - Date.now()));
+            await knex("webiny_cms_entries")
+                .where({ tenant: MOVED, id: "plain#0001" })
+                .update({ data: knex.raw(`jsonb_set(data, '{values,text@title}', '"damaged"')`) });
 
-            const { report } = await copy({ from: checkpoint });
-            expect(report?.counts["cms/entries"]).toMatchObject({ article: 7, gone: 1 });
+            await expect(copy({ from: checkpoint })).rejects.toThrow(
+                /one of the content entries has other content in the copy: \\+"article\/plain\\+"/
+            );
+            await copy();
+            await expectExactCopy();
+        });
+
+        it("notes the same fingerprints for what is read back from Postgres", async () => {
+            await copy();
+            await run("compareWithCopy", { tenant: MOVED, storage: backend.target });
+            const notes = await backend
+                .knex("webiny_tenant_copied_records")
+                .where({ tenant: MOVED })
+                .select("kind", "key", "changedIn", "seenIn");
+            expect(notes.length).toBeGreaterThan(10);
+            expect(notes.filter(note => note.changedIn !== null || note.seenIn !== 2)).toEqual([]);
         });
 
         it("never touches the storage the tenant runs on", async () => {

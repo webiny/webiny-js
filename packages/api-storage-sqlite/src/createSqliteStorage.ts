@@ -80,7 +80,7 @@ class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
 
     public async run(params: SqlSchemaSetupRunner.RunParams): Promise<string[]> {
         const knex = params.knex ?? this.knex;
-        const done = await knex.transaction(async trx => {
+        const steps = await knex.transaction(async trx => {
             return runSchemaSetupSteps({
                 root: this.root,
                 knex: trx,
@@ -91,7 +91,8 @@ class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
             });
         });
         this.state.managed = true;
-        return done;
+        await steps.afterCommit(knex);
+        return steps.names;
     }
 }
 

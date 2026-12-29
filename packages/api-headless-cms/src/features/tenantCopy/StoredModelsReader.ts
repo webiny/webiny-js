@@ -3,6 +3,7 @@ import { TenantDataRecord } from "@webiny/api-core/domain/tenancy/TenantDataReco
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { TenantDataReader } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { CMS_MODELS } from "~/domain/tenantCopy/index.js";
+import { GetModelStorageOperation } from "~/features/shared/storageOperations/index.js";
 import { ListModelsStorageOperation } from "~/features/shared/storageOperations/index.js";
 import type { StorageCmsModel } from "~/types/index.js";
 
@@ -12,6 +13,7 @@ class StoredModelsReaderImpl implements TenantDataReader.Interface<StorageCmsMod
 
     public constructor(
         private readonly listModels: ListModelsStorageOperation.Interface,
+        private readonly getModel: GetModelStorageOperation.Interface,
         private readonly scopeTenant: ScopeTenant.Interface
     ) {}
 
@@ -26,9 +28,21 @@ class StoredModelsReaderImpl implements TenantDataReader.Interface<StorageCmsMod
         );
         return TenantDataPage.ofList(records, params);
     }
+
+    public async find({
+        keys
+    }: TenantDataReader.FindParams): Promise<TenantDataRecord<StorageCmsModel>[]> {
+        const tenant = this.scopeTenant.getId();
+        const found = await Promise.all(
+            keys.map(modelId => this.getModel.execute({ modelId, tenant }))
+        );
+        return found
+            .filter(item => item !== null)
+            .map(item => TenantDataRecord.single(this.kind, item.modelId, item));
+    }
 }
 
 export const StoredModelsReader = TenantDataReader.createImplementation({
     implementation: StoredModelsReaderImpl,
-    dependencies: [ListModelsStorageOperation, ScopeTenant]
+    dependencies: [ListModelsStorageOperation, GetModelStorageOperation, ScopeTenant]
 });

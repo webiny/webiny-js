@@ -6,6 +6,7 @@ import { SqlDialect } from "./feature/SqlDialect/index.js";
 export { createApiCoreSql } from "./createApiCoreSql.js";
 export { ApiCoreSqlFeature } from "./coreStorage/index.js";
 export { PgCoreTenantCopyFeature } from "./tenantCopy/feature.js";
+export { CopiedRecords } from "./tenantCopy/abstractions.js";
 export { CoreTables } from "./tenantCopy/abstractions.js";
 export { SqlConnectionFeature, setSqlServiceManifestLoader } from "./connection/index.js";
 export type { SqlConnectionConfig } from "./connection/index.js";

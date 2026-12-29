@@ -19,7 +19,7 @@ export const FOLDER_TYPE = "cms:article";
 
 const HOUR = 3600;
 
-const field = (type: string, fieldId: string) => ({
+export const field = (type: string, fieldId: string) => ({
     id: fieldId,
     fieldId,
     storageId: `${type}@${fieldId}`,
@@ -27,8 +27,8 @@ const field = (type: string, fieldId: string) => ({
     label: fieldId
 });
 
-const title = field("text", "title");
-const body = field("long-text", "body");
+export const title = field("text", "title");
+export const body = field("long-text", "body");
 /* Its values stay in the entries after it's removed from the model. */
 const removed = field("long-text", "removed");
 
@@ -46,11 +46,18 @@ export const getModel = (scope: TenantScope.Interface, modelId: string): Promise
     return unwrap(scope.resolve(ModelsFetcher).fetchById(modelId));
 };
 
-const createModel = (scope: TenantScope.Interface, name: string, group: string, fields: object[]) =>
+/* `group` is the slug of its group: that is what a model stores. */
+export const createModel = (
+    scope: TenantScope.Interface,
+    name: string,
+    group: string,
+    fields: object[],
+    modelId = name.toLowerCase()
+) =>
     unwrap(
         scope.resolve(CreateModelUseCase).execute({
             name,
-            modelId: name.toLowerCase(),
+            modelId,
             singularApiName: name,
             pluralApiName: `${name}s`,
             group,
@@ -76,7 +83,7 @@ export const writeCmsContent = async (scope: TenantScope.Interface) => {
     const group = await unwrap(
         scope.resolve(CreateGroupUseCase).execute({ name: "Blog", slug: "blog" })
     );
-    const article = await createModel(scope, "Article", group.id, [title, body, removed]);
+    const article = await createModel(scope, "Article", group.slug, [title, body, removed]);
     const publish = scope.resolve(PublishEntryUseCase);
     const createRevision = scope.resolve(CreateEntryRevisionFromUseCase);
 
@@ -116,7 +123,7 @@ export const writeCmsContent = async (scope: TenantScope.Interface) => {
     const task = await getModel(scope, "wbyTask");
     await createEntry(scope, task, "task", { values: { name: "Task", definitionId: "task" } });
 
-    const gone = await createModel(scope, "Gone", group.id, [title, body]);
+    const gone = await createModel(scope, "Gone", group.slug, [title, body]);
     await createEntry(scope, gone, "orphan");
     await scope.resolve(DeleteModelStorageOperation).execute({ model: gone as never });
 

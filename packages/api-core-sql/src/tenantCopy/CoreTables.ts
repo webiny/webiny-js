@@ -1,4 +1,6 @@
 import { CoreTables } from "./abstractions.js";
+import { CopiedRecordsTable } from "./CopiedRecordsTable.js";
+import { TenantCopiesTable } from "./TenantCopiesTable.js";
 import { AdminUsersTable } from "~/adminUsers/AdminUsersTable.js";
 import { KnexClient } from "~/feature/KnexClient/index.js";
 import { KeyValueCollectionsTable } from "~/keyValueStore/KeyValueCollectionsTable.js";
@@ -16,6 +18,8 @@ class SqlCoreTablesImpl implements CoreTables.Interface {
     public readonly users: AdminUsersTable;
     public readonly keyValues: KeyValuesTable;
     public readonly keyValueCollections: KeyValueCollectionsTable;
+    public readonly tenantCopies: TenantCopiesTable;
+    public readonly copiedRecords: CopiedRecordsTable;
 
     public constructor({ client }: KnexClient.Interface, schemaConfig?: SqlSchemaConfig.Interface) {
         const tableManager = new TableManager(client, schemaConfig?.tableNamePrefix, {
@@ -27,6 +31,8 @@ class SqlCoreTablesImpl implements CoreTables.Interface {
         this.users = new AdminUsersTable(client, tableManager);
         this.keyValues = new KeyValuesTable(client, tableManager);
         this.keyValueCollections = new KeyValueCollectionsTable(client, tableManager);
+        this.tenantCopies = new TenantCopiesTable(client, tableManager);
+        this.copiedRecords = new CopiedRecordsTable(client, tableManager);
     }
 }
 

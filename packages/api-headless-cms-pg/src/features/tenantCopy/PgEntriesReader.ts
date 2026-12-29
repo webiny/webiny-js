@@ -1,30 +1,19 @@
 import type { TenantDataRecord } from "@webiny/api-core/domain/tenancy/TenantDataRecord.js";
-import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { TenantDataReader } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantDataPageReader } from "@webiny/api-core/features/tenancy/TenantCopy/TenantDataPageReader.js";
-import { KnexClient } from "@webiny/api-core-sql";
 import { CMS_ENTRIES } from "@webiny/api-headless-cms/domain/tenantCopy/index.js";
+import { EntryKey } from "@webiny/api-headless-cms/domain/tenantCopy/index.js";
 import { StoredEntry } from "@webiny/api-headless-cms/domain/tenantCopy/index.js";
 import type { StoredEntryData } from "@webiny/api-headless-cms/domain/tenantCopy/index.js";
-import { EntryCursor } from "~/domain/EntryCursor.js";
-import type { IEntryRow } from "~/domain/EntryRow.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
-import { SqlFragment } from "~/features/search/SqlFragment.js";
 import { TenantEntries } from "./abstractions.js";
-
-type EntryRevisionRow = Pick<
-    IEntryRow,
-    "model_id" | "entry_id" | "is_latest" | "is_published" | "data"
->;
 
 class PgEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData> {
     public readonly kind = CMS_ENTRIES;
 
     public constructor(
-        private readonly knex: KnexClient.Interface,
         private readonly schema: PgSchema.Interface,
-        private readonly tenantEntries: TenantEntries.Interface,
-        private readonly scopeTenant: ScopeTenant.Interface
+        private readonly tenantEntries: TenantEntries.Interface
     ) {}
 
     public async read({
@@ -34,63 +23,34 @@ class PgEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData>
         now
     }: TenantDataReader.Params): Promise<TenantDataReader.Page<StoredEntryData>> {
         await this.schema.ensure();
-        const start = after ? EntryCursor.parse(after) : null;
-        const cursors = await this.tenantEntries.listCursors(start, limit);
-        const pageReader = new TenantDataPageReader(cursors => {
-            return this.readEntries(cursors.map(EntryCursor.parse), now);
-        });
+        const start = after ? EntryKey.parse(after) : null;
+        const keys = await this.tenantEntries.listKeys(start, limit);
+        const pageReader = new TenantDataPageReader(keys => this.readEntries(keys, now));
         return pageReader.read({
-            cursors: cursors.map(cursor => cursor.toString()),
-            isLastPage: cursors.length < limit,
+            cursors: keys.map(key => key.toString()),
+            isLastPage: keys.length < limit,
             maxBytes
         });
     }
 
-    public async count(
-        params: TenantDataReader.CountParams
-    ): Promise<TenantDataReader.CountResult> {
+    public async find({
+        keys,
+        now
+    }: TenantDataReader.FindParams): Promise<TenantDataRecord<StoredEntryData>[]> {
         await this.schema.ensure();
-        const { counts, next } = await this.tenantEntries.countRevisions(params);
-        const copied = Object.entries(counts).filter(([modelId]) => {
-            return !StoredEntry.isLeftBehind(modelId);
-        });
-        return { counts: Object.fromEntries(copied), next };
+        return this.readEntries(keys, now);
     }
 
-    /*
-     * With every revision, in the cursors' order. Looks up entry by entry in the (tenant, model_id,
-     * entry_id, version) index. With a plain `(model_id, entry_id) IN (...)`, Postgres can read all
-     * rows of a tenant that its statistics don't know yet, for example one that was just moved here.
-     * `OFFSET 0` keeps the lookup as is.
-     */
+    /* With every revision, in the keys' order. */
     private async readEntries(
-        cursors: EntryCursor[],
+        keys: string[],
         now: Date
     ): Promise<TenantDataRecord<StoredEntryData>[]> {
-        const { entries: table } = this.schema.getTables();
-        const modelIds = SqlFragment.textArray(cursors.map(cursor => cursor.modelId));
-        const entryIds = SqlFragment.textArray(cursors.map(cursor => cursor.entryId));
-        const query = new SqlFragment(
-            `SELECT found.*
-             FROM unnest(${modelIds.sql}, ${entryIds.sql}) AS listed (model_id, entry_id)
-             CROSS JOIN LATERAL (
-                 SELECT model_id, entry_id, version, is_latest, is_published, data FROM "${table}"
-                 WHERE tenant = ? AND model_id = listed.model_id AND entry_id = listed.entry_id
-                 ORDER BY version OFFSET 0
-             ) found
-             ORDER BY found.model_id, found.entry_id, found.version`,
-            [...modelIds.bindings, ...entryIds.bindings, this.scopeTenant.getId()]
-        );
-        const result = await this.knex.client.raw<{ rows: EntryRevisionRow[] }>(
-            query.sql,
-            query.rawBindings()
-        );
-        const rows = result.rows;
-
+        const rows = await this.tenantEntries.readRows(keys.map(EntryKey.parse));
         const entries = new Map<string, StoredEntryData>();
         for (const row of rows) {
-            const cursor = EntryCursor.create(row.model_id, row.entry_id).toString();
-            const entry = entries.get(cursor) ?? {
+            const key = EntryKey.create(row.model_id, row.entry_id).toString();
+            const entry = entries.get(key) ?? {
                 modelId: row.model_id,
                 entryId: row.entry_id,
                 revisions: []
@@ -100,15 +60,13 @@ class PgEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData>
                 isPublished: row.is_published,
                 data: row.data
             });
-            entries.set(cursor, entry);
+            entries.set(key, entry);
         }
-        return Array.from(entries, ([cursor, entry]) => {
-            return StoredEntry.from(entry).toRecord(cursor, now);
-        });
+        return [...entries.values()].map(entry => StoredEntry.from(entry).toRecord(now));
     }
 }
 
 export const PgEntriesReader = TenantDataReader.createImplementation({
     implementation: PgEntriesReaderImpl,
-    dependencies: [KnexClient, PgSchema, TenantEntries, ScopeTenant]
+    dependencies: [PgSchema, TenantEntries]
 });

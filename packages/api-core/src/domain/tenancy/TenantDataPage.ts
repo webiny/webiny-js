@@ -1,21 +1,12 @@
+import type { TenantDataPageSize } from "./TenantDataPageSize.js";
 import type { TenantDataRecord } from "./TenantDataRecord.js";
 
-export interface TenantDataPageSize {
-    /* Records per page. */
-    limit: number;
-    /* A page ends early once its records are this large. It can be larger by the last ones read. */
-    maxBytes: number;
-}
-
-export interface TenantDataPageParams extends TenantDataPageSize {
+export interface TenantDataPageParams extends Pick<TenantDataPageSize, "limit" | "maxBytes"> {
     /* The last record of the page before, or `null` for the first page. */
     after: string | null;
     /* Records that have expired by then are skipped. */
     now: Date;
 }
-
-/* Everything in one page. */
-export const WHOLE_KIND: TenantDataPageSize = { limit: Infinity, maxBytes: Infinity };
 
 export class TenantDataPage<TData = unknown> {
     private constructor(

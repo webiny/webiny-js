@@ -145,7 +145,7 @@ class ScopeRegistryImpl implements Abstraction.Interface {
         scopeCache.clear();
     }
 
-    public forget(model: CmsModel): void {
+    public forget(model: Pick<CmsModel, "modelId">): void {
         this.forgetModel(model.modelId);
     }
 
@@ -263,7 +263,7 @@ class ScopeRegistryImpl implements Abstraction.Interface {
         this.forget(model);
     }
 
-    public async clear(model: CmsModel): Promise<void> {
+    public async clear(model: Pick<CmsModel, "modelId">): Promise<void> {
         const tenant = this.scopeTenant.getId();
         await this.schema.ensure();
         const { scopes, search, values, valueDeltas } = this.schema.getTables();

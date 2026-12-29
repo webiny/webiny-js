@@ -19,6 +19,13 @@ export interface ISqlSchemaSetup {
      * once. The database user that runs setup needs the rights for that.
      */
     setup(): Promise<void>;
+    /**
+     * What can't run in the setup's transaction, on the setup's connection once it has committed: an
+     * index on a table that has rows already, which Postgres only builds without blocking writes
+     * outside a transaction (`CREATE INDEX CONCURRENTLY`). Another process can be running it at the
+     * same time, and what `setup` did stays when it fails. Safe to run again.
+     */
+    afterCommit?(knex: Knex): Promise<void>;
 }
 
 /**
@@ -66,7 +73,7 @@ export interface ISqlSchemaSetupRunner {
     /**
      * Creates every table, index and function the API uses: opens the setup's transaction (on
      * Postgres, behind an advisory lock), builds a container on it the way a request's is built,
-     * and runs every `SqlSchemaSetup` step in it. Keeps what exists, and is safe to run on every
+     * runs every `SqlSchemaSetup` step in it, and then what they do after it commits. Keeps what exists, and is safe to run on every
      * start or deploy (see `ISqlSchemaSetup.setup` for what a step may migrate). Afterwards the storage is schema-managed. Returns the names of the steps it
      * ran.
      */

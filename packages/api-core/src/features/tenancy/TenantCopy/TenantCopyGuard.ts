@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { TenantCopyGuard as GuardAbstraction } from "./abstractions.js";
+import { TenantCatchUpTargetNotInUseError } from "./errors.js";
 import { TenantCopyTargetInUseError } from "./errors.js";
 import { TenantCopyTenantNotFoundError } from "./errors.js";
 import { TenancyStorageOperations } from "~/features/tenancy/shared/storageOperations.js";
@@ -14,6 +15,29 @@ class TenantCopyGuardImpl implements GuardAbstraction.Interface {
     ) {}
 
     public async assertNotInUse(tenantId: string, storage: string): GuardAbstraction.Return {
+        const runsThere = await this.runsOn(tenantId, storage);
+        if (runsThere.isFail()) {
+            return Result.fail(runsThere.error);
+        }
+        return runsThere.value
+            ? Result.fail(new TenantCopyTargetInUseError(storage, tenantId))
+            : Result.ok();
+    }
+
+    public async assertInUse(tenantId: string, storage: string): GuardAbstraction.Return {
+        const runsThere = await this.runsOn(tenantId, storage);
+        if (runsThere.isFail()) {
+            return Result.fail(runsThere.error);
+        }
+        return runsThere.value
+            ? Result.ok()
+            : Result.fail(new TenantCatchUpTargetNotInUseError(storage, tenantId));
+    }
+
+    private async runsOn(
+        tenantId: string,
+        storage: string
+    ): Promise<Result<boolean, TenantCopyTenantNotFoundError>> {
         // Not through `TenantCache`: the record can have changed since the request read it.
         const [tenant] = await this.tenantScopes.withRootTenant(scope => {
             return scope.resolve(TenancyStorageOperations).getTenantsByIds([tenantId]);
@@ -21,10 +45,7 @@ class TenantCopyGuardImpl implements GuardAbstraction.Interface {
         if (!tenant) {
             return Result.fail(new TenantCopyTenantNotFoundError(tenantId));
         }
-        if (this.storages.forTenant(tenant).equals(TenantStorageId.from(storage))) {
-            return Result.fail(new TenantCopyTargetInUseError(storage, tenantId));
-        }
-        return Result.ok();
+        return Result.ok(this.storages.forTenant(tenant).equals(TenantStorageId.from(storage)));
     }
 }
 

@@ -1,71 +1,160 @@
+import type { Knex } from "knex";
+import { RefusedRecord } from "@webiny/api-core/domain/tenancy/RefusedRecord.js";
+import type { TenantDataRecord } from "@webiny/api-core/domain/tenancy/TenantDataRecord.js";
 import { TenantDataWriter } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
+import { CopiedRecords } from "@webiny/api-core-sql";
 import { KnexClient } from "@webiny/api-core-sql";
+import { PgTenantDataWriter } from "@webiny/api-core-sql/tenantCopy/PgTenantDataWriter.js";
+import type { ReadContentsOptions } from "@webiny/api-core-sql/tenantCopy/PgTenantDataWriter.js";
+import type { StoreMode } from "@webiny/api-core-sql/tenantCopy/PgTenantDataWriter.js";
 import type { StorageCredential } from "@webiny/self-hosted-auth";
 import { SELF_HOSTED_LOGINS } from "@webiny/self-hosted-auth/api/domain/selfHostedLoginsKind.js";
 import { TenantLogins } from "./abstractions.js";
 import { CredentialsTable } from "~/credentials/CredentialsTable.js";
+import { toCredential } from "~/credentials/CredentialsTable.js";
 import { toRow } from "~/credentials/CredentialsTable.js";
 
-class PgLoginsWriterImpl implements TenantDataWriter.Interface<StorageCredential> {
-    public readonly kind = SELF_HOSTED_LOGINS;
+/* The users whose logins a tenant left here when it moved away, and that these logins replace. */
+type LeftoverIds = Set<string>;
+
+class PgLoginsWriterImpl
+    extends PgTenantDataWriter<StorageCredential, LeftoverIds>
+    implements TenantDataWriter.Interface<StorageCredential>
+{
+    public override readonly kind = SELF_HOSTED_LOGINS;
 
     public constructor(
-        private readonly knex: KnexClient.Interface,
+        knex: KnexClient.Interface,
+        copied: CopiedRecords.Interface,
         private readonly credentials: CredentialsTable.Interface,
         private readonly logins: TenantLogins.Interface
-    ) {}
+    ) {
+        super(knex, copied);
+    }
 
-    public async clear(): Promise<TenantDataWriter.ClearResult> {
-        await this.logins.ensureTables();
+    protected override ensureTables(): Promise<void> {
+        return this.logins.ensureTables();
+    }
+
+    protected override async clearPart(): Promise<boolean> {
         await this.logins.queryOwn().delete();
-        return { hasMore: false };
+        return false;
+    }
+
+    protected override async count(): Promise<number> {
+        const [{ count }] = await this.logins.queryOwn().count({ count: "*" });
+        return Number(count);
+    }
+
+    protected override async prepare(credentials: StorageCredential[]): Promise<LeftoverIds> {
+        const taken: CredentialsTable.Row[] = await this.credentials
+            .query()
+            .whereIn(
+                "email",
+                credentials.map(({ email }) => email)
+            )
+            .whereNotIn(
+                "user_id",
+                credentials.map(({ userId }) => userId)
+            );
+        return new Set(await this.logins.pickLeftoverIds(taken));
+    }
+
+    protected override toContent(credential: StorageCredential): unknown {
+        return toCredential(toRow(credential));
+    }
+
+    /* Never the login of a user that another tenant has too. */
+    protected override async readContents(
+        keys: string[],
+        { db, lock }: ReadContentsOptions
+    ): Promise<Map<string, unknown>> {
+        const query = this.credentials.query(db).whereIn("user_id", keys).orderBy("user_id");
+        if (lock) {
+            query.forUpdate();
+        }
+        const rows: CredentialsTable.Row[] = await query;
+        const sharedIds = new Set(await this.logins.pickSharedIds(keys, db));
+        return new Map(
+            rows
+                .filter(row => !sharedIds.has(row.user_id))
+                .map(row => [row.user_id, toCredential(row)])
+        );
     }
 
     /*
-     * Only the logins whose user is here. The others' users were created in the source after the users
-     * were copied: the counts then differ, and a new copy brings both. Without its user, a login would
-     * never be cleared, and it would keep every later copy out.
+     * Only the logins whose user is here. The others' users were created on the old storage after the
+     * users were read, and come with them later. Without its user, nobody would know whose login it is.
      */
-    public async write(records: TenantDataWriter.Record<StorageCredential>[]): Promise<void> {
-        await this.logins.ensureTables();
-        const rows = records.map(record => toRow(record.data));
+    protected override async pickStorable(
+        trx: Knex.Transaction,
+        records: TenantDataRecord<StorageCredential>[]
+    ): Promise<Set<string>> {
+        const userIds = records.map(record => record.key);
+        return new Set(await this.logins.pickOwnIds(userIds, trx));
+    }
+
+    protected override async store(
+        trx: Knex.Transaction,
+        credentials: StorageCredential[],
+        leftoverIds: LeftoverIds,
+        mode: StoreMode
+    ): Promise<void> {
+        if (credentials.length === 0) {
+            return;
+        }
+        const rows = credentials.map(toRow);
         const userIds = rows.map(row => row.user_id);
-        const leftoverIds = await this.findLeftoverIds(rows);
-        await this.knex.client.transaction(async trx => {
-            const ownIds = new Set(await this.logins.pickOwnIds(userIds, trx));
-            const ownRows = rows.filter(row => ownIds.has(row.user_id));
-            if (ownRows.length === 0) {
-                return;
+        await this.credentials
+            .query(trx)
+            .whereIn("user_id", [...leftoverIds])
+            .delete();
+        // Two users may have swapped their emails, and Postgres checks every row by itself.
+        await this.credentials
+            .query(trx)
+            .whereIn("user_id", userIds)
+            .update({ email: trx.raw("'moving:' || ??", ["user_id"]) });
+        // It fails when another tenant has one of the emails: a login of theirs is never replaced.
+        const insert = this.credentials.query(trx).insert(rows);
+        await (mode === "add" ? insert : insert.onConflict("user_id").merge());
+    }
+
+    protected override async delete(trx: Knex.Transaction, keys: string[]): Promise<void> {
+        await this.credentials.query(trx).whereIn("user_id", keys).delete();
+    }
+
+    /* An email and a user have one login in the whole database, whatever tenant they're in. */
+    protected override async findTaken(
+        trx: Knex.Transaction,
+        records: TenantDataRecord<StorageCredential>[],
+        replacedKeys: Set<string>,
+        leftoverIds: LeftoverIds
+    ): Promise<RefusedRecord[]> {
+        const sharedIds = new Set(
+            await this.logins.pickSharedIds(
+                records.map(record => record.key),
+                trx
+            )
+        );
+        const holders: CredentialsTable.Row[] = await this.credentials.query(trx).whereIn(
+            "email",
+            records.map(({ data }) => data.email)
+        );
+        const takenEmails = new Set(
+            holders
+                .filter(({ user_id }) => !replacedKeys.has(user_id) && !leftoverIds.has(user_id))
+                .map(({ email }) => email)
+        );
+        return records.flatMap(({ key, data }) => {
+            if (sharedIds.has(key)) {
+                return [RefusedRecord.taken(key, "user")];
             }
-            await this.credentials
-                .query(trx)
-                .whereIn("user_id", [...ownIds])
-                .delete();
-            await this.credentials.query(trx).whereIn("user_id", leftoverIds).delete();
-            // It fails when another tenant has one of the emails: a login of theirs is never replaced.
-            await this.credentials.query(trx).insert(ownRows);
+            return takenEmails.has(data.email) ? [RefusedRecord.taken(key, "email")] : [];
         });
-    }
-
-    /* The users whose logins with these emails a tenant left here when it moved away. */
-    private async findLeftoverIds(rows: CredentialsTable.Row[]): Promise<string[]> {
-        const emails = rows.map(row => row.email);
-        const userIds = rows.map(row => row.user_id);
-        const taken: CredentialsTable.Row[] = await this.credentials
-            .query()
-            .whereIn("email", emails)
-            .whereNotIn("user_id", userIds);
-        return this.logins.pickLeftoverIds(taken);
-    }
-
-    public async count(): Promise<TenantDataWriter.CountResult> {
-        await this.logins.ensureTables();
-        const [{ count }] = await this.logins.queryOwn().count({ count: "*" });
-        return { counts: { [this.kind.id]: Number(count) }, next: null };
     }
 }
 
 export const PgLoginsWriter = TenantDataWriter.createImplementation({
     implementation: PgLoginsWriterImpl,
-    dependencies: [KnexClient, CredentialsTable, TenantLogins]
+    dependencies: [KnexClient, CopiedRecords, CredentialsTable, TenantLogins]
 });

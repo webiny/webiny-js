@@ -170,12 +170,22 @@ export class Storage implements IStorage {
                 consistent: true
             }
         });
-        const logs = items.map(async item => {
-            const log = await this.converter.oneFromStorage(item);
-            // `null` when it can't be decompressed.
-            return { ...log, content: log.content ?? item.data.content };
-        });
+        const logs = items.map(item => this.toCopiedLog(item));
         return { logs: await Promise.all(logs), next: lastEvaluatedKey?.SK ?? null };
+    }
+
+    /* Leaves out the ones that are gone. Throws too. */
+    public async findByIds(ids: string[]): Promise<IAuditLog[]> {
+        const PK = AuditLogsPartitionKey.from(this.scopeTenant.getId()).toString();
+        const logs = ids.map(async SK => {
+            const { Item } = await this.client.get({
+                TableName: this.entity.table.name,
+                Key: { PK, SK },
+                ConsistentRead: true
+            });
+            return Item ? this.toCopiedLog(Item as IStorageItem) : null;
+        });
+        return (await Promise.all(logs)).filter(log => log !== null);
     }
 
     /* The same logs in the same order, but it leaves their content in the database. Throws too. */
@@ -195,6 +205,12 @@ export class Storage implements IStorage {
             return { id: data.id, expiresAt: new Date(data.expiresAt) };
         });
         return { logs, next: LastEvaluatedKey?.SK ?? null };
+    }
+
+    private async toCopiedLog(item: IStorageItem): Promise<IAuditLog> {
+        const log = await this.converter.oneFromStorage(item);
+        // `null` when it can't be decompressed.
+        return { ...log, content: log.content ?? item.data.content };
     }
 }
 

@@ -30,6 +30,10 @@ export interface ITenantLogins {
      * in with them. Returns their users' ids.
      */
     pickLeftoverIds(logins: CredentialsTable.Row[]): Promise<string[]>;
+    /* The logins of these users, without the users that the scope's tenant doesn't have. */
+    listByUserIds(userIds: string[]): Promise<CredentialsTable.Row[]>;
+    /* Which of these users another tenant in the database has. */
+    pickSharedIds(userIds: string[], db?: Knex): Promise<string[]>;
     /* Which of these users only the scope's tenant has, of all tenants in the database. */
     pickOwnIds(userIds: string[], db?: Knex): Promise<string[]>;
 }

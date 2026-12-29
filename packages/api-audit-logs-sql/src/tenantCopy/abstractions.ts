@@ -8,7 +8,12 @@ export interface ICopiedAuditLogsTable {
     readonly name: string;
     ensure(): Promise<void>;
     query(db?: Knex): Knex.QueryBuilder<IAuditLogRow, IAuditLogRow[]>;
-    countLive(tenant: string, now: Date): Promise<number>;
+    listByIds(
+        ids: string[],
+        tenant: string,
+        options?: { db?: Knex; lock?: boolean }
+    ): Promise<IAuditLogRow[]>;
+    listIdsOfOthers(ids: string[], tenant: string, db?: Knex): Promise<string[]>;
     toRow(log: IAuditLog): IAuditLogRow;
     toLog(row: IAuditLogRow): IAuditLog;
 }

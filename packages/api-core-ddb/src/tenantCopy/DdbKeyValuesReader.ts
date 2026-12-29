@@ -30,13 +30,9 @@ interface SegmentPage {
 /*
  * No index has these records, so all pages together scan the whole table once. A record's cursor is the
  * place of the scan after it, so a copy continues there in any process.
- *
- * The copy counts them, because a count would scan the whole table again. A key-value record that is
- * added or deleted in the source after its part was copied isn't noticed.
  */
 class DdbKeyValuesReaderImpl implements TenantDataReader.Interface<StoredKeyValueData> {
     public readonly kind = KEY_VALUES;
-    public readonly isCountedByCopy = true;
     private readonly client: DynamoDBDocument;
     private readonly table: KeyValueStoreDynamoTable<KeyValueItem["data"]>;
 
@@ -68,6 +64,27 @@ class DdbKeyValuesReaderImpl implements TenantDataReader.Interface<StoredKeyValu
         }
         const next = place.isAtEnd() ? null : place.toString();
         return TenantDataPage.empty<StoredKeyValueData>().withMore(records, next);
+    }
+
+    public async find({
+        keys,
+        now
+    }: TenantDataReader.FindParams): Promise<TenantDataRecord<StoredKeyValueData>[]> {
+        const scope = this.scopeTenant.getId();
+        const found = await Promise.all(
+            keys.map(async key => {
+                const scopedKey = this.table.createScopedKey(key, scope);
+                const { Item } = await this.client.get({
+                    TableName: this.table.getEntity().table.name,
+                    Key: this.table.createKeys({ scopedKey }),
+                    ConsistentRead: true
+                });
+                const item = Item as KeyValueItem | undefined;
+                // Another scope can start with this tenant's id and a colon.
+                return item?.data.scope === scope ? this.toKeyValue(item).toRecord(key, now) : null;
+            })
+        );
+        return found.filter(record => record !== null);
     }
 
     private scanSegments(place: TableScanPlace): Promise<SegmentPage[]> {

@@ -3,6 +3,7 @@ import { StoredAuditLog } from "@webiny/api-audit-logs/domain/tenantCopy/index.j
 import type { AuditLogIdData } from "@webiny/api-audit-logs/domain/tenantCopy/index.js";
 import type { StoredAuditLogData } from "@webiny/api-audit-logs/domain/tenantCopy/index.js";
 import { TenantDataPage } from "@webiny/api-core/domain/tenancy/TenantDataPage.js";
+import type { TenantDataRecord } from "@webiny/api-core/domain/tenancy/TenantDataRecord.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { TenantDataReader } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantDataPageReader } from "@webiny/api-core/features/tenancy/TenantCopy/TenantDataPageReader.js";
@@ -38,12 +39,12 @@ class PgAuditLogsReaderImpl implements TenantDataReader.Interface<StoredAuditLog
         return pageReader.read({ cursors: ids, isLastPage: ids.length < limit, maxBytes });
     }
 
-    public async count({
+    public async find({
+        keys,
         now
-    }: TenantDataReader.CountParams): Promise<TenantDataReader.CountResult> {
+    }: TenantDataReader.FindParams): Promise<TenantDataRecord<StoredAuditLogData>[]> {
         await this.table.ensure();
-        const count = await this.table.countLive(this.scopeTenant.getId(), now);
-        return { counts: { [this.kind.id]: count }, next: null };
+        return this.readLogs(keys, now);
     }
 
     public async readForCheck({
@@ -78,7 +79,7 @@ class PgAuditLogsReaderImpl implements TenantDataReader.Interface<StoredAuditLog
     }
 
     private async readLogs(ids: string[], now: Date) {
-        const rows = await this.table.query().whereIn("id", ids).orderBy("id");
+        const rows = await this.table.listByIds(ids, this.scopeTenant.getId());
         return rows.map(row => StoredAuditLog.from(this.table.toLog(row)).toRecord(now));
     }
 }

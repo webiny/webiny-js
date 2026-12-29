@@ -18,14 +18,10 @@ class PgAuditLogConflictFinderImpl implements TenantDataConflictFinder.Interface
         records: TenantDataConflictFinder.Record<AuditLogIdData>[]
     ): Promise<TenantDataConflict[]> {
         await this.table.ensure();
-        const ids: string[] = await this.table
-            .query()
-            .whereIn(
-                "id",
-                records.map(record => record.data.id)
-            )
-            .whereNot("tenant", this.scopeTenant.getId())
-            .pluck("id");
+        const ids = await this.table.listIdsOfOthers(
+            records.map(record => record.data.id),
+            this.scopeTenant.getId()
+        );
         return ids.map(id => TenantDataConflict.taken(this.kind, { name: "id" }, id, id));
     }
 }

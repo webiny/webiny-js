@@ -1,5 +1,6 @@
 import type { PipelineRunner } from "@webiny/data-pipeline";
 import type { TenantCopier } from "./abstractions.js";
+import { AccessStage } from "./AccessStage.js";
 import { CheckStage } from "./CheckStage.js";
 import { ClearTarget } from "./ClearTarget.js";
 import type { CopySource } from "./CopySource.js";
@@ -8,7 +9,7 @@ import type { CopyTarget } from "./CopyTarget.js";
 import { ReportStage } from "./ReportStage.js";
 import { VerifyStage } from "./VerifyStage.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
-import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPage.js";
+import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPageSize.js";
 import { UnrecognisedRecords } from "~/domain/tenancy/UnrecognisedRecords.js";
 
 interface TenantCopyRunParams {
@@ -68,7 +69,7 @@ export class TenantCopyRun {
 
         if (checkpoint.stage === "verify") {
             const { stats } = checkpoint;
-            const verify = new VerifyStage(source, target, pageSize, stats.transferred);
+            const verify = new VerifyStage(target);
             const counts = await verify.run(kinds, checkpoint.place, place => {
                 return save({ stage: "verify", place, stats });
             });
@@ -82,9 +83,27 @@ export class TenantCopyRun {
             }
         }
 
+        if (checkpoint.stage === "report") {
+            const { stats } = checkpoint;
+            const report = await new ReportStage(source).run(checkpoint.place, place => {
+                return save({ stage: "report", place, stats });
+            });
+            if (!report) {
+                return null;
+            }
+            checkpoint = { stage: "access", place: { at: null, round: null, report }, stats };
+            if ((await save(checkpoint)) === "stop") {
+                return null;
+            }
+        }
+
+        // Last, because only what is changed after it can give someone access again.
         const { stats, place } = checkpoint;
-        const report = new ReportStage(source);
-        return report.run(place, place => save({ stage: "report", place, stats }));
+        const access = new AccessStage(source, target, pageSize);
+        const isDone = await access.run(kinds, place, place => {
+            return save({ stage: "access", place, stats });
+        });
+        return isDone ? place.report : null;
     }
 
     private copy(

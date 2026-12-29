@@ -6,13 +6,7 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { TenantDataReader } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantDataPageReader } from "@webiny/api-core/features/tenancy/TenantCopy/TenantDataPageReader.js";
 import { CoreTables } from "./abstractions.js";
-import type { IKeyValueCollectionRow } from "~/keyValueStore/KeyValueCollectionsTable.js";
 import { KeyValuesTable } from "~/keyValueStore/KeyValuesTable.js";
-import type { IKeyValueRow } from "~/keyValueStore/KeyValuesTable.js";
-
-type ListedRow = Pick<IKeyValueRow, "key" | "value" | "expiresAt"> & {
-    collection: IKeyValueCollectionRow["collection"] | null;
-};
 
 class PgKeyValuesReaderImpl implements TenantDataReader.Interface<StoredKeyValueData> {
     public readonly kind = KEY_VALUES;
@@ -44,14 +38,12 @@ class PgKeyValuesReaderImpl implements TenantDataReader.Interface<StoredKeyValue
         });
     }
 
-    public async count({
+    public async find({
+        keys,
         now
-    }: TenantDataReader.CountParams): Promise<TenantDataReader.CountResult> {
-        const { keyValues } = this.tables;
-        await keyValues.ensure();
-        const scope = this.scopeTenant.getId();
-        const count = await keyValues.countLive(scope, now, StoredKeyValue.KEYS_LEFT_BEHIND);
-        return { counts: { [this.kind.id]: count }, next: null };
+    }: TenantDataReader.FindParams): Promise<TenantDataRecord<StoredKeyValueData>[]> {
+        await this.tables.keyValues.ensure();
+        return this.readRecords(keys, now);
     }
 
     /* No index has the scope. */
@@ -66,22 +58,12 @@ class PgKeyValuesReaderImpl implements TenantDataReader.Interface<StoredKeyValue
         now: Date
     ): Promise<TenantDataRecord<StoredKeyValueData>[]> {
         const { keyValues, keyValueCollections } = this.tables;
-        const scope = this.scopeTenant.getId();
-        await keyValues.ensure();
         await keyValueCollections.ensure();
-        const rows: ListedRow[] = await keyValues
-            .query()
-            .leftJoin({ c: keyValueCollections.name }, "c.scopedKey", `${keyValues.name}.scopedKey`)
-            .whereIn(
-                `${keyValues.name}.scopedKey`,
-                keys.map(key => KeyValuesTable.createScopedKey(key, scope))
-            )
-            .select(
-                `${keyValues.name}.key`,
-                `${keyValues.name}.value`,
-                `${keyValues.name}.expiresAt`,
-                "c.collection"
-            );
+        const rows = await keyValues.listWithCollection(
+            keys,
+            this.scopeTenant.getId(),
+            keyValueCollections
+        );
         // In the order of the keys, because a copy can continue after any of the records.
         rows.sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key));
         return rows.map(row => {

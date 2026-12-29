@@ -122,10 +122,11 @@ interface SchemaState {
 }
 
 /*
- * It all runs in one transaction that first takes an advisory lock, so several processes starting
+ * It runs in one transaction that first takes an advisory lock, so several processes starting
  * together run it one after another: the second finds everything in place. A failure rolls the
  * whole setup back. The parts that lock on their own (the CMS and the folder catalog) nest in this
- * transaction, so they don't wait for themselves.
+ * transaction, so they don't wait for themselves. Only what Postgres refuses in a transaction comes
+ * after it, without the lock (`ISqlSchemaSetup.afterCommit`).
  */
 class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
     public constructor(
@@ -171,7 +172,7 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
         params: SqlSchemaSetupRunner.RunParams,
         schema: PgSchema | null
     ): Promise<string[]> {
-        const done = await knex.transaction(async trx => {
+        const steps = await knex.transaction(async trx => {
             // Before anything is created, in the session that creates it.
             if (schema) {
                 await assertSetupSchema(trx, schema);
@@ -190,7 +191,8 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
             });
         });
         this.state.managed = true;
-        return done;
+        await steps.afterCommit(knex);
+        return steps.names;
     }
 }
 

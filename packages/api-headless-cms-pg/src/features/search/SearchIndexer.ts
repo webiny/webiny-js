@@ -40,6 +40,14 @@ class SearchIndexerImpl implements Abstraction.Interface {
         return this.syncSearchRows(db, model, entryIds);
     }
 
+    public syncCaughtUpEntries(
+        db: Knex.Transaction,
+        model: CmsModel,
+        { entryIds }: Abstraction.CaughtUpEntries
+    ): Promise<void> {
+        return this.syncSearchRows(db, model, entryIds);
+    }
+
     public async syncSearchRows(
         db: Knex.Transaction,
         model: CmsModel,

@@ -28,7 +28,6 @@ export const startCopyBackend = async (
         },
         source: "default",
         target: PG_2,
-        areKeyValuesCountedByCopy: false,
         knex: server.connections[PG_2],
         close: server.close
     };

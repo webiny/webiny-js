@@ -22,6 +22,15 @@ export interface ISearchIndexer {
      * once it has every entry.
      */
     syncSearchRows(db: Knex.Transaction, model: CmsModel, entryIds: string[]): Promise<void>;
+    /*
+     * The same as `syncEntries`, for entries that were changed on another storage and are carried over
+     * here. They can come in any order, such as a folder and then the one it's in.
+     */
+    syncCaughtUpEntries(
+        db: Knex.Transaction,
+        model: CmsModel,
+        entries: ICaughtUpEntries
+    ): Promise<void>;
     /**
      * Rebuilds the search rows of one batch of the model's entries, in order of entry id, in its
      * own transaction. For reindexing a model after its search settings changed (e.g. from a
@@ -29,6 +38,13 @@ export interface ISearchIndexer {
      * Entries are only read: every search row (latest and published) is rebuilt from them.
      */
     reindexEntries(model: CmsModel, params: IReindexEntriesParams): Promise<IReindexEntriesResult>;
+}
+
+export interface ICaughtUpEntries {
+    /* The entries that were added, changed or deleted. */
+    entryIds: string[];
+    /* The ones of them that weren't here before. */
+    addedIds: string[];
 }
 
 export interface IReindexEntriesParams {
@@ -49,6 +65,7 @@ export const SearchIndexer = createAbstraction<ISearchIndexer>("Cms/Pg/SearchInd
 
 export namespace SearchIndexer {
     export type Interface = ISearchIndexer;
+    export type CaughtUpEntries = ICaughtUpEntries;
     export type ReindexParams = IReindexEntriesParams;
     export type ReindexResult = IReindexEntriesResult;
 }

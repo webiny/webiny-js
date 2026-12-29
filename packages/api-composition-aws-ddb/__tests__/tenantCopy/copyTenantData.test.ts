@@ -76,6 +76,36 @@ describe("copying what only DynamoDB can have", () => {
         expect(await countRoles()).toBe(roles + 1);
     });
 
+    it("isn't finished when a slug, an email or a token was used twice during the copy", async () => {
+        const { checkpoint } = await driver.copyUntil(({ checkpoint }) => {
+            return checkpoint.stage === "report";
+        });
+        await store("role", role("second-editor", "editor"));
+        await store("apiKey", apiKey("second-site", "wat_site"));
+        await store("user", user("third", "carl@example.com"));
+        await store("user", user("fourth", "carl@example.com"));
+
+        const error: Error = await driver.copy({ from: checkpoint }).then(
+            () => new Error("It was copied."),
+            error => error
+        );
+        const message = error.message.replaceAll("\\", "");
+        expect(message).toContain("because of a change made during the copy");
+        expect(message).toContain(
+            `one of the API keys has the token of another record on the new storage: "second-site"`
+        );
+        expect(message).toContain(
+            `one of the roles has the slug of another record on the new storage: "second-editor"`
+        );
+        expect(message).toMatch(
+            /one of the users has the email of another record on the new storage: "(third|fourth)"/
+        );
+        expect(message).not.toContain("wat_site");
+        // Also when the task crashed right after it found them.
+        const again = driver.copy({ from: checkpoint });
+        await expect(again).rejects.toThrow("because of a change made during the copy");
+    });
+
     it("saves its place while it scans a large table for key-value records", async () => {
         const db = getDocumentClient();
         const TableName = process.env.DB_TABLE;
@@ -151,6 +181,7 @@ describe("copying what only DynamoDB can have", () => {
             result = await driver.copy({ ...args, batches: 1, from: result.checkpoint });
         }
         expect(places.size).toBeGreaterThan(1);
+        result = await driver.copy({ from: result.checkpoint });
         expect(result.report?.unrecognised).toEqual({
             count: 1,
             examples: ["T#moved#ORDER#1 / A"]

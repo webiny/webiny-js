@@ -75,6 +75,7 @@ class StorageCopyRunnerImpl implements Abstraction.Interface {
             tenant,
             source: copy.source,
             target: copy.target,
+            copyId: copy.id,
             from: place.checkpoint,
             beforeChange: () => this.assertStillRunning(copy),
             afterBatch: async checkpoint => {

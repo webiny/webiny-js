@@ -42,13 +42,26 @@ export class AuditLogsTable extends SqlTable<IAuditLogRow> {
         });
     }
 
-    /* How many of the tenant's logs haven't expired by `now`. */
-    public async countLive(tenant: string, now: Date): Promise<number> {
-        const [{ count }] = await this.query()
-            .where({ tenant })
-            .where("expiresAt", ">", now.toISOString())
-            .count({ count: "*" });
-        return Number(count);
+    /*
+     * In the order of the ids. `lock` is for a transaction. The tenant isn't a condition of the query:
+     * Postgres could read all of its logs instead of looking up these.
+     */
+    public async listByIds(
+        ids: string[],
+        tenant: string,
+        { db, lock = false }: { db?: Knex; lock?: boolean } = {}
+    ): Promise<IAuditLogRow[]> {
+        const query = this.query(db).whereIn("id", ids).orderBy("id");
+        if (lock) {
+            query.forUpdate();
+        }
+        const rows: IAuditLogRow[] = await query;
+        return rows.filter(row => row.tenant === tenant);
+    }
+
+    /* Which of these ids another tenant's logs have. */
+    public async listIdsOfOthers(ids: string[], tenant: string, db?: Knex): Promise<string[]> {
+        return this.query(db).whereIn("id", ids).whereNot("tenant", tenant).pluck("id");
     }
 
     public toRow(log: IAuditLog): IAuditLogRow {

@@ -10,6 +10,10 @@ export interface IKeyValueRow {
     expiresAt: Date | null;
 }
 
+export interface IListedKeyValue extends Pick<IKeyValueRow, "key" | "value" | "expiresAt"> {
+    collection: string | null;
+}
+
 interface KeyValue {
     key: string;
     scope: string;
@@ -56,11 +60,30 @@ export class KeyValuesTable extends SqlTable<IKeyValueRow> {
         return JSON.parse(storedValue);
     }
 
-    /* How many of the scope's records haven't expired by `now`, without the ones with these keys. */
-    public async countLive(scope: string, now: Date, exceptKeys: string[] = []): Promise<number> {
-        const rows = this.query().where({ scope }).whereNotIn("key", exceptKeys);
-        const [{ count }] = await KeyValuesTable.whereLive(rows, now).count({ count: "*" });
-        return Number(count);
+    /* These records of the scope, whether they have expired or not. `lock` is for a transaction. */
+    public async listWithCollection(
+        keys: string[],
+        scope: string,
+        collections: { readonly name: string },
+        { db, lock = false }: { db?: Knex; lock?: boolean } = {}
+    ): Promise<IListedKeyValue[]> {
+        const query = this.query(db)
+            .leftJoin({ c: collections.name }, "c.scopedKey", `${this.name}.scopedKey`)
+            .whereIn(
+                `${this.name}.scopedKey`,
+                keys.map(key => KeyValuesTable.createScopedKey(key, scope))
+            )
+            .select(
+                `${this.name}.key`,
+                `${this.name}.value`,
+                `${this.name}.expiresAt`,
+                "c.collection"
+            );
+        if (lock) {
+            query.forUpdate(this.name);
+        }
+        const rows: IListedKeyValue[] = await query;
+        return rows;
     }
 
     /* Narrows a query to the records that haven't expired by `now`. */

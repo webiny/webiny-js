@@ -22,6 +22,16 @@ class StoredRolesReaderImpl implements TenantDataReader.Interface<Role> {
         const records = roles.map(item => TenantDataRecord.single(this.kind, item.id, item));
         return TenantDataPage.ofList(records, params);
     }
+
+    public async find({ keys }: TenantDataReader.FindParams): Promise<TenantDataRecord<Role>[]> {
+        const tenant = this.scopeTenant.getId();
+        const found = await Promise.all(
+            keys.map(id => this.storageOperations.getRole({ where: { id, tenant } }))
+        );
+        return found
+            .filter(item => item !== null)
+            .map(item => TenantDataRecord.single(this.kind, item.id, item));
+    }
 }
 
 export const StoredRolesReader = TenantDataReader.createImplementation({

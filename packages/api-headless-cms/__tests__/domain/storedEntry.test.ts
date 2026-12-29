@@ -12,16 +12,16 @@ const toRecord = (modelId: string, ...expiresAt: (number | null | undefined)[]) 
         isPublished: false,
         data: { id: `entry#000${index + 1}`, version: index + 1, values: {}, expiresAt: value }
     }));
-    return StoredEntry.from({ modelId, entryId: "entry", revisions }).toRecord("entry", NOW);
+    return StoredEntry.from({ modelId, entryId: "entry", revisions }).toRecord(NOW);
 };
 
 describe("StoredEntry", () => {
-    it("is counted under its model, by its revisions", () => {
+    it("is counted once, under its model", () => {
         const record = toRecord("article", null, undefined);
         expect(record).toMatchObject({
-            cursor: "entry",
+            key: "article/entry",
+            cursor: "article/entry",
             type: "article",
-            items: 2,
             skipped: false
         });
     });

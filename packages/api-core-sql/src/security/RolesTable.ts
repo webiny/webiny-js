@@ -8,6 +8,8 @@ export interface IRoleRow extends CoreRow {
     slug: string;
 }
 
+const UNIQUE_COLUMNS = ["slug"];
+
 export class RolesTable extends CoreTable<StorageRole, IRoleRow> {
     /* Every installed tenant has roles, so it shows whose data a database holds. */
     public static readonly NAME = "webiny_core_roles";
@@ -17,7 +19,8 @@ export class RolesTable extends CoreTable<StorageRole, IRoleRow> {
             knex,
             tableManager,
             name: RolesTable.NAME,
-            creator: table => CoreTable.defineColumns(table, ["slug"])
+            uniqueColumns: UNIQUE_COLUMNS,
+            creator: table => CoreTable.defineColumns(table, UNIQUE_COLUMNS)
         });
     }
 

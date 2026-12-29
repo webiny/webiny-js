@@ -1,7 +1,5 @@
 import { TenantDataConflict } from "@webiny/api-core/domain/tenancy/TenantDataConflict.js";
-import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { TenantDataConflictFinder } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
-import { CoreTables } from "@webiny/api-core-sql";
 import type { StorageCredential } from "@webiny/self-hosted-auth";
 import { SELF_HOSTED_LOGINS } from "@webiny/self-hosted-auth/api/domain/selfHostedLoginsKind.js";
 import { TenantLogins } from "./abstractions.js";
@@ -13,9 +11,7 @@ class PgLoginConflictFinderImpl implements TenantDataConflictFinder.Interface<St
 
     public constructor(
         private readonly credentials: CredentialsTable.Interface,
-        private readonly logins: TenantLogins.Interface,
-        private readonly coreTables: CoreTables.Interface,
-        private readonly scopeTenant: ScopeTenant.Interface
+        private readonly logins: TenantLogins.Interface
     ) {}
 
     public async find(
@@ -37,11 +33,7 @@ class PgLoginConflictFinderImpl implements TenantDataConflictFinder.Interface<St
         const leftoverIds = new Set(await this.logins.pickLeftoverIds(others));
         const taken = others.filter(row => !leftoverIds.has(row.user_id));
         const takenEmails = new Set(taken.map(row => row.email));
-        const otherUserIds: string[] = await this.coreTables.users
-            .query()
-            .whereIn("id", userIds)
-            .whereNot("tenant", this.scopeTenant.getId())
-            .pluck("id");
+        const otherUserIds = await this.logins.pickSharedIds(userIds);
         const takenIds = new Set([...taken.map(row => row.user_id), ...otherUserIds]);
 
         const conflicts: TenantDataConflict[] = [];
@@ -62,5 +54,5 @@ class PgLoginConflictFinderImpl implements TenantDataConflictFinder.Interface<St
 
 export const PgLoginConflictFinder = TenantDataConflictFinder.createImplementation({
     implementation: PgLoginConflictFinderImpl,
-    dependencies: [CredentialsTable, TenantLogins, CoreTables, ScopeTenant]
+    dependencies: [CredentialsTable, TenantLogins]
 });

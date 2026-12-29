@@ -171,7 +171,9 @@ export const describeTenantMoveContract = (
                 status: "failed",
                 error: { code: "Tenancy/TenantCopy/Differs" }
             });
-            expect(failed.error.message).toContain("API keys: 3 in the tenant, 2 in the copy");
+            expect(failed.error.message).toContain(
+                `one of the API keys is missing in the copy: "shop"`
+            );
             const refused = await driver.switch(MOVED, started.id);
             expect(refused.error.code).toBe("TenantManager/StorageCopy/NotUsable");
             expect(await where()).toBe(source);

@@ -5,10 +5,11 @@ import type { Hook } from "@webiny/data-pipeline";
 import type { Pipeline } from "@webiny/data-pipeline";
 import type { CopySource } from "./CopySource.js";
 import type { CopyTarget } from "./CopyTarget.js";
+import { NeededRecords } from "./NeededRecords.js";
 import { TenantDataProcessor } from "./TenantDataProcessor.js";
 import { TenantDataScanner } from "./TenantDataScanner.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
-import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPage.js";
+import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPageSize.js";
 import type { TenantDataRecord } from "~/domain/tenancy/TenantDataRecord.js";
 
 type CopyPipeline = Pipeline<
@@ -32,6 +33,7 @@ export class CopyStep {
     ): CopyPipeline[] {
         const { kind, target } = this;
         const scanner = new TenantDataScanner(kind, this.source, pageSize);
+        const needed = new NeededRecords(kind, this.source, target);
 
         const copied = new PipelineBuilder<
             TenantDataRecord,
@@ -40,7 +42,7 @@ export class CopyStep {
         >({
             name: kind.id,
             scanner,
-            processors: [new TenantDataProcessor(kind, target)]
+            processors: [new TenantDataProcessor(kind, target, needed)]
         })
             .filter(Filter.create(record => !record.skipped))
             .afterExecuteCommands({ run: () => target.rebuildDerivedFrom(kind) });

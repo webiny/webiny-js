@@ -9,5 +9,7 @@ export const SELF_HOSTED_LOGINS = TenantDataKind.create({
     id: "selfHostedAuth/logins",
     label: "self-hosted logins",
     after: [USERS],
+    uniqueFields: [{ name: "email" }],
+    decidesAccess: true,
     isOptional: true
 });

@@ -3,7 +3,7 @@ import type { TableManager } from "./TableManager.js";
 import type { TableCreator } from "./schemaMemory/ensureTable.js";
 import type { TableUpgrade } from "./schemaMemory/ensureTable.js";
 
-interface SqlTableParams {
+export interface SqlTableParams {
     knex: Knex;
     tableManager: TableManager;
     name: string;

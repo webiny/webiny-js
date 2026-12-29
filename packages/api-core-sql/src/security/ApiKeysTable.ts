@@ -9,13 +9,16 @@ export interface IApiKeyRow extends CoreRow {
     slug: string;
 }
 
+const UNIQUE_COLUMNS = ["token", "slug"];
+
 export class ApiKeysTable extends CoreTable<StorageApiKey, IApiKeyRow> {
     public constructor(knex: Knex, tableManager: TableManager) {
         super({
             knex,
             tableManager,
             name: "webiny_core_api_keys",
-            creator: table => CoreTable.defineColumns(table, ["token", "slug"])
+            uniqueColumns: UNIQUE_COLUMNS,
+            creator: table => CoreTable.defineColumns(table, UNIQUE_COLUMNS)
         });
     }
 

@@ -1,95 +1,47 @@
-import type { ITenantDataCountPlace } from "./abstractions.js";
+import type { ITenantCopyVerifyPlace } from "./abstractions.js";
 import type { TenantCopier } from "./abstractions.js";
-import type { CopySource } from "./CopySource.js";
 import type { CopyTarget } from "./CopyTarget.js";
 import { TenantCopyDiffersError } from "./errors.js";
 import { KindWalk } from "./KindWalk.js";
 import { TenantDataCounts } from "~/domain/tenancy/TenantDataCounts.js";
 import type { TenantDataCountsData } from "~/domain/tenancy/TenantDataCounts.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
-import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPage.js";
-
-type AfterPart = (place: ITenantDataCountPlace) => Promise<TenantCopier.Decision>;
-
-/* Nothing has expired by then, so a count with it has every item. */
-const BEFORE_ANY_EXPIRY = new Date(0);
 
 /*
- * Counts both sides. The source is counted anew, so it also notices what changed there meanwhile, except
- * for the kinds that the copy itself has counted.
+ * More than are copied at once: a part only keeps what differs, and every part costs a visit to the
+ * storage and a saved checkpoint, however few records it has.
+ */
+const RECORDS_PER_PART = 1000;
+
+type AfterPart = (place: ITenantCopyVerifyPlace) => Promise<TenantCopier.Decision>;
+
+/*
+ * Compares the content of every record on the target with what was written there. It doesn't look at the
+ * source: what was changed there since is carried over after the switch.
  */
 export class VerifyStage {
-    public constructor(
-        private readonly source: CopySource,
-        private readonly target: CopyTarget,
-        private readonly pageSize: TenantDataPageSize,
-        /* How many records were copied, by the id of their kind. */
-        private readonly copied: Record<string, number>
-    ) {}
+    public constructor(private readonly target: CopyTarget) {}
 
-    /* Answers with the counts, or `null` when it stopped before the end. */
+    /* Answers with what the copy has, or `null` when it stopped before the end. */
     public async run(
         kinds: TenantDataKind[],
-        from: ITenantDataCountPlace | null,
+        from: ITenantCopyVerifyPlace | null,
         afterPart: AfterPart
     ): Promise<TenantDataCountsData | null> {
-        const now = from ? new Date(from.now) : new Date();
-        const inTenant = TenantDataCounts.from(from?.counts.source);
-        const inCopy = TenantDataCounts.from(from?.counts.target);
-        const countedByCopy = await this.source.getKindsCountedByCopy();
-        const save = (
-            side: ITenantDataCountPlace["side"],
-            at: ITenantDataCountPlace["at"]
-        ): Promise<TenantCopier.Decision> => {
-            const counts = { source: inTenant.toData(), target: inCopy.toData() };
-            return afterPart({ side, at, counts, now: now.toISOString() });
-        };
-
-        if (from?.side !== "target") {
-            const sourceWalk = new KindWalk({
-                kinds,
-                visitPart: async (kind, after) => {
-                    if (countedByCopy.has(kind)) {
-                        inTenant.addCounts(kind, { [kind.id]: this.copied[kind.id] ?? 0 });
-                        return null;
-                    }
-                    const params = { after, now, ...this.pageSize };
-                    const { counts, next } = await this.source.count(kind, params);
-                    inTenant.addCounts(kind, counts);
-                    return next;
-                },
-                afterPart: at => save("source", at)
-            });
-            const isCounted = await sourceWalk.run(from?.at ?? null);
-            if (!isCounted || (await save("target", null)) === "stop") {
-                return null;
-            }
-        }
-
-        const targetWalk = new KindWalk({
+        const counts = TenantDataCounts.from(from?.counts);
+        const walk = new KindWalk({
             kinds,
             visitPart: async (kind, after) => {
-                const { limit } = this.pageSize;
-                // The copy's own count includes what has expired since.
-                const params = {
-                    after,
-                    limit,
-                    now: countedByCopy.has(kind) ? BEFORE_ANY_EXPIRY : now
-                };
-                const { counts, next } = await this.target.count(kind, params);
-                inCopy.addCounts(kind, counts);
-                return next;
+                const params = { after, limit: RECORDS_PER_PART };
+                const part = await this.target.verify(kind, params);
+                if (part.differences.length > 0) {
+                    throw new TenantCopyDiffersError(this.target.storage, part.differences);
+                }
+                counts.add(kind, part.types);
+                return part.next;
             },
-            afterPart: at => save("target", at)
+            afterPart: at => afterPart({ at, counts: counts.toData() })
         });
-        if (!(await targetWalk.run(from?.side === "target" ? from.at : null))) {
-            return null;
-        }
-
-        const differences = kinds.flatMap(kind => inTenant.findDifferences(kind, inCopy));
-        if (differences.length > 0) {
-            throw new TenantCopyDiffersError(this.target.storage, differences);
-        }
-        return inTenant.toData();
+        return (await walk.run(from?.at ?? null)) ? counts.toData() : null;
     }
 }

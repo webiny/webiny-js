@@ -8,6 +8,7 @@ import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
  */
 export class ClearTarget implements Hook.BeforeInterface {
     private readonly waiting: TenantDataKind[];
+    private isOpen = false;
 
     public constructor(
         private readonly target: CopyTarget,
@@ -21,6 +22,14 @@ export class ClearTarget implements Hook.BeforeInterface {
      * passes the kinds that are empty by then, so it always gets further.
      */
     public async run(): Promise<void | "repeat"> {
+        // First, so that nothing of an earlier copy can write any more.
+        if (!this.isOpen) {
+            const { hasMore } = await this.target.open();
+            if (hasMore) {
+                return "repeat";
+            }
+            this.isOpen = true;
+        }
         while (this.waiting.length > 0) {
             const { hasMore } = await this.target.clear(this.waiting[0]);
             if (hasMore) {
