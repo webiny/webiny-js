@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D126 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
+Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D127 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D126) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D127) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -206,6 +206,7 @@ When a step fails, its code decides what happens, separately for each failure:
 - Only one run, retry or undo can be active per release. The release becomes Running before the final check starts.
 - The previous live state of each item is saved before the item is changed, so an interrupted run continues where it stopped. If it cannot be resumed, its unfinished items count as failed.
 - Without a valid license at the run time, the release does not run and returns to Draft. The recipients are notified. The same happens when the scheduled run cannot be started because of repeated system errors (10 attempts, about 15 minutes).
+- There is no limit on how late a scheduled release starts. After an outage it starts as soon as the system works again, also hours later.
 - The release is locked while it runs, and the detail page shows progress (4e).
 
 ### If items fail: "Keep what succeeded"
