@@ -4,29 +4,20 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { NullLicense } from "@webiny/wcp";
+import { ProjectStatus } from "@webiny/wcp";
 import { WcpEnvironment } from "@webiny/wcp";
-import type { ILicense } from "@webiny/wcp/types.js";
 import { WcpService } from "~/features/wcp/abstractions.js";
 import { WcpEnvironmentNoticePresenterFeature } from "~/presentation/wcpEnvironment/feature.js";
 
 class StaticWcpService implements WcpService.Interface {
     constructor(private environment: WcpEnvironment | null) {}
 
-    getProject(): ILicense {
-        return new NullLicense();
+    getStatus(): ProjectStatus {
+        return ProjectStatus.fromFeature(undefined);
     }
 
     getEnvironment(): WcpEnvironment | null {
         return this.environment;
-    }
-
-    isLoaded(): boolean {
-        return true;
-    }
-
-    canUseFeature(): boolean {
-        return false;
     }
 
     async loadProject(): Promise<void> {

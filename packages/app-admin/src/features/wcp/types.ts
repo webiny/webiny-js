@@ -1,23 +1,26 @@
-import type { WCP_FEATURE_LABEL } from "@webiny/wcp";
+import type { ProjectStatus } from "@webiny/wcp";
+import type { WcpEnvironment } from "@webiny/wcp";
 import type { WcpEnvironmentDto } from "@webiny/wcp";
-import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import type { ProjectPackageFeatures } from "@webiny/wcp/types.js";
 
-// features/Wcp/types.ts
-export type WcpProjectData = DecryptedWcpProjectLicense & {
-    environment: WcpEnvironmentDto | null;
-};
-
-export interface WcpProjectResult {
-    license: DecryptedWcpProjectLicense;
-    environment: WcpEnvironmentDto | null;
+export interface WcpProject {
+    status: ProjectStatus;
+    environment: WcpEnvironment | null;
 }
 
-export type WcpFeatureName = keyof typeof WCP_FEATURE_LABEL;
+export interface WcpProjectDto {
+    package: {
+        features: {
+            status?: ProjectPackageFeatures["status"];
+        };
+    } | null;
+    environment: WcpEnvironmentDto | null;
+}
 
 export interface GetWcpProjectResponse {
     wcp: {
         getProject: {
-            data: WcpProjectData | null;
+            data: WcpProjectDto | null;
             error: {
                 message: string;
                 code: string;
