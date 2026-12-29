@@ -6,7 +6,7 @@ Entry point for anyone (human or agent) working on the Content Releases module.
 - [decisions.md](./decisions.md): the log of numbered decisions behind the spec. Later decisions override earlier ones.
 - [designer-brief.md](./designer-brief.md): the brief the design was based on. Historical.
 
-## Where we are (2026-12-23)
+## Where we are (2026-12-29)
 
 Docs and ideas only. **No product code has been written, and none is to be written yet.** The owner says when building starts; approving a document or a decision does not start it.
 
@@ -24,12 +24,14 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 ### Waiting for the owner
 
 - **The start of building, and approval of the phase 1 plan**, [plans/phase-1-foundation.md](./plans/phase-1-foundation.md).
-- **Approval of abstractions:** `ReleaseStep`, before phase 3; before phases 4 and 5 the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
+- **Approval of abstractions:** `ReleaseStep` and its public export `webiny/api/content-releases`, before phase 3; `RestorePublishRun` in `workflows` and the handlers of `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`, before phase 4; the handler of `ReleaseEarlyCheckFailedEvent`, before phase 5.
 - **Approval of a fifth admin extension point**, before phase 8: a slot on the left of the redirect dialog's footer (`EditRedirectDialogFooterStart`), because the designer put the action there.
-- **Approval of a sixth admin extension point**, before phase 8: `RedirectListConfig.Browser.Redirect.Action` becomes decoratable, as the row actions of entries and pages already are, so that "Edit" and "Delete" of a redirect can be disabled while its release runs.
+- **Approval of a sixth admin extension point**, before phase 8: `RedirectListConfig.Browser.Redirect.Action` becomes decoratable, as the row actions of entries and pages already are, so that "Edit" and "Delete" of a redirect can be disabled while its release runs, or a retry or undo changes it.
 - **Approval of four admin extension points**, before phase 8, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
 - **Performance limits** proposed in phase 10: a release with 1,000 items runs within 15 minutes and is checked within 2.
 - **License server:** it must send the new flag, first for the CI project.
+- **AWS test projects**, before tasks 5 and 6 of phase 10: somebody deploys three licensed projects (DynamoDB, DynamoDB with OpenSearch, Postgres).
+- **Texts that are not on the canvas** (phases 8 and 9), confirmed before the user guide is written (phase 10, task 7).
 
 ### Waiting for the designer
 
@@ -37,7 +39,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- Nothing open. All decisions up to D123 are planned, were reviewed, and the findings are applied.
+- The full review of 2026-12-29 (four reviewers, all documents) is being applied.
 
 ### Rules for whoever continues
 
@@ -55,7 +57,7 @@ Supported targets in v1:
 - Website Builder pages
 - Website Builder redirects
 
-The release is an orchestration layer. It does not have its own publishing logic; it calls the existing publish and unpublish use cases for each target, so all existing guards (workflows, permissions, scheduler cleanup) still apply.
+The release is an orchestration layer. It does not have its own publishing logic; it calls the existing publish and unpublish use cases for each target, so workflow approval and validation still apply to what a run publishes. The user's rights are checked only when content is marked, not again during the run (D86), and undo skips approval and validation (D87).
 
 ## Roles
 
@@ -80,13 +82,13 @@ These were found in the codebase during early research. Verify them before relyi
 - **Events for readiness reset**: `Cms/Entry/After{Update,Publish,Unpublish,Delete}`, `RevisionAfterDelete`, WB `page.after*`.
 - **Notifications**: `@webiny/notifications` is in-app only, and `NotificationType` is a fixed enum that needs extending. Bridges live in `notifications-integrations/src/api/<feature>/`. The workflows `MailNotificationTransport` is the existing email path.
 - **Background runs**: `TaskDefinition` / `TaskHandler` (`api-core/src/features/task/TaskDefinition/`). Best template: `api-headless-cms-bulk-actions/src/features/EntriesBulkAction/createBulkActionTasks.ts` (fan-out, `isCloseToTimeout()` → continue, per-id result).
-- **Conventions**: `createFeature`, `createAbstraction`, private models via `ModelFactory`, GraphQL via `CoreGraphQLSchemaFactory`. API wiring is in `api-composition-core/src/registerApiRequestStack.ts`; admin wiring is in `app-serverless-cms/src/Admin.tsx`. Permission UI example: `app-workflows/src/presentation/permissions/`.
+- **Conventions**: `createFeature`, `createAbstraction`, private models via `ModelFactory`, GraphQL via `CoreGraphQLSchemaFactory`. API wiring is in `api-composition-core/src/registerApiRequestStack.ts`; admin wiring is in `app-serverless-cms/src/Admin.tsx`. Permission UI example: `workflows/src/admin/presentation/permissions/`.
 - **UI hooks**:
   - CMS editor: `Actions.MenuItemAction`.
   - CMS list: `ContentEntryListConfig.Browser.Entry.Action`.
   - WB editor: `PageEditorConfig.Ui.TopBar.DropdownAction`.
   - WB list: `PageListConfig.Browser.Page.Action`.
-  - WB redirect editor and list hooks: not yet researched.
+  - WB redirect list and dialog: see phase 8 and contracts.md, "Admin extension points".
 - Use the Webiny MCP server (`get_started`, `get_webiny_skill`) for architecture patterns: `webiny-api-architect`, `webiny-full-stack-architect`, `webiny-admin-architect`, `webiny-use-case-pattern`, `webiny-event-handler-pattern`, `webiny-api-permissions`.
 
 ## How we work on this feature
