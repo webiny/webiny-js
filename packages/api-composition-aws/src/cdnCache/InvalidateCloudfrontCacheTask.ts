@@ -1,4 +1,4 @@
-import type {} from "@webiny/background-tasks/api/global.js";
+import type {} from "@webiny/background-tasks/api/features/TaskController/augmentation.js";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
 import { CloudFront } from "@webiny/aws-sdk/client-cloudfront/index.js";
 import {
