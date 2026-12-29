@@ -29,21 +29,21 @@ import type { ApiEndpoint, CmsContext } from "~/types/index.js";
 import { CmsBaseErrorTypeFactory } from "~/graphql/schema/cms/CmsBaseErrorTypeFactory.js";
 import { CmsSchemaExecutor } from "~/graphql/CmsSchemaExecutor.js";
 import {
-    CmsResponseTypeDefsImpl,
-    CmsQueryTypeDefsImpl,
-    CmsMutationTypeDefsImpl
+    CmsResponseTypeDefs,
+    CmsQueryTypeDefs,
+    CmsMutationTypeDefs
 } from "~/graphql/schema/cms/typeDefs/index.js";
 import {
-    QueryCmsResolverImpl,
-    MutationCmsResolverImpl,
-    GetModelResolverImpl,
-    GetEntryResolverImpl,
-    ListEntriesResolverImpl,
-    CreateEntryResolverImpl,
-    UpdateEntryRevisionResolverImpl,
-    DeleteEntryRevisionResolverImpl,
-    PublishEntryRevisionResolverImpl,
-    UnpublishEntryRevisionResolverImpl
+    QueryCmsResolver,
+    MutationCmsResolver,
+    GetModelResolver,
+    GetEntryResolver,
+    ListEntriesResolver,
+    CreateEntryResolver,
+    UpdateEntryRevisionResolver,
+    DeleteEntryRevisionResolver,
+    PublishEntryRevisionResolver,
+    UnpublishEntryRevisionResolver
 } from "~/graphql/schema/cms/resolvers/index.js";
 // Facade wiring (moved here from HeadlessCmsInitializer so the facade can be a lazy DI factory).
 import { AccessControl } from "~/crud/AccessControl/AccessControl.js";
@@ -96,21 +96,21 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
         // available when GraphQLSchemaComposer is constructed (before context enhancement).
         // All these implementations have zero DI dependencies and are safe to register early.
         container.register(CmsBaseErrorTypeFactory); // CmsError must come first
-        container.register(CmsResponseTypeDefsImpl);
-        container.register(CmsQueryTypeDefsImpl);
-        container.register(CmsMutationTypeDefsImpl);
-        container.register(QueryCmsResolverImpl);
-        container.register(MutationCmsResolverImpl);
-        container.register(GetModelResolverImpl);
-        container.register(GetEntryResolverImpl);
-        container.register(ListEntriesResolverImpl);
-        container.register(CreateEntryResolverImpl);
-        container.register(UpdateEntryRevisionResolverImpl);
-        container.register(DeleteEntryRevisionResolverImpl);
-        container.register(PublishEntryRevisionResolverImpl);
-        container.register(UnpublishEntryRevisionResolverImpl);
+        container.register(CmsResponseTypeDefs);
+        container.register(CmsQueryTypeDefs);
+        container.register(CmsMutationTypeDefs);
+        container.register(QueryCmsResolver);
+        container.register(MutationCmsResolver);
+        container.register(GetModelResolver);
+        container.register(GetEntryResolver);
+        container.register(ListEntriesResolver);
+        container.register(CreateEntryResolver);
+        container.register(UpdateEntryRevisionResolver);
+        container.register(DeleteEntryRevisionResolver);
+        container.register(PublishEntryRevisionResolver);
+        container.register(UnpublishEntryRevisionResolver);
 
-        const endpointConfig = new CmsEndpointConfig(config.type);
+        const endpointConfig = CmsEndpointConfig.create(config.type);
         container.registerInstance(HeadlessCmsEndpointConfig, endpointConfig);
 
         // Register CMS DI features statically so they are available before any enhancers run.

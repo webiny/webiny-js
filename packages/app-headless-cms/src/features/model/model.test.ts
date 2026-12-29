@@ -165,6 +165,25 @@ describe("ListModelsUseCase", () => {
         expect(client.execute).toHaveBeenCalledTimes(1);
     });
 
+    it("sends one request for calls made at the same time, and a new one after a failure", async () => {
+        const { client, resolve } = setup();
+        const useCase = resolve<ListModelsUseCase.Interface>(ListModelsUseCase);
+        client.execute.mockResolvedValueOnce(
+            envelope("listContentModels", null, { code: "ERR", message: "Boom", data: null })
+        );
+
+        const failed = await Promise.all([useCase.execute(), useCase.execute()]);
+
+        expect(failed.map(result => result.isFail())).toEqual([true, true]);
+        expect(client.execute).toHaveBeenCalledTimes(1);
+
+        client.execute.mockResolvedValueOnce(envelope("listContentModels", [article]));
+        const loaded = await Promise.all([useCase.execute(), useCase.execute()]);
+
+        expect(loaded.map(result => result.value)).toEqual([[article], [article]]);
+        expect(client.execute).toHaveBeenCalledTimes(2);
+    });
+
     it("fails with the API's error and leaves the cache empty", async () => {
         const { client, cache, resolve } = setup();
         client.execute.mockResolvedValue(

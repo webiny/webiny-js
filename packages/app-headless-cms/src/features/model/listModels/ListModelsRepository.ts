@@ -8,6 +8,8 @@ import {
 } from "./abstractions.js";
 
 class ListModelsRepositoryImpl implements RepositoryAbstraction.Interface {
+    private pending: RepositoryAbstraction.Return | null = null;
+
     constructor(
         private cache: ModelsCache.Interface,
         private gateway: ListModelsGateway.Interface
@@ -18,6 +20,16 @@ class ListModelsRepositoryImpl implements RepositoryAbstraction.Interface {
             return Result.ok(this.cache.getItems());
         }
 
+        if (!this.pending) {
+            this.pending = this.load().finally(() => {
+                this.pending = null;
+            });
+        }
+
+        return this.pending;
+    }
+
+    private async load(): RepositoryAbstraction.Return {
         let items: CmsModel[];
         try {
             items = await this.gateway.execute();
