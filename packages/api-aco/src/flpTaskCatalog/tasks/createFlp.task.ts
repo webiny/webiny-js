@@ -1,3 +1,4 @@
+import type {} from "@webiny/background-tasks/api/global.js";
 import {
     TaskDefinition,
     TaskHandler

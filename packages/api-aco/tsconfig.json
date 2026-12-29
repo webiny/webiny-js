@@ -16,6 +16,7 @@
     { "path": "../api-core-testing" },
     { "path": "../api-file-manager" },
     { "path": "../api-headless-cms-testing" },
+    { "path": "../background-tasks" },
     { "path": "../plugins" },
     { "path": "../wcp" }
   ],
@@ -54,6 +55,8 @@
       "@webiny/api-file-manager": ["../api-file-manager/src"],
       "@webiny/api-headless-cms-testing/*": ["../api-headless-cms-testing/src/*"],
       "@webiny/api-headless-cms-testing": ["../api-headless-cms-testing/src"],
+      "@webiny/background-tasks/*": ["../background-tasks/src/*"],
+      "@webiny/background-tasks": ["../background-tasks/src"],
       "@webiny/plugins/*": ["../plugins/src/*"],
       "@webiny/plugins": ["../plugins/src"],
       "@webiny/wcp/*": ["../wcp/src/*"],
