@@ -45,7 +45,7 @@ const NewContentModelDialog = observer(({ open, onClose }: NewContentModelDialog
             title={t`New Content Model`}
             loading={vm.saving ? { text: "Creating content model..." } : false}
             actions={
-                <AdminUiDialog.ConfirmAction onClick={handleSave}>
+                <AdminUiDialog.ConfirmAction onClick={handleSave} disabled={vm.loading}>
                     + {t`Create Model`}
                 </AdminUiDialog.ConfirmAction>
             }

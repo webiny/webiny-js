@@ -14,6 +14,7 @@ import {
 import { ListModelGroupsUseCase } from "~/features/modelGroup/listModelGroups/abstractions.js";
 import { CreateModelUseCase } from "~/features/model/createModel/abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
+import { ListModelsUseCase } from "~/features/model/listModels/abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
 import { NewContentModelPresenter as Abstraction } from "./abstractions.js";
 import { NewContentModelPresenter } from "./NewContentModelPresenter.js";
@@ -21,6 +22,8 @@ import { NewContentModelPresenter } from "./NewContentModelPresenter.js";
 describe("NewContentModelPresenter", () => {
     let presenter: Abstraction.Interface;
     let createModel: Mock;
+    let listModels: Mock;
+    let models: ListCache<any>;
 
     const setValue = (name: string, value: unknown) => {
         const rows = presenter.vm.form.layout as IRowNodeVM[];
@@ -47,7 +50,12 @@ describe("NewContentModelPresenter", () => {
         const groups = new ListCache<any>();
         groups.setItems([{ slug: "blog", name: "Blog" }]);
         container.registerInstance(ModelGroupsCache, groups);
-        container.registerInstance(ModelsCache, new ListCache<any>());
+        models = new ListCache<any>();
+        container.registerInstance(ModelsCache, models);
+        listModels = vi.fn(async () => Result.ok([]));
+        container.registerInstance(ListModelsUseCase, {
+            execute: listModels
+        } as unknown as ListModelsUseCase.Interface);
         container.registerInstance(ListModelGroupsUseCase, {
             execute: vi.fn(async () => Result.ok([]))
         } as unknown as ListModelGroupsUseCase.Interface);
@@ -147,6 +155,30 @@ describe("NewContentModelPresenter", () => {
 
             expect(await presenter.save()).toBeNull();
             expect(createModel).not.toHaveBeenCalled();
+        });
+
+        it("is refused when another model has it, once the models are loaded", async () => {
+            const modelsLoaded = Promise.withResolvers<void>();
+            listModels.mockImplementationOnce(async () => {
+                await modelsLoaded.promise;
+                models.setItems([{ singularApiName: "Setting", pluralApiName: "Settings" }]);
+                return Result.ok(models.getItems());
+            });
+
+            const init = presenter.init();
+            await new Promise(resolve => setTimeout(resolve));
+            expect(presenter.vm.loading).toBe(true);
+
+            modelsLoaded.resolve();
+            await init;
+            expect(presenter.vm.loading).toBe(false);
+
+            fillRequired();
+            setValue("pluralApiName", "Settings");
+
+            expect(await presenter.save()).toBeNull();
+            expect(createModel).not.toHaveBeenCalled();
+            expect(pluralField()!.validation.message).toContain("already exists");
         });
 
         it("passes for a valid API name", async () => {
