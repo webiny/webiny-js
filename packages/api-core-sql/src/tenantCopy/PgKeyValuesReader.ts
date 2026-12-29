@@ -46,6 +46,16 @@ class PgKeyValuesReaderImpl implements TenantDataReader.Interface<StoredKeyValue
         return this.readRecords(keys, now);
     }
 
+    public async count({
+        now
+    }: TenantDataReader.CountParams): Promise<TenantDataReader.CountResult> {
+        const { keyValues } = this.tables;
+        await keyValues.ensure();
+        const query = keyValues.query().where("scope", this.scopeTenant.getId());
+        const [{ count }] = await KeyValuesTable.whereLive(query, now).count({ count: "*" });
+        return { count: Number(count), next: null };
+    }
+
     /* No index has the scope. */
     private async listKeys(): Promise<string[]> {
         const { keyValues } = this.tables;

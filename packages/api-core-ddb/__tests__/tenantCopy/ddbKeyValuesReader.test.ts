@@ -47,15 +47,17 @@ describe("DdbKeyValuesReader", () => {
     };
 
     /* A new process every time: nothing but the cursor is kept. */
-    const read = (after: string | null) => {
+    const createReader = () => {
         const container = new Container();
         const client = getDocumentClient();
         vi.spyOn(client, "scan").mockImplementation(scan as never);
         container.registerInstance(DynamoDBClient, { client });
         container.registerInstance(ScopeTenant, { getId: () => "moved" } as ScopeTenant.Interface);
         container.register(DdbKeyValuesReader);
-        const reader = container.resolve(TenantDataReader);
-        return reader.read({ after, limit: 50, maxBytes: Infinity, now: new Date() });
+        return container.resolve(TenantDataReader);
+    };
+    const read = (after: string | null) => {
+        return createReader().read({ after, limit: 50, maxBytes: Infinity, now: new Date() });
     };
 
     beforeEach(() => {
@@ -79,6 +81,13 @@ describe("DdbKeyValuesReader", () => {
         expect(keys.sort()).toEqual(own.sort());
         // 4 segments of 13 items and 4 of 12.
         expect(scans).toBe(4 * 7 + 4 * 6);
+    });
+
+    it("doesn't scan the table only to count", async () => {
+        const counted = await createReader().count!({ after: null, now: new Date() });
+
+        expect(counted).toEqual({ count: null, next: null });
+        expect(scans).toBe(0);
     });
 
     it("continues after any record", async () => {

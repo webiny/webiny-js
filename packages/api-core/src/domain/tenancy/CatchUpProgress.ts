@@ -1,3 +1,5 @@
+import { CatchUpChanges } from "./CatchUpChanges.js";
+import type { CatchUpChangesData } from "./CatchUpChanges.js";
 import type { TenantCatchUp } from "~/features/tenancy/TenantCopy/abstractions.js";
 
 interface RunningRound {
@@ -78,6 +80,11 @@ export class CatchUpProgress {
         return this.data.round?.checkpoint ?? undefined;
     }
 
+    /* `null` until one is finished. */
+    get lastRound(): FinishedRound | null {
+        return this.data.lastRound;
+    }
+
     get isDone(): boolean {
         return this.data.isDone;
     }
@@ -149,19 +156,15 @@ export class CatchUpProgress {
         return round ? this.with({ round: { ...round, checkpoint } }) : this;
     }
 
-    finishRound(now: Date, changes: TenantCatchUp.Report["changes"]): CatchUpProgress {
+    finishRound(now: Date, changes: CatchUpChangesData): CatchUpProgress {
         const { round } = this.data;
         if (!round) {
             return this;
         }
-        // A conflict doesn't count: some are found again by every round.
-        const hasFoundNothing = Object.values(changes).every(({ added, changed, deleted }) => {
-            return added + changed + deleted === 0;
-        });
         return this.with({
             round: null,
             lastRound: { startedOn: round.startedOn, finishedOn: now.toISOString() },
-            isDone: round.canBeLast && hasFoundNothing
+            isDone: round.canBeLast && CatchUpChanges.from(changes).isEmpty()
         });
     }
 

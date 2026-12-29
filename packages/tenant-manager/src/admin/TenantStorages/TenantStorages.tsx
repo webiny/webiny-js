@@ -1,9 +1,9 @@
 import React from "react";
 import { RegisterFeature } from "@webiny/app-admin";
 import { ContentEntryListConfig } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
-import { ChangeStorageAction } from "~/admin/StorageCopies/ChangeStorageAction.js";
-import { StorageCopiesFeature } from "~/admin/StorageCopies/feature.js";
-import { StorageCopies } from "~/admin/StorageCopies/StorageCopies.js";
+import { ChangeStorageAction } from "~/admin/TenantMoves/ChangeStorageAction.js";
+import { TenantMovesFeature } from "~/admin/TenantMoves/feature.js";
+import { TenantMoves } from "~/admin/TenantMoves/TenantMoves.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { TenantStoragesFeature } from "./feature.js";
 import { TenantStorageCell } from "./TenantStorageCell.js";
@@ -21,7 +21,7 @@ export const TenantStorages = () => {
     return (
         <>
             <RegisterFeature feature={TenantStoragesFeature} />
-            <RegisterFeature feature={StorageCopiesFeature} />
+            <RegisterFeature feature={TenantMovesFeature} />
             <ContentEntryListConfig>
                 <WithStorageChoice>
                     <Browser.Table.Column
@@ -38,7 +38,7 @@ export const TenantStorages = () => {
                         element={<ChangeStorageAction />}
                         before={"delete"}
                     />
-                    <StorageCopies />
+                    <TenantMoves />
                 </WithStorageChoice>
             </ContentEntryListConfig>
         </>

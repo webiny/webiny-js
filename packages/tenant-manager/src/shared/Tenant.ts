@@ -29,7 +29,7 @@ export interface TenantExtensions {
      * The storage the tenant was created on, as picked in the Tenant Manager when the deploy has more
      * than one. A mirror for the form: the tenant runs on the storage its core `settings.storage`
      * names, which install sets from this, and which wins when the two disagree. Once installed, only
-     * a switch to a copy on another storage changes it.
+     * a move to another storage changes it.
      */
     storage?: string | null;
 }

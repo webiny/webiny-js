@@ -22,7 +22,8 @@ import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
 const START: CopierAbstraction.Checkpoint = {
     stage: "check",
     place: null,
-    stats: { transferred: {}, blackholed: {}, unmatched: {} }
+    stats: { transferred: {}, blackholed: {}, unmatched: {} },
+    totals: []
 };
 
 class TenantCopierImpl implements CopierAbstraction.Interface {

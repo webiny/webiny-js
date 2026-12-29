@@ -3,6 +3,7 @@ import type { Result } from "@webiny/feature/api";
 import type { CatchUpProgress } from "~/domain/tenancy/CatchUpProgress.js";
 import type { CatchUpWait } from "~/domain/tenancy/CatchUpWait.js";
 import type { TenantCatchUp } from "~/features/tenancy/TenantCopy/abstractions.js";
+import type { TenantCopier } from "~/features/tenancy/TenantCopy/abstractions.js";
 import type { TenantCopyGuard } from "~/features/tenancy/TenantCopy/abstractions.js";
 import type { Tenant } from "~/types/tenancy.js";
 import type { CatchUpProgressPersistenceError } from "./errors.js";
@@ -28,6 +29,10 @@ export interface ICatchUpProgressRepository {
         workId: string,
         wait: CatchUpWait
     ): Promise<Result<void, CatchUpProgressPersistenceError>>;
+    /* How much of the tenant's work from the old storage waits for a later round. */
+    countWaiting(
+        progress: CatchUpProgress
+    ): Promise<Result<number, CatchUpProgressPersistenceError>>;
     /* With everything that waits for it. A later move of the tenant isn't touched. Safe to repeat. */
     forget(
         tenantId: string,
@@ -77,8 +82,14 @@ export interface IRunCatchUpRoundsParams extends Pick<
     "tenant" | "copyId" | "batchSize" | "beforeChange"
 > {
     tenant: Tenant;
-    /* Asked after each batch. The next call continues from there. */
-    shouldPause?: () => boolean;
+    /* Answer `stop` to end the call there. The next one continues from it. */
+    afterBatch?(): Promise<TenantCopier.Decision>;
+}
+
+interface ICatchUpRoundReport extends TenantCatchUp.Report {
+    /* What was on the old storage by then is on the new one now. */
+    startedOn: string;
+    finishedOn: string;
 }
 
 /*
@@ -90,8 +101,8 @@ export interface IRunCatchUpRoundsParams extends Pick<
  */
 export type CatchUpRoundsOutcome =
     | { status: "paused" }
-    | { status: "waiting"; seconds: number; report: TenantCatchUp.Report | null }
-    | { status: "finished"; report: TenantCatchUp.Report | null };
+    | { status: "waiting"; seconds: number; report: ICatchUpRoundReport | null }
+    | { status: "finished"; report: ICatchUpRoundReport | null };
 
 export interface ITenantCatchUpRoundsErrors {
     guard: TenantCopyGuard.Error;
@@ -132,6 +143,7 @@ export namespace TenantCatchUpRounds {
     export type BeginParams = IBeginCatchUpParams;
     export type RunParams = IRunCatchUpRoundsParams;
     export type Outcome = CatchUpRoundsOutcome;
+    export type RoundReport = ICatchUpRoundReport;
     export type Error = TenantCatchUpRoundsError;
     export type Return = ReturnType<ITenantCatchUpRounds["run"]>;
 }

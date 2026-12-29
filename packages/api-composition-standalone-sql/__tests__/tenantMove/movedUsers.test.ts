@@ -3,6 +3,7 @@ import { beforeAll } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { Extension as TenantManagerExtension } from "@webiny/tenant-manager/api/Extension.js";
 import { MoveDriver } from "../../../api-composition-aws-ddb/__tests__/tenantMove/contract/MoveDriver.js";
@@ -33,20 +34,29 @@ describe("the users of a tenant that root moves to another storage", () => {
         await app.close();
     });
 
-    const copy = async (tenant: string, storage: string): Promise<string> => {
-        const { data, error } = await driver.copy(tenant, storage);
+    /* Until the tenant is switched and the first round has carried over what was changed meanwhile. */
+    const move = async (tenant: string, storage: string): Promise<void> => {
+        const { data, error } = await driver.move(tenant, storage);
         expect(error).toBeNull();
         await expect
-            .poll(async () => (await driver.getCopy(tenant)).status, { timeout: 15_000 })
-            .not.toBe("copying");
-        expect(await driver.getCopy(tenant)).toMatchObject({ id: data.id, error: null });
-        return data.id;
+            .poll(async () => (await driver.findMove(tenant)).roundCount, { timeout: 15_000 })
+            .toBe(1);
+        expect(await driver.findMove(tenant)).toMatchObject({
+            id: data.id,
+            status: "running",
+            conflicts: { count: 0 }
+        });
     };
 
-    const move = async (tenant: string, storage: string): Promise<void> => {
-        const copyId = await copy(tenant, storage);
-        const switched = await driver.switch(tenant, copyId);
-        expect(switched).toMatchObject({ data: { status: "switched" }, error: null });
+    /* What the task does once nothing can write to the old storage any more. */
+    const finishMove = async (tenant: string): Promise<void> => {
+        vi.setSystemTime(Date.now() + 17 * 60_000);
+        try {
+            await driver.run("runMove", { tenant: "root", id: tenant });
+        } finally {
+            vi.useRealTimers();
+        }
+        expect((await driver.findMove(tenant)).status).toBe("finished");
     };
 
     it("sign in with their password there, and the one they left behind is worth nothing", async () => {
@@ -104,6 +114,10 @@ describe("the users of a tenant that root moves to another storage", () => {
         await driver.createTenant("returning", PG_A);
         await app.createUser("returning", "first@example.com");
         await move("returning", PG_B);
+        expect((await driver.move("returning", PG_A)).error.code).toBe(
+            "TenantManager/TenantMove/Running"
+        );
+        await finishMove("returning");
         await app.createUser("returning", "second@example.com");
 
         await move("returning", PG_A);
@@ -133,18 +147,16 @@ describe("the users of a tenant that root moves to another storage", () => {
         const users = () => app.server.connections[PG_B]("webiny_core_admin_users").select("id");
         const before = await users();
 
-        await driver.copy("doubled", PG_B);
+        await driver.move("doubled", PG_B);
         await expect
-            .poll(async () => (await driver.getCopy("doubled")).status, { timeout: 15_000 })
+            .poll(async () => (await driver.findMove("doubled")).status, { timeout: 15_000 })
             .toBe("failed");
 
-        const { id, error } = await driver.getCopy("doubled");
+        const { switchedOn, error } = await driver.findMove("doubled");
         expect(error.code).toBe("Tenancy/TenantCopy/Conflicts");
         expect(error.message).toContain(email);
         expect(await users()).toEqual(before);
-        expect((await driver.switch("doubled", id)).error.code).toBe(
-            "TenantManager/StorageCopy/NotUsable"
-        );
+        expect(switchedOn).toBeNull();
         expect(await driver.getEntryStorage("doubled")).toBe(PG_A);
     });
 });

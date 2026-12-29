@@ -4,6 +4,7 @@ import { CatchUpProgress } from "~/domain/tenancy/CatchUpProgress.js";
 import type { CatchUpProgressData } from "~/domain/tenancy/CatchUpProgress.js";
 import { CatchUpWait } from "~/domain/tenancy/CatchUpWait.js";
 import type { CatchUpWaitData } from "~/domain/tenancy/CatchUpWait.js";
+import type { IKeyValueRecord } from "~/features/keyValueStore/abstractions.js";
 import { GlobalKeyValueStore } from "~/features/keyValueStore/abstractions.js";
 import { KeyNotFoundError } from "~/features/keyValueStore/errors.js";
 import { KeyValueConditionFailedError } from "~/features/keyValueStore/errors.js";
@@ -68,6 +69,16 @@ class CatchUpProgressRepositoryImpl implements Abstraction.Interface {
         return saved.isOk() ? Result.ok() : this.fail(saved.error);
     }
 
+    public async countWaiting(progress: CatchUpProgress): AsyncResult<number> {
+        let count = 0;
+        const counted = await this.visitWaits(progress.copyId, async items => {
+            const waits = items.map(({ value }) => CatchUpWait.fromStored(value));
+            count += waits.filter(({ since }) => !progress.hasCarriedOver(since)).length;
+            return Result.ok();
+        });
+        return counted.map(() => count);
+    }
+
     public async forget(tenantId: string, { copyId }: CatchUpProgress): AsyncResult<void> {
         const forgotten = await this.forgetWaits(copyId);
         if (forgotten.isFail()) {
@@ -85,10 +96,25 @@ class CatchUpProgressRepositoryImpl implements Abstraction.Interface {
         return isEnded ? Result.ok() : this.fail(ended.error);
     }
 
-    private async forgetWaits(copyId: string): AsyncResult<void> {
+    private forgetWaits(copyId: string): AsyncResult<void> {
+        return this.visitWaits(copyId, async items => {
+            for (const { key } of items) {
+                const deleted = await this.store.delete(key);
+                if (deleted.isFail()) {
+                    return this.fail(deleted.error);
+                }
+            }
+            return Result.ok();
+        });
+    }
+
+    private async visitWaits(
+        copyId: string,
+        visitPage: (items: IKeyValueRecord<CatchUpWaitData>[]) => AsyncResult<void>
+    ): AsyncResult<void> {
         let cursor: string | undefined;
         do {
-            const page = await this.store.list({
+            const page = await this.store.list<CatchUpWaitData>({
                 collection: CatchUpKeys.waits(copyId),
                 limit: WAITS_PER_PAGE,
                 cursor
@@ -96,11 +122,9 @@ class CatchUpProgressRepositoryImpl implements Abstraction.Interface {
             if (page.isFail()) {
                 return this.fail(page.error);
             }
-            for (const { key } of page.value.items) {
-                const deleted = await this.store.delete(key);
-                if (deleted.isFail()) {
-                    return this.fail(deleted.error);
-                }
+            const visited = await visitPage(page.value.items);
+            if (visited.isFail()) {
+                return visited;
             }
             cursor = page.value.cursor ?? undefined;
         } while (cursor);

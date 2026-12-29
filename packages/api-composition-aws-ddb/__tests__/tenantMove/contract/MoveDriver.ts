@@ -1,23 +1,50 @@
-const COPY_FIELDS = /* GraphQL */ `
-    data {
-        id
-        tenantId
-        source
-        target
-        status
+const MOVE_FIELDS = /* GraphQL */ `
+    id
+    tenantId
+    source
+    target
+    status
+    startedOn
+    requestedOn
+    switchedOn
+    finishedOn
+    steps {
+        name
         startedOn
         finishedOn
-        switchedOn
-        error {
-            code
-            message
+    }
+    copied {
+        kind
+        label
+        done
+        total
+    }
+    report {
+        missingModels
+        unrecognised {
+            count
+            examples
         }
-        report {
-            missingModels
-            unrecognised {
-                count
-                examples
-            }
+    }
+    rounds {
+        startedOn
+        finishedOn
+        changes {
+            kind
+            added
+            changed
+            deleted
+        }
+    }
+    roundCount
+    conflicts {
+        count
+        first {
+            kind
+            key
+            reason
+            field
+            message
         }
     }
     error {
@@ -25,6 +52,8 @@ const COPY_FIELDS = /* GraphQL */ `
         message
     }
 `;
+const ERROR_FIELDS = "error { code message }";
+const MOVE_RESULT = `{ data { ${MOVE_FIELDS} } ${ERROR_FIELDS} }`;
 
 const tenantManager = (kind: "query" | "mutation", params: string, field: string) => {
     return `${kind} Run${params} { tenantManager { result: ${field} } }`;
@@ -47,20 +76,30 @@ const INSTALL_TENANT = tenantManager(
     `installTenant(tenantId: $id) ${RESULT}`
 );
 const DELETE = tenantManager("mutation", "($id: ID!)", `deleteTenant(tenantId: $id) ${RESULT}`);
-const LIST_COPIES = tenantManager(
+const LIST_MOVES = tenantManager(
     "query",
     "($ids: [ID!]!)",
-    `listStorageCopies(tenantIds: $ids) { ${COPY_FIELDS} }`
+    `listTenantMoves(tenantIds: $ids) ${MOVE_RESULT}`
 );
-const COPY = tenantManager(
+const GET_MOVE = tenantManager(
+    "query",
+    "($id: ID!)",
+    `getTenantMove(tenantId: $id) { data { move { ${MOVE_FIELDS} } waitingTasks } ${ERROR_FIELDS} }`
+);
+const MOVE = tenantManager(
     "mutation",
     "($id: ID!, $storage: ID!)",
-    `copyTenantToStorage(tenantId: $id, storage: $storage) { ${COPY_FIELDS} }`
+    `moveTenantToStorage(tenantId: $id, storage: $storage) ${MOVE_RESULT}`
 );
-const SWITCH = tenantManager(
+const CANCEL = tenantManager(
     "mutation",
-    "($id: ID!, $copyId: ID!)",
-    `switchTenantStorage(tenantId: $id, copyId: $copyId) { ${COPY_FIELDS} }`
+    "($id: ID!, $moveId: ID!)",
+    `cancelTenantMove(tenantId: $id, moveId: $moveId) ${MOVE_RESULT}`
+);
+const RETRY = tenantManager(
+    "mutation",
+    "($id: ID!, $moveId: ID!)",
+    `retryTenantMove(tenantId: $id, moveId: $moveId) ${MOVE_RESULT}`
 );
 
 /* Sends a request to root's API, as its admin, and answers with the data. */
@@ -99,22 +138,36 @@ export class MoveDriver {
         return this.run("getEntryStorage", { tenant: "root", id });
     }
 
-    public copy(id: string, storage: string) {
-        return this.send(COPY, { id, storage });
+    public move(id: string, storage: string) {
+        return this.send(MOVE, { id, storage });
     }
 
-    public switch(id: string, copyId: string) {
-        return this.send(SWITCH, { id, copyId });
+    public cancel(id: string, moveId: string) {
+        return this.send(CANCEL, { id, moveId });
     }
 
-    public listCopies(ids: string[]) {
-        return this.send(LIST_COPIES, { ids });
+    public retry(id: string, moveId: string) {
+        return this.send(RETRY, { id, moveId });
     }
 
-    /* The tenant's latest copy. */
-    public async getCopy(id: string) {
-        const { data } = await this.listCopies([id]);
+    public listMoves(ids: string[]) {
+        return this.send(LIST_MOVES, { ids });
+    }
+
+    /* The tenant's latest move, and how many of its tasks wait. */
+    public getMove(id: string) {
+        return this.send(GET_MOVE, { id });
+    }
+
+    /* `undefined` when the tenant was never moved. */
+    public async findMove(id: string) {
+        const { data } = await this.listMoves([id]);
         return data[0];
+    }
+
+    /* The name of the step the tenant's latest move is at. */
+    public async getStep(id: string): Promise<string> {
+        return (await this.findMove(id)).steps.at(-1).name;
     }
 
     private async send(query: string, variables: Record<string, unknown>) {

@@ -59,7 +59,7 @@ export interface TenantStorageUpdateInput {
 /*
  * A tenant's storage is chosen before it's installed. Once it is, its data is on the storage that the
  * tenant's own record names, so an update that names another one is refused: only
- * `SwitchTenantStorageUseCase` changes that record, after the data was copied. An update that names
+ * `MoveTenantToStorageUseCase` changes that record, after the data was copied. An update that names
  * none (an input without `extensions.storage`, or a form without the picker), or what the entry had
  * already, gets the recorded one. An entry that names none keeps naming none.
  */

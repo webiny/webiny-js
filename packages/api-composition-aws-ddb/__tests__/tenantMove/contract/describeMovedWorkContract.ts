@@ -3,6 +3,7 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { createGraphql } from "../../tenantStorages/pgTenantStorage.js";
 import type { MoveBackend } from "./MoveBackend.js";
 import type { LambdaSchedules } from "./LambdaSchedules.js";
@@ -70,6 +71,7 @@ export const describeMovedWorkContract = (
         });
 
         afterEach(async () => {
+            vi.useRealTimers();
             await backend.close();
         });
 
@@ -125,6 +127,40 @@ export const describeMovedWorkContract = (
             const { report: last } = await nextRound();
             expect(last).toMatchObject({ changes: {}, conflicts: { count: 0 } });
             expect((await inTenant("getTask", { id })).taskStatus).toBe("success");
+        });
+
+        it("holds a task back when root moves the tenant, and shows that it waits", async () => {
+            const { handler, tasks, target } = backend;
+            const { id, run } = await startTask("item", 3);
+            expect(await run()).toBe("continue");
+            const { error } = await driver.move(MOVED, target);
+            expect(error).toBeNull();
+            const move = tasks.takeLast();
+            const until = async () => (await driver.getStep(MOVED)) === "catchUp";
+            await tasks.run(handler, move, { until });
+            const countWaiting = async () => (await driver.getMove(MOVED)).data.waitingTasks;
+            expect(await countWaiting()).toBe(0);
+
+            expect(await run()).toBe("continue");
+            expect(await countWaiting()).toBe(1);
+            expect(await listWritten("item")).toEqual(["item-1#0001"]);
+
+            await tasks.run(handler, move, {
+                onWait: async () => {
+                    vi.setSystemTime(Date.now() + 9 * 60_000);
+                    await run();
+                }
+            });
+            expect((await driver.findMove(MOVED)).status).toBe("finished");
+            expect(await countWaiting()).toBe(0);
+            while ((await run()) === "continue") {
+                expect((await inTenant("getTask", { id })).iterations).toBeLessThan(4);
+            }
+            expect(await listWritten("item")).toHaveLength(3);
+            expect(await inTenant("getTask", { id })).toMatchObject({
+                taskStatus: "success",
+                iterations: 3
+            });
         });
 
         it("runs a task at once that was started after the first round began", async () => {

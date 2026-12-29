@@ -12,10 +12,13 @@ import type { TenantCopySourceNotSupportedError } from "./errors.js";
 import type { TenantCopyTargetInUseError } from "./errors.js";
 import type { TenantCopyTargetNotSupportedError } from "./errors.js";
 import type { TenantCopyTenantNotFoundError } from "./errors.js";
+import type { CatchUpChangesData } from "~/domain/tenancy/CatchUpChanges.js";
 import type { CatchUpConflictData } from "~/domain/tenancy/CatchUpConflict.js";
 import type { CatchUpConflictSummary } from "~/domain/tenancy/CatchUpConflict.js";
+import type { TenantCopyAccessPlaceData } from "~/domain/tenancy/TenantCopyAccessPlace.js";
 import type { TenantDataConflict } from "~/domain/tenancy/TenantDataConflict.js";
 import type { TenantDataCountsData } from "~/domain/tenancy/TenantDataCounts.js";
+import type { TenantDataTotalData } from "~/domain/tenancy/TenantDataTotals.js";
 import type { TenantDataDifference } from "~/domain/tenancy/TenantDataDifference.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
 import type { TenantDataPage } from "~/domain/tenancy/TenantDataPage.js";
@@ -25,6 +28,15 @@ import type { UnrecognisedRecordsData } from "~/domain/tenancy/UnrecognisedRecor
 import type { Tenant } from "~/types/tenancy.js";
 
 type TenantDataCheckParams = Pick<TenantDataPageParams, "after" | "now">;
+
+type TenantDataCountParams = Pick<TenantDataPageParams, "after" | "now">;
+
+interface ITenantDataCountResult {
+    /* `null` when it can't be told without reading as much as the copy does. */
+    count: number | null;
+    /* Where the next part starts, or `null` after the last one. */
+    next: string | null;
+}
 
 interface ITenantDataFindParams extends Pick<TenantDataPageParams, "now"> {
     keys: string[];
@@ -53,6 +65,13 @@ export interface ITenantDataReader<TData = unknown> {
      * how many are in a page. Not used for a kind with unique fields, which is read whole.
      */
     readForCheck?(params: TenantDataCheckParams): Promise<TenantDataPage<Partial<TData>>>;
+    /*
+     * How many records `read` will answer with, or a part of it, so that a person can see how far a copy
+     * is. It may be off by the ones that are skipped. For a kind whose records take long to read:
+     * without it, they are read only to be counted. Not used for a kind that is checked for conflicts,
+     * because the check lists all of them.
+     */
+    count?(params: TenantDataCountParams): Promise<ITenantDataCountResult>;
 }
 
 export const TenantDataReader = createAbstraction<ITenantDataReader<any>>(
@@ -65,6 +84,8 @@ export namespace TenantDataReader {
     export type Page<TData = unknown> = TenantDataPage<TData>;
     export type FindParams = ITenantDataFindParams;
     export type CheckParams = TenantDataCheckParams;
+    export type CountParams = TenantDataCountParams;
+    export type CountResult = ITenantDataCountResult;
 }
 
 interface ITenantDataClearResult {
@@ -186,14 +207,8 @@ export namespace TenantDataWriter {
     export type FollowUpResult = Awaited<ReturnType<NonNullable<ITenantDataWriter["followUp"]>>>;
 }
 
-/* What a round changed, by the id of the kind. */
-export type CatchUpChanges = Record<
-    string,
-    { added: number; changed: number; deleted: number; conflicts: number }
->;
-
 interface ITenantCopyLedgerSummary {
-    changes: CatchUpChanges;
+    changes: CatchUpChangesData;
     /* Of all rounds: a conflict stays until its record is changed on the old storage once more. */
     conflictCount: number;
     /* The first ones, by kind and key. */
@@ -313,6 +328,13 @@ export interface ITenantDataPlace {
     after: string | null;
 }
 
+/* `at` is `null` when the stage hasn't started. */
+export interface ITenantCopyCountPlace {
+    at: ITenantDataPlace | null;
+    /* So far. */
+    totals: TenantDataTotalData[];
+}
+
 export interface ITenantCopyVerifyPlace {
     /* `null` when it hasn't started. */
     at: ITenantDataPlace | null;
@@ -327,23 +349,24 @@ export interface ITenantCopyReportPlace {
     unrecognised: UnrecognisedRecordsData;
 }
 
-export interface ITenantCopyAccessPlace {
-    /* `null` when it hasn't started. */
-    at: ITenantDataPlace | null;
-    round: number | null;
-    report: ITenantCopyReport;
-}
-
 /* `null` when the stage hasn't started. */
 type StagePlace =
     | { stage: "check"; place: ITenantDataPlace | null }
+    | { stage: "count"; place: ITenantDataPlace | null }
     | { stage: "copy"; place: PipelineRunner.Checkpoint | null }
     | { stage: "verify"; place: ITenantCopyVerifyPlace | null }
     | { stage: "report"; place: ITenantCopyReportPlace }
-    | { stage: "access"; place: ITenantCopyAccessPlace };
+    | { stage: "access"; place: TenantCopyAccessPlaceData };
 
 /* Where a copy is, as plain JSON: `copy({ from })` continues from it, in any process. */
-export type ITenantCopyCheckpoint = StagePlace & { stats: PipelineRunner.RunResult["stats"] };
+export type ITenantCopyCheckpoint = StagePlace & {
+    stats: PipelineRunner.RunResult["stats"];
+    /*
+     * What there is to copy, counted during the check and right after it. `TenantCopyProgress` compares
+     * it with `stats`.
+     */
+    totals: TenantDataTotalData[];
+};
 
 interface ITenantCopyReport {
     /* What was copied. A type of content entry that isn't a model's id is a model that no longer exists. */
@@ -447,7 +470,7 @@ export interface ITenantCatchUpCheckpoint {
 interface ITenantCatchUpReport {
     round: number;
     /* What the round carried over. A kind without changes is left out. */
-    changes: CatchUpChanges;
+    changes: CatchUpChangesData;
     /* All that the new storage has a version of its own of, from every round. */
     conflicts: { count: number; first: CatchUpConflictData[] };
 }

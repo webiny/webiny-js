@@ -1,5 +1,5 @@
 /*
- * When the copies may be asked for again. After each failed round the wait doubles, up to a minute, so
+ * When the moves may be asked for again. After each failed round the wait doubles, up to a minute, so
  * that an API in trouble isn't asked more than it has to be.
  */
 export class RefreshPace {

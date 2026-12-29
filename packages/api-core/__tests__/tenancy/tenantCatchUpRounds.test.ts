@@ -135,12 +135,20 @@ describe("TenantCatchUpRounds", () => {
     it("repeats rounds until old work must have ended and one finds nothing", async () => {
         await rounds.begin(move);
         changes = [CHANGED];
+        const startedAt = new Date().toISOString();
 
-        expect((await run()).value).toMatchObject({ status: "waiting", seconds: 30 });
+        expect((await run()).value).toMatchObject({
+            status: "waiting",
+            seconds: 30,
+            report: { changes: CHANGED, startedOn: startedAt, finishedOn: startedAt }
+        });
         // Too early for the next one.
         passTime(10_000);
         expect((await run()).value).toEqual({ status: "waiting", seconds: 20, report: null });
         expect(startedFrom).toHaveLength(1);
+
+        const progress = (await repository.get("moved")).value!;
+        expect(progress.lastRound).toEqual({ startedOn: startedAt, finishedOn: startedAt });
 
         // Nothing new, but a function that started before the switch can still write.
         passTime(14 * MINUTE);
@@ -172,7 +180,7 @@ describe("TenantCatchUpRounds", () => {
 
     it("goes on with a round that was paused, or that failed", async () => {
         await rounds.begin(move);
-        expect((await run({ shouldPause: () => true })).value).toEqual({ status: "paused" });
+        expect((await run({ afterBatch: async () => "stop" })).value).toEqual({ status: "paused" });
         failures = [new TenantCopyFailedError(new Error("offline"))];
         expect((await run()).error.message).toBe("offline");
         expect((await run()).value.status).toBe("waiting");
@@ -183,7 +191,7 @@ describe("TenantCatchUpRounds", () => {
 
     it("replaces a round that can't go on", async () => {
         await rounds.begin(move);
-        await run({ shouldPause: () => true });
+        await run({ afterBatch: async () => "stop" });
         failures = [new TenantCopyCheckpointNotUsableError("groups")];
         expect((await run()).value).toEqual({ status: "paused" });
         expect((await run()).value.status).toBe("waiting");
@@ -227,6 +235,26 @@ describe("TenantCatchUpRounds", () => {
         expect(records.size).toBe(0);
         // Safe to repeat.
         expect((await repository.forget("moved", progress)).isOk()).toBe(true);
+    });
+
+    it("counts what waits for a round that hasn't finished", async () => {
+        await rounds.begin(move);
+        const count = async () => {
+            const progress = (await repository.get("moved")).value!;
+            return (await repository.countWaiting(progress)).value;
+        };
+        const wait = async (workId: string) => {
+            const progress = (await repository.get("moved")).value!;
+            await repository.saveWait(progress, workId, CatchUpWait.start(new Date()));
+        };
+        await wait("task:1");
+        await wait("task:2");
+        expect(await count()).toBe(2);
+
+        passTime(MINUTE);
+        await run();
+        await wait("task:3");
+        expect(await count()).toBe(1);
     });
 
     it("forgets a deleted tenant, and everything that waits for it", async () => {

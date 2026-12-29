@@ -16,6 +16,7 @@ import { EntrySortKey } from "~/domain/EntrySortKey.js";
 /* The index has only the keys of the tenant's items, of every kind, so a page of them is small. */
 const TENANT_INDEX = "GSI_TENANT";
 const KEYS_PER_QUERY = 500;
+const COUNTED_AT_ONCE = 5000;
 
 interface EntryIds {
     ids: string[];
@@ -58,6 +59,13 @@ class DdbEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData
         );
         // The id alone finds an entry, whatever its model.
         return records.flatMap(record => (record && keys.includes(record.key) ? [record] : []));
+    }
+
+    public async count({
+        after
+    }: TenantDataReader.CountParams): Promise<TenantDataReader.CountResult> {
+        const { ids, isLastPage } = await this.listEntryIds(after, COUNTED_AT_ONCE);
+        return { count: ids.length, next: isLastPage ? null : ids[ids.length - 1] };
     }
 
     /* Every entry has exactly one item for its latest revision, so those items list the entries. */

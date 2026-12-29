@@ -8,6 +8,7 @@ import type { CopyTarget } from "./CopyTarget.js";
 import { NeededRecords } from "./NeededRecords.js";
 import { TenantDataProcessor } from "./TenantDataProcessor.js";
 import { TenantDataScanner } from "./TenantDataScanner.js";
+import { TenantCopyProgress } from "~/domain/tenancy/TenantCopyProgress.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
 import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPageSize.js";
 import type { TenantDataRecord } from "~/domain/tenancy/TenantDataRecord.js";
@@ -52,7 +53,7 @@ export class CopyStep {
             TenantDataRecord,
             BaseTransformContext.Interface<TenantDataRecord>,
             string
-        >({ name: `${kind.id}:skipped`, scanner, processors: [] })
+        >({ name: TenantCopyProgress.pipelineOfSkipped(kind.id), scanner, processors: [] })
             .filter(Filter.create(record => record.skipped))
             .blackhole();
 

@@ -6,8 +6,10 @@ import { ClearTarget } from "./ClearTarget.js";
 import type { CopySource } from "./CopySource.js";
 import { CopyStep } from "./CopyStep.js";
 import type { CopyTarget } from "./CopyTarget.js";
+import { CountStage } from "./CountStage.js";
 import { ReportStage } from "./ReportStage.js";
 import { VerifyStage } from "./VerifyStage.js";
+import { TenantCopyAccessPlace } from "~/domain/tenancy/TenantCopyAccessPlace.js";
 import type { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
 import type { TenantDataPageSize } from "~/domain/tenancy/TenantDataPageSize.js";
 import { UnrecognisedRecords } from "~/domain/tenancy/UnrecognisedRecords.js";
@@ -47,21 +49,43 @@ export class TenantCopyRun {
 
         if (checkpoint.stage === "check") {
             const { stats } = checkpoint;
+            const place = { at: checkpoint.place, totals: checkpoint.totals };
             const check = new CheckStage(source, target, pageSize);
-            const isDone = await check.run(kinds, checkpoint.place, place => {
-                return save({ stage: "check", place, stats });
+            const totals = await check.run(kinds, place, ({ at, totals }) => {
+                return save({ stage: "check", place: at, stats, totals });
             });
-            checkpoint = { stage: "copy", place: null, stats };
-            if (!isDone || (await save(checkpoint)) === "stop") {
+            if (!totals) {
+                return null;
+            }
+            checkpoint = { stage: "count", place: null, stats, totals };
+            if ((await save(checkpoint)) === "stop") {
                 return null;
             }
         }
 
+        if (checkpoint.stage === "count") {
+            const { stats } = checkpoint;
+            const place = { at: checkpoint.place, totals: checkpoint.totals };
+            const totals = await new CountStage(source).run(kinds, place, ({ at, totals }) => {
+                return save({ stage: "count", place: at, stats, totals });
+            });
+            if (!totals) {
+                return null;
+            }
+            checkpoint = { stage: "copy", place: null, stats, totals };
+            if ((await save(checkpoint)) === "stop") {
+                return null;
+            }
+        }
+
+        // Counted by now, and the same until the end.
+        const { totals } = checkpoint;
+
         if (checkpoint.stage === "copy") {
             const { checkpoint: stoppedAt, stats } = await this.copy(checkpoint.place, place => {
-                return save({ stage: "copy", place, stats: place.stats });
+                return save({ stage: "copy", place, stats: place.stats, totals });
             });
-            checkpoint = { stage: "verify", place: null, stats };
+            checkpoint = { stage: "verify", place: null, stats, totals };
             if (stoppedAt || (await save(checkpoint)) === "stop") {
                 return null;
             }
@@ -71,13 +95,14 @@ export class TenantCopyRun {
             const { stats } = checkpoint;
             const verify = new VerifyStage(target);
             const counts = await verify.run(kinds, checkpoint.place, place => {
-                return save({ stage: "verify", place, stats });
+                return save({ stage: "verify", place, stats, totals });
             });
             if (!counts) {
                 return null;
             }
             const unrecognised = UnrecognisedRecords.none().toData();
-            checkpoint = { stage: "report", place: { after: null, counts, unrecognised }, stats };
+            const place = { after: null, counts, unrecognised };
+            checkpoint = { stage: "report", place, stats, totals };
             if ((await save(checkpoint)) === "stop") {
                 return null;
             }
@@ -86,22 +111,24 @@ export class TenantCopyRun {
         if (checkpoint.stage === "report") {
             const { stats } = checkpoint;
             const report = await new ReportStage(source).run(checkpoint.place, place => {
-                return save({ stage: "report", place, stats });
+                return save({ stage: "report", place, stats, totals });
             });
             if (!report) {
                 return null;
             }
-            checkpoint = { stage: "access", place: { at: null, round: null, report }, stats };
+            const place = TenantCopyAccessPlace.start(report).toData();
+            checkpoint = { stage: "access", place, stats, totals };
             if ((await save(checkpoint)) === "stop") {
                 return null;
             }
         }
 
         // Last, because only what is changed after it can give someone access again.
-        const { stats, place } = checkpoint;
+        const { stats } = checkpoint;
+        const place = TenantCopyAccessPlace.fromStored(checkpoint.place);
         const access = new AccessStage(source, target, pageSize);
         const isDone = await access.run(kinds, place, place => {
-            return save({ stage: "access", place, stats });
+            return save({ stage: "access", place: place.toData(), stats, totals });
         });
         return isDone ? place.report : null;
     }

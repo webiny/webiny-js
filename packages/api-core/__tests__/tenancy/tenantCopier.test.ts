@@ -2,8 +2,10 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
+import { TenantCopyProgress } from "~/domain/tenancy/TenantCopyProgress.js";
 import { TenantDataConflict } from "~/domain/tenancy/TenantDataConflict.js";
 import { TenantDataDifference } from "~/domain/tenancy/TenantDataDifference.js";
 import { TenantDataKind } from "~/domain/tenancy/TenantDataKind.js";
@@ -397,6 +399,109 @@ describe("TenantCopier", () => {
         expect(written).toEqual(["a", "b", "c"]);
     });
 
+    it("shows how far it is, with the reader's own count when it has one", async () => {
+        const reader = source.resolve(TenantDataReader);
+        reader.count = async ({ after }) => {
+            return after === null ? { count: 3, next: "more" } : { count: 1, next: null };
+        };
+        const progress: object[] = [];
+        await copy({
+            afterBatch: async checkpoint => {
+                if (checkpoint.stage === "copy" || checkpoint.stage === "verify") {
+                    const [groups] = TenantCopyProgress.from(checkpoint).toData();
+                    progress.push([groups.done, groups.total]);
+                }
+                return "continue";
+            }
+        });
+
+        // One of them was deleted after they were counted.
+        expect(progress.slice(0, 4)).toEqual([
+            [0, 4],
+            [1, 4],
+            [2, 4],
+            [3, 4]
+        ]);
+        expect(progress.at(-1)).toEqual([3, 3]);
+    });
+
+    /* The kinds and their totals at every checkpoint of a stage. */
+    const totalsAt = async (wanted: TenantCopier.Checkpoint["stage"]) => {
+        const totals: (number | null)[][] = [];
+        await copy({
+            afterBatch: async checkpoint => {
+                if (checkpoint.stage === wanted) {
+                    const progress = TenantCopyProgress.from(checkpoint).toData();
+                    totals.push(progress.map(({ total }) => total));
+                }
+                return "continue";
+            }
+        });
+        return totals;
+    };
+
+    it("doesn't count again what it has listed for the check", async () => {
+        const reader = source.resolve(TenantDataReader);
+        const count = vi.fn(async () => ({ count: 3, next: null }));
+        reader.count = count;
+        expect((await totalsAt("copy"))[0]).toEqual([3]);
+        expect(count).toHaveBeenCalledTimes(1);
+
+        target.registerInstance(TenantDataConflictFinder, { kind: groups, find: async () => [] });
+        readLogins("ann", "bob");
+        expect((await totalsAt("copy"))[0]).toEqual([3, 2]);
+        expect(count).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows only what is done of a kind that can't be counted, until all is copied", async () => {
+        source.resolve(TenantDataReader).count = async () => ({ count: null, next: null });
+
+        const whileCopying = await totalsAt("copy");
+
+        expect(whileCopying.length).toBeGreaterThan(1);
+        expect(whileCopying.flat().every(total => total === null)).toBe(true);
+        expect((await totalsAt("verify"))[0]).toEqual([3]);
+    });
+
+    it("compares who has access from the start again when it was interrupted there", async () => {
+        readLogins("ann");
+        const teams = TenantDataKind.create({ id: "teams", label: "teams", decidesAccess: true });
+        source.registerInstance(TenantDataReader, {
+            kind: teams,
+            read: async () => TenantDataPage.empty(),
+            find: async () => []
+        });
+        target.registerInstance(TenantDataWriter, {
+            ...target.resolveAll(TenantDataWriter)[1],
+            kind: teams,
+            catchUp: async () => {
+                calls.push("catch up teams");
+            }
+        });
+        const { value } = await copy({
+            afterBatch: async ({ stage, place }) => {
+                return stage === "access" && place.at ? "stop" : "continue";
+            }
+        });
+        const from = value.checkpoint!;
+        const ofAccess = () => calls.splice(0).filter(call => call.startsWith("catch up"));
+        const first = ofAccess();
+        expect(first).toHaveLength(1);
+
+        await copy({ from });
+        const rest = ofAccess();
+        expect(rest).toHaveLength(1);
+        expect(rest).not.toEqual(first);
+
+        vi.useFakeTimers({ now: Date.now() + 3 * 60_000, toFake: ["Date"] });
+        try {
+            await copy({ from });
+        } finally {
+            vi.useRealTimers();
+        }
+        expect(ofAccess()).toEqual([...first, ...rest]);
+    });
+
     it("can stop after a page without records", async () => {
         const { read } = source.resolve(TenantDataReader);
         source = new Container();
@@ -450,9 +555,11 @@ describe("TenantCopier", () => {
             stages.push(from.stage);
         }
         expect(written).toEqual(["a", "b", "c"]);
+        expect(from!.totals).toEqual([{ kind: "groups", label: "groups", count: 3 }]);
         expect(stages).toEqual([
             "check",
             "check",
+            "count",
             "copy",
             "copy",
             "copy",

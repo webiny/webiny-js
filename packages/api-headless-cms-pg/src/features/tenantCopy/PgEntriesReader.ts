@@ -41,6 +41,11 @@ class PgEntriesReaderImpl implements TenantDataReader.Interface<StoredEntryData>
         return this.readEntries(keys, now);
     }
 
+    public async count(): Promise<TenantDataReader.CountResult> {
+        await this.schema.ensure();
+        return { count: await this.tenantEntries.count(), next: null };
+    }
+
     /* With every revision, in the keys' order. */
     private async readEntries(
         keys: string[],

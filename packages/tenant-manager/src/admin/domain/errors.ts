@@ -101,59 +101,59 @@ export class TenantMoveTargetError extends BaseError<{ storage: string }> {
     }
 }
 
-export class TenantNotSwitchedError extends BaseError<{ tenantId: string }> {
-    override readonly code = "TenantManager/Tenant/NotSwitched" as const;
+export class TenantMoveRunningError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/Running" as const;
 
     public constructor(message: string, tenantId: string) {
         super({ message, data: { tenantId } });
     }
 }
 
-export class StorageCopyRunningError extends BaseError<{ tenantId: string }> {
-    override readonly code = "TenantManager/StorageCopy/Running" as const;
+export class TenantMoveNotFinishedError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotFinished" as const;
 
     public constructor(message: string, tenantId: string) {
         super({ message, data: { tenantId } });
     }
 }
 
-export class StorageCopyBeingSwitchedError extends BaseError<{ tenantId: string }> {
-    override readonly code = "TenantManager/StorageCopy/BeingSwitched" as const;
+export class TenantMoveNotLatestError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotLatest" as const;
 
     public constructor(message: string, tenantId: string) {
         super({ message, data: { tenantId } });
     }
 }
 
-export class StorageCopyNotUsableError extends BaseError<{ tenantId: string }> {
-    override readonly code = "TenantManager/StorageCopy/NotUsable" as const;
+export class TenantMoveNotRetryableError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotRetryable" as const;
 
     public constructor(message: string, tenantId: string) {
         super({ message, data: { tenantId } });
     }
 }
 
-export class StorageCopyNotStartedError extends BaseError {
-    override readonly code = "TenantManager/StorageCopy/NotStarted" as const;
+export class TenantMoveNotStartedError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/NotStarted" as const;
 
     public constructor(message: string) {
         super({ message });
     }
 }
 
-export class StorageCopyPersistenceError extends BaseError {
-    override readonly code = "TenantManager/StorageCopy/Persist" as const;
+export class TenantMovePersistenceError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/Persist" as const;
 
     public constructor(message: string) {
         super({ message });
     }
 }
 
-/* Raised by the admin when the API answers with neither a copy nor an error. */
-export class StorageCopyNotFoundError extends BaseError {
-    override readonly code = "TenantManager/StorageCopy/NotFound" as const;
+/* Raised by the admin when the API answers with neither a move nor an error. */
+export class TenantMoveNotFoundError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/NotFound" as const;
 
     public constructor() {
-        super({ message: "Unable to load the tenant's copy." });
+        super({ message: "Unable to load the tenant's move." });
     }
 }

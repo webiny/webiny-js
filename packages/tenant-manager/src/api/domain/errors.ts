@@ -1,5 +1,6 @@
 import { BaseError } from "@webiny/feature/api";
 import { TenantStorageId } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantCopyFailedError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 
 export class TenantNotFoundError extends BaseError {
     override readonly code = "TenantManager/Tenant/NotFound" as const;
@@ -197,76 +198,92 @@ export class TenantMoveTargetError extends BaseError<{ storage: string }> {
     }
 }
 
-export class StorageCopyRunningError extends BaseError<{ tenantId: string }> {
-    override readonly code = "TenantManager/StorageCopy/Running" as const;
+export class TenantMoveRunningError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/Running" as const;
 
     constructor(tenantId: string) {
         super({
-            message: `Tenant "${tenantId}" is being copied already!`,
+            message: `Tenant "${tenantId}" is being moved already!`,
             data: { tenantId }
         });
     }
 }
 
-export class StorageCopyBeingSwitchedError extends BaseError<{ tenantId: string }> {
-    override readonly code = "TenantManager/StorageCopy/BeingSwitched" as const;
+/* It runs on its new storage, but its last move didn't carry everything over. */
+export class TenantMoveNotFinishedError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotFinished" as const;
 
     constructor(tenantId: string) {
         super({
-            message: `Tenant "${tenantId}" is being switched to its new storage. If that failed, switch it again!`,
+            message: `The last move of tenant "${tenantId}" isn't finished: some changes can be missing on its new storage. Try that move again before you move the tenant!`,
             data: { tenantId }
         });
     }
 }
 
-/* The tenant can't be switched to this copy. */
-export class StorageCopyNotUsableError extends BaseError<{ tenantId: string }> {
-    override readonly code = "TenantManager/StorageCopy/NotUsable" as const;
+export class TenantMoveNotLatestError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotLatest" as const;
+
+    constructor(tenantId: string) {
+        super({
+            message: `This isn't the latest move of tenant "${tenantId}"!`,
+            data: { tenantId }
+        });
+    }
+}
+
+export class TenantMoveNotCancelableError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotCancelable" as const;
 
     private constructor(tenantId: string, message: string) {
         super({ message, data: { tenantId } });
     }
 
-    static notLatest(tenantId: string): StorageCopyNotUsableError {
-        return new StorageCopyNotUsableError(
+    static switched(tenantId: string): TenantMoveNotCancelableError {
+        return new TenantMoveNotCancelableError(
             tenantId,
-            `This isn't the latest copy of tenant "${tenantId}": only the latest one can be switched to!`
+            `The move of tenant "${tenantId}" can't be canceled any more, because the tenant is being switched, or was switched already!`
         );
     }
 
-    static notVerified(tenantId: string): StorageCopyNotUsableError {
-        return new StorageCopyNotUsableError(
+    static ended(tenantId: string): TenantMoveNotCancelableError {
+        return new TenantMoveNotCancelableError(
             tenantId,
-            `The latest copy of tenant "${tenantId}" didn't finish, so it can't be switched to!`
-        );
-    }
-
-    static alreadyUsed(tenantId: string): StorageCopyNotUsableError {
-        return new StorageCopyNotUsableError(
-            tenantId,
-            `Tenant "${tenantId}" was already switched to this copy: copy it again to move it!`
-        );
-    }
-
-    static movedMeanwhile(tenantId: string): StorageCopyNotUsableError {
-        return new StorageCopyNotUsableError(
-            tenantId,
-            `Tenant "${tenantId}" no longer runs on the storage it was copied from: copy it again!`
+            `The move of tenant "${tenantId}" has ended, so there is nothing to cancel!`
         );
     }
 }
 
-export class StorageCopyNotStartedError extends BaseError {
-    override readonly code = "TenantManager/StorageCopy/NotStarted" as const;
+export class TenantMoveNotRetryableError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotRetryable" as const;
+
+    constructor(tenantId: string) {
+        super({
+            message: `The latest move of tenant "${tenantId}" didn't fail, so it can't be tried again!`,
+            data: { tenantId }
+        });
+    }
+}
+
+export class TenantMoveNotFoundError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotFound" as const;
+
+    constructor(tenantId: string) {
+        super({ message: `Tenant "${tenantId}" was never moved!`, data: { tenantId } });
+    }
+}
+
+export class TenantMoveNotStartedError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/NotStarted" as const;
 
     constructor(error: Error) {
-        super({ message: `The copy could not be started: ${error.message}` });
+        super({ message: `The move could not be started: ${error.message}` });
     }
 }
 
-/* What went wrong is logged, and its code is saved with the copy: this only carries the message. */
-export class StorageCopyFailedError extends BaseError {
-    override readonly code = "TenantManager/StorageCopy/Failed" as const;
+/* What went wrong is logged, and its code is saved with the move: this only carries the message. */
+export class TenantMoveFailedError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/Failed" as const;
 
     constructor(error: Error) {
         super({ message: error.message }, { stack: error.stack });
@@ -274,49 +291,107 @@ export class StorageCopyFailedError extends BaseError {
 }
 
 /* Its task ended without saying so, for example because its process crashed. */
-export class StorageCopyStoppedError extends BaseError {
-    override readonly code = "TenantManager/StorageCopy/Stopped" as const;
+export class TenantMoveStoppedError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/Stopped" as const;
 
-    constructor() {
-        super({ message: "The copy stopped before it was finished. Start a new one." });
+    constructor(isSwitched: boolean) {
+        super({
+            message: isSwitched
+                ? "The move stopped before all changes were carried over. Try again to go on."
+                : "The move stopped before the tenant was switched. Try again to start over."
+        });
     }
 }
 
-/* Another copy of the tenant was started, or the tenant was deleted: this one must change nothing more. */
-export class StorageCopySupersededError extends BaseError<{ copyId: string }> {
-    override readonly code = "TenantManager/StorageCopy/Superseded" as const;
+/*
+ * It was canceled, another move or another try was started, or the tenant was deleted: this run must
+ * change nothing more.
+ */
+export class TenantMoveSupersededError extends BaseError<{ moveId: string }> {
+    override readonly code = "TenantManager/TenantMove/Superseded" as const;
 
-    constructor(copyId: string) {
-        super({ message: "The copy is no longer the tenant's latest one.", data: { copyId } });
+    constructor(moveId: string) {
+        super({ message: "This run of the move may no longer go on.", data: { moveId } });
     }
 }
 
-export class StorageCopyPersistenceError extends BaseError {
-    override readonly code = "TenantManager/StorageCopy/Persist" as const;
+export class TenantMovePersistenceError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/Persist" as const;
 
     constructor(error: Error) {
-        super({ message: `Could not read or save a copy's state: ${error.message}` });
+        super({ message: `Could not read or save a move's state: ${error.message}` });
     }
 }
 
-export class TooManyStorageCopiesRequestedError extends BaseError<{ max: number }> {
-    override readonly code = "TenantManager/StorageCopy/TooManyRequested" as const;
+/* A part of a move ended with an error that isn't one of its own: that one is in `data`. */
+export class TenantMovePartFailedError extends BaseError<{ error: Error }> {
+    override readonly code = "TenantManager/TenantMove/PartFailed" as const;
+
+    private constructor(error: Error) {
+        super({ message: error.message, data: { error } }, { stack: error.stack });
+    }
+
+    /* From whatever a part threw. What an ongoing move throws stays as it is. */
+    static from(
+        error: Error
+    ): TenantMovePartFailedError | TenantMovePersistenceError | TenantMoveSupersededError {
+        const isOwn =
+            error instanceof TenantMovePersistenceError ||
+            error instanceof TenantMoveSupersededError;
+        return isOwn ? error : new TenantMovePartFailedError(error);
+    }
+
+    /*
+     * From what a copy or a round answered with. When something else went wrong in it, that is what
+     * counts. Every other error already says what keeps the move from going on.
+     */
+    static fromResult<TError extends Error>(
+        error: TError | TenantCopyFailedError
+    ): TError | ReturnType<typeof TenantMovePartFailedError.from> {
+        return error instanceof TenantCopyFailedError
+            ? TenantMovePartFailedError.from(error.data.error)
+            : error;
+    }
+}
+
+export class TooManyTenantMovesRequestedError extends BaseError<{ max: number }> {
+    override readonly code = "TenantManager/TenantMove/TooManyRequested" as const;
 
     constructor(max: number) {
         super({
-            message: `The copies of at most ${max} tenants can be listed at once!`,
+            message: `The moves of at most ${max} tenants can be listed at once!`,
             data: { max }
         });
     }
 }
 
+/* It no longer runs on the storage that it was copied from, or was never switched. */
 export class TenantNotSwitchedError extends BaseError<{ tenantId: string }> {
     override readonly code = "TenantManager/Tenant/NotSwitched" as const;
 
-    constructor(tenantId: string, error: Error) {
-        super({
-            message: `Tenant "${tenantId}" was not switched completely. Switch it again to finish: ${error.message}`,
-            data: { tenantId }
-        });
+    private constructor(tenantId: string, message: string) {
+        super({ message, data: { tenantId } });
+    }
+
+    static failed(tenantId: string, error: Error): TenantNotSwitchedError {
+        return new TenantNotSwitchedError(
+            tenantId,
+            `Tenant "${tenantId}" could not be switched to its new storage: ${error.message}`
+        );
+    }
+
+    static movedMeanwhile(tenantId: string): TenantNotSwitchedError {
+        return new TenantNotSwitchedError(
+            tenantId,
+            `Tenant "${tenantId}" no longer runs on the storage it was copied from!`
+        );
+    }
+
+    /* Everything works, but the Tenant Manager would still show the old storage. */
+    static entryNotUpdated(tenantId: string, error: Error): TenantNotSwitchedError {
+        return new TenantNotSwitchedError(
+            tenantId,
+            `Tenant "${tenantId}" runs on its new storage, but its entry in the Tenant Manager could not be updated: ${error.message}`
+        );
     }
 }

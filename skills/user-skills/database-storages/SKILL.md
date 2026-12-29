@@ -328,14 +328,16 @@ The deploy (before Pulumi runs), `webiny watch`, `serve` and the standalone buil
 
 Root can move an installed tenant from any storage except SQLite to a declared Postgres storage that isn't retired. The root tenant can't be moved, and moving a tenant doesn't move the tenants it created.
 
-1. In root's Tenant Manager, open the tenant's options menu and pick **Change storage**. A background task copies the tenant's data and checks the copy. The tenant keeps running on its current storage.
-2. Don't create or change anything in the tenant until it's switched: changes made after the copy starts can be missing from it. **Copy again** replaces the copy.
-3. When the Storage column says the copy waits for the switch, press **Switch**. From the next request the tenant runs on the new storage. Background tasks that weren't finished when it was copied go on there from where the copy has them, and can repeat some of their work.
+1. In root's Tenant Manager, open the tenant's options menu, pick **Change storage** and start the move. A background task copies the tenant's data and checks the content of every record. The tenant can be used all the time, on its current storage.
+2. The tenant switches to the new storage by itself as soon as the copy is checked. From the next request it runs there.
+3. The Storage column then says **Catching up**: what was changed on the old storage during the copy is carried over. Until the first round has finished, an edit made during the copy shows its old content, a new entry is missing, and a deleted one is back. Catching up takes at least 16 minutes, because work that started before the switch can still write to the old storage.
 
-- A failed copy leaves the tenant where it is, and the Storage column says why it failed. **Copy again** starts a new one.
-- The old data stays on the old storage. Nothing deletes it, and there is no switch back. The tenant can be moved back, with a new copy, only if its old storage is a declared Postgres storage that isn't retired. Otherwise the move is one-way: a tenant that left DynamoDB, or a retired storage, can't return to it.
+- A record that was changed on both storages keeps the new storage's version. The old storage still has the other one.
+- The tenant's background tasks move along. One that wasn't finished waits after the switch until what it did on the old storage has arrived. So do scheduled actions, such as scheduled publishing.
+- A failure before the switch leaves the tenant where it is, and **Try again** starts over. After a failure while catching up, the tenant stays on the new storage without some of the latest changes, and its waiting tasks don't run: press **Try again** to go on. The Storage column says why it failed. Until the move is finished, the tenant can't be moved again.
+- The old data stays on the old storage. Nothing deletes it, and there is no switch back. The tenant can be moved back only if its old storage is a declared Postgres storage that isn't retired. Otherwise the move is one-way: a tenant that left DynamoDB, or a retired storage, can't return to it.
 - Uploaded files aren't copied: they don't depend on the storage.
-- Through GraphQL, as root with the Tenant Manager permission: `tenantManager { copyTenantToStorage(tenantId, storage) }`, `listStorageCopies(tenantIds)` for the state, and `switchTenantStorage(tenantId, copyId)`.
+- Through GraphQL, as root with the Tenant Manager permission: `tenantManager { moveTenantToStorage(tenantId, storage) }`, `getTenantMove(tenantId)` for its steps, progress, rounds, conflicts and error, `cancelTenantMove(tenantId, moveId)` until the switch, and `retryTenantMove(tenantId, moveId)` after a failure.
 
 ## Removing a storage
 

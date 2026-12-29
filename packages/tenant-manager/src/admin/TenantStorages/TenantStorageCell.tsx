@@ -1,7 +1,7 @@
 import React from "react";
 import { useFeature } from "@webiny/app-admin";
 import { ContentEntryListConfig } from "@webiny/app-headless-cms";
-import { StorageCopyState } from "~/admin/StorageCopies/StorageCopyState.js";
+import { TenantMoveState } from "~/admin/TenantMoves/TenantMoveState.js";
 import type { TenantEntry } from "~/admin/types.js";
 import { TenantStoragesFeature } from "./feature.js";
 import { StorageLabel } from "./StorageLabel.js";
@@ -9,8 +9,8 @@ import { StorageLabel } from "./StorageLabel.js";
 const { useTableRow, isFolderRow } = ContentEntryListConfig.Browser.Table.Column;
 
 /*
- * The storage a tenant runs on, from its entry (before install, the one it will go on), and the state of
- * its copy to another one.
+ * The storage a tenant runs on, from its entry (before install, the one it will go on), and how far its
+ * move to another one is.
  */
 export const TenantStorageCell = () => {
     const { row } = useTableRow<TenantEntry>();
@@ -23,7 +23,7 @@ export const TenantStorageCell = () => {
     return (
         <div>
             <StorageLabel presenter={listPresenter} tenant={row.data} />
-            <StorageCopyState entry={row.data} />
+            <TenantMoveState entry={row.data} />
         </div>
     );
 };

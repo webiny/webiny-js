@@ -68,6 +68,22 @@ export class CopySource {
         });
     }
 
+    public count(
+        kind: TenantDataKind,
+        { after, now }: TenantDataReader.CountParams
+    ): Promise<TenantDataReader.CountResult> {
+        return this.withReader(kind, async reader => {
+            if (reader.count) {
+                return reader.count({ after, now });
+            }
+            const { limit, maxBytes } = TenantDataPageSize.ofWholeKind();
+            const page = reader.readForCheck
+                ? await reader.readForCheck({ after, now })
+                : await reader.read({ after, now, limit, maxBytes });
+            return { count: page.records.length, next: page.next };
+        });
+    }
+
     public findUnrecognised(after: string | null): Promise<UnrecognisedRecordsFinder.Page> {
         return this.scope.run(async scope => {
             const [finder] = scope.resolveAll(UnrecognisedRecordsFinder);

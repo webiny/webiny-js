@@ -95,7 +95,7 @@ class TenantCatchUpRoundsImpl implements Abstraction.Interface {
         params: Abstraction.RunParams,
         started: CatchUpProgress
     ): Abstraction.Return {
-        const { tenant, copyId, batchSize, beforeChange, shouldPause } = params;
+        const { tenant, copyId, batchSize, beforeChange, afterBatch } = params;
         const { source, target } = started;
         let progress = started;
         const ran = await this.catchUp.runRound({
@@ -112,19 +112,20 @@ class TenantCatchUpRoundsImpl implements Abstraction.Interface {
                 if (saved.isFail()) {
                     throw saved.error;
                 }
-                return shouldPause?.() ? "stop" : "continue";
+                return (await afterBatch?.()) ?? "continue";
             }
         });
         if (ran.isFail()) {
             return this.recover(progress, ran.error);
         }
-        const { report } = ran.value;
-        if (!report) {
+        const { report: ranReport } = ran.value;
+        if (!ranReport) {
             return Result.ok({ status: "paused" });
         }
 
         const now = new Date();
-        const finished = progress.finishRound(now, report.changes);
+        const finished = progress.finishRound(now, ranReport.changes);
+        const report = { ...ranReport, ...finished.lastRound! };
         const saved = await this.repository.save(finished);
         if (saved.isFail()) {
             return Result.fail(saved.error);
@@ -151,7 +152,7 @@ class TenantCatchUpRoundsImpl implements Abstraction.Interface {
     private async finish(
         { tenant, copyId }: Abstraction.RunParams,
         progress: CatchUpProgress,
-        report: TenantCatchUp.Report | null
+        report: Abstraction.RoundReport | null
     ): Abstraction.Return {
         const finished = await this.catchUp.finish({ tenant, target: progress.target, copyId });
         if (finished.isFail()) {

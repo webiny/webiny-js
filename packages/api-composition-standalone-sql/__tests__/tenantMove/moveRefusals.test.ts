@@ -6,12 +6,14 @@ import { it } from "vitest";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { Extension as TenantManagerExtension } from "@webiny/tenant-manager/api/Extension.js";
 import { MoveDriver } from "../../../api-composition-aws-ddb/__tests__/tenantMove/contract/MoveDriver.js";
+import { CREATE_API_KEY } from "../../../api-core/__tests__/graphql/apiKeys.js";
 import { createMultiStorageServer } from "../createMultiStorageServer.js";
 import type { MultiStorageServer } from "../createMultiStorageServer.js";
 import { installAndLogIn } from "../installAndLogIn.js";
 import { LOGIN } from "../installAndLogIn.js";
 
 const PG = "pg-1";
+const OTHER_PG = "pg-2";
 const RETIRED = "retired-pg";
 const DOWN = "down-pg";
 const NOT_AUTHORIZED = "Security/Identity/NotAuthorized";
@@ -38,7 +40,7 @@ describe("what root can't move, and who can't", () => {
     beforeEach(async () => {
         server = await createMultiStorageServer({
             defaultStorage: "sqlite",
-            extraStorages: [PG, RETIRED, DOWN],
+            extraStorages: [PG, OTHER_PG, RETIRED, DOWN],
             retired: [RETIRED],
             extensions: [tenantManager]
         });
@@ -52,7 +54,7 @@ describe("what root can't move, and who can't", () => {
         await server.close();
     });
 
-    it("doesn't copy to a storage that can't take the tenant, and says why", async () => {
+    it("doesn't move to a storage that can't take the tenant, and says why", async () => {
         const refusals = {
             nope: 'Storage "nope" is not configured!',
             default: "the main storage isn't one",
@@ -61,26 +63,26 @@ describe("what root can't move, and who can't", () => {
             [DOWN]: "not reachable"
         };
         for (const [storage, message] of Object.entries(refusals)) {
-            const { data, error } = await driver.copy("client", storage);
+            const { data, error } = await driver.move("client", storage);
             expect(data).toBeNull();
             expect(error.code).toBe(NOT_TARGET);
             expect(error.message).toContain(message);
         }
-        expect(await driver.getCopy("client")).toBeUndefined();
+        expect(await driver.findMove("client")).toBeUndefined();
     });
 
-    it("doesn't copy a tenant that is on SQLite, and says why", async () => {
+    it("doesn't move a tenant that is on SQLite, and says why", async () => {
         await driver.createTenant("local", "default");
 
-        const { data, error } = await driver.copy("local", PG);
+        const { data, error } = await driver.move("local", PG);
 
         expect(data).toBeNull();
         expect(error.code).toBe("TenantManager/Tenant/NotMovable");
         expect(error.message).toContain("tenants can't be moved from SQLite");
-        expect(await driver.getCopy("local")).toBeUndefined();
+        expect(await driver.findMove("local")).toBeUndefined();
     });
 
-    it("doesn't copy root, or a tenant that isn't installed or doesn't exist", async () => {
+    it("doesn't move root, or a tenant that isn't installed or doesn't exist", async () => {
         const create = `mutation {
             tenantManager { createTenant(input: { id: "draft", name: "Draft" }) { data } }
         }`;
@@ -88,7 +90,7 @@ describe("what root can't move, and who can't", () => {
 
         const codes: string[] = [];
         for (const tenant of ["root", "draft", "nobody"]) {
-            codes.push((await driver.copy(tenant, PG)).error.code);
+            codes.push((await driver.move(tenant, PG)).error.code);
         }
 
         expect(codes).toEqual([
@@ -98,7 +100,7 @@ describe("what root can't move, and who can't", () => {
         ]);
     });
 
-    it("lets nobody but root's admins copy, switch or see copies", async () => {
+    it("lets nobody but root's admins start, cancel, try again or see a move", async () => {
         const createUser = `mutation Create($data: AdminUsersCreateInput!) {
             adminUsers { createUser(data: $data) { data { id } error { message } } }
         }`;
@@ -120,10 +122,32 @@ describe("what root can't move, and who can't", () => {
         const asClient = [driverAs(clientToken), driverAs(clientToken, "client")];
         // Root's admin has full access in the client too, but only root moves tenants.
         for (const caller of [...asClient, driverAs(token, "client"), driverAs("")]) {
-            expect((await caller.copy("client", PG)).error.code).toBe(NOT_AUTHORIZED);
-            expect((await caller.switch("client", "any")).error.code).toBe(NOT_AUTHORIZED);
-            expect((await caller.listCopies(["client"])).error.code).toBe(NOT_AUTHORIZED);
+            expect((await caller.move("client", PG)).error.code).toBe(NOT_AUTHORIZED);
+            expect((await caller.cancel("client", "any")).error.code).toBe(NOT_AUTHORIZED);
+            expect((await caller.retry("client", "any")).error.code).toBe(NOT_AUTHORIZED);
+            expect((await caller.getMove("client")).error.code).toBe(NOT_AUTHORIZED);
+            expect((await caller.listMoves(["client"])).error.code).toBe(NOT_AUTHORIZED);
         }
-        expect((await driver.listCopies(["client"])).error).toBeNull();
+        expect((await driver.listMoves(["client"])).error).toBeNull();
+    });
+
+    it("lets an API key with the permission move a tenant, to the end", async () => {
+        const data = {
+            name: "Mover",
+            slug: "mover",
+            description: "Moves tenants",
+            permissions: [{ name: "tm.tenant" }]
+        };
+        const created = await server.graphql(CREATE_API_KEY, { data }, { token });
+        const { token: apiKey } = created.body.data.security.createApiKey.data;
+
+        const { error } = await driverAs(apiKey).move("client", OTHER_PG);
+
+        expect(error).toBeNull();
+        // The switch changes the tenant's entry in a task, which has none of the key's permissions.
+        await expect
+            .poll(async () => (await driver.findMove("client")).roundCount, { timeout: 15_000 })
+            .toBe(1);
+        expect(await driver.findMove("client")).toMatchObject({ status: "running", error: null });
     });
 });

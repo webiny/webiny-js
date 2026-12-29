@@ -87,6 +87,11 @@ class DdbKeyValuesReaderImpl implements TenantDataReader.Interface<StoredKeyValu
         return found.filter(record => record !== null);
     }
 
+    /* It would take a scan of the whole table, just as the copy does. */
+    public async count(): Promise<TenantDataReader.CountResult> {
+        return { count: null, next: null };
+    }
+
     private scanSegments(place: TableScanPlace): Promise<SegmentPage[]> {
         const scope = this.scopeTenant.getId();
         const prefix = this.table.createKeyPrefix(scope);
