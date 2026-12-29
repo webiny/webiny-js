@@ -351,4 +351,4 @@ The designer answered all points of three rounds (D115, D119, D122) and updated 
 - Texts: undo and retry "can overwrite" later changes (5b, 5g); failed items are not called "not changed" (4b); a failed attempt to schedule is told in the past tense, "the run time was too close" (4l).
 - The list of changed items (5b, 5g) does not say what the undo will do with each item, because the result can differ, and names no user or time for unpublished or deleted content. Unpublished content is called "No longer live", because its live revision can also have been deleted.
 
-Not possible with the existing components or API: an error state in `SteppedProgress` and a filter for waiting items.
+Not possible with the existing API: a filter for waiting items.
