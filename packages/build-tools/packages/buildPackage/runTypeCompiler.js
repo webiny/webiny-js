@@ -1,7 +1,8 @@
 import { join, resolve } from "path";
 import fs from "node:fs";
 import merge from "lodash/merge.js";
-import { getTscBinaryPath } from "./typescript/getTscBinaryPath.js";
+import { getBuildInfoFileName } from "./typescript/getBuildInfoFileName.js";
+import { getCompilerPath } from "./typescript/getCompilerPath.js";
 import { readTsConfig } from "./typescript/readTsConfig.js";
 import { runTsc } from "./typescript/runTsc.js";
 import { writeTempTsConfig } from "./typescript/writeTempTsConfig.js";
@@ -15,7 +16,7 @@ export const runTypeCompiler = async ({
     checkOnly = false
 }) => {
     const normalizedCwd = cwd || process.cwd();
-    const tscPath = getTscBinaryPath();
+    const compilerPath = await getCompilerPath();
 
     const originalConfigPath = join(normalizedCwd, "tsconfig.build.json");
     let tsConfigPath = originalConfigPath;
@@ -52,14 +53,15 @@ export const runTypeCompiler = async ({
     }
 
     try {
-        const args = ["-p", tsConfigPath];
-        args.push("--tsBuildInfoFile", join(normalizedCwd, "tsconfig.build.tsbuildinfo"));
+        const buildInfoFileName = getBuildInfoFileName();
+        const buildInfoPath = join(normalizedCwd, buildInfoFileName);
+        const args = ["-p", tsConfigPath, "--tsBuildInfoFile", buildInfoPath];
 
         if (checkOnly) {
             args.push("--noEmit");
         }
 
-        await runTsc(tscPath, args, normalizedCwd);
+        await runTsc(compilerPath, args, normalizedCwd);
     } finally {
         if (tempConfigPath) {
             fs.rmSync(tempConfigPath, { force: true });

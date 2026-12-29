@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import fs from "fs-extra";
 import { load as loadYaml } from "js-yaml";
+import { getCompilerName } from "../../../packages/build-tools/packages/buildPackage/typescript/getCompilerName.js";
 import { WorkspaceGraph } from "../../utils/WorkspaceGraph.js";
 import { PROJECT_ROOT } from "../../utils/getPackages.js";
 import { getPackageSourceHash } from "./getPackageSourceHash";
@@ -100,13 +101,16 @@ function collectWithDependencies(
  * Computes the *effective* build key of each requested package:
  *
  *     key(pkg) = hash(own source hash + resolved third-party deps + sorted keys
- *                     of its workspace deps)
+ *                     of its workspace deps + type compiler)
  *
  * Unlike the bare own-source hash, this changes whenever ANY (transitive)
  * workspace dependency OR any resolved third-party dependency changes — so a
  * dependent is a cache miss and gets rebuilt even when its own source is
  * untouched. Relies on the workspace dependency graph (package.json), which
  * `adio` keeps in sync with actual imports.
+ *
+ * The compiler is part of the key so that `tsc` never reuses declarations written
+ * by `tsrs`, or the other way around.
  *
  * Keys are computed once over the toposort (deps before dependents), so each is
  * derived exactly once. Own-source hashes are computed in parallel.
@@ -132,6 +136,7 @@ export async function getEffectiveHashes(
     const names = allNames.filter(name => neededNames.has(name));
 
     const lockMap = buildLockResolutionMap();
+    const compilerName = getCompilerName();
 
     // Own-source hash per package (parallel).
     const ownHashes = new Map<string, string>();
@@ -160,6 +165,8 @@ export async function getEffectiveHashes(
         hash.update(ownHashes.get(name) ?? "");
         hash.update("\0lock\0");
         hash.update(thirdParty.get(name) ?? "");
+        hash.update("\0compiler\0");
+        hash.update(compilerName);
         for (const depKey of depKeys) {
             hash.update("\0");
             hash.update(depKey);
