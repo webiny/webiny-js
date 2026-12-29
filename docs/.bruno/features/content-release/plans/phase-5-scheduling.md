@@ -213,7 +213,7 @@ The handler parses the target id (another form: log and end), calls `StartReleas
 - 5 more attempts of 90 seconds outlast every lock and the operation key (300 seconds each) that a crashed attempt can leave behind.
 - Repeating is not left to the platform: standalone waits a day after a failed job (`RunScheduledActionOnceDecorator.ts`, `RETRY_AFTER_FAILURE_MS`).
 - 10 attempts of 90 seconds outlast every lock (`TASK_LOCK_TTL_MS` is 300 seconds).
-- A run that was missed because the standalone server was down starts when the server is back: its recovery runs overdue jobs (`TimerSchedulerService.recover`). The spec sets no limit for this.
+- A run that was missed because the standalone server was down starts when the server is back: its recovery runs overdue jobs (`TimerSchedulerService.recover`). There is no limit for this (D127).
 
 - [ ] **Step 1: Write the failing tests** (each call that stands for another process gets its own context on the same storage)
   - "starts the run at the run time, as the user who scheduled it": status `"running"`, one `contentReleasesRun` triggered; the run has `trigger` `"schedule"` and `startedBy` the scheduling user
@@ -251,7 +251,7 @@ The handler parses the target id (another form: log and end), calls `StartReleas
 
 **Interfaces:** Produces: `ReleaseEarlyCheckFailedEvent` (phase 7 sends the notification).
 
-The handler takes the release lock, reads the release and calls `StartFullCheck(release, { type: "earlyCheck" })`. It ends without doing anything when the release is missing, not Scheduled or busy with an operation, or when there is no license: the run job handles a missing license. It also ends when `ReleaseJobTarget.forEarlyCheck(release)` has another `dueAt` than the job. A held lock, and any failure to start: `repeat`, and throw when that fails, as in task 4. After `RUN_JOB_MAX_ATTEMPTS` attempts it logs an error and ends; the release stays Scheduled, because the final check still protects the run.
+The handler takes the release lock, reads the release and calls `StartFullCheck(release, { type: "earlyCheck" })`. It ends without doing anything when the release is missing, not Scheduled or busy with an operation, or when there is no license: the run job handles a missing license. It also ends when `ReleaseJobTarget.forEarlyCheck(release)` has another `dueAt` than the job, and when the run time has passed: the final check is due then. A held lock, and any failure to start: `repeat`, and throw when that fails, as in task 4. After `RUN_JOB_MAX_ATTEMPTS` attempts it logs an error and ends; the release stays Scheduled, because the final check still protects the run.
 
 `HandleCheckFollowUp` for `earlyCheck` changes nothing on the release. It sets `earlyCheckFailed` when the check failed and the release is still Scheduled.
 
@@ -269,7 +269,7 @@ If the early check cannot be completed (task error, maximum iterations), this is
   - "an outside change during the check starts it again": one event, from the second check; "a check started by a user is not replaced": no further task
   - "does nothing for a Draft, a Running release and without the license"
   - "a locked release is checked 90 seconds later"; "after 10 attempts it only logs": still `"scheduled"`, no report, no event, run job unchanged
-  - "a late job of an old time does nothing and leaves the new early check in place", also when it meets a locked release; "a job that was scheduled 65 seconds ahead instead of its due time still runs"
+  - "a late job of an old time does nothing and leaves the new early check in place", also when it meets a locked release; "a job that was scheduled 65 seconds ahead instead of its due time still runs"; "an early check job that fires after the run time does nothing"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): check scheduled releases early`

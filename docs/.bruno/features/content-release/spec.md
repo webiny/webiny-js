@@ -206,7 +206,7 @@ When a step fails, its code decides what happens, separately for each failure:
 - Only one run, retry or undo can be active per release. The release becomes Running before the final check starts.
 - The previous live state of each item is saved before the item is changed, so an interrupted run continues where it stopped. If it cannot be resumed, its unfinished items count as failed.
 - Without a valid license at the run time, the release does not run and returns to Draft. The recipients are notified. The same happens when the scheduled run cannot be started because of repeated system errors (10 attempts, about 15 minutes).
-- There is no limit on how late a scheduled release starts. After an outage it starts as soon as the system works again, also hours later.
+- There is no limit on how late a scheduled release starts. When the system could not start it at its run time, a later attempt still does, also hours later. After 10 failed attempts the release returns to Draft, as above. Known limit: during a longer outage of the database or the scheduler, the next attempt may not be saved. The release then stays Scheduled. On standalone it is tried again, at the latest after about a day. On AWS it does not start by itself any more, and somebody has to use "Run now" or cancel the schedule.
 - The release is locked while it runs, and the detail page shows progress (4e).
 
 ### If items fail: "Keep what succeeded"
@@ -359,6 +359,6 @@ Known differences:
 - There is no filter for waiting items, because the API has none. The filter "Done" on a Running release is called "Changed", as on a finished one.
 - The editor offers "Edit revision" also for a marked revision that was published before (section 2); the canvas leaves it out.
 - After an undo, items read only "Restored", without what is live again, because the API does not return the earlier state.
-- The line under the title of the release detail is the status line of the list. The tooltips of "Undo release" and "Retry" are left out, because the alert has the deadline.
+- The line under the title of the release detail is the status line of the list. The tooltips of "Undo release" and "Retry" are left out, because the status line or the alert has the deadline.
 - The editor shows no bar for a schedule of its own (1g); the reason is in the menu.
 - The emails leave out the total number of items and the footer "You get this because …" (7b).

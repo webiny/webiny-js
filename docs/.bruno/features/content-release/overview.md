@@ -39,7 +39,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- The full review of 2026-12-29 (four reviewers, all documents) and D126 are applied. Those changes are still to be reviewed.
+- Nothing open. All documents were reviewed in full on 2026-12-29 by four reviewers. The fixes were checked twice more, and all findings are applied.
 
 ### Rules for whoever continues
 
