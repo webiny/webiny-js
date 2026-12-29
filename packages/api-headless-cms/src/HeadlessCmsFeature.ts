@@ -110,7 +110,7 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
         container.register(PublishEntryRevisionResolverImpl);
         container.register(UnpublishEntryRevisionResolverImpl);
 
-        const endpointConfig = new CmsEndpointConfig(config.type);
+        const endpointConfig = CmsEndpointConfig.create(config.type);
         container.registerInstance(HeadlessCmsEndpointConfig, endpointConfig);
 
         // Register CMS DI features statically so they are available before any enhancers run.
