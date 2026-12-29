@@ -9,7 +9,7 @@ import type { TestEntry } from "../../../support/entry.ts";
 import { createRunId } from "../../../support/createRunId.ts";
 import { recordPageErrorsFromNowOn, takePageErrors } from "../../../support/pageErrors.ts";
 import { CMS_ENTRIES_MODEL } from "../support/cmsModel.ts";
-import { entryRow, openEntryList } from "../support/entryList.ts";
+import { entryRow, openEntryListShowing } from "../support/entryList.ts";
 import { readEntryRecord } from "../support/entryRecord.ts";
 
 /*
@@ -63,8 +63,11 @@ describe(
             for (const title of [firstTitle, secondTitle, otherTitle]) {
                 entries.push(await createDraftEntry(session, model, title, { price: 1 }));
             }
-            await openEntryList(app, screen, model);
-            await entryRow(screen, otherTitle).waitFor();
+            await openEntryListShowing(app, screen, model, [
+                entryRow(screen, firstTitle),
+                entryRow(screen, secondTitle),
+                entryRow(screen, otherTitle)
+            ]);
 
             await entryRow(screen, firstTitle).getByRole("checkbox", "Select row").check();
             await entryRow(screen, secondTitle).getByRole("checkbox", "Select row").check();
@@ -98,14 +101,13 @@ describe(
         });
 
         test("the list shows both as published", async ({ app, screen }) => {
-            await openEntryList(app, screen, model!);
+            const firstStatus = entryRow(screen, firstTitle).getByRole("cell", "Published (v1)");
+            const secondStatus = entryRow(screen, secondTitle).getByRole("cell", "Published (v1)");
 
-            await expect(
-                entryRow(screen, firstTitle).getByRole("cell", "Published (v1)")
-            ).toBeVisible();
-            await expect(
-                entryRow(screen, secondTitle).getByRole("cell", "Published (v1)")
-            ).toBeVisible();
+            await openEntryListShowing(app, screen, model!, [firstStatus, secondStatus]);
+
+            await expect(firstStatus).toBeVisible();
+            await expect(secondStatus).toBeVisible();
             await expect(
                 entryRow(screen, otherTitle).getByRole("cell", "Draft (v1)")
             ).toBeVisible();

@@ -1,3 +1,4 @@
+import { expect } from "e2e";
 import type { App, Locator, Screen } from "e2e";
 import type { TestModel } from "../../../support/contentModel.ts";
 
@@ -10,6 +11,41 @@ export const openEntryList = async (app: App, screen: Screen, model: TestModel) 
     await app.open(`/cms/content-entries/${model.modelId}`);
     // "Showing 2 out of 2 entries." or, for one, "... 1 entry.".
     await screen.getByText(/^Showing \d+ out of \d+ entr(y|ies)\.$/).waitFor();
+};
+
+const LIST_TIMEOUT = 90_000;
+const PER_LOAD_TIMEOUT = 10_000;
+
+/**
+ * Opens the model's entry list and loads it again until all of `rows` show. Each load fetches the
+ * list once. With OpenSearch (DDB+OS) an entry is listed only after it has been indexed, and entries
+ * can be indexed in another order than they were written in. So waiting on one page can miss an
+ * entry for good, and seeing the last one written doesn't mean the others are there.
+ */
+export const openEntryListShowing = async (
+    app: App,
+    screen: Screen,
+    model: TestModel,
+    rows: Locator[]
+) => {
+    const isShownAfterLoad = async () => {
+        await app.open(`/cms/content-entries/${model.modelId}`);
+        try {
+            for (const row of rows) {
+                await row.waitFor({ timeout: PER_LOAD_TIMEOUT });
+            }
+            return true;
+        } catch {
+            return false;
+        }
+    };
+    await expect
+        .poll(isShownAfterLoad, {
+            timeout: LIST_TIMEOUT,
+            intervals: [1_000],
+            message: `the entry list of ${model.modelId} did not show every expected row`
+        })
+        .toBe(true);
 };
 
 /** The list row of the entry or folder titled `title`. Titles carry the run id, so one matches. */
