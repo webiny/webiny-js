@@ -14,10 +14,11 @@ import {
  *
  * Flow:
  * 1. Load scheduled action from CMS
- * 2. Find registered handler for namespace + actionType
- * 3. Execute handler
- * 4. Delete schedule entry on success
- * 5. Update entry with error on failure
+ * 2. Do nothing if it was postponed since the schedule that fired was set
+ * 3. Find registered handler for namespace + actionType
+ * 4. Execute handler
+ * 5. Delete schedule entry on success
+ * 6. Update entry with error on failure
  */
 
 export interface IExecuteScheduledActionErrors {
@@ -35,6 +36,11 @@ export interface IExecuteScheduledActionUseCaseParams {
     namespace: string;
     tenant: string;
     id: string;
+    /**
+     * The time the schedule that fired was set for. An action that is due later by now isn't run: it has
+     * another schedule. Without it, the action runs whenever it is due.
+     */
+    firedFor?: Date;
 }
 
 export interface IExecuteScheduledActionUseCase {

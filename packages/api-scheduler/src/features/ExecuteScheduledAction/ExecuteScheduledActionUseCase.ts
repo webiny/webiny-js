@@ -13,6 +13,7 @@ import {
 import { ScheduledActionNotFoundError, ScheduledActionPersistenceError } from "~/domain/errors.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
+import { ScheduledAction } from "~/domain/ScheduledAction.js";
 import { ScheduledActionIdWithVersion } from "~/domain/ScheduledActionIdWithVersion.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import {
@@ -25,10 +26,11 @@ import {
  *
  * Flow:
  * 1. Load scheduled action from CMS
- * 2. Find registered handler for namespace + actionType
- * 3. Execute handler
- * 4. Delete schedule entry on success
- * 5. Update entry with error on failure (for debugging/audit)
+ * 2. Do nothing if it was postponed since the schedule that fired was set
+ * 3. Find registered handler for namespace + actionType
+ * 4. Execute handler
+ * 5. Delete schedule entry on success
+ * 6. Update entry with error on failure (for debugging/audit)
  */
 class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface {
     public constructor(
@@ -51,7 +53,7 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
     private async executeAction<T extends GenericRecord>(
         params: UseCaseAbstraction.Params
     ): Promise<Result<void, UseCaseAbstraction.Error>> {
-        const { id } = params;
+        const { id, firedFor } = params;
         const model = await this.modelProvider.get();
         // Load scheduled action
         const getResult = await this.getScheduledActionUseCase.execute<T>(params);
@@ -66,6 +68,11 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
             return Result.fail(error);
         }
         const scheduledAction = getResult.value;
+
+        // Rescheduling can't take back a schedule that is firing already, or is tried again.
+        if (firedFor && ScheduledAction.fromStored(scheduledAction).isPostponedFrom(firedFor)) {
+            return Result.ok();
+        }
 
         /**
          * When executing the scheduled action, we need a user which has access to perform the action.

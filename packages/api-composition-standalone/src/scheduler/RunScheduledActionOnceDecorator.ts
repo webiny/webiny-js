@@ -11,6 +11,7 @@ import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/i
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { KeyValueConditionFailedError } from "@webiny/api-core/features/keyValueStore/index.js";
+import { ScheduledAction } from "@webiny/api-scheduler/domain/ScheduledAction.js";
 import { GetScheduledActionUseCase } from "@webiny/api-scheduler/features/GetScheduledAction/index.js";
 
 const CLAIM_SCOPE = "scheduler/claims";
@@ -23,12 +24,6 @@ const RUN_CLAIM_MS = 10 * 60_000;
 
 // After a failed run, other processes leave the action alone this long before trying it again.
 const RETRY_AFTER_FAILURE_MS = 24 * 60 * 60_000;
-
-/*
- * Timers fire slightly early or late; an action due within this much is run. One due later than that
- * belongs to a timer another process moved, and this firing is stale.
- */
-const EARLY_TOLERANCE_MS = 1000;
 
 const SUCCESS: IScheduledActionResult = { success: true };
 
@@ -66,15 +61,13 @@ class RunScheduledActionOnceDecoratorImpl implements ScheduledActionInputHandler
         const input = inputCtx.input[SCHEDULED_ACTION_EVENT_IDENTIFIER];
         const tenantId = input.tenant || this.tenantContext.getTenant().id;
 
-        const dueAt = await this.findDueTime(tenantId, input);
-        if (!dueAt) {
-            return SUCCESS;
-        }
-        if (dueAt.getTime() > Date.now() + EARLY_TOLERANCE_MS) {
+        const action = await this.findAction(tenantId, input);
+        // One that was postponed belongs to a timer another process moved, and this firing is stale.
+        if (!action || action.isPostponedFrom(new Date(input.scheduleFor))) {
             return SUCCESS;
         }
 
-        const key = `${tenantId}/${input.id}/${dueAt.toISOString()}`;
+        const key = `${tenantId}/${input.id}/${action.scheduledFor.toISOString()}`;
         const claimed = await this.takeClaim(key);
         if (!claimed) {
             return SUCCESS;
@@ -88,11 +81,11 @@ class RunScheduledActionOnceDecoratorImpl implements ScheduledActionInputHandler
         }
     }
 
-    // The action's due time, or `null` when it no longer exists.
-    private async findDueTime(
+    // `null` when the action no longer exists.
+    private async findAction(
         tenantId: string,
         input: IScheduledActionEventPayload
-    ): Promise<Date | null> {
+    ): Promise<ScheduledAction | null> {
         const tenantResult = await this.getTenantById.execute(tenantId);
         if (tenantResult.isFail()) {
             throw tenantResult.error;
@@ -106,7 +99,7 @@ class RunScheduledActionOnceDecoratorImpl implements ScheduledActionInputHandler
                     namespace: input.namespace
                 });
                 if (result.isOk()) {
-                    return result.value.scheduledFor;
+                    return ScheduledAction.fromStored(result.value);
                 }
                 if (result.error.code === "Scheduler/ScheduledAction/NotFound") {
                     return null;

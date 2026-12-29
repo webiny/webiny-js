@@ -266,6 +266,21 @@ class ScheduleActionUseCaseImpl implements UseCaseAbstraction.Interface {
                 scheduleFor: new Date(scheduleFor)
             });
         } catch (error) {
+            // Rollback - the timer still has the old time, and an action due later than its timer isn't run.
+            console.error(`Failed to update the schedule: ${existingEntryId}. Rolling back...`);
+
+            await this.updateEntryUseCase.execute<IScheduledActionEntryValues<T>>(
+                model,
+                existingEntryId,
+                {
+                    values: {
+                        scheduledBy: { ...existing.scheduledBy },
+                        scheduledFor: existing.scheduledFor.toISOString(),
+                        payload: existing.payload
+                    }
+                }
+            );
+
             return Result.fail(new SchedulerServiceError(error as Error));
         }
 

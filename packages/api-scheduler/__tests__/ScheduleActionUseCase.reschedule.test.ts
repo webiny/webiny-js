@@ -19,7 +19,7 @@ const setup = () => {
         scheduledFor: new Date("2030-01-01T00:00:00.000Z"),
         payload: { foo: "bar" }
     };
-    const updateEntry = { execute: vi.fn(async () => Result.ok({})) };
+    const updateEntry = { execute: vi.fn(async (..._: unknown[]) => Result.ok({})) };
     const schedulerService = { create: vi.fn(), update: vi.fn(async () => undefined) };
 
     const scheduleAction = new ScheduleActionUseCase(
@@ -36,7 +36,8 @@ const setup = () => {
     return {
         scheduleAction,
         updateEntry,
-        schedulerService
+        schedulerService,
+        existing
     };
 };
 
@@ -63,5 +64,29 @@ describe("ScheduleActionUseCase reschedule", () => {
         expect(schedulerService.update).toHaveBeenCalledWith(
             expect.objectContaining({ scheduleFor: scheduledFor })
         );
+    });
+
+    // The old timer is still set, and it doesn't run an action that is due later.
+    it("should put the old time back if the timer can't be updated", async () => {
+        const { scheduleAction, updateEntry, schedulerService, existing } = setup();
+        schedulerService.update.mockRejectedValueOnce(new Error("Too many requests."));
+
+        const result = await scheduleAction.execute({
+            tenant: "root",
+            namespace: existing.namespace,
+            targetId: existing.targetId,
+            actionType: SCHEDULED_ACTION_PUBLISH,
+            scheduleFor: new Date("2031-01-01T00:00:00.000Z")
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(updateEntry.execute).toHaveBeenCalledTimes(2);
+        expect(updateEntry.execute).toHaveBeenLastCalledWith({}, "existing-schedule#0001", {
+            values: {
+                scheduledBy: existing.scheduledBy,
+                scheduledFor: existing.scheduledFor.toISOString(),
+                payload: existing.payload
+            }
+        });
     });
 });
