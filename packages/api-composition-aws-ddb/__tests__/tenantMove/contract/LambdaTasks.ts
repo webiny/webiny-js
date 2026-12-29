@@ -6,6 +6,8 @@ type Handler = (event: any, context?: any) => Promise<any>;
 interface TaskEvent {
     webinyTaskId: string;
     webinyTaskDefinitionId: string;
+    /* Root by default. */
+    tenant?: string;
 }
 
 /* More runs than any copy in these tests needs. */
@@ -53,8 +55,8 @@ export class LambdaTasks {
     /* One Lambda run. Answers with what Step Functions decides by. */
     public async runOnce(handler: Handler, event: TaskEvent): Promise<string> {
         const payload = {
-            ...event,
             tenant: "root",
+            ...event,
             delay: 0,
             endpoint: "manage",
             executionName: "execution",

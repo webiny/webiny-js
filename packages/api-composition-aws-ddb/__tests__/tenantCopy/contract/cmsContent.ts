@@ -122,6 +122,8 @@ export const writeCmsContent = async (scope: TenantScope.Interface) => {
 
     const task = await getModel(scope, "wbyTask");
     await createEntry(scope, task, "task", { values: { name: "Task", definitionId: "task" } });
+    // The real model comes only with a license.
+    await createEntry(scope, { ...article, modelId: "wbyRecordLock" }, "lock");
 
     const gone = await createModel(scope, "Gone", group.slug, [title, body]);
     await createEntry(scope, gone, "orphan");

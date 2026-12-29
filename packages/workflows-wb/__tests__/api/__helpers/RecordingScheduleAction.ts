@@ -20,6 +20,7 @@ class RecordingScheduleAction implements ScheduleActionUseCase.Interface {
             targetId: params.targetId,
             scheduledBy: { id: "id-12345678", type: "admin", displayName: "John Doe" },
             scheduledFor: params.scheduleFor,
+            savedOn: new Date(),
             payload: {} as T,
             error: undefined
         };

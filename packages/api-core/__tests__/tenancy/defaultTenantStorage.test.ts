@@ -49,6 +49,12 @@ describe("The default storage", () => {
         expect(storages.isDefault("eu")).toBe(false);
     });
 
+    it("is the only one a tenant can be on, unless there are others", () => {
+        expect(new TenantStoragesImpl([]).canMoveTenants()).toBe(false);
+        expect(new TenantStoragesImpl([mainStorage()]).canMoveTenants()).toBe(false);
+        expect(new TenantStoragesImpl([mainStorage(), extra("eu")]).canMoveTenants()).toBe(true);
+    });
+
     it("can't be two storages", () => {
         expect(() => new TenantStoragesImpl([mainStorage(), flagged("main")])).toThrow(
             MultipleDefaultTenantStoragesError

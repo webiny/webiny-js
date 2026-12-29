@@ -1,4 +1,3 @@
-import { StoredKeyValue } from "@webiny/api-core/domain/keyValueStore/StoredKeyValue.js";
 import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import type { IStoreValue } from "~/features/DeleteModelTask/types.js";
 
@@ -7,7 +6,7 @@ import type { IStoreValue } from "~/features/DeleteModelTask/types.js";
  * api-core key-value store is get/set/delete only (no prefix scan), so we keep ONE map entry and
  * enumerate in memory rather than one entry per model.
  */
-const STORE_KEY = StoredKeyValue.MODELS_BEING_DELETED;
+const STORE_KEY = "cmsModelsBeingDeleted";
 
 type StoreMap = Record<string, IStoreValue>;
 
@@ -28,8 +27,8 @@ export interface IDeleteModelStore {
 }
 
 /**
- * Delete-model tracking store, in the current tenant's own key-value store. When a tenant is copied to
- * another storage, `StoredKeyValue` in api-core leaves the entry behind, like the tenant's tasks.
+ * Delete-model tracking store, in the current tenant's own key-value store. It moves to another storage
+ * with the tenant, like the tasks that delete the models.
  */
 export const createDeleteModelStore = (store: KeyValueStore.Interface): IDeleteModelStore => {
     const readMap = async (): Promise<StoreMap> => {

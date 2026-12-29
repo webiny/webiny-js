@@ -330,7 +330,7 @@ Root can move an installed tenant from any storage except SQLite to a declared P
 
 1. In root's Tenant Manager, open the tenant's options menu and pick **Change storage**. A background task copies the tenant's data and checks the copy. The tenant keeps running on its current storage.
 2. Don't create or change anything in the tenant until it's switched: changes made after the copy starts can be missing from it. **Copy again** replaces the copy.
-3. When the Storage column says the copy waits for the switch, press **Switch**. From the next request the tenant runs on the new storage. Its running background tasks stop.
+3. When the Storage column says the copy waits for the switch, press **Switch**. From the next request the tenant runs on the new storage. Background tasks that weren't finished when it was copied go on there from where the copy has them, and can repeat some of their work.
 
 - A failed copy leaves the tenant where it is, and the Storage column says why it failed. **Copy again** starts a new one.
 - The old data stays on the old storage. Nothing deletes it, and there is no switch back. The tenant can be moved back, with a new copy, only if its old storage is a declared Postgres storage that isn't retired. Otherwise the move is one-way: a tenant that left DynamoDB, or a retired storage, can't return to it.

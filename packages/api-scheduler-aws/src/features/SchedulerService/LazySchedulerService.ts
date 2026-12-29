@@ -52,6 +52,10 @@ class LazySchedulerServiceImpl implements SchedulerService.Interface {
     async exists(params: SchedulerService.ExistsParams): Promise<boolean> {
         return (await this.service()).exists(params);
     }
+
+    async retryLater(params: SchedulerService.RetryLaterParams): Promise<void> {
+        return (await this.service()).retryLater(params);
+    }
 }
 
 export const createLazySchedulerService = (

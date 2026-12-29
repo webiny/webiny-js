@@ -26,8 +26,10 @@ describe("StoredEntry", () => {
         });
     });
 
-    it.each(["wbyTask", "wbyTaskLog", "wbyRecordLock"])("leaves %s entries behind", modelId => {
-        expect(toRecord(modelId, null).skipped).toBe(true);
+    it("leaves record locks behind, and takes background tasks and their logs along", () => {
+        expect(toRecord("wbyRecordLock", null).skipped).toBe(true);
+        expect(toRecord("wbyTask", null).skipped).toBe(false);
+        expect(toRecord("wbyTaskLog", null).skipped).toBe(false);
     });
 
     it("leaves an entry behind once all its revisions have expired", () => {

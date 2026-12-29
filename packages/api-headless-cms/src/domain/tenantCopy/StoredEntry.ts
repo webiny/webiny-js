@@ -35,8 +35,8 @@ export interface StoredEntryData {
 
 /* An entry with all its revisions, as every storage hands it over to a copy. */
 export class StoredEntry {
-    /* Background tasks, their logs and record locks: they belong to work in progress, which doesn't move. */
-    private static readonly MODELS_LEFT_BEHIND = ["wbyTask", "wbyTaskLog", "wbyRecordLock"];
+    /* Record locks: each belongs to somebody who has an editor open right now. */
+    private static readonly MODELS_LEFT_BEHIND = ["wbyRecordLock"];
 
     private constructor(private readonly data: StoredEntryData) {}
 

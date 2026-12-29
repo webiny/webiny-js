@@ -8,9 +8,9 @@ import type { TaskClaim } from "~/domain/TaskClaim.js";
 import { ClaimRenewal } from "~/claim/ClaimRenewal.js";
 import { CLAIM_RENEW_EVERY_MS } from "~/claim/constants.js";
 
-const target = { tenant: "root", taskId: "task-1" };
+const run = { tenant: "root", taskId: "task-1", storage: "default" };
 
-// A claim whose `keep` answers from a script, one answer per renewal.
+// A claim whose `keepRun` answers from a script, one answer per renewal.
 const createRenewal = (answers: Array<boolean | Error>) => {
     const keep = vi.fn(async () => {
         const answer = answers.shift() ?? true;
@@ -19,10 +19,10 @@ const createRenewal = (answers: Array<boolean | Error>) => {
         }
         return answer;
     });
-    const claim = { keep } as unknown as TaskClaim.Interface;
+    const claim = { keepRun: keep } as unknown as TaskClaim.Interface;
     const onLost = vi.fn();
     const onError = vi.fn();
-    const renewal = new ClaimRenewal({ claim, target, onLost, onError });
+    const renewal = new ClaimRenewal({ claim, run, onLost, onError });
     return { renewal, keep, onLost, onError };
 };
 

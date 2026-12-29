@@ -86,7 +86,7 @@ export const describeDataCopyContract = (name: string, start: () => Promise<Copy
 
             expect(stats.unmatched).toEqual({});
             expect(stats.blackholed).toEqual({
-                "core/keyValues:skipped": 2,
+                "core/keyValues:skipped": 1,
                 "auditLogs/logs:skipped": 1
             });
             expect(report.counts).toMatchObject({
@@ -94,7 +94,7 @@ export const describeDataCopyContract = (name: string, start: () => Promise<Copy
                 // The installation creates one.
                 "core/apiKeys": { "core/apiKeys": 3 },
                 "core/users": { "core/users": 2 },
-                "core/keyValues": { "core/keyValues": 6 },
+                "core/keyValues": { "core/keyValues": 7 },
                 "auditLogs/logs": { "auditLogs/logs": 2 }
             });
             expect(report.unrecognised).toEqual({ count: 0, examples: [] });
@@ -235,7 +235,7 @@ export const describeDataCopyContract = (name: string, start: () => Promise<Copy
             await new Promise(resolve => setTimeout(resolve, expiresAt + 1100 - Date.now()));
 
             const { report } = await driver.copy({ from: checkpoint });
-            expect(report?.counts["core/keyValues"]).toEqual({ "core/keyValues": 7 });
+            expect(report?.counts["core/keyValues"]).toEqual({ "core/keyValues": 8 });
             expect(report?.counts["auditLogs/logs"]).toEqual({ "auditLogs/logs": 3 });
         });
 

@@ -37,6 +37,11 @@ export const describeCatchUpContract = (name: string, start: () => Promise<CopyB
             const settings = { storage: backend.target };
             return driver.run("setTenant", { tenant: MOVED, settings });
         };
+        /* What a server started by itself, such as the task that follows a change of a model. */
+        const listStartedTasks = async (): Promise<string[]> => {
+            const ids: string[] = await onSource("listEntriesOf", { model: "wbyTask" });
+            return ids.filter(id => id !== "task#0001");
+        };
         const copyAndSwitch = async () => {
             await driver.copy();
             await switchToTarget();
@@ -140,6 +145,8 @@ export const describeCatchUpContract = (name: string, start: () => Promise<CopyB
                 return checkpoint.stage === "verify";
             });
             const newFolders: string[] = await onSource("changeEverything", { folders });
+            // They run, and are deleted then.
+            await expect.poll(listStartedTasks, { timeout: 15_000 }).toEqual([]);
             const { report: copied } = await driver.copy({ from: checkpoint });
             // The copy itself is still what it was, except for who has access.
             expect(copied?.counts["cms/entries"]).toMatchObject({ obsolete: 1, article: 6 });
@@ -202,6 +209,8 @@ export const describeCatchUpContract = (name: string, start: () => Promise<CopyB
         it("can repeat any batch that was written but not saved", async () => {
             await copyAndSwitch();
             const newFolders: string[] = await onSource("changeEverything", { folders });
+            // The tenant is no longer on the storage that has them, so they stay there.
+            const tasks = await listStartedTasks();
 
             const once = await driver.catchUpInManyCalls({ batchSize: 1 }, async from => {
                 // Its result is lost: the next call starts from the same place.
@@ -211,7 +220,8 @@ export const describeCatchUpContract = (name: string, start: () => Promise<CopyB
             await expectSame(newFolders);
             const { changes, conflicts } = once.report;
             expect(conflicts.count).toBe(0);
-            expect(changes["cms/entries"]).toMatchObject({ added: 9, deleted: 6 });
+            const added = 9 + tasks.length;
+            expect(changes["cms/entries"]).toMatchObject({ added, deleted: 6 });
             expect(changes["core/roles"]).toEqual({
                 added: 1,
                 changed: 1,

@@ -85,6 +85,7 @@ describe("Combined Use Cases", () => {
                 type: "admin"
             },
             scheduledFor: createResult.value.scheduledFor,
+            savedOn: createResult.value.savedOn,
             targetId: "target-id#0001",
             tenant: "root",
             title: "Fetched title from handler"
@@ -107,8 +108,11 @@ describe("Combined Use Cases", () => {
                 ...createResult.value.payload
             },
             error: undefined,
-            scheduledFor: updatedScheduledFor
+            scheduledFor: updatedScheduledFor,
+            savedOn: expect.any(Date)
         });
+        const savedAgainOn = updateResult.value.savedOn.getTime();
+        expect(savedAgainOn).toBeGreaterThan(createResult.value.savedOn.getTime());
 
         const listResult = await listScheduledActionsUseCase.execute({
             where: {},

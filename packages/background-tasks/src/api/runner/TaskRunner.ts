@@ -11,6 +11,7 @@ import { TaskController } from "@webiny/api-core/features/task/TaskController/ab
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TaskExecutionContext } from "~/api/features/TaskExecutionContext/index.js";
 import { GetTaskUseCase } from "~/api/features/GetTask/index.js";
+import { MovedTaskGate } from "~/api/features/MovedTaskGate/index.js";
 import { ListTasksUseCase } from "~/api/features/ListTasks/index.js";
 import { CreateTaskLogUseCase } from "~/api/features/CreateTaskLog/index.js";
 import { GetLatestTaskLogUseCase } from "~/api/features/GetLatestTaskLog/index.js";
@@ -81,6 +82,17 @@ export class TaskRunner<C extends Context = Context> implements ITaskRunner<C> {
         // it inside TaskControl's methods instead would leave the class with dependencies nothing
         // reading its signature can see, and nothing in a test can substitute.
         const container = this.context.container;
+
+        // Before anything reads the task: it can be missing or outdated, and a wait isn't an iteration.
+        const gate = container.resolve(MovedTaskGate);
+        const secondsToWait = await gate.getSecondsToWait(event.webinyTaskId);
+        if (secondsToWait !== null) {
+            return response.continue({
+                input: {},
+                wait: secondsToWait
+            });
+        }
+
         const deps: ITaskControlDependencies = {
             logger: container.resolve(Logger),
             identityContext: container.resolve(IdentityContext),

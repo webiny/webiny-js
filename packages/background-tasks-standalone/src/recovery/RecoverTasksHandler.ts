@@ -3,6 +3,7 @@ import { ListTenantsUseCase } from "@webiny/api-core/features/tenancy/ListTenant
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { MovedTaskGate } from "@webiny/background-tasks/api/features/MovedTaskGate/index.js";
 import { ListTasksUseCase } from "@webiny/background-tasks/api/features/ListTasks/index.js";
 import { UpdateTaskUseCase } from "@webiny/background-tasks/api/features/UpdateTask/index.js";
 import { TaskDataStatus } from "@webiny/background-tasks/api/types.js";
@@ -25,6 +26,7 @@ type Outcome = "resumed" | "failed" | "skipped";
 interface TenantTasks {
     list: ListTasksUseCase.Interface;
     update: UpdateTaskUseCase.Interface;
+    gate: MovedTaskGate.Interface;
 }
 
 // Same reasoning as the scheduler's recovery: not installed has no tasks, disabled must not run them.
@@ -123,7 +125,8 @@ class RecoverTasksHandlerImpl implements TaskRecoverInputHandler.Interface {
         return this.tenantScopes.withTenant(tenant, scope => {
             const tasks: TenantTasks = {
                 list: scope.resolve(ListTasksUseCase),
-                update: scope.resolve(UpdateTaskUseCase)
+                update: scope.resolve(UpdateTaskUseCase),
+                gate: scope.resolve(MovedTaskGate)
             };
             return this.recoverUnfinished(tenant.id, tasks, result);
         });
@@ -171,6 +174,16 @@ class RecoverTasksHandlerImpl implements TaskRecoverInputHandler.Interface {
         try {
             const taken = await this.claim.take(target, CLAIM_TTL_MS);
             if (!taken) {
+                return "skipped";
+            }
+
+            /*
+             * What is stored of the task can be outdated, or the task finished. Asked under the claim, so
+             * no run of it is going on. A later sweep takes it over once it no longer has to wait.
+             */
+            const secondsToWait = await tasks.gate.getSecondsToWait(task.id);
+            if (secondsToWait !== null) {
+                await this.claim.release(target);
                 return "skipped";
             }
 

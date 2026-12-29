@@ -66,6 +66,8 @@ export interface ITenantStorages {
     /** Whether this is the id of the default storage. */
     isDefault(id: string): boolean;
     get(id: string): ITenantStorageDescriptor | undefined;
+    /** Whether a tenant can be moved to another storage: only when there is more than one. */
+    canMoveTenants(): boolean;
     /** The backend of a storage, or `undefined` when the deploy doesn't declare it. */
     getBackend(id: string): ITenantStorageBackend | undefined;
     /**

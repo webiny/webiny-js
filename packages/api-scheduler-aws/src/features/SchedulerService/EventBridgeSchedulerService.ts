@@ -19,6 +19,9 @@ export interface ISchedulerConfig {
     roleArn: string;
 }
 
+/* EventBridge Scheduler invokes its target within a minute of the time it was given. */
+const MIN_RETRY_SECONDS = 60;
+
 export class EventBridgeSchedulerService implements SchedulerService.Interface {
     public constructor(
         private getClient: (config?: any) => Pick<SchedulerClient, "send">,
@@ -81,21 +84,9 @@ export class EventBridgeSchedulerService implements SchedulerService.Interface {
     private async sendCreate(params: SchedulerService.CreateParams): Promise<void> {
         const client = this.getClient();
 
-        await client.send(
-            new CreateScheduleCommand({
-                Name: this.createScheduleName(params),
-                ScheduleExpression: this.createScheduleExpression(params.scheduleFor),
-                FlexibleTimeWindow: {
-                    Mode: "OFF"
-                },
-                Target: {
-                    Arn: this.config.lambdaArn,
-                    RoleArn: this.config.roleArn,
-                    Input: this.createScheduledActionEventInput(params)
-                },
-                ActionAfterCompletion: "DELETE"
-            })
-        );
+        const name = this.createScheduleName(params);
+        const payload = this.createScheduledActionEventPayload(params);
+        await client.send(this.createCommand(name, params.scheduleFor, payload));
     }
 
     private async sendUpdate(params: SchedulerService.UpdateParams): Promise<void> {
@@ -154,6 +145,42 @@ export class EventBridgeSchedulerService implements SchedulerService.Interface {
             }
             throw ex;
         }
+    }
+
+    public async retryLater(params: SchedulerService.RetryLaterParams): Promise<void> {
+        const { id, tenant, namespace, scheduleFor, waitingSince, inSeconds } = params;
+        const now = Date.now();
+        const retryOn = new Date(now + Math.max(inSeconds, MIN_RETRY_SECONDS) * 1000);
+        const payload: IScheduledActionEventPayload = {
+            id,
+            tenant,
+            namespace,
+            scheduleFor: scheduleFor.toISOString(),
+            waitingSince: waitingSince.toISOString()
+        };
+        // The schedule that fired can still be there, so this one needs a name of its own.
+        const name = `${this.createScheduleName(params)}-${now.toString(36)}`;
+        await this.getClient().send(this.createCommand(name, retryOn, payload));
+    }
+
+    private createCommand(
+        name: string,
+        firesOn: Date,
+        payload: IScheduledActionEventPayload
+    ): CreateScheduleCommand {
+        return new CreateScheduleCommand({
+            Name: name,
+            ScheduleExpression: this.createScheduleExpression(firesOn),
+            FlexibleTimeWindow: {
+                Mode: "OFF"
+            },
+            Target: {
+                Arn: this.config.lambdaArn,
+                RoleArn: this.config.roleArn,
+                Input: JSON.stringify({ [SCHEDULED_ACTION_EVENT_IDENTIFIER]: payload })
+            },
+            ActionAfterCompletion: "DELETE"
+        });
     }
 
     private createScheduleExpression(scheduleFor: Date): string {

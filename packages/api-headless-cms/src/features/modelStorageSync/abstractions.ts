@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
+import type { ModelSyncPlaceData } from "~/domain/modelStorageSync/ModelSyncPlace.js";
 import type { CmsModel } from "~/types/index.js";
 
 export interface IModelStorageSyncRunParams {
@@ -40,7 +41,8 @@ export namespace ModelStorageSync {
 /* Input of the `cmsModelStorageSync` task. */
 export interface IModelStorageSyncTaskInput {
     modelId: string;
-    cursor?: string | null;
+    /* Where the previous run stopped. */
+    place?: ModelSyncPlaceData | null;
     [key: string]: unknown;
 }
 

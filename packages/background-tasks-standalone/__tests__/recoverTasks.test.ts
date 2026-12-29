@@ -8,6 +8,7 @@ import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/ind
 import { ListTenantsUseCase } from "@webiny/api-core/features/tenancy/ListTenants/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { MovedTaskGate } from "@webiny/background-tasks/api/features/MovedTaskGate/index.js";
 import { ListTasksUseCase } from "@webiny/background-tasks/api/features/ListTasks/index.js";
 import { UpdateTaskUseCase } from "@webiny/background-tasks/api/features/UpdateTask/index.js";
 import { TaskDataStatus } from "@webiny/background-tasks/api/types.js";
@@ -64,6 +65,7 @@ const createRecovery = (tenants: ITenantSetup[], shared = createMemoryKeyValueSt
     let currentTenant: string | undefined;
     const start = vi.fn();
     const updateTask = vi.fn(async () => Result.ok({} as any));
+    const waiting = new Set<string>();
     const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() } as unknown as Logger.Interface;
 
     const container = new Container();
@@ -93,6 +95,9 @@ const createRecovery = (tenants: ITenantSetup[], shared = createMemoryKeyValueSt
             return Result.ok({ items, meta: { hasMoreItems: false, cursor: null, totalCount: 0 } });
         }
     } as unknown as ListTasksUseCase.Interface);
+    container.registerInstance(MovedTaskGate, {
+        getSecondsToWait: async taskId => (waiting.has(taskId) ? 10 : null)
+    });
     container.registerInstance(UpdateTaskUseCase, { execute: updateTask } as any);
     container.registerInstance(BackgroundTasksLoop, { start, stop: vi.fn() });
     container.registerInstance(Logger, logger);
@@ -109,7 +114,7 @@ const createRecovery = (tenants: ITenantSetup[], shared = createMemoryKeyValueSt
 
     const shutdown = container.resolve(ShutdownSignal);
 
-    return { recover, start, updateTask, claim, shared, shutdown };
+    return { recover, start, updateTask, claim, shared, shutdown, waiting };
 };
 
 describe("RecoverTasksHandler", () => {
@@ -199,6 +204,27 @@ describe("RecoverTasksHandler", () => {
         );
         // Released, so nothing holds a task that is finished.
         expect(await first.claim.take(target, TTL_MS)).toBe(true);
+    });
+
+    // Its tenant was moved: what is stored of the task can be outdated.
+    it("leaves a task alone while it has to wait, without counting that", async () => {
+        const tasks = [createTask("moved")];
+        const { recover, start, updateTask, claim, waiting } = createRecovery([
+            { id: "acme", tasks }
+        ]);
+        waiting.add("moved");
+
+        for (let sweep = 0; sweep <= MAX_RECOVERIES; sweep++) {
+            expect(await recover()).toEqual({ resumed: 0, failed: 0, failedTenants: [] });
+        }
+        expect(start).not.toHaveBeenCalled();
+        expect(updateTask).not.toHaveBeenCalled();
+        const target = { tenant: "acme", taskId: "moved" };
+        expect(await claim.take(target, TTL_MS)).toBe(true);
+        await claim.release(target);
+
+        waiting.clear();
+        expect((await recover()).resumed).toBe(1);
     });
 
     // A long task interrupted by one redeploy after another, saving in between: never failed.

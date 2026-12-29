@@ -11,6 +11,7 @@ const createAction = (error: string | undefined): IScheduledAction => {
         targetId: "target#0001",
         scheduledBy: { id: "admin", type: "admin", displayName: "Admin" },
         scheduledFor: new Date("2026-11-24T10:00:00.000Z"),
+        savedOn: new Date("2026-11-20T10:00:00.000Z"),
         title: "Article",
         payload: {},
         error

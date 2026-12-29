@@ -5,6 +5,7 @@ import { SCHEDULED_ACTION_EVENT_IDENTIFIER } from "@webiny/api-kernel-core";
 import type { IScheduledActionEvent } from "@webiny/api-kernel-core";
 import { SchedulerService } from "@webiny/api-scheduler/shared/abstractions.js";
 import { ScheduledActionLambdaHandler } from "@webiny/api-scheduler";
+import { WaitForMovedActionDecorator } from "@webiny/api-scheduler";
 import { TimerSchedulerService } from "@webiny/api-scheduler-standalone";
 import { SchedulerSingleton } from "./abstractions/SchedulerSingleton.js";
 import { ScheduledActionRecoverInputType } from "./ScheduledActionRecoverInputType.js";
@@ -32,8 +33,8 @@ export function registerSchedulerServer(rootContainer: Container): void {
         logger,
         runAction: async (id, namespace, tenant) => {
             /*
-             * `scheduleFor` is the time it fired. The event type needs one to recognise the event,
-             * and nothing downstream reads it.
+             * `scheduleFor` is the time it fired. The event type needs one to recognise the event.
+             * Whether the action is due is read from its storage.
              */
             const event: IScheduledActionEvent = {
                 [SCHEDULED_ACTION_EVENT_IDENTIFIER]: {
@@ -69,6 +70,8 @@ export function registerSchedulerServer(rootContainer: Container): void {
     rootContainer.register(ScheduledActionLambdaHandler);
     // Every process holds timers for the same actions; this lets only one of them run each action.
     rootContainer.registerDecorator(RunScheduledActionOnceDecorator);
+    // Around it, so that an action that has to wait isn't claimed.
+    rootContainer.registerDecorator(WaitForMovedActionDecorator);
 
     rootContainer.register(ScheduledActionRecoverInputType);
     rootContainer.register(RecoverScheduledActionsHandler);

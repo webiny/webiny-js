@@ -12,11 +12,6 @@ export interface StoredKeyValueData {
 
 /* A record of a tenant's own key-value store, as every storage hands it over to a copy. */
 export class StoredKeyValue {
-    /* The key of the models that background tasks are deleting. */
-    static readonly MODELS_BEING_DELETED = "cmsModelsBeingDeleted";
-    /* Not copied: a tenant's background tasks don't move with it. */
-    static readonly KEYS_LEFT_BEHIND = [StoredKeyValue.MODELS_BEING_DELETED];
-
     private constructor(private readonly data: StoredKeyValueData) {}
 
     static from(data: StoredKeyValueData): StoredKeyValue {
@@ -25,8 +20,7 @@ export class StoredKeyValue {
 
     toRecord(cursor: string, now: Date): TenantDataRecord<StoredKeyValueData> {
         const { key, expiresAt } = this.data;
-        const hasExpired = Expiry.from(expiresAt).hasPassed(now);
-        const skipped = hasExpired || StoredKeyValue.KEYS_LEFT_BEHIND.includes(key);
+        const skipped = Expiry.from(expiresAt).hasPassed(now);
         return TenantDataRecord.single(KEY_VALUES, cursor, this.data, { key, skipped, expiresAt });
     }
 }

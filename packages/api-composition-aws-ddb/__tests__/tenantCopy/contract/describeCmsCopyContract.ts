@@ -101,8 +101,9 @@ export const describeCmsCopyContract = (name: string, start: () => Promise<CopyB
             expect(stats.blackholed).toEqual({ "cms/entries:skipped": 2 });
 
             const counts = await run("count", { tenant: MOVED, storage: backend.target });
-            expect(counts["cms/entries"]).toMatchObject({ article: 5, gone: 1, wbyAcoFolder: 3 });
-            expect(counts["cms/entries"]).not.toHaveProperty("wbyTask");
+            const copied = { article: 5, gone: 1, wbyAcoFolder: 3, wbyTask: 1 };
+            expect(counts["cms/entries"]).toMatchObject(copied);
+            expect(counts["cms/entries"]).not.toHaveProperty("wbyRecordLock");
             expect(counts["cms/groups"]["cms/groups"]).toBe(stats.transferred["cms/groups"]);
             expect(counts["cms/models"]["cms/models"]).toBe(stats.transferred["cms/models"]);
         });

@@ -190,6 +190,7 @@ class ScheduleActionUseCaseImpl implements UseCaseAbstraction.Interface {
             targetId,
             scheduledBy,
             scheduledFor: scheduleFor,
+            savedOn: new Date(createResult.value.savedOn),
             payload,
             error: undefined
         };
@@ -276,6 +277,7 @@ class ScheduleActionUseCaseImpl implements UseCaseAbstraction.Interface {
                 displayName: identity.displayName
             },
             scheduledFor: scheduleFor,
+            savedOn: new Date(updateResult.value.savedOn),
             payload
         });
     }

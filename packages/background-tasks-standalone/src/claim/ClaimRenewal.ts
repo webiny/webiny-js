@@ -4,7 +4,7 @@ import { CLAIM_TTL_MS } from "./constants.js";
 
 interface IClaimRenewalParams {
     claim: TaskClaim.Interface;
-    target: TaskClaim.Target;
+    run: TaskClaim.Run;
     // Called once, when an extension finds that this process no longer holds the claim.
     onLost: () => void;
     // Called for an extension that could not be written. The next one tries again.
@@ -50,7 +50,7 @@ export class ClaimRenewal {
         }
         let held: boolean;
         try {
-            held = await this.params.claim.keep(this.params.target, CLAIM_TTL_MS);
+            held = await this.params.claim.keepRun(this.params.run, CLAIM_TTL_MS);
         } catch (error) {
             this.params.onError(error);
             return;

@@ -1,5 +1,9 @@
 import { createFeature } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
+import { CREATE_FLP_TASK_ID } from "@webiny/api-aco/flp/tasks/index.js";
+import { DELETE_FLP_TASK_ID } from "@webiny/api-aco/flp/tasks/index.js";
+import { SYNC_FLP_TASK_ID } from "@webiny/api-aco/flp/tasks/index.js";
+import { UPDATE_FLP_TASK_ID } from "@webiny/api-aco/flp/tasks/index.js";
 import { FolderCatalogSchemaImplementation } from "~/catalog/FolderCatalogSchema.js";
 import { AcoPgSchemaSetup } from "~/catalog/AcoPgSchemaSetup.js";
 import { FolderCatalogImplementation } from "~/catalog/FolderCatalog.js";
@@ -11,6 +15,14 @@ import { PgFolderCatalogSync } from "~/features/PgFolderCatalogSync.js";
 import { ReadOnlyAcoFlpCrud } from "~/features/ReadOnlyAcoFlpCrud.js";
 import { PgFolderAccessListFilter } from "~/features/PgFolderAccessListFilter.js";
 import { PgUserFolderCandidates } from "~/features/PgUserFolderCandidates.js";
+import { createSettledFolderTask } from "~/features/createSettledFolderTask.js";
+
+const FOLDER_TASK_IDS = [
+    CREATE_FLP_TASK_ID,
+    UPDATE_FLP_TASK_ID,
+    DELETE_FLP_TASK_ID,
+    SYNC_FLP_TASK_ID
+];
 
 /**
  * Folder-level permissions on the Postgres-native CMS storage. Folder entries stay the source of
@@ -40,5 +52,9 @@ export const AcoPgFeature = createFeature({
         container.register(ReadOnlyAcoFlpCrud);
         // A decorator, so it applies whichever order the features are registered in.
         container.registerDecorator(PgUserFolderCandidates);
+
+        for (const id of FOLDER_TASK_IDS) {
+            container.register(createSettledFolderTask(id));
+        }
     }
 });

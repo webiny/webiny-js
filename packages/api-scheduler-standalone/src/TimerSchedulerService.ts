@@ -159,6 +159,12 @@ export class TimerSchedulerService implements SchedulerService.Interface {
         return this.jobs.has(id);
     }
 
+    /*
+     * Nothing to do: the action stays stored, and `recover` runs what is overdue. It isn't on the
+     * tenant's storage yet if it waits for that, so no timer could do any better.
+     */
+    public async retryLater(): Promise<void> {}
+
     /**
      * (Re)arm timers for a batch of persisted pending actions. Runs at boot (per tenant) to restore
      * schedules after a restart, and then on a timer, so this process also arms actions another

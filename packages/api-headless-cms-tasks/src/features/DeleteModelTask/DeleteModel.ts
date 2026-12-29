@@ -97,7 +97,9 @@ export class DeleteModel implements IDeleteModel {
             console.log("There are still items to be deleted. Continuing the task.");
             return controller.response.continue(
                 {
-                    ...input
+                    ...input,
+                    // They can be before it: storages sort ids differently, and the tenant can be moved.
+                    lastDeletedId: undefined
                 },
                 {
                     seconds: 5

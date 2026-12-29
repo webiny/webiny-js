@@ -24,6 +24,7 @@ export class ScheduledActionMapper {
                 type: scheduledBy.type
             },
             scheduledFor: new Date(action.values.scheduledFor),
+            savedOn: new Date(action.savedOn),
             actionType: action.values.actionType,
             title: action.values.title,
             payload: action.values.payload,

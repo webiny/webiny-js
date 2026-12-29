@@ -158,7 +158,15 @@ export const editTenantData = async (scope: TenantScope.Interface) => {
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
 
-const KEYS = ["settings", "flag", "a/b:c é", "chat-1", "chat-2", "expiring"];
+const KEYS = [
+    "settings",
+    "flag",
+    "a/b:c é",
+    "chat-1",
+    "chat-2",
+    "expiring",
+    "cmsModelsBeingDeleted"
+];
 
 export const readTenantData = async (scope: TenantScope.Interface) => {
     const tenant = scope.tenant.id;

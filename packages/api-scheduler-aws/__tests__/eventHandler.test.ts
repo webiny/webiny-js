@@ -101,6 +101,7 @@ describe("Scheduler Event Handler", () => {
                 type: "admin"
             },
             scheduledFor: scheduleFor,
+            savedOn: expect.any(Date),
             targetId: "target-id#0001",
             tenant: "root",
             title: "Fetched title from handler"

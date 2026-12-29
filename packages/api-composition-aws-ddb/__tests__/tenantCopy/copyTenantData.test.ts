@@ -131,7 +131,7 @@ describe("copying what only DynamoDB can have", () => {
         expect(places.size).toBeGreaterThan(1);
 
         const { report } = await driver.copy({ from: checkpoint });
-        expect(report?.counts["core/keyValues"]).toEqual({ "core/keyValues": 6 });
+        expect(report?.counts["core/keyValues"]).toEqual({ "core/keyValues": 7 });
         const read = (storage: string) => driver.run("readData", { tenant, storage });
         expect(await read(backend.target)).toEqual(await read(backend.source));
     });
