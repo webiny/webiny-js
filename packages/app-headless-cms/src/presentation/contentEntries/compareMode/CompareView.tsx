@@ -31,8 +31,7 @@ const GO_TO_PAUSE = 1000;
 
 /**
  * Going to a change opens its field in the form, and the form focuses the field once it is
- * rendered. That focus goes back to the toolbar, so the field does not switch to its input and
- * keeps its marks and its outline.
+ * rendered. That focus goes back to the toolbar, so the arrows and Enter go on to the next change.
  */
 const useKeepFocus = (presenter: CompareModePresenter.Interface) => {
     const toolbarRef = useRef<HTMLDivElement>(null);

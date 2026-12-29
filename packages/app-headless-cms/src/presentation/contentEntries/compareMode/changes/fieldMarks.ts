@@ -1,6 +1,5 @@
 import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
 import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
-import type { IFieldVM } from "@webiny/app-admin";
 import type { IOpenStateKey } from "@webiny/app-admin";
 import type { ICompareHighlightContext } from "../CompareHighlightContext.js";
 import { diffWords } from "./wordDiff.js";
@@ -10,17 +9,8 @@ import type { IWordDiffPart } from "./wordDiff.js";
 /** The diff and the side a field is marked on. */
 type IMarkContext = Pick<ICompareHighlightContext, "diff" | "side">;
 
-/** Field types whose old value the baseline shows as text, with the removed words marked. */
+/** Field types whose changed words are marked in their input. */
 const TEXT_TYPES = ["text", "long-text"];
-
-export interface IMarkedText {
-    /**
-     * The text in parts. On the baseline: kept words and words the open revision no longer has.
-     * On the open revision: kept words and words it added.
-     */
-    parts: IWordDiffPart[];
-    empty: boolean;
-}
 
 /** The change of a field whose own value was edited, as one side has it. */
 export const fieldChange = (context: IMarkContext, path: string) => {
@@ -63,11 +53,17 @@ export const barKind = (context: IMarkContext, path: string, kind: EntryDiffKind
     return kind;
 };
 
+/** Line breaks as an input has them: a browser turns the others into `\n`. */
+const inputText = (value: unknown): string => {
+    return typeof value === "string" ? value.replace(/\r\n?/g, "\n") : "";
+};
+
 /**
- * The value of an edited text field on one side, with the words only that side has marked.
- * `null` when the field is not an edited text field on that side.
+ * The value of an edited text field on one side, in parts. On the baseline: kept words and words
+ * the open revision no longer has. On the open revision: kept words and words it added. `null`
+ * when the field is not an edited text field on that side.
  */
-export const markedText = (context: IMarkContext, path: string): IMarkedText | null => {
+export const markedText = (context: IMarkContext, path: string): IWordDiffPart[] | null => {
     const { side } = context;
     const change = editedChange(context, path);
     if (!change || !TEXT_TYPES.includes(change.field.type)) {
@@ -80,28 +76,10 @@ export const markedText = (context: IMarkContext, path: string): IMarkedText | n
     if (change.field.predefinedValues?.enabled) {
         return null;
     }
-    const before = typeof change.baselineValue === "string" ? change.baselineValue : "";
-    const after = typeof change.currentValue === "string" ? change.currentValue : "";
+    const before = inputText(change.baselineValue);
+    const after = inputText(change.currentValue);
     const hidden = side === "baseline" ? "added" : "removed";
-    const parts = diffWords(before, after).filter(part => part.kind !== hidden);
-    return { parts, empty: (side === "baseline" ? before : after) === "" };
-};
-
-/** The rows `TextareaRenderer` gives a textarea when the field does not set them. */
-const DEFAULT_TEXTAREA_ROWS = 5;
-
-/**
- * The rows of the textarea a field is edited in, so the marked text can be as tall. `null` for a
- * field with a single line input.
- */
-export const textareaRows = (
-    field: Pick<IFieldVM, "renderer" | "rendererSettings">
-): number | null => {
-    if (field.renderer !== "textarea") {
-        return null;
-    }
-    const rows = field.rendererSettings?.rows;
-    return typeof rows === "number" ? rows : DEFAULT_TEXTAREA_ROWS;
+    return diffWords(before, after).filter(part => part.kind !== hidden);
 };
 
 /**

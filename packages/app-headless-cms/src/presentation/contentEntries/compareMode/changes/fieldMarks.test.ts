@@ -7,7 +7,6 @@ import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
 import { barKind } from "./fieldMarks.js";
 import { markedText } from "./fieldMarks.js";
 import { startsOpen } from "./fieldMarks.js";
-import { textareaRows } from "./fieldMarks.js";
 
 const field = (fieldId: string, type: string, extra: Partial<CmsModelField> = {}) =>
     ({
@@ -84,7 +83,7 @@ describe("barKind", () => {
 describe("markedText", () => {
     it("marks the words each side has on its own", () => {
         const text = (side: typeof onCurrent | typeof onBaseline) => {
-            return markedText(side, "title")?.parts.map(part => `${part.kind}:${part.text}`);
+            return markedText(side, "title")?.map(part => `${part.kind}:${part.text}`);
         };
         expect(text(onCurrent)).toContain("added:new");
         expect(text(onCurrent)).not.toContain("removed:old");
@@ -99,24 +98,15 @@ describe("markedText", () => {
         expect(markedText(onCurrent, "price")).toBeNull();
     });
 
-    it("shows a removed text as empty on the open revision", () => {
-        expect(markedText(onCurrent, "note")?.empty).toBe(true);
-        expect(markedText(onBaseline, "note")?.empty).toBe(false);
-    });
-});
-
-describe("textareaRows", () => {
-    it("gives the rows the field's textarea has", () => {
-        const rendererSettings = { rows: 3 };
-        expect(textareaRows({ renderer: "textarea", rendererSettings })).toBe(3);
+    it("has no parts on the side where the text is empty", () => {
+        expect(markedText(onCurrent, "note")).toEqual([]);
+        expect(markedText(onBaseline, "note")).toEqual([{ text: "A note", kind: "removed" }]);
     });
 
-    it("gives the textarea's default when the field sets no rows", () => {
-        expect(textareaRows({ renderer: "textarea" })).toBe(5);
-    });
-
-    it("gives nothing for a single line input", () => {
-        expect(textareaRows({ renderer: "textInput" })).toBeNull();
+    it("has line breaks as an input has them", () => {
+        const breaks = EntryDiff.compare(fields, { title: "one\r\ntwo" }, { title: "one\ntwo!" });
+        const parts = markedText({ diff: breaks, side: "baseline" }, "title");
+        expect(parts?.map(part => part.text).join("")).toBe("one\ntwo");
     });
 });
 
