@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D123 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
+Status: **approved** (2026-12-23), including the release steps (section 6, D114). D115–D124 were added afterwards from the designer's answers and decisions of the owner. The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D123) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D124) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -207,7 +207,7 @@ When a step fails, its code decides what happens, separately for each failure:
 ### If items fail: "Keep what succeeded"
 
 - The run continues with the remaining items, and then with the next steps. Each step sees which items failed and can decide to do nothing.
-- A run with failed items ends as **Partially released**. This status is provisional and may change before implementation.
+- A run with failed items ends as **Partially released**.
 
 ### Retry
 

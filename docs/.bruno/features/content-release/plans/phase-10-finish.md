@@ -413,7 +413,7 @@ export default ReleaseStep.createImplementation({
 - [ ] **Shipping rules**
   - [ ] The release contains phase 4 if it contains phase 3, and phases 8 and 9 together (plan.md, "Order of work"). Check the release branch, not `next`.
   - [ ] Phase 9 has the notification links of phase 7.
-  - [ ] All approvals listed in contracts.md ("Needs approval") are recorded in `decisions.md`, and "Partially released" is confirmed or renamed everywhere, also in the docs.
+  - [ ] All approvals listed in contracts.md ("Needs approval") are recorded in `decisions.md`.
 - [ ] **License**
   - [ ] The license server sends `contentReleases: { enabled }`. It is on only for the test projects until the release is out, then for customers as sold. Merged but unfinished phases stay invisible this way.
   - [ ] An older license without the key: no menu, no `contentReleases` in the schema, content is not blocked.

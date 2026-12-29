@@ -28,13 +28,12 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 - **Approval of a fifth admin extension point**, before phase 8: a slot on the left of the redirect dialog's footer (`EditRedirectDialogFooterStart`), because the designer put the action there.
 - **Approval of a sixth admin extension point**, before phase 8: `RedirectListConfig.Browser.Redirect.Action` becomes decoratable, as the row actions of entries and pages already are, so that "Edit" and "Delete" of a redirect can be disabled while its release runs.
 - **Approval of four admin extension points**, before phase 8, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
-- **"Partially released"** is a provisional status name.
 - **Performance limits** proposed in phase 10: a release with 1,000 items runs within 15 minutes and is checked within 2.
 - **License server:** it must send the new flag, first for the CI project.
 
 ### Waiting for the designer
 
-- Nothing. All questions of three rounds are answered.
+- Nothing. The design is finished (2026-12-29).
 
 ### Still to do in the documents
 
