@@ -55,7 +55,7 @@ class ProjectStatusPresenterImpl implements Abstraction.Interface {
     }
 
     private get banner(): Abstraction.Banner | null {
-        const { message } = this.wcpService.getStatus();
+        const message = this.wcpService.getStatusMessage();
         if (!message) {
             return null;
         }

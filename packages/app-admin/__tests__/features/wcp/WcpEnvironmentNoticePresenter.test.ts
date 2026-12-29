@@ -4,7 +4,6 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { ProjectStatus } from "@webiny/wcp";
 import { WcpEnvironment } from "@webiny/wcp";
 import { WcpService } from "~/features/wcp/abstractions.js";
 import { WcpEnvironmentNoticePresenterFeature } from "~/presentation/wcpEnvironment/feature.js";
@@ -12,16 +11,12 @@ import { WcpEnvironmentNoticePresenterFeature } from "~/presentation/wcpEnvironm
 class StaticWcpService implements WcpService.Interface {
     constructor(private environment: WcpEnvironment | null) {}
 
-    getStatus(): ProjectStatus {
-        return ProjectStatus.fromFeature(undefined);
+    getStatusMessage(): null {
+        return null;
     }
 
     getEnvironment(): WcpEnvironment | null {
         return this.environment;
-    }
-
-    async loadProject(): Promise<void> {
-        return;
     }
 }
 

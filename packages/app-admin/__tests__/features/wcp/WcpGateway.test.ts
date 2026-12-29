@@ -29,7 +29,7 @@ const setup = (response: unknown) => {
 };
 
 describe("WcpGateway", () => {
-    it("asks for the status feature and returns the status and the environment", async () => {
+    it("asks for the status feature and returns the data as it came", async () => {
         const status = {
             enabled: true,
             options: { message: { type: "yellow", text: "Renew soon." } }
@@ -40,8 +40,7 @@ describe("WcpGateway", () => {
 
         const result = await gateway.fetchProject();
 
-        expect(result?.status.message).toEqual({ type: "yellow", text: "Renew soon." });
-        expect(result?.environment?.id).toBe("dev#atfnvduid5");
+        expect(result).toEqual(data);
         expect(client.queries[0]).toMatch(/status\s*{\s*enabled\s*options\s*}/);
         expect(client.queries[0]).toMatch(/environment\s*{\s*id\s*}/);
         expect(client.queries[0]).not.toContain("multiTenancy");

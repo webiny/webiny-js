@@ -3,30 +3,27 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { ProjectStatus } from "@webiny/wcp";
+import type { ProjectStatusMessage } from "@webiny/wcp/types.js";
 import type { ProjectStatusMessageType } from "@webiny/wcp/types.js";
 import { WcpService } from "~/features/wcp/abstractions.js";
 import { ProjectStatusFeature } from "~/features/wcp/projectStatus/feature.js";
 import { ProjectStatusPresenterFeature } from "~/presentation/projectStatus/feature.js";
 
 class StaticWcpService implements WcpService.Interface {
-    constructor(private status: ProjectStatus) {}
+    constructor(private message: ProjectStatusMessage | null) {}
 
-    getStatus(): ProjectStatus {
-        return this.status;
+    getStatusMessage(): ProjectStatusMessage | null {
+        return this.message;
     }
 
     getEnvironment(): null {
         return null;
     }
-
-    async loadProject(): Promise<void> {
-        return;
-    }
 }
 
-const setup = (status: ProjectStatus = ProjectStatus.fromFeature(undefined)) => {
+const setup = (message: ProjectStatusMessage | null = null) => {
     const container = new Container();
-    const wcpService = new StaticWcpService(status);
+    const wcpService = new StaticWcpService(message);
     container.registerInstance(WcpService, wcpService);
     ProjectStatusFeature.register(container);
     ProjectStatusPresenterFeature.register(container);
@@ -101,12 +98,7 @@ describe("ProjectStatusPresenter", () => {
         ["yellow", "warning"],
         ["green", "success"]
     ])("shows a %s status message as a %s banner", (type, variant) => {
-        const status = ProjectStatus.fromFeature({
-            enabled: true,
-            options: { message: { type, text: "Maintenance on Friday." } }
-        });
-
-        const { presenter } = setup(status);
+        const { presenter } = setup({ type, text: "Maintenance on Friday." });
 
         expect(presenter.vm.banner).toEqual({ variant, message: "Maintenance on Friday." });
     });

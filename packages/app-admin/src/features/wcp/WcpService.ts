@@ -4,9 +4,10 @@ import { LocalStorage } from "@webiny/app/features/localStorage";
 import { EnvConfig } from "@webiny/app/features/envConfig";
 import { ProjectStatus } from "@webiny/wcp";
 import { WcpEnvironment } from "@webiny/wcp";
-import type { ProjectStatusDto } from "@webiny/wcp";
 import type { WcpEnvironmentDto } from "@webiny/wcp";
+import type { ProjectStatusMessage } from "@webiny/wcp/types.js";
 import { WcpService as Abstraction, WcpGateway } from "./abstractions.js";
+import type { ProjectStatusFeatureDto } from "./types.js";
 
 const STATUS_STORAGE_KEY = "wcp/status";
 const ENVIRONMENT_STORAGE_KEY = "wcp/environment";
@@ -25,15 +26,14 @@ class WcpServiceImpl implements Abstraction.Interface {
     }
 
     private initializeFromLocalStorage(): void {
-        // Without a WCP project there is nothing to load.
         if (!this.envConfig.get("wcpProjectId")) {
             return;
         }
 
         // The cached values are used until the project is revalidated in the background.
         try {
-            const cachedStatus = this.localStorage.get<ProjectStatusDto>(STATUS_STORAGE_KEY);
-            this.status = ProjectStatus.fromDto(cachedStatus) ?? this.status;
+            const cachedStatus = this.localStorage.get<ProjectStatusFeatureDto>(STATUS_STORAGE_KEY);
+            this.status = ProjectStatus.fromFeature(cachedStatus);
             const cachedEnvironment =
                 this.localStorage.get<WcpEnvironmentDto>(ENVIRONMENT_STORAGE_KEY);
             this.environment = WcpEnvironment.fromDto(cachedEnvironment);
@@ -45,20 +45,15 @@ class WcpServiceImpl implements Abstraction.Interface {
         this.loadProject();
     }
 
-    getStatus(): ProjectStatus {
-        return this.status;
+    getStatusMessage(): ProjectStatusMessage | null {
+        return this.status.message;
     }
 
     getEnvironment(): WcpEnvironment | null {
         return this.environment;
     }
 
-    async loadProject(): Promise<void> {
-        // If WCP is not configured, nothing to load
-        if (!this.envConfig.get("wcpProjectId")) {
-            return;
-        }
-
+    private async loadProject(): Promise<void> {
         try {
             const project = await this.gateway.fetchProject();
 
@@ -66,16 +61,16 @@ class WcpServiceImpl implements Abstraction.Interface {
                 throw new Error("No WCP project data received.");
             }
 
-            const { status, environment } = project;
+            const status = project.package?.features.status;
 
             runInAction(() => {
-                this.status = status;
-                this.environment = environment;
+                this.status = ProjectStatus.fromFeature(status);
+                this.environment = WcpEnvironment.fromDto(project.environment);
             });
 
             // Cache in localStorage
-            this.localStorage.set(STATUS_STORAGE_KEY, status.toDto());
-            this.localStorage.set(ENVIRONMENT_STORAGE_KEY, environment?.toDto() ?? null);
+            this.localStorage.set(STATUS_STORAGE_KEY, status);
+            this.localStorage.set(ENVIRONMENT_STORAGE_KEY, project.environment);
         } catch (error) {
             console.error("Failed to load WCP project:", error);
         }
