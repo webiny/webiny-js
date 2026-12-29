@@ -27,7 +27,8 @@ describe("PackageCache", () => {
         cache = new PackageCache({
             buildFolder,
             cacheFolder: path.join(root, "cache", "@webiny", "test"),
-            hashFile: path.join(root, "cache", "@webiny", "test.hash")
+            hashFile: path.join(root, "cache", "@webiny", "test.hash"),
+            fingerprintFile: path.join(root, "cache", "@webiny", "test.fingerprint")
         });
 
         write("index.js", "built");
@@ -45,6 +46,32 @@ describe("PackageCache", () => {
         expect(await cache.matchesBuildFolder()).toBe(true);
 
         write("index.js", "edited");
+        expect(await cache.matchesBuildFolder()).toBe(false);
+    });
+
+    it("matches after the timestamps change but the content does not", async () => {
+        await cache.save();
+        write("index.js", "built");
+
+        expect(await cache.matchesBuildFolder()).toBe(true);
+        expect(await cache.matchesBuildFolder()).toBe(true);
+    });
+
+    it("notices an edit that keeps the file size and the modified time", async () => {
+        await cache.save();
+        const indexPath = path.join(buildFolder, "index.js");
+        const { atime, mtime } = fs.statSync(indexPath);
+
+        write("index.js", "BUILT");
+        fs.utimesSync(indexPath, atime, mtime);
+
+        expect(await cache.matchesBuildFolder()).toBe(false);
+    });
+
+    it("notices a deleted file", async () => {
+        await cache.save();
+        fs.rmSync(path.join(buildFolder, "nested/bin.js"));
+
         expect(await cache.matchesBuildFolder()).toBe(false);
     });
 
