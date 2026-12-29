@@ -10,12 +10,10 @@ const GET_WCP_PROJECT = /* GraphQL */ `
         wcp {
             getProject {
                 data {
-                    package {
-                        features {
-                            status {
-                                enabled
-                                options
-                            }
+                    status {
+                        message {
+                            type
+                            text
                         }
                     }
                     environment {

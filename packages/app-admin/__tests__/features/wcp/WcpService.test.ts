@@ -7,7 +7,7 @@ import { LocalStorage } from "@webiny/app/features/localStorage";
 import { EnvConfigFeature } from "@webiny/app/features/envConfig/feature.js";
 import { WcpGateway } from "~/features/wcp/abstractions.js";
 import { WcpFeature } from "~/features/wcp/feature.js";
-import type { ProjectStatusFeatureDto } from "~/features/wcp/types.js";
+import type { WcpProjectStatusDto } from "~/features/wcp/types.js";
 import type { WcpProjectDto } from "~/features/wcp/types.js";
 
 class MemoryLocalStorage implements LocalStorage.Interface {
@@ -34,9 +34,8 @@ class MemoryLocalStorage implements LocalStorage.Interface {
     }
 }
 
-const status: ProjectStatusFeatureDto = {
-    enabled: true,
-    options: { message: { type: "yellow", text: "Renew soon." } }
+const status: WcpProjectStatusDto = {
+    message: { type: "yellow", text: "Renew soon." }
 };
 
 interface SetupParams {
@@ -70,7 +69,7 @@ const setup = (params: SetupParams) => {
 describe("WcpService", () => {
     it("loads the status and the environment, and caches only those two", async () => {
         const project = {
-            package: { features: { status } },
+            status,
             environment: { id: "dev#atfnvduid5" }
         };
         const { service, localStorage } = setup({ fetchProject: async () => project });

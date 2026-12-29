@@ -1,14 +1,12 @@
 import type { WcpEnvironmentDto } from "@webiny/wcp";
-import type { ProjectPackageFeatures } from "@webiny/wcp/types.js";
+import type { ProjectStatusMessage } from "@webiny/wcp/types.js";
 
-export type ProjectStatusFeatureDto = ProjectPackageFeatures["status"];
+export interface WcpProjectStatusDto {
+    message: ProjectStatusMessage | null;
+}
 
 export interface WcpProjectDto {
-    package: {
-        features: {
-            status?: ProjectStatusFeatureDto;
-        };
-    } | null;
+    status: WcpProjectStatusDto | null;
     environment: WcpEnvironmentDto | null;
 }
 
