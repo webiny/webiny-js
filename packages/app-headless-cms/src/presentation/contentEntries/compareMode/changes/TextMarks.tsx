@@ -2,20 +2,11 @@ import React from "react";
 import { useLayoutEffect } from "react";
 import { useRef } from "react";
 import type { IWordDiffPart } from "./wordDiff.js";
+import { MARK_CLASSES } from "./markStyles.js";
+import { REMOVED_UNDERLINE } from "./markStyles.js";
 import { firstMarkScroll } from "./textMarksLayer.js";
 import { matchingInput } from "./textMarksLayer.js";
 import { placeLayer } from "./textMarksLayer.js";
-
-/** A red line under a removed word, drawn inside it so it does not shift the text. */
-const REMOVED_UNDERLINE: React.CSSProperties = {
-    boxShadow: "inset 0 -2px 0 var(--border-color-destructive-default)"
-};
-
-const PART_CLASSES: Record<IWordDiffPart["kind"], string | undefined> = {
-    same: undefined,
-    added: "rounded-xs bg-success-subtle",
-    removed: "rounded-xs bg-destructive-subtle"
-};
 
 interface TextMarksProps {
     /** The input's text in parts. */
@@ -118,7 +109,7 @@ export const TextMarks = ({ parts }: TextMarksProps) => {
                 <span
                     key={index}
                     data-compare-word={part.kind === "same" ? undefined : part.kind}
-                    className={PART_CLASSES[part.kind]}
+                    className={MARK_CLASSES[part.kind]}
                     style={part.kind === "removed" ? REMOVED_UNDERLINE : undefined}
                 >
                     {part.text}

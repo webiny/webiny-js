@@ -1,7 +1,5 @@
 import React from "react";
-import { useEffect } from "react";
 import { useMemo } from "react";
-import { useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { cn } from "@webiny/admin-ui";
 import type { FormModel } from "@webiny/app-admin";
@@ -15,8 +13,8 @@ import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
 import { TextMarks } from "./changes/TextMarks.js";
 import { Anchor } from "./align/Anchor.js";
 import { richTextMarks } from "./changes/richTextDiff.js";
-import { setRichTextHighlights } from "./changes/richTextHighlights.js";
-import { clearRichTextHighlights } from "./changes/richTextHighlights.js";
+import type { IRichTextMarks } from "./changes/richTextDiff.js";
+import { RichTextMarks } from "./changes/RichTextMarks.js";
 
 interface WrapperProps {
     field: FormModel.FieldVM;
@@ -31,43 +29,19 @@ const BAR_CLASSES: Record<EntryDiffKind, string> = {
     moved: "bg-neutral-strong"
 };
 
-/**
- * Marks the words only this side of an edited rich text field has, in its editor inside `ref`.
- * The editor is not replaced, so the marks stay while typing and follow the text as it changes.
- */
+/** The marks of an edited rich text field, or `null` for any other field. */
 const useRichTextMarks = (
-    ref: React.RefObject<HTMLDivElement | null>,
     context: ICompareHighlightContext | null,
     path: string
-) => {
+): IRichTextMarks | null => {
     const change = context ? editedChange(context, path) : null;
     const richText = change?.field.type === "rich-text" ? change : null;
     const side = context?.side ?? "current";
     const before = richText?.baselineValue;
     const after = richText?.currentValue;
-    const marks = useMemo(() => {
+    return useMemo(() => {
         return richText ? richTextMarks(side, before, after) : null;
     }, [!!richText, side, before, after]);
-
-    const owner = useRef({}).current;
-    useEffect(() => {
-        const wrapper = ref.current;
-        if (!marks || !wrapper) {
-            return;
-        }
-        // The editor draws its text after it mounts, and again on every edit.
-        const apply = () => {
-            const root = wrapper.querySelector<HTMLElement>("[data-lexical-editor]");
-            setRichTextHighlights(owner, root, marks);
-        };
-        apply();
-        const observer = new MutationObserver(apply);
-        observer.observe(wrapper, { childList: true, subtree: true, characterData: true });
-        return () => {
-            observer.disconnect();
-            clearRichTextHighlights(owner);
-        };
-    }, [marks]);
 };
 
 /**
@@ -83,9 +57,8 @@ const useRichTextMarks = (
 export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original => {
     return createReactiveComponent(function CompareFieldHighlightWrapper(props: WrapperProps) {
         const context = useCompareHighlight();
-        const ref = useRef<HTMLDivElement>(null);
         const path = props.field.scopedName;
-        useRichTextMarks(ref, context, path);
+        const richText = useRichTextMarks(context, path);
         if (!context) {
             return <Original {...props} />;
         }
@@ -104,7 +77,6 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
         return (
             <Anchor anchor={context.anchorKey(path)}>
                 <div
-                    ref={ref}
                     className={"relative -mx-sm -my-xs rounded-md px-sm py-xs"}
                     data-compare-change={change ?? undefined}
                 >
@@ -119,6 +91,7 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                     ) : null}
                     <Original {...props} />
                     {marked ? <TextMarks parts={marked} /> : null}
+                    {richText ? <RichTextMarks marks={richText} /> : null}
                 </div>
             </Anchor>
         );
