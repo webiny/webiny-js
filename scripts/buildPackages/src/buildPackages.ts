@@ -7,7 +7,7 @@ import { getBuildMeta } from "./getBuildMeta";
 import { buildPackage } from "./buildSinglePackage";
 import { getHardwareInfo } from "./getHardwareInfo";
 import { execa } from "execa";
-import { getCompilerPath } from "@webiny/build-tools/packages/buildPackage/typescript/getCompilerPath.js";
+import { getCompilerPath } from "../../../packages/build-tools/packages/buildPackage/typescript/getCompilerPath.js";
 // @ts-expect-error
 import notifier from "toasted-notifier";
 

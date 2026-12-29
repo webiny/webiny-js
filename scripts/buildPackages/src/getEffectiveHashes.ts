@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import fs from "fs-extra";
 import { load as loadYaml } from "js-yaml";
-import { getCompilerName } from "@webiny/build-tools/packages/buildPackage/typescript/getCompilerName.js";
+import { getCompilerName } from "../../../packages/build-tools/packages/buildPackage/typescript/getCompilerName.js";
 import { WorkspaceGraph } from "../../utils/WorkspaceGraph.js";
 import { PROJECT_ROOT } from "../../utils/getPackages.js";
 import { getPackageSourceHash } from "./getPackageSourceHash";
