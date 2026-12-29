@@ -2,7 +2,7 @@ import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractio
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 
 /**
- * Defines the CmsError type in the static schema so that CmsResponseTypeDefsImpl
+ * Defines the CmsError type in the static schema so that CmsResponseTypeDefs
  * (which references CmsError) can be safely included at schema construction time.
  * CmsError is also defined in the dynamic schema via createBaseSchema() — mergeSchemas
  * handles the duplicate gracefully.

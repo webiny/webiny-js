@@ -1,7 +1,7 @@
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.core.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 
-class CmsMutationTypeDefs implements CoreGraphQLSchemaFactory.Interface {
+class CmsMutationTypeDefsImpl implements CoreGraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("api-headless-cms/CmsMutationTypeDefs");
 
     async execute(
@@ -42,7 +42,7 @@ class CmsMutationTypeDefs implements CoreGraphQLSchemaFactory.Interface {
     }
 }
 
-export const CmsMutationTypeDefsImpl = CoreGraphQLSchemaFactory.createImplementation({
-    implementation: CmsMutationTypeDefs,
+export const CmsMutationTypeDefs = CoreGraphQLSchemaFactory.createImplementation({
+    implementation: CmsMutationTypeDefsImpl,
     dependencies: []
 });

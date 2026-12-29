@@ -2,7 +2,7 @@ import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractio
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { createGetEntryResolver } from "../getEntryResolver.js";
 
-class GetEntryResolver implements CoreGraphQLSchemaFactory.Interface {
+class GetEntryResolverImpl implements CoreGraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("api-headless-cms/GetEntryResolver");
 
     async execute(
@@ -17,7 +17,7 @@ class GetEntryResolver implements CoreGraphQLSchemaFactory.Interface {
     }
 }
 
-export const GetEntryResolverImpl = CoreGraphQLSchemaFactory.createImplementation({
-    implementation: GetEntryResolver,
+export const GetEntryResolver = CoreGraphQLSchemaFactory.createImplementation({
+    implementation: GetEntryResolverImpl,
     dependencies: []
 });
