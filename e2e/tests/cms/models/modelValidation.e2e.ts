@@ -16,10 +16,12 @@ const newModelDialog = (screen: Screen): Locator => {
     return screen.getByTestId("cms-new-content-model-modal");
 };
 
-/** Opens the New model dialog on the models list. */
+/** Opens the New model dialog on the models list, and waits until its groups and models are loaded. */
 const openNewModelDialog = async (screen: Screen) => {
     await screen.getByTestId("new-record-button").tap();
-    await newModelDialog(screen).getByRole("textbox", "Name *").waitFor();
+    const dialog = newModelDialog(screen);
+    await dialog.getByRole("textbox", "Name *").waitFor();
+    await expect(dialog.getByText("Please wait while we load required information.")).toBeHidden();
 };
 
 /** Fills the dialog's name and API names. */

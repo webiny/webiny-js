@@ -16,6 +16,7 @@ import { folderHasEntries } from "../support/entryFolder.ts";
 import type { EntryFolder } from "../support/entryFolder.ts";
 import { entryRow } from "../support/entryList.ts";
 import { openEntryList } from "../support/entryList.ts";
+import { openEntryListShowing } from "../support/entryList.ts";
 import { pickEntryRowMenuItem } from "../support/entryList.ts";
 import { pickMenuItemFrom } from "../support/entryList.ts";
 import { readEntryRecord } from "../support/entryRecord.ts";
@@ -109,7 +110,7 @@ describe(
         });
 
         test("an entry is moved into the folder", async ({ app, screen }) => {
-            await openEntryList(app, screen, model!);
+            await openEntryListShowing(app, screen, model!, [entryRow(screen, title)]);
 
             await moveEntryTo(screen, title, folderTitle);
 
@@ -120,6 +121,13 @@ describe(
             expect((await readEntryRecord(session!, model!, entry!.entryId))?.folderId).toBe(
                 folder!.id
             );
+            // The folder's entries are listed from the search index, which shows a move with a delay.
+            await expect
+                .poll(async () => folderHasEntries(session!, model!, folder!), {
+                    timeout: 15_000,
+                    message: `${folderTitle} did not list the entry`
+                })
+                .toBe(true);
         });
 
         test("the folder lists the entry", async ({ app, screen }) => {

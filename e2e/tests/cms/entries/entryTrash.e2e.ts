@@ -12,6 +12,7 @@ import { recordPageErrorsFromNowOn, takePageErrors } from "../../../support/page
 import { CMS_ENTRIES_MODEL } from "../support/cmsModel.ts";
 import { entryRow } from "../support/entryList.ts";
 import { openEntryList } from "../support/entryList.ts";
+import { openEntryListShowing } from "../support/entryList.ts";
 import { pickEntryRowMenuItem } from "../support/entryList.ts";
 import { pickMenuItemFrom } from "../support/entryList.ts";
 import { readEntryRecord } from "../support/entryRecord.ts";
@@ -94,7 +95,7 @@ describe(
             dropped = await createDraftEntry(session, model, droppedTitle, { price: 2 });
             // The second entry goes to the trash through the API; the UI deletes it from there.
             await moveEntryToTrash(session, model, dropped);
-            await openEntryList(app, screen, model);
+            await openEntryListShowing(app, screen, model, [entryRow(screen, keptTitle)]);
 
             await pickEntryRowMenuItem(screen, keptTitle, "Trash");
             const confirm = screen.getByRole("dialog", "Trash entry");
@@ -146,7 +147,7 @@ describe(
         });
 
         test("the restored entry is back in the list", async ({ app, screen }) => {
-            await openEntryList(app, screen, model!);
+            await openEntryListShowing(app, screen, model!, [entryRow(screen, keptTitle)]);
 
             await expect(entryRow(screen, keptTitle)).toBeVisible();
         });

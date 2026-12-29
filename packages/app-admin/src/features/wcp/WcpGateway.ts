@@ -2,7 +2,8 @@ import { createImplementation } from "@webiny/di";
 import { WcpGateway as WcpGatewayAbstraction } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import type { GetWcpProjectResponse, WcpProjectData } from "./types.js";
+import type { GetWcpProjectResponse } from "./types.js";
+import type { WcpProjectResult } from "./types.js";
 
 const GET_WCP_PROJECT = /* GraphQL */ `
     query GetWcpProject {
@@ -55,6 +56,9 @@ const GET_WCP_PROJECT = /* GraphQL */ `
                             }
                         }
                     }
+                    environment {
+                        id
+                    }
                 }
                 error {
                     message
@@ -69,7 +73,7 @@ const GET_WCP_PROJECT = /* GraphQL */ `
 class WcpGraphQLGateway implements WcpGatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async fetchProject(): Promise<WcpProjectData | null> {
+    async fetchProject(): Promise<WcpProjectResult | null> {
         const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetWcpProjectResponse>({
                 query: GET_WCP_PROJECT,
@@ -79,7 +83,12 @@ class WcpGraphQLGateway implements WcpGatewayAbstraction.Interface {
             });
             return response.wcp.getProject;
         });
-        return data;
+        if (!data) {
+            return null;
+        }
+
+        const { environment, ...license } = data;
+        return { license, environment };
     }
 }
 

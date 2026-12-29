@@ -29,6 +29,7 @@
     "react-helmet": "^6.1.0"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@types/react-helmet": "^6.1.11",
     "@webiny/build-tools": "0.0.0",
     "@webiny/di": "^2.0.0",

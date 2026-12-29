@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-28T02:16:38.552Z",
+  "createdAt": "2026-12-29T02:12:07.988Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant \"E2E tenant 1798424177729\" was saved. The URL now has an entry id (6b31c67384899f3b0c16cc32#0001), the heading shows the tenant name, and Save is disabled because nothing is unsaved.",
+    "summary": "The tenant \"E2E tenant 1798510308200\" was saved. The URL now has an entry id (?id=6b3316e6d27a343c2684ffab#0001), the heading shows the name, and Save is greyed out because nothing is pending.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b31c67384899f3b0c16cc32%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b3316e6d27a343c2684ffab%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -100,6 +100,12 @@
         "text": "Expand / Collapse"
       },
       {
+        "text": "Tag icon"
+      },
+      {
+        "text": "More information"
+      },
+      {
         "role": "heading",
         "name": "Tenant"
       },
@@ -115,18 +121,9 @@
       },
       {
         "text": "Search"
-      },
-      {
-        "role": "textbox",
-        "name": "Search...",
-        "placeholder": "Search..."
-      },
-      {
-        "role": "button",
-        "name": "New Folder"
       }
     ],
-    "endWaitMs": 10113,
+    "endWaitMs": 10104,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

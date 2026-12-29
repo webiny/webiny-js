@@ -1,27 +1,30 @@
-import fs from "fs-extra";
-import { Package } from "./types";
-import { getBuildOutputFolder } from "./getBuildOutputFolder";
-import { CACHE_FOLDER_PATH } from "./constants";
+import type { Package } from "./types";
+import { getPackageCachePaths } from "./getPackageCachePaths";
 import { fork, type StdioOptions } from "child_process";
 import path from "path";
 import { deserializeError } from "serialize-error";
-import { recordCacheHash } from "./distContentHash";
 
-export const buildPackage = async (
-    pkg: Package,
-    buildOverrides = "{}",
-    stdio?: StdioOptions,
-    safeReplace?: boolean
-) => {
-    const workerPath = path.join(import.meta.dirname, "buildPackageWorker.js");
-    const args = [buildOverrides];
-    if (safeReplace) {
-        args.push("--safe-replace");
-    }
-    const childProcess = fork(workerPath, args, {
+export interface BuildPackageOptions {
+    buildOverrides?: string;
+    stdio?: StdioOptions;
+    safeReplace?: boolean;
+    onBuilt?: () => void;
+}
+
+export const buildPackage = async (pkg: Package, options: BuildPackageOptions = {}) => {
+    const workerPath = path.join(import.meta.dirname, "buildPackageWorker.ts");
+
+    const buildOverrides = JSON.parse(options.buildOverrides || "{}");
+    const safeReplace = options.safeReplace === true;
+    const cachePaths = getPackageCachePaths(pkg);
+    const workerOptions = JSON.stringify({ buildOverrides, safeReplace, cachePaths });
+
+    const childProcess = fork(workerPath, [workerOptions], {
         env: process.env,
         cwd: pkg.packageFolder,
-        stdio: stdio || ["pipe", "pipe", "pipe", "ipc"]
+        // Without this, the worker inherits the flags that load `tsx`.
+        execArgv: [],
+        stdio: options.stdio || ["pipe", "pipe", "pipe", "ipc"]
     });
 
     await new Promise<void>((resolve, reject) => {
@@ -29,6 +32,11 @@ export const buildPackage = async (
             if (message.type === "error") {
                 const error = deserializeError(message.error);
                 return reject(error);
+            }
+
+            if (message.type === "built") {
+                options.onBuilt?.();
+                return;
             }
 
             return resolve();
@@ -48,17 +56,4 @@ export const buildPackage = async (
             );
         });
     });
-
-    // Copy and paste built code into the cache folder.
-    const cacheFolderPath = path.join(CACHE_FOLDER_PATH, pkg.packageJson.name);
-
-    const buildFolder = getBuildOutputFolder(pkg);
-
-    // Delete previous cache!
-    await fs.emptyDir(cacheFolderPath);
-    await fs.copy(buildFolder, cacheFolderPath);
-
-    // Record the cache's content hash so a later build can skip the cache→dist
-    // copy by hashing dist alone.
-    await recordCacheHash(pkg);
 };

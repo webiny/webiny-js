@@ -29,18 +29,21 @@ const setup = (response: unknown) => {
 };
 
 describe("WcpGateway", () => {
-    it("asks for the status feature and returns the license", async () => {
+    it("asks for the status feature and returns the license and the environment apart", async () => {
         const status = {
             enabled: true,
             options: { message: { type: "yellow", text: "Renew soon." } }
         };
-        const data = { orgId: "org", projectId: "project", package: { features: { status } } };
+        const license = { orgId: "org", projectId: "project", package: { features: { status } } };
+        const environment = { id: "dev#atfnvduid5" };
+        const data = { ...license, environment };
         const { client, gateway } = setup({ wcp: { getProject: { data, error: null } } });
 
-        const license = await gateway.fetchProject();
+        const result = await gateway.fetchProject();
 
-        expect(license).toEqual(data);
+        expect(result).toEqual({ license, environment });
         expect(client.queries[0]).toMatch(/status\s*{\s*enabled\s*options\s*}/);
+        expect(client.queries[0]).toMatch(/environment\s*{\s*id\s*}/);
     });
 
     it("throws the API's error as a GatewayError", async () => {

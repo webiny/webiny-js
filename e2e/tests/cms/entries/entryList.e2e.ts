@@ -11,7 +11,9 @@ import { createRunId } from "../../../support/createRunId.ts";
 import { acceptEntryFormLeavePrompt } from "../../../support/leavePrompt.ts";
 import { recordPageErrorsFromNowOn, takePageErrors } from "../../../support/pageErrors.ts";
 import { CMS_ENTRIES_MODEL } from "../support/cmsModel.ts";
-import { entryRow, openEntryList } from "../support/entryList.ts";
+import { entryRow } from "../support/entryList.ts";
+import { openEntryList } from "../support/entryList.ts";
+import { openEntryListShowing } from "../support/entryList.ts";
 import { publishRevision } from "../support/publishRevision.ts";
 
 const NAMES = ["alpha", "beta", "gamma"] as const;
@@ -89,8 +91,12 @@ describe(
             entries.push(await createDraftEntry(session, model, title("beta"), { price: 10 }));
             entries.push(await createDraftEntry(session, model, title("gamma"), { price: 20 }));
             await publishRevision(session, model, entries[0]);
-            await openEntryList(app, screen, model);
-            await entryRow(screen, title("alpha")).waitFor();
+            // The status filter tests below need alpha listed as published too.
+            await openEntryListShowing(app, screen, model, [
+                entryRow(screen, title("alpha")).getByRole("cell", "Published (v1)"),
+                entryRow(screen, title("beta")),
+                entryRow(screen, title("gamma"))
+            ]);
 
             await screen.getByPlaceholder("Search...").fill(title("beta"));
 

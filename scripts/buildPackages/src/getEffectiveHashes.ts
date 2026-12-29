@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import fs from "fs-extra";
 import { load as loadYaml } from "js-yaml";
+import { getCompilerName } from "../../../packages/build-tools/packages/buildPackage/typescript/getCompilerName.js";
 import { WorkspaceGraph } from "../../utils/WorkspaceGraph.js";
 import { PROJECT_ROOT } from "../../utils/getPackages.js";
 import { getPackageSourceHash } from "./getPackageSourceHash";
@@ -74,11 +75,33 @@ function thirdPartyDepsHash(
     return createHash("sha256").update(parts.join("\0")).digest("hex");
 }
 
+function collectWithDependencies(
+    packageNames: string[],
+    dependencies: Record<string, string[]>
+): Set<string> {
+    const collected = new Set<string>();
+    const queue = [...packageNames];
+
+    while (queue.length) {
+        const name = queue.pop()!;
+        if (collected.has(name)) {
+            continue;
+        }
+
+        collected.add(name);
+
+        const dependencyNames = dependencies[name] || [];
+        queue.push(...dependencyNames);
+    }
+
+    return collected;
+}
+
 /**
- * Computes each package's *effective* build key:
+ * Computes the *effective* build key of each requested package:
  *
  *     key(pkg) = hash(own source hash + resolved third-party deps + sorted keys
- *                     of its workspace deps)
+ *                     of its workspace deps + type compiler)
  *
  * Unlike the bare own-source hash, this changes whenever ANY (transitive)
  * workspace dependency OR any resolved third-party dependency changes — so a
@@ -86,18 +109,34 @@ function thirdPartyDepsHash(
  * untouched. Relies on the workspace dependency graph (package.json), which
  * `adio` keeps in sync with actual imports.
  *
+ * The compiler is part of the key so that `tsc` never reuses declarations written
+ * by `tsrs`, or the other way around.
+ *
  * Keys are computed once over the toposort (deps before dependents), so each is
  * derived exactly once. Own-source hashes are computed in parallel.
+ *
+ * Only the requested packages and their workspace dependencies are hashed, because
+ * no other package can affect the result. A single-package build would otherwise
+ * read every file in the repo.
  */
-export async function getEffectiveHashes(allPackages: Package[]): Promise<Map<string, string>> {
+export async function getEffectiveHashes(
+    allPackages: Package[],
+    requestedPackages: Package[]
+): Promise<Map<string, string>> {
     const graph = new WorkspaceGraph({ ignore: [] });
     // name -> direct workspace deps, insertion order = topological (deps first).
     const sorted = graph.toposort() as Record<string, string[]>;
 
     const byName = new Map(allPackages.map(pkg => [pkg.name, pkg]));
-    const names = Object.keys(sorted);
-    const workspaceNames = new Set(names);
+    const allNames = Object.keys(sorted);
+    const workspaceNames = new Set(allNames);
+
+    const requestedNames = requestedPackages.map(pkg => pkg.name);
+    const neededNames = collectWithDependencies(requestedNames, sorted);
+    const names = allNames.filter(name => neededNames.has(name));
+
     const lockMap = buildLockResolutionMap();
+    const compilerName = getCompilerName();
 
     // Own-source hash per package (parallel).
     const ownHashes = new Map<string, string>();
@@ -126,6 +165,8 @@ export async function getEffectiveHashes(allPackages: Package[]): Promise<Map<st
         hash.update(ownHashes.get(name) ?? "");
         hash.update("\0lock\0");
         hash.update(thirdParty.get(name) ?? "");
+        hash.update("\0compiler\0");
+        hash.update(compilerName);
         for (const depKey of depKeys) {
             hash.update("\0");
             hash.update(depKey);

@@ -1,4 +1,4 @@
-import { getBatches } from "./getBatches";
+import { getBuildPlan } from "./getBuildPlan";
 import { getPackagesWhitelist } from "./getPackagesWhitelist";
 import type { BuildReporter } from "./reporter";
 
@@ -19,12 +19,11 @@ export interface PreviewBuildOptions {
 export const previewBuild = async (options: PreviewBuildOptions, reporter: BuildReporter) => {
     const start = Date.now();
 
-    const { batches, packagesNoCache, packagesUseCache, cacheEnabled, allPackages } =
-        await getBatches({
-            cache: options.cache ?? true,
-            packagesWhitelist: getPackagesWhitelist(options.p),
-            skipCacheRestore: true
-        });
+    const packagesWhitelist = getPackagesWhitelist(options.p);
+    const { packagesNoCache, packagesUseCache, cacheEnabled, allPackages } = await getBuildPlan({
+        cache: options.cache ?? true,
+        packagesWhitelist
+    });
 
     reporter.preview({
         totalPackages: allPackages.length,
@@ -32,7 +31,6 @@ export const previewBuild = async (options: PreviewBuildOptions, reporter: Build
         upToDate: packagesUseCache.length,
         packagesToBuild: packagesNoCache.length,
         packages: packagesNoCache.map(pkg => pkg.packageJson.name),
-        batches: batches.length,
         duration: (Date.now() - start) / 1000
     });
 };
