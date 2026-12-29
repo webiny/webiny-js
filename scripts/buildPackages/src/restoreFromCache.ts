@@ -7,7 +7,7 @@ export async function restoreFromCache(packages: Package[]): Promise<Package[]> 
         const paths = getPackageCachePaths(pkg);
         const cache = new PackageCache(paths);
 
-        // Compares file contents, because `webiny watch` and manual edits also change `dist`.
+        // Checks the files themselves, because `webiny watch` and manual edits also change `dist`.
         if (await cache.matchesBuildFolder()) {
             return false;
         }

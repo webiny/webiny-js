@@ -6,6 +6,7 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { PackageCache } from "../src/PackageCache";
 
 describe("PackageCache", () => {
@@ -70,9 +71,24 @@ describe("PackageCache", () => {
 
     it("notices a deleted file", async () => {
         await cache.save();
-        fs.rmSync(path.join(buildFolder, "nested/bin.js"));
+        const binPath = path.join(buildFolder, "nested/bin.js");
+        fs.rmSync(binPath);
 
         expect(await cache.matchesBuildFolder()).toBe(false);
+    });
+
+    it("does not throw when a file is deleted during the check", async () => {
+        await cache.save();
+        const indexPath = path.join(buildFolder, "index.js");
+        const lstat = fs.lstatSync;
+        const spy = vi.spyOn(fs, "lstatSync").mockImplementation(((filePath: string) => {
+            spy.mockRestore();
+            fs.unlinkSync(indexPath);
+            return lstat(filePath);
+        }) as typeof fs.lstatSync);
+
+        expect(await cache.matchesBuildFolder()).toBe(false);
+        expect(fs.existsSync(indexPath)).toBe(false);
     });
 
     it("removes files that are not in the cache when it restores", async () => {

@@ -1,7 +1,7 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { copyFolder } from "./copyFolder.ts";
-import { getFolderFingerprint } from "./getFolderFingerprint.ts";
 import { hashBuildOutput } from "./hashBuildOutput.ts";
 
 export interface PackageCachePaths {
@@ -25,13 +25,13 @@ export class PackageCache {
     async matchesBuildFolder(): Promise<boolean> {
         const { buildFolder, hashFile, fingerprintFile } = this.paths;
 
-        const storedHash = this.readFile(hashFile);
+        const storedHash = PackageCache.readFile(hashFile);
         if (!storedHash) {
             return false;
         }
 
-        const fingerprint = getFolderFingerprint(buildFolder);
-        if (fingerprint && fingerprint === this.readFile(fingerprintFile)) {
+        const fingerprint = PackageCache.getFingerprint(buildFolder);
+        if (fingerprint && fingerprint === PackageCache.readFile(fingerprintFile)) {
             return true;
         }
 
@@ -41,7 +41,7 @@ export class PackageCache {
             return false;
         }
 
-        this.writeFile(fingerprintFile, fingerprint);
+        PackageCache.writeFile(fingerprintFile, fingerprint);
         return true;
     }
 
@@ -49,7 +49,7 @@ export class PackageCache {
         const { buildFolder, cacheFolder } = this.paths;
 
         // Comes first, so that a file that changes during the copy changes the fingerprint too.
-        const fingerprint = getFolderFingerprint(buildFolder);
+        const fingerprint = PackageCache.getFingerprint(buildFolder);
 
         fs.rmSync(cacheFolder, { recursive: true, force: true });
         copyFolder(buildFolder, cacheFolder);
@@ -62,7 +62,7 @@ export class PackageCache {
         this.emptyBuildFolder();
         copyFolder(cacheFolder, buildFolder);
 
-        const fingerprint = getFolderFingerprint(buildFolder);
+        const fingerprint = PackageCache.getFingerprint(buildFolder);
         await this.writeHash(fingerprint);
     }
 
@@ -79,7 +79,29 @@ export class PackageCache {
         }
     }
 
-    private readFile(filePath: string): string | null {
+    private static getFingerprint(folder: string): string | null {
+        try {
+            const hash = createHash("sha256");
+            const entries = fs.readdirSync(folder, { recursive: true, withFileTypes: true });
+            const filePaths = entries
+                .filter(entry => !entry.isDirectory())
+                .map(entry => path.join(entry.parentPath, entry.name))
+                .sort();
+
+            for (const filePath of filePaths) {
+                const { size, mtimeMs, ctimeMs } = fs.lstatSync(filePath);
+                const relativePath = path.relative(folder, filePath);
+                hash.update(`${relativePath}\0${size}\0${mtimeMs}\0${ctimeMs}\n`);
+            }
+
+            return hash.digest("hex");
+        } catch {
+            // The folder does not exist, or a file was deleted during the scan.
+            return null;
+        }
+    }
+
+    private static readFile(filePath: string): string | null {
         try {
             const content = fs.readFileSync(filePath, "utf8");
             return content.trim();
@@ -96,11 +118,11 @@ export class PackageCache {
             return;
         }
 
-        this.writeFile(hashFile, hash);
-        this.writeFile(fingerprintFile, fingerprint);
+        PackageCache.writeFile(hashFile, hash);
+        PackageCache.writeFile(fingerprintFile, fingerprint);
     }
 
-    private writeFile(filePath: string, content: string | null) {
+    private static writeFile(filePath: string, content: string | null) {
         if (!content) {
             return;
         }
