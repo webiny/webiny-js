@@ -6,8 +6,10 @@ import {
     createYarnCacheSteps
 } from "./steps/index.js";
 
-const createRebuildGlobalCacheWorkflow = (branchName: string) => ({
-    name: `Rebuild Global Cache ("${branchName}" branch)`,
+const BRANCH_NAME = "next";
+
+export const rebuildGlobalCacheNext = {
+    name: `Rebuild Global Cache ("${BRANCH_NAME}" branch)`,
     on: {
         workflow_dispatch: {},
         schedule: [{ cron: "0 4 * * *" }]
@@ -23,59 +25,52 @@ const createRebuildGlobalCacheWorkflow = (branchName: string) => ({
                 {
                     name: "Create global cache key",
                     id: "global-cache-key",
-                    run: `echo "global-cache-key=${branchName}-\${{ runner.os }}-$(/bin/date -u "+%m%d")-\${{ vars.RANDOM_CACHE_KEY_SUFFIX }}" >> $GITHUB_OUTPUT`
+                    run: `echo "global-cache-key=${BRANCH_NAME}-\${{ runner.os }}-$(/bin/date -u "+%m%d")-\${{ vars.RANDOM_CACHE_KEY_SUFFIX }}" >> $GITHUB_OUTPUT`
                 }
             ]
         }),
         cacheDependenciesPackages: createJob({
             name: `Cache dependencies and packages`,
             needs: "constants",
-            checkout: { path: branchName, ref: branchName },
+            checkout: { path: BRANCH_NAME, ref: BRANCH_NAME },
             steps: [
-                ...createYarnCacheSteps({ workingDirectory: branchName }),
-                ...createGlobalBuildCacheSteps({ workingDirectory: branchName }),
-                ...createInstallBuildSteps({ workingDirectory: branchName }),
-                ...(branchName === "next"
-                    ? [
-                          {
-                              name: "Upload build cache artifact",
-                              uses: ACTION.uploadArtifactV6,
-                              with: {
-                                  name: "build-cache",
-                                  "retention-days": 1,
-                                  "include-hidden-files": true,
-                                  path: `${branchName}/.webiny/cached-packages`
-                              }
-                          },
-                          {
-                              name: "Upload yarn cache artifact",
-                              uses: ACTION.uploadArtifactV6,
-                              with: {
-                                  name: "yarn-cache",
-                                  "retention-days": 1,
-                                  "include-hidden-files": true,
-                                  path: `${branchName}/.yarn/cache`
-                              }
-                          },
-                          {
-                              name: "Upload packages artifact",
-                              uses: ACTION.uploadArtifactV6,
-                              with: {
-                                  name: "packages",
-                                  "retention-days": 1,
-                                  "include-hidden-files": true,
-                                  path: `${branchName}/packages`
-                              }
-                          }
-                      ]
-                    : [])
+                ...createYarnCacheSteps({ workingDirectory: BRANCH_NAME }),
+                ...createGlobalBuildCacheSteps({ workingDirectory: BRANCH_NAME }),
+                ...createInstallBuildSteps({ workingDirectory: BRANCH_NAME }),
+                {
+                    name: "Upload build cache artifact",
+                    uses: ACTION.uploadArtifactV6,
+                    with: {
+                        name: "build-cache",
+                        "retention-days": 1,
+                        "include-hidden-files": true,
+                        path: `${BRANCH_NAME}/.webiny/cached-packages`
+                    }
+                },
+                {
+                    name: "Upload yarn cache artifact",
+                    uses: ACTION.uploadArtifactV6,
+                    with: {
+                        name: "yarn-cache",
+                        "retention-days": 1,
+                        "include-hidden-files": true,
+                        path: `${BRANCH_NAME}/.yarn/cache`
+                    }
+                },
+                {
+                    name: "Upload packages artifact",
+                    uses: ACTION.uploadArtifactV6,
+                    with: {
+                        name: "packages",
+                        "retention-days": 1,
+                        "include-hidden-files": true,
+                        path: `${BRANCH_NAME}/packages`
+                    }
+                }
             ]
         })
     }
-});
-
-export const rebuildGlobalCacheDev = createRebuildGlobalCacheWorkflow("dev");
-export const rebuildGlobalCacheNext = createRebuildGlobalCacheWorkflow("next");
+};
 
 // The v5 "rebuildGlobalCacheV5" workflow is intentionally not exported: v5 flows
 // are frozen. Its generated `rebuildGlobalCacheV5.yml` is left untouched.
