@@ -11946,6 +11946,7 @@ __metadata:
     "@webiny/react-properties": "npm:0.0.0"
     "@webiny/utils": "npm:0.0.0"
     "@webiny/validation": "npm:0.0.0"
+    diff: "npm:^10.0.1"
     dot-prop-immutable: "npm:^2.1.1"
     graphql: "npm:^16.15.0"
     graphql-tag: "npm:^2.13.0"
@@ -16298,6 +16299,13 @@ __metadata:
   version: 1.1.0
   resolution: "detect-node-es@npm:1.1.0"
   checksum: 10/e46307d7264644975b71c104b9f028ed1d3d34b83a15b8a22373640ce5ea630e5640b1078b8ea15f202b54641da71e4aa7597093bd4b91f113db520a26a37449
+  languageName: node
+  linkType: hard
+
+"diff@npm:^10.0.1":
+  version: 10.0.1
+  resolution: "diff@npm:10.0.1"
+  checksum: 10/fefd85848cb2a6e44cc80427bfb686fdd170b9dba5978435af3cbf2f78c14c82f36ae903f8c60e3a4a986d46cd5c671467d0af12db0150625c9287ceffd63d8f
   languageName: node
   linkType: hard
 

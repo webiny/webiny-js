@@ -1,3 +1,5 @@
+import { diffArrays } from "diff";
+
 export type WordDiffKind = "same" | "added" | "removed";
 
 export interface IWordDiffPart {
@@ -5,8 +7,12 @@ export interface IWordDiffPart {
     kind: WordDiffKind;
 }
 
-/** Above this many words on a side, the texts are shown as a whole: removed, then added. */
-const MAX_WORDS = 500;
+/**
+ * Above this many removed and added pieces together, the texts are shown as a whole: removed, then
+ * added. A piece is a word, a punctuation mark or white space. The length of the texts does not
+ * count, only how much of them changed.
+ */
+const MAX_CHANGES = 1000;
 
 /**
  * Words, single punctuation marks and the white space between them, so joining the parts gives back
@@ -20,56 +26,23 @@ const tokenize = (text: string): string[] =>
  * are joined, so a changed phrase is one part.
  */
 export const diffWords = (before: string, after: string): IWordDiffPart[] => {
-    const a = tokenize(before);
-    const b = tokenize(after);
-    if (a.length > MAX_WORDS || b.length > MAX_WORDS) {
+    const changes = diffArrays(tokenize(before), tokenize(after), { maxEditLength: MAX_CHANGES });
+    if (!changes) {
         return join([
             { text: before, kind: "removed" },
             { text: after, kind: "added" }
         ]);
     }
 
-    // lengths[i][j]: the longest common run of tokens of a[i..] and b[j..].
-    const lengths: number[][] = Array.from({ length: a.length + 1 }, () =>
-        new Array<number>(b.length + 1).fill(0)
-    );
-    for (let i = a.length - 1; i >= 0; i--) {
-        for (let j = b.length - 1; j >= 0; j--) {
-            if (a[i] === b[j]) {
-                lengths[i][j] = lengths[i + 1][j + 1] + 1;
-            } else {
-                lengths[i][j] = Math.max(lengths[i + 1][j], lengths[i][j + 1]);
-            }
-        }
-    }
-
-    const parts: IWordDiffPart[] = [];
-    let i = 0;
-    let j = 0;
-    while (i < a.length && j < b.length) {
-        if (a[i] === b[j]) {
-            parts.push({ text: a[i], kind: "same" });
-            i++;
-            j++;
-        } else if (lengths[i + 1][j] >= lengths[i][j + 1]) {
-            parts.push({ text: a[i], kind: "removed" });
-            i++;
-        } else {
-            parts.push({ text: b[j], kind: "added" });
-            j++;
-        }
-    }
-    for (; i < a.length; i++) {
-        parts.push({ text: a[i], kind: "removed" });
-    }
-    for (; j < b.length; j++) {
-        parts.push({ text: b[j], kind: "added" });
-    }
+    const parts = changes.map<IWordDiffPart>(({ value, added, removed }) => ({
+        text: value.join(""),
+        kind: added ? "added" : removed ? "removed" : "same"
+    }));
     return join(parts);
 };
 
 /**
- * Joins the token parts into runs. White space kept between two changes belongs to both texts, so
+ * Joins the parts into runs. White space kept between two changes belongs to both texts, so
  * it goes into the change, and each changed run comes out as its removed text, then its added text.
  */
 const join = (parts: IWordDiffPart[]): IWordDiffPart[] => {

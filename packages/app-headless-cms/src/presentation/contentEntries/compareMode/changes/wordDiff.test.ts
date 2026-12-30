@@ -40,4 +40,25 @@ describe("diffWords", () => {
             { text: ", updated", kind: "added" }
         ]);
     });
+
+    it("marks single words in a long text", () => {
+        const words = Array.from({ length: 3000 }, (_, index) => `word${index}`);
+        const before = words.join(" ");
+        const after = words.with(1500, "changed").join(" ");
+        expect(diffWords(before, after)).toEqual([
+            { text: `${words.slice(0, 1500).join(" ")} `, kind: "same" },
+            { text: "word1500", kind: "removed" },
+            { text: "changed", kind: "added" },
+            { text: ` ${words.slice(1501).join(" ")}`, kind: "same" }
+        ]);
+    });
+
+    it("marks a long text as a whole when most of it changed", () => {
+        const before = Array.from({ length: 1000 }, (_, index) => `old${index}`).join(" ");
+        const after = Array.from({ length: 1000 }, (_, index) => `new${index}`).join(" ");
+        expect(diffWords(before, after)).toEqual([
+            { text: before, kind: "removed" },
+            { text: after, kind: "added" }
+        ]);
+    });
 });
