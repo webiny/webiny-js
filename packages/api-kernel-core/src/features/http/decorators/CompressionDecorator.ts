@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { HttpRouter } from "~/features/http/abstractions.js";
 import type { IHttpRouter, IHttpRequest, IHttpResponse } from "~/features/http/abstractions.js";
 import { HttpStreamBody } from "~/features/http/HttpStreamBody.js";
+import { VaryHeader } from "~/features/http/VaryHeader.js";
 
 const gzip = promisify(zlib.gzip);
 const brotli = promisify(zlib.brotliCompress);
@@ -51,6 +52,8 @@ class CompressionDecoratorImpl implements IHttpRouter {
         }
 
         const compressed = await CompressionDecoratorImpl.compress(serialized, encoding);
+        const routeVary = CompressionDecoratorImpl.getHeader(response.headers, "vary");
+        const vary = VaryHeader.from(routeVary).add("accept-encoding");
 
         return {
             ...response,
@@ -59,9 +62,7 @@ class CompressionDecoratorImpl implements IHttpRouter {
                 ...response.headers,
                 "content-encoding": encoding,
                 "content-length": String(compressed.length),
-                vary: CompressionDecoratorImpl.mergeVary(
-                    CompressionDecoratorImpl.getHeader(response.headers, "vary")
-                )
+                vary: vary.toString()
             }
         };
     }
@@ -134,17 +135,6 @@ class CompressionDecoratorImpl implements IHttpRouter {
                 [zlib.constants.BROTLI_PARAM_SIZE_HINT]: body.length
             }
         });
-    }
-
-    private static mergeVary(existing: string | undefined): string {
-        const parts = new Set(
-            (existing || "")
-                .split(",")
-                .map(part => part.trim().toLowerCase())
-                .filter(Boolean)
-        );
-        parts.add("accept-encoding");
-        return [...parts].join(", ");
     }
 }
 

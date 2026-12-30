@@ -100,6 +100,27 @@ describe("CorsHeadersDecorator", () => {
         expect(result.headers?.["vary"]).toBe("origin");
     });
 
+    it("should keep the Vary values a route set", async () => {
+        const container = new Container();
+        const route: IHttpRoute = {
+            async handle(_r: IHttpRequest): Promise<IHttpResponse> {
+                return {
+                    statusCode: 200,
+                    headers: { vary: "Authorization, X-Tenant" },
+                    body: "ok"
+                };
+            }
+        };
+        registerHttpRouteInstance(container, { method: "GET", path: "/test", route });
+        container.register(HttpRouterImpl).inSingletonScope();
+        container.registerInstance(RequestContainer, container);
+        container.registerDecorator(CorsHeadersDecorator);
+        const router = container.resolve(HttpRouter);
+
+        const result = await router.route(req("GET", "/test", "https://example.com"));
+        expect(result.headers?.["vary"]).toBe("authorization, x-tenant, origin");
+    });
+
     it("should use * as origin when no origin header", async () => {
         const container = new Container();
         container.register(HttpRouterImpl).inSingletonScope();

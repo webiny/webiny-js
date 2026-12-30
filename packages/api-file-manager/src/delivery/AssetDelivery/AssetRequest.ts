@@ -10,6 +10,7 @@ export type AssetRequestContext<T extends GenericRecord = GenericRecord> = T & {
      * Asset request URL.
      */
     url: string;
+    accept?: string;
 };
 
 export interface AssetRequestData<TOptions> {

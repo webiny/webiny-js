@@ -4,12 +4,15 @@ import type { Asset } from "~/delivery/AssetDelivery/Asset.js";
 import type { AssetRequest } from "~/delivery/AssetDelivery/AssetRequest.js";
 import type { IAssetProcessor } from "../abstractions.js";
 import { AssetType } from "../abstractions/AssetType.js";
+import { RequestedImageFormat } from "~/domain/image/RequestedImageFormat.js";
+import { ShortCache } from "./ShortCache.js";
+import { VaryByAccept } from "./VaryByAccept.js";
 
 export class TransformationAssetProcessor implements IAssetProcessor {
     constructor(private readonly container: Container) {}
 
     async process(assetRequest: AssetRequest, asset: Asset): Promise<Asset> {
-        const { original } = assetRequest.getOptions();
+        const { original, format } = assetRequest.getOptions();
         const logger = this.container.resolve(Logger);
 
         if (original) {
@@ -24,15 +27,31 @@ export class TransformationAssetProcessor implements IAssetProcessor {
             return asset;
         }
 
+        const processed = await this.transform(match, assetRequest, asset);
+
+        if (RequestedImageFormat.from(format).isNegotiated()) {
+            processed.setOutputStrategy(strategy => strategy && new VaryByAccept(strategy));
+        }
+
+        return processed;
+    }
+
+    private async transform(
+        assetType: AssetType.Interface,
+        assetRequest: AssetRequest,
+        asset: Asset
+    ): Promise<Asset> {
         try {
-            const handler = this.container.resolve(match.getHandlerAbstraction());
-            return handler.handle(assetRequest, asset);
+            const handler = this.container.resolve(assetType.getHandlerAbstraction());
+            return await handler.handle(assetRequest, asset);
         } catch (error) {
-            // Serve the original rather than fail the request, but say why it was not transformed.
+            const logger = this.container.resolve(Logger);
             logger.warn(
                 { error },
-                `No handler registered for asset "${asset.getKey()}"; serving the original.`
+                `Could not transform asset "${asset.getKey()}"; serving the original.`
             );
+            // The failure can be temporary, so caches must not keep the original for a year.
+            asset.setOutputStrategy(strategy => strategy && new ShortCache(strategy));
             return asset;
         }
     }

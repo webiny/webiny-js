@@ -1,4 +1,5 @@
 import type { Request } from "@webiny/handler/types.js";
+import { getHeader } from "@webiny/api-kernel-core";
 import { AssetRequest } from "~/delivery/AssetDelivery/AssetRequest.js";
 import { AssetRequestResolver, type IAssetRequestResolver } from "../abstractions.js";
 
@@ -23,6 +24,7 @@ export class PrivateFileAssetRequestResolver implements IAssetRequestResolver {
             key: decodeURI(path).replace("/private/", ""),
             context: {
                 url: request.url ?? "",
+                accept: getHeader(request.headers, "accept") || undefined,
                 private: true
             },
             options: {

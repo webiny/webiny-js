@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { normalizeImageOptions } from "~/features/assetDelivery/assetTypes/image/normalizeImageOptions.js";
 
 const normalize = (query: Record<string, any>, accept?: string) => {
-    return normalizeImageOptions(query, accept);
+    return normalizeImageOptions(query, accept, "image/jpeg");
 };
 
 describe("normalizeImageOptions", () => {
