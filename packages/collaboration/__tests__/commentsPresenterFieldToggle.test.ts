@@ -40,6 +40,46 @@ describe("CommentsPresenter field toggle", () => {
         expect(presenter.vm.threadCountByLocator).toEqual({ title: 2, description: 1 });
     });
 
+    it("summarises how many fields have open threads", async () => {
+        const wholeEntry = createPresenter([thread("t1", "")]);
+        await wholeEntry.init("entry#1");
+        expect(wholeEntry.vm.fieldSummary).toBe("");
+
+        const oneField = createPresenter([thread("t1", "title"), thread("t2", "title")]);
+        await oneField.init("entry#1");
+        expect(oneField.vm.fieldSummary).toBe("across 1 field");
+
+        const twoFields = createPresenter([thread("t1", "title"), thread("t2", "description")]);
+        await twoFields.init("entry#1");
+        expect(twoFields.vm.fieldSummary).toBe("across 2 fields");
+    });
+
+    it("a link to a resolved thread switches to the resolved view", async () => {
+        const loaded = createPresenter([thread("t1", "title"), thread("t2", "title", true)]);
+        await loaded.init("entry#1");
+        loaded.openAndHighlight("t2");
+        expect(loaded.vm.view).toBe("resolved");
+
+        // The link can arrive before the threads have loaded.
+        const early = createPresenter([thread("t2", "title", true)]);
+        early.openAndHighlight("t2");
+        await early.init("entry#1");
+        expect(early.vm.view).toBe("resolved");
+    });
+
+    it("a link to an open thread, or a plain open, shows the open view", async () => {
+        const presenter = createPresenter([thread("t1", "title")]);
+        await presenter.init("entry#1");
+        presenter.setView("resolved");
+
+        presenter.openAndHighlight("t1");
+        expect(presenter.vm.view).toBe("open");
+
+        presenter.setView("resolved");
+        presenter.openPanel();
+        expect(presenter.vm.view).toBe("open");
+    });
+
     it("toggleField opens the panel filtered to the field, then closes it", () => {
         const presenter = createPresenter([]);
 

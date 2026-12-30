@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Button } from "@webiny/admin-ui";
 import { ReactComponent as ExpandMoreIcon } from "@webiny/icons/expand_more.svg";
 import { ReactComponent as ExpandLessIcon } from "@webiny/icons/expand_less.svg";
 import type { CommentsPresenter } from "../abstractions.js";
@@ -24,18 +25,18 @@ export const CollapsibleSection = ({
     if (threads.length === 0) {
         return null;
     }
-    const ToggleIcon = open ? ExpandMoreIcon : ExpandLessIcon;
+    const ToggleIcon = open ? ExpandLessIcon : ExpandMoreIcon;
     return (
         <div className="flex flex-col gap-sm-extra">
-            <button
-                className="flex cursor-pointer items-center gap-xs-plus border-0 bg-transparent p-0 text-neutral-strong select-none"
+            <Button
+                className="self-start"
+                variant="ghost"
+                size="sm"
+                icon={<ToggleIcon />}
+                text={`${label} · ${threads.length}`}
+                aria-expanded={open}
                 onClick={() => setOpen(current => !current)}
-            >
-                <ToggleIcon className="size-md-plus fill-current" />
-                <span className="text-sm font-semibold tracking-wide uppercase">
-                    {label} · {threads.length}
-                </span>
-            </button>
+            />
             {open ? (
                 <ThreadList threads={threads} presenter={presenter} onJumpToField={onJumpToField} />
             ) : null}
