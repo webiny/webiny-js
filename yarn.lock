@@ -11041,7 +11041,6 @@ __metadata:
   resolution: "@webiny/api-headless-cms@workspace:packages/api-headless-cms"
   dependencies:
     "@babel/code-frame": "npm:^8.1.8"
-    "@graphql-tools/merge": "npm:^10.0.11"
     "@graphql-tools/schema": "npm:^11.0.11"
     "@types/pluralize": "npm:^0.0.33"
     "@webiny/api": "npm:0.0.0"

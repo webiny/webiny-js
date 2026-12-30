@@ -1,9 +1,10 @@
-import { makeExecutableSchema } from "@graphql-tools/schema";
-import { mergeResolvers } from "@graphql-tools/merge";
-import { mergeTypeDefs } from "@graphql-tools/merge";
+import { addResolversToSchema } from "@graphql-tools/schema";
 import { buildASTSchema } from "graphql";
 import { ParsedSdl } from "@webiny/api-graphql";
+import { ResolverAttachment } from "@webiny/api-graphql";
 import { ResolverDecoration } from "@webiny/api-graphql";
+import { ResolverMaps } from "@webiny/api-graphql";
+import { TypeDefinitions } from "@webiny/api-graphql";
 import type { Resolvers, TypeDefs } from "@webiny/api-graphql/types.js";
 import type { ICmsGraphQLSchemaPlugin } from "~/plugins/index.js";
 import type { GraphQLField, GraphQLSchema } from "graphql";
@@ -12,6 +13,8 @@ import { InPlaceResolvers } from "./InPlaceResolvers.js";
 interface Params {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     plugins: ICmsGraphQLSchemaPlugin<any>[];
+    // Production skips graphql's checks of the schema. Saving a model needs them there too.
+    alwaysCheck?: boolean;
 }
 
 export const assertFieldDescriptionsAreStrings = (schema: GraphQLSchema): void => {
@@ -35,7 +38,7 @@ export const assertFieldDescriptionsAreStrings = (schema: GraphQLSchema): void =
 };
 
 export const createExecutableSchema = (params: Params) => {
-    const { plugins } = params;
+    const { plugins, alwaysCheck = false } = params;
 
     const typeDefs: TypeDefs[] = [];
     const resolvers: Resolvers<any>[] = [];
@@ -56,20 +59,18 @@ export const createExecutableSchema = (params: Params) => {
         }
     }
 
-    const mergedResolvers = mergeResolvers(resolvers);
+    const mergedResolvers = ResolverMaps.from(resolvers).merge();
     const parsedSdl = ParsedSdl.fromEnvironment();
-    // makeExecutableSchema would parse the typeDefs the same way, but the defaults are needed before it adds the resolvers.
     const schemaWithoutResolvers = buildASTSchema(
-        mergeTypeDefs(typeDefs, { noLocation: parsedSdl.noLocation })
+        TypeDefinitions.from(typeDefs).toDocument({ noLocation: parsedSdl.noLocation }),
+        { assumeValid: parsedSdl.skipsChecks && !alwaysCheck }
     );
-    const executableSchema = makeExecutableSchema({
-        typeDefs: schemaWithoutResolvers,
-        resolvers: resolverDecoration.decorateResolvers(mergedResolvers),
-        updateResolversInPlace: InPlaceResolvers.for(
-            schemaWithoutResolvers,
-            mergedResolvers
-        ).isSafe()
-    });
+    const attachment = ResolverAttachment.to(schemaWithoutResolvers);
+    const isSafeInPlace = InPlaceResolvers.for(attachment, mergedResolvers).isSafe();
+    const decoratedResolvers = resolverDecoration.decorateResolvers(mergedResolvers);
+    const executableSchema = isSafeInPlace
+        ? attachment.attach(decoratedResolvers)
+        : addResolversToSchema({ schema: schemaWithoutResolvers, resolvers: decoratedResolvers });
     assertFieldDescriptionsAreStrings(executableSchema);
 
     return parsedSdl.dropFrom(executableSchema);

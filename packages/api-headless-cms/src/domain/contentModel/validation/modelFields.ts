@@ -238,7 +238,7 @@ const createGraphQLSchema = async (params: CreateGraphQLSchemaParams): Promise<a
         return true;
     });
 
-    return createExecutableSchema({ plugins: schemaPlugins });
+    return createExecutableSchema({ plugins: schemaPlugins, alwaysCheck: true });
 };
 
 const extractErrorObject = (error: any) => {

@@ -127,13 +127,11 @@ describe("parsed SDL of the main API schema", () => {
     });
 
     test.each([
-        { env: "development", debug: "undefined", hasLines: true },
-        { env: "production", debug: "undefined", hasLines: false },
-        { env: "production", debug: "false", hasLines: false },
-        { env: "production", debug: "true", hasLines: true }
+        { env: "development", debug: "undefined" },
+        { env: "production", debug: "true" }
     ])(
-        "points at the line of a schema error in development or with DEBUG=true: $env, DEBUG=$debug",
-        async ({ env, debug, hasLines }) => {
+        "points at the line of a schema mistake in development or with DEBUG=true: $env, DEBUG=$debug",
+        async ({ env, debug }) => {
             vi.stubEnv("NODE_ENV", env);
             vi.stubEnv("DEBUG", debug);
             const { invoke } = setup(invalidTypeDefs);
@@ -144,11 +142,23 @@ describe("parsed SDL of the main API schema", () => {
             expect(body.errors[0].message).toBe(
                 "Interface field Node.id expected but Book does not provide it."
             );
-            const locations = [
+            expect(body.errors[0].locations).toEqual([
                 { line: 5, column: 9 },
                 { line: 8, column: 5 }
-            ];
-            expect(body.errors[0].locations).toEqual(hasLines ? locations : undefined);
+            ]);
+        }
+    );
+
+    test.each(["undefined", "false"])(
+        "keeps answering in production despite a schema mistake: DEBUG=%s",
+        async debug => {
+            vi.stubEnv("NODE_ENV", "production");
+            vi.stubEnv("DEBUG", debug);
+            const { invoke } = setup(invalidTypeDefs);
+
+            const [body] = await invoke({ body: { query: "{ greeting }" } });
+
+            expect(body).toEqual({ data: { greeting: "Hello" } });
         }
     );
 

@@ -1,12 +1,4 @@
-import type { GraphQLArgument } from "graphql";
-import type { GraphQLInputField } from "graphql";
-import type { GraphQLSchema } from "graphql";
-import { getNamedType } from "graphql";
-import { isInputObjectType } from "graphql";
-import { isInterfaceType } from "graphql";
-import { isObjectType } from "graphql";
-import { isScalarType } from "graphql";
-import { isSpecifiedScalarType } from "graphql";
+import type { ResolverAttachment } from "@webiny/api-graphql";
 import type { Resolvers } from "@webiny/api-graphql/types.js";
 import { webinyScalars } from "./scalars/webinyScalars.js";
 
@@ -19,16 +11,16 @@ export class InPlaceResolvers {
     private static readonly SCALAR_METHODS = ["serialize", "parseValue", "parseLiteral"];
 
     private constructor(
-        private readonly schema: GraphQLSchema,
+        private readonly attachment: ResolverAttachment,
         private readonly resolvers: Resolvers<any>
     ) {}
 
-    static for(schema: GraphQLSchema, resolvers: Resolvers<any>): InPlaceResolvers {
-        return new InPlaceResolvers(schema, resolvers);
+    static for(attachment: ResolverAttachment, resolvers: Resolvers<any>): InPlaceResolvers {
+        return new InPlaceResolvers(attachment, resolvers);
     }
 
     isSafe(): boolean {
-        return !this.hasCustomScalar() && !this.hasScalarDefault();
+        return !this.hasCustomScalar() && !this.attachment.hasScalarDefault();
     }
 
     private hasCustomScalar(): boolean {
@@ -43,41 +35,5 @@ export class InPlaceResolvers {
                 return method in resolver || `__${method}` in resolver;
             });
         });
-    }
-
-    // Whether a default value can go through a scalar that isn't built into GraphQL, like `Number` or `Date`.
-    private hasScalarDefault(): boolean {
-        const { isScalarDefault } = InPlaceResolvers;
-
-        if (this.schema.getDirectives().some(directive => directive.args.some(isScalarDefault))) {
-            return true;
-        }
-
-        return Object.values(this.schema.getTypeMap()).some(type => {
-            if (isInputObjectType(type)) {
-                return Object.values(type.getFields()).some(isScalarDefault);
-            }
-            if (isObjectType(type) || isInterfaceType(type)) {
-                return Object.values(type.getFields()).some(field => {
-                    return field.args.some(isScalarDefault);
-                });
-            }
-            return false;
-        });
-    }
-
-    private static isScalarDefault({
-        type,
-        defaultValue
-    }: GraphQLArgument | GraphQLInputField): boolean {
-        if (defaultValue === undefined || defaultValue === null) {
-            return false;
-        }
-        const namedType = getNamedType(type);
-        // The default of an input object can hold scalars at any depth, so it always counts.
-        return (
-            isInputObjectType(namedType) ||
-            (isScalarType(namedType) && !isSpecifiedScalarType(namedType))
-        );
     }
 }

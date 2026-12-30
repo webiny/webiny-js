@@ -12,13 +12,14 @@ interface SdlNodeHolder {
 
 /*
  * The SDL a schema was parsed from. Nothing reads it once the schema is built, and it's about three quarters
- * of the schema's memory, so it's always dropped. Only the line numbers of schema errors depend on the environment.
+ * of the schema's memory, so it's always dropped. The checks of the schema, and the line numbers of its errors, depend
+ * on the environment.
  */
 export class ParsedSdl {
-    private constructor(private readonly keepsLines: boolean) {}
+    private constructor(private readonly reportsMistakes: boolean) {}
 
     /*
-     * Keeping the line numbers of a schema makes it slower to build, so production only does it with DEBUG=true.
+     * Checking a schema and keeping its line numbers make it slower to build, so production only does it with DEBUG=true.
      * The bundler replaces NODE_ENV ("production" in `webiny build`, "development" in `webiny watch`),
      * while DEBUG is read when the API runs.
      */
@@ -26,15 +27,24 @@ export class ParsedSdl {
         return new ParsedSdl(process.env.NODE_ENV !== "production" || process.env.DEBUG === "true");
     }
 
-    // For makeExecutableSchema: faster to build, but schema errors lose their line numbers.
+    // Faster to parse, but schema errors lose their line numbers.
     get noLocation(): boolean {
-        return !this.keepsLines;
+        return !this.reportsMistakes;
+    }
+
+    /*
+     * Whether to build the schema without graphql's own checks. `webiny watch` reports what they find, and saving a
+     * model checks the schema in production too. Syntax errors, unknown types and resolvers without a field are found
+     * while building, so they always fail.
+     */
+    get skipsChecks(): boolean {
+        return !this.reportsMistakes;
     }
 
     dropFrom(schema: GraphQLSchema): GraphQLSchema {
         // graphql validates a schema at the first request, and reads the line of a mistake from the parsed SDL.
         // It keeps the result, so validating here keeps the lines. Nothing is thrown until that request.
-        if (this.keepsLines) {
+        if (this.reportsMistakes) {
             validateSchema(schema);
         }
 
