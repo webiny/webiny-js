@@ -114,4 +114,24 @@ describe("wcp.getProject", () => {
             }
         });
     });
+
+    it("should mark the package field as deprecated", async () => {
+        const { invoke } = useGqlHandler({ wcpLicense: createTestWcpLicense() });
+        const query = /* GraphQL */ `
+            {
+                __type(name: "WcpProject") {
+                    fields(includeDeprecated: true) {
+                        name
+                        isDeprecated
+                    }
+                }
+            }
+        `;
+
+        const [response] = await invoke({ body: { query } });
+
+        const fields: { name: string; isDeprecated: boolean }[] = response.data.__type.fields;
+        const deprecated = fields.filter(field => field.isDeprecated).map(field => field.name);
+        expect(deprecated).toEqual(["package"]);
+    });
 });

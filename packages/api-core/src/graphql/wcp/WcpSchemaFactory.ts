@@ -50,6 +50,9 @@ class WcpSchemaFactoryImpl implements CoreGraphQLSchemaFactory.Interface {
                 orgId: ID
                 projectId: ID
                 package: WcpProjectPackage
+                    @deprecated(
+                        reason: "Use the featureFlags query for paid features, and status for the project status."
+                    )
                 environment: WcpEnvironment
                 status: WcpProjectStatus
             }
