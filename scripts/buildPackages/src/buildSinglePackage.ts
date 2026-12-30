@@ -1,4 +1,5 @@
 import type { Package } from "./types";
+import { COMPILE_CACHE_FOLDER_PATH } from "./constants";
 import { getPackageCachePaths } from "./getPackageCachePaths";
 import { fork, type StdioOptions } from "child_process";
 import path from "path";
@@ -19,8 +20,11 @@ export const buildPackage = async (pkg: Package, options: BuildPackageOptions = 
     const cachePaths = getPackageCachePaths(pkg);
     const workerOptions = JSON.stringify({ buildOverrides, safeReplace, cachePaths });
 
+    // Every worker loads the same build tools. With this, Node compiles their code only once.
+    const compileCachePath = path.resolve(COMPILE_CACHE_FOLDER_PATH);
+
     const childProcess = fork(workerPath, [workerOptions], {
-        env: process.env,
+        env: { NODE_COMPILE_CACHE: compileCachePath, ...process.env },
         cwd: pkg.packageFolder,
         // Without this, the worker inherits the flags that load `tsx`.
         execArgv: [],
