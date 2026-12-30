@@ -65,6 +65,8 @@ export const v6_unstableRelease = createWorkflow({
         npmReleaseUnstable: createJob({
             needs: ["constants", "build"],
             name: 'NPM release ("unstable" tag)',
+            // npm trusted publishing: npm exchanges this OIDC token for a short-lived publish token.
+            permissions: { "id-token": "write" },
             env: {
                 NPM_TOKEN: "${{ secrets.NPM_TOKEN }}",
                 UNSTABLE_VERSION: "${{ vars.UNSTABLE_VERSION }}"
