@@ -15,13 +15,10 @@ describe("rslibCompile", () => {
 
     beforeEach(() => {
         const tmpDir = os.tmpdir();
-        const prefix = path.join(tmpDir, "rslib-compile-");
+        // On macOS the temp folder is a link, and rslib compares real paths.
+        const realTmpDir = fs.realpathSync(tmpDir);
+        const prefix = path.join(realTmpDir, "rslib-compile-");
         cwd = fs.mkdtempSync(prefix);
-
-        // The compiled SVG module imports `react`, and rslib has to find it.
-        const nodeModulesPath = path.resolve(import.meta.dirname, "../../../node_modules");
-        const linkPath = path.join(cwd, "node_modules");
-        fs.symlinkSync(nodeModulesPath, linkPath, "junction");
 
         const srcDir = path.join(cwd, "src");
         fs.mkdirSync(srcDir);
