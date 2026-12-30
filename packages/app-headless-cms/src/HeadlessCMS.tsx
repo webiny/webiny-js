@@ -43,6 +43,7 @@ import {
 import { ContentEntriesModule } from "~/ContentEntriesModule.js";
 import { CmsPlaygroundTabsFeature } from "~/admin/features/playgroundTabs/feature.js";
 import { PreviewDecorator } from "~/presentation/contentEntries/preview/PreviewDecorator.js";
+import { CompareFieldSlot } from "~/presentation/contentEntries/compareMode/CompareFieldSlot.js";
 import { CompareFieldHighlight } from "~/presentation/contentEntries/compareMode/CompareFieldHighlight.js";
 import { CompareListItemMeta } from "~/presentation/contentEntries/compareMode/CompareListMarks.js";
 import { CompareRemovedItems } from "~/presentation/contentEntries/compareMode/CompareListMarks.js";
@@ -86,6 +87,7 @@ const HeadlessCMSExtension = () => {
             <CmsSecurityPermission />
             <ContentEntriesModule />
             <PreviewDecorator />
+            <CompareFieldSlot />
             <CompareFieldHighlight />
             <CompareListItemMeta />
             <CompareRemovedItems />

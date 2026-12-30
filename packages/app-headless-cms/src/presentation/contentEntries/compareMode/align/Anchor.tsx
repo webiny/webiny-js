@@ -2,8 +2,8 @@ import React from "react";
 import { cn } from "@webiny/admin-ui";
 
 interface AnchorProps {
-    /** The same on both sides: see `anchorKey`. */
-    anchor: string;
+    /** The same on both sides: see `anchorKey`. Without it, nothing lines up here. */
+    anchor: string | undefined;
     /** For a placeholder of an item that is on the other side only: it takes that item's height. */
     fill?: boolean;
     className?: string;
@@ -24,11 +24,16 @@ export const Anchor = ({ anchor, fill, className, children, ...attributes }: Anc
              * A new block formatting context: a negative margin inside cannot collapse through an
              * empty spacer and move the anchor, so a spacer of 0px and one of 1px are 1px apart.
              */
-            className={cn("flow-root", className)}
+            className={cn(anchor === undefined ? undefined : "flow-root", className)}
             data-compare-anchor={anchor}
             data-compare-fill={fill || undefined}
         >
-            <div data-compare-spacer={true} aria-hidden={true} />
+            {/* The key gives a new spacer, without a height, when this stops being an anchor. */}
+            <div
+                key={anchor === undefined ? "none" : "spacer"}
+                data-compare-spacer={true}
+                aria-hidden={true}
+            />
             {children}
         </div>
     );

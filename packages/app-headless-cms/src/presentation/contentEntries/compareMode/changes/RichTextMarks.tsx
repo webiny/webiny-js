@@ -2,7 +2,9 @@ import React from "react";
 import { useLayoutEffect } from "react";
 import { useRef } from "react";
 import type { IRichTextMarks } from "./richTextDiff.js";
+import { LAYER_CLASSES } from "./markStyles.js";
 import { drawMarks } from "./richTextMarksLayer.js";
+import { editorText } from "./richTextMarksLayer.js";
 
 interface RichTextMarksProps {
     marks: IRichTextMarks;
@@ -13,11 +15,15 @@ interface RichTextMarksProps {
  * in an element that is `relative`. The editor's text is on the page, so the browser tells where
  * each word is, and a box is drawn there. The editor's elements and state are not touched.
  *
+ * The form gets typed text only after a pause. Until then the boxes move along with their words.
+ *
  * The CSS Custom Highlight API is not used: Safari does not paint its marks on text that cannot be
  * selected, which is all text in the `inert` baseline (https://webkit.org/b/278455).
  */
 export const RichTextMarks = ({ marks }: RichTextMarksProps) => {
     const layerRef = useRef<HTMLDivElement>(null);
+    /** The editor that has shown the text of its marks. Only then can the marks follow typing. */
+    const matchedRef = useRef<HTMLElement | null>(null);
 
     useLayoutEffect(() => {
         const layer = layerRef.current;
@@ -39,7 +45,10 @@ export const RichTextMarks = ({ marks }: RichTextMarksProps) => {
                 }
                 observed = root;
             }
-            drawMarks(wrapper, root, layer, marks);
+            if (root && matchedRef.current !== root && editorText(root) === marks.text) {
+                matchedRef.current = root;
+            }
+            drawMarks(wrapper, root, layer, marks, !!root && matchedRef.current === root);
         };
 
         const resize = new ResizeObserver(draw);
@@ -67,8 +76,7 @@ export const RichTextMarks = ({ marks }: RichTextMarksProps) => {
             ref={layerRef}
             aria-hidden={true}
             data-compare-rich-text-marks={true}
-            // `multiply` keeps the editor's own text dark under the colours.
-            className={"pointer-events-none absolute overflow-hidden mix-blend-multiply"}
+            className={LAYER_CLASSES}
         />
     );
 };

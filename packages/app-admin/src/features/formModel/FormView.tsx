@@ -29,6 +29,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { DeveloperMode } from "~/components/DeveloperMode/DeveloperMode.js";
 import { useFieldRenderers } from "~/features/formModel/useFieldRenderers.js";
 import { useLayoutRenderers } from "~/features/formModel/useLayoutRenderers.js";
+import { FormFieldSlot } from "~/features/formModel/FormFieldSlot.js";
 
 export function renderTabIcon(icon: Icon | undefined): React.ReactElement | undefined {
     if (!icon || typeof icon.name !== "string") {
@@ -127,7 +128,7 @@ const RowNodeRenderer = observer(({ node }: { node: IRowNodeVM }) => {
     const { fieldRenderers } = useFormViewRenderers();
 
     return (
-        <Grid>
+        <Grid data-form-row={true}>
             {node.fields.map(field => {
                 const span = Math.floor(12 / node.fields.length) as React.ComponentProps<
                     typeof Grid.Column
@@ -160,7 +161,11 @@ const FieldRenderer = observer(({ field, renderers }: FieldRendererProps) => {
         return null;
     }
 
-    return <Renderer field={field} />;
+    return (
+        <FormFieldSlot field={field}>
+            <Renderer field={field} />
+        </FormFieldSlot>
+    );
 });
 
 const SeparatorNodeRenderer = observer(function SeparatorNodeRenderer({

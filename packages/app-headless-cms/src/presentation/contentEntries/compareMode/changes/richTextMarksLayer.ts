@@ -1,5 +1,8 @@
 import { MARK_CLASSES } from "./markStyles.js";
 import { REMOVED_UNDERLINE } from "./markStyles.js";
+import { isOnDark } from "./background.js";
+import { moveMarks } from "./moveMarks.js";
+import { visibleBox } from "./visibleBox.js";
 import type { IRichTextMark } from "./richTextDiff.js";
 import type { IRichTextMarks } from "./richTextDiff.js";
 
@@ -25,21 +28,31 @@ const textNodes = (root: HTMLElement): Text[] => {
     return nodes;
 };
 
+/** The text of the editor at `root`, as `IRichTextMarks` has it. */
+export const editorText = (root: HTMLElement): string => {
+    return textNodes(root)
+        .map(node => node.data)
+        .join("");
+};
+
 /**
- * Where the words of `marks` are in the editor at `root`. Empty when the editor's text is not the
- * text the marks were made for, as while the form has not caught up with typing yet.
+ * Where the words of `marks` are in the editor at `root`. When the editor's text is not the text
+ * the marks were made for, there are none, or with `follow` they are moved to the same words.
  *
  * A mark gets one range for every text node it is in. A single range over whole paragraphs also
  * reports the boxes of those paragraphs, which are as wide as the editor.
  */
 export const markedRanges = (
     root: HTMLElement,
-    { text, marks }: IRichTextMarks
+    { text, marks: ownMarks }: IRichTextMarks,
+    follow = false
 ): IMarkedRange[] => {
     const nodes = textNodes(root);
-    if (nodes.map(node => node.data).join("") !== text) {
+    const shown = nodes.map(node => node.data).join("");
+    if (shown !== text && !follow) {
         return [];
     }
+    const marks = moveMarks(ownMarks, text, shown);
     const ranges: IMarkedRange[] = [];
     let nodeStart = 0;
     // The marks are in text order, so the ones that end before a node are never looked at again.
@@ -61,34 +74,15 @@ export const markedRanges = (
     return ranges;
 };
 
-/** The part of `wrapper` where `root` is visible: an element that scrolls cuts off the rest. */
-const visibleBox = (wrapper: HTMLElement, root: HTMLElement) => {
-    const box = wrapper.getBoundingClientRect();
-    let { left, top, right, bottom } = box;
-    for (let el: HTMLElement | null = root; el && el !== wrapper; el = el.parentElement) {
-        const { overflowX, overflowY } = getComputedStyle(el);
-        if (overflowX === "visible" && overflowY === "visible") {
-            continue;
-        }
-        const clip = el.getBoundingClientRect();
-        const clipLeft = clip.left + el.clientLeft;
-        const clipTop = clip.top + el.clientTop;
-        left = Math.max(left, clipLeft);
-        top = Math.max(top, clipTop);
-        right = Math.min(right, clipLeft + el.clientWidth);
-        bottom = Math.min(bottom, clipTop + el.clientHeight);
-    }
-    return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
-};
-
 /** Draws a box in `layer` over every marked word of the editor at `root`, in place of the old ones. */
 export const drawMarks = (
     wrapper: HTMLElement,
     root: HTMLElement | null,
     layer: HTMLElement,
-    marks: IRichTextMarks
+    marks: IRichTextMarks,
+    follow = false
 ): void => {
-    const ranges = root ? markedRanges(root, marks) : [];
+    const ranges = root ? markedRanges(root, marks, follow) : [];
     if (!root || ranges.length === 0) {
         layer.replaceChildren();
         return;
@@ -118,7 +112,8 @@ export const drawMarks = (
     }
     layer.style.left = `${visible.left - wrapperBox.left - wrapper.clientLeft}px`;
     layer.style.top = `${visible.top - wrapperBox.top - wrapper.clientTop}px`;
-    layer.style.width = `${visible.width}px`;
-    layer.style.height = `${visible.height}px`;
+    layer.style.width = `${visible.right - visible.left}px`;
+    layer.style.height = `${visible.bottom - visible.top}px`;
+    layer.dataset.dark = `${isOnDark(root)}`;
     layer.replaceChildren(boxes);
 };

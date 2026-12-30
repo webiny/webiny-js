@@ -1,3 +1,6 @@
+import { isOnDark } from "./background.js";
+import { visibleBox } from "./visibleBox.js";
+
 type TextInput = HTMLInputElement | HTMLTextAreaElement;
 
 /** Input types that draw their value as text. Others, like `color`, have a value but no text. */
@@ -40,6 +43,33 @@ export const matchingInput = (wrapper: HTMLElement, text: string): TextInput | n
     return null;
 };
 
+/**
+ * Makes a textarea as tall as its text, so every change is on screen. Where there is no room, as in
+ * a box with a height of its own, it keeps its height and scrolls.
+ */
+const growTextarea = (
+    wrapper: HTMLElement,
+    input: HTMLTextAreaElement,
+    layer: HTMLElement
+): void => {
+    layer.style.height = "auto";
+    const borders = input.offsetHeight - input.clientHeight;
+    const minHeight = `max(80px, ${layer.scrollHeight + borders}px)`;
+    if (input.style.minHeight === minHeight || layer.dataset.noRoom === minHeight) {
+        return;
+    }
+    const { scrollTop } = input;
+    input.style.minHeight = minHeight;
+    const bottom = visibleBox(wrapper, input.parentElement).bottom;
+    if (input.getBoundingClientRect().bottom > bottom + 1) {
+        input.style.minHeight = "";
+        input.scrollTop = scrollTop;
+        layer.dataset.noRoom = minHeight;
+        return;
+    }
+    delete layer.dataset.noRoom;
+};
+
 /** Puts `layer` exactly over the text of `input`, scrolled the same. */
 export const placeLayer = (wrapper: HTMLElement, input: TextInput, layer: HTMLElement): void => {
     const styles = getComputedStyle(input);
@@ -52,16 +82,9 @@ export const placeLayer = (wrapper: HTMLElement, input: TextInput, layer: HTMLEl
     if (input instanceof HTMLTextAreaElement) {
         layer.style.whiteSpace = "pre-wrap";
         layer.style.overflowWrap = "break-word";
-        /*
-         * As tall as its text, so every change is on screen. The baseline takes no input, so its
-         * textarea could not be scrolled.
-         */
-        layer.style.height = "auto";
-        const borders = input.offsetHeight - input.clientHeight;
-        const minHeight = `max(80px, ${layer.scrollHeight + borders}px)`;
-        if (input.style.minHeight !== minHeight) {
-            input.style.minHeight = minHeight;
-        }
+        growTextarea(wrapper, input, layer);
+        // A scrollbar that came or went changes where the lines break.
+        layer.style.width = `${input.clientWidth}px`;
     } else {
         layer.style.whiteSpace = "pre";
         // An input centres its line, whatever its line height is.
@@ -72,10 +95,23 @@ export const placeLayer = (wrapper: HTMLElement, input: TextInput, layer: HTMLEl
 
     const wrapperBox = wrapper.getBoundingClientRect();
     const inputBox = input.getBoundingClientRect();
-    layer.style.left = `${inputBox.left - wrapperBox.left + input.clientLeft}px`;
-    layer.style.top = `${inputBox.top - wrapperBox.top + input.clientTop}px`;
+    const left = inputBox.left + input.clientLeft;
+    const top = inputBox.top + input.clientTop;
+    layer.style.left = `${left - wrapperBox.left}px`;
+    layer.style.top = `${top - wrapperBox.top}px`;
     layer.scrollLeft = input.scrollLeft;
     layer.scrollTop = input.scrollTop;
+
+    // The layer is not inside the elements around the input, so what they cut off is cut off here.
+    const visible = visibleBox(wrapper, input.parentElement);
+    const cuts = [
+        visible.top - top,
+        left + input.clientWidth - visible.right,
+        top + input.clientHeight - visible.bottom,
+        visible.left - left
+    ].map(cut => `${Math.max(0, cut)}px`);
+    layer.style.clipPath = `inset(${cuts.join(" ")})`;
+    layer.dataset.dark = `${isOnDark(input)}`;
 };
 
 /** How far a line `width` wide scrolls to show `mark`: not at all when the mark already fits. */
@@ -87,4 +123,15 @@ export const firstMarkScroll = (
         return 0;
     }
     return Math.max(0, mark.offsetLeft - MARK_MARGIN);
+};
+
+/** How far a textarea `height` tall scrolls to show `mark`: not at all when it already fits. */
+export const firstMarkScrollTop = (
+    mark: Pick<HTMLElement, "offsetTop" | "offsetHeight">,
+    height: number
+): number => {
+    if (mark.offsetTop + mark.offsetHeight <= height) {
+        return 0;
+    }
+    return Math.max(0, mark.offsetTop - MARK_MARGIN);
 };

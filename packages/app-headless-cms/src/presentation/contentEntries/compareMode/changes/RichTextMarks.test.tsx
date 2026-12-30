@@ -65,6 +65,19 @@ describe("markedRanges", () => {
     });
 });
 
+describe("markedRanges with typed text", () => {
+    it("finds the words again after text typed before them", () => {
+        const root = editor("<p>typed one</p><p>two</p>");
+        const marks: IRichTextMarks = {
+            text: "onetwo",
+            marks: [{ start: 3, end: 6, kind: "added" }]
+        };
+        expect(markedRanges(root, marks, true).map(({ range }) => range.toString())).toEqual([
+            "two"
+        ]);
+    });
+});
+
 describe("RichTextMarks", () => {
     const marks: IRichTextMarks = {
         text: "The new title",
@@ -121,7 +134,7 @@ describe("RichTextMarks", () => {
         </div>
     );
 
-    it("draws the boxes once the editor has its text, and takes them off for another text", async () => {
+    it("draws the boxes once the editor has its text, and moves them while typing", async () => {
         const { container } = render(<Field />);
         const paragraph = container.querySelector("p")!;
         expect(words(container)).toHaveLength(0);
@@ -136,6 +149,13 @@ describe("RichTextMarks", () => {
         expect(paragraph.innerHTML).toBe("The new title");
 
         paragraph.firstChild!.nodeValue = "The new title!";
+        await settle();
+        expect(words(container)).toHaveLength(1);
+    });
+
+    it("draws nothing in an editor that never had the text of the marks", async () => {
+        const { container } = render(<Field />);
+        container.querySelector("p")!.textContent = "The new title!";
         await settle();
         expect(words(container)).toHaveLength(0);
     });

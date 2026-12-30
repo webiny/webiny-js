@@ -135,8 +135,8 @@ export class EntryDiff {
 
     /**
      * How the field at `path` changed on one side. A field inside a value that changed as a whole,
-     * like an added list item or a dynamic zone with another template, changed too. A field inside
-     * a list that only lost or moved an item did not.
+     * like an added or removed list item or a dynamic zone with another template, changed too. A
+     * field inside a list that only lost or moved an item did not.
      */
     changeAt(side: EntryDiffSide, path: string): EntryDiffKind | undefined {
         const changes = this[side];
@@ -150,6 +150,10 @@ export class EntryDiff {
             const parentPath = parentParts.join(".");
             const kind = changes.get(parentPath);
             if (kind === "added" || kind === "changed") {
+                return kind;
+            }
+            // On the current side, `removed` is on the list that lost an item, not on an item.
+            if (kind === "removed" && side === "baseline") {
                 return kind;
             }
         }
@@ -201,14 +205,6 @@ export class EntryDiff {
     touches(side: EntryDiffSide, path: string): boolean {
         if (this.changeAt(side, path)) {
             return true;
-        }
-        if (side === "baseline") {
-            const parts = path.split(".");
-            for (let length = parts.length - 1; length > 0; length--) {
-                if (this.baseline.get(parts.slice(0, length).join(".")) === "removed") {
-                    return true;
-                }
-            }
         }
         const prefix = `${path}.`;
         for (const changed of this[side].keys()) {

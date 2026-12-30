@@ -14,6 +14,7 @@ import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
 import type { EntryDiffSide } from "~/domain/contentEntry/diff/index.js";
 import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
+import { useMarkOwner } from "./MarkOwner.js";
 import { anchorKey } from "./align/alignment.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
 import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
@@ -223,6 +224,7 @@ const MissingItem = ({
 export const CompareListItemFrame = ListItemFrame.createDecorator(Original => {
     return createReactiveComponent(function CompareListItemFrame(props: ListItemFrameProps) {
         const context = useCompareHighlight();
+        useMarkOwner(!!context);
         if (!context) {
             return <Original {...props} />;
         }
@@ -249,6 +251,7 @@ export const CompareListItemFrame = ListItemFrame.createDecorator(Original => {
 export const CompareRemovedItems = ListAfterItems.createDecorator(Original => {
     return createReactiveComponent(function CompareRemovedItems(props: ListAfterItemsProps) {
         const context = useCompareHighlight();
+        useMarkOwner(!!context);
         if (!context) {
             return <Original {...props} />;
         }

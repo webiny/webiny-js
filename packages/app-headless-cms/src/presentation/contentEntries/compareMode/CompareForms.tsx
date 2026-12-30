@@ -19,18 +19,21 @@ import { anchorKey } from "./align/alignment.js";
 import { useAlignment } from "./align/useAlignment.js";
 import { startsOpen } from "./changes/fieldMarks.js";
 
-/** The baseline's inputs look read-only: grey, no border. */
+/**
+ * The baseline's inputs look read-only: grey, no border. Only the inputs of the admin's own
+ * components, which have `border-sm`: a custom renderer keeps its colours.
+ */
 const READ_ONLY = [
     // A single line input draws its border on the element around it.
-    "[&_div:has(>input)]:!border-transparent [&_div:has(>input)]:!bg-neutral-disabled [&_input]:!text-neutral-strong",
-    "[&_textarea]:!border-transparent [&_textarea]:!bg-neutral-disabled [&_textarea]:!text-neutral-strong [&_textarea]:resize-none"
+    "[&_.border-sm:has(>input)]:!border-transparent [&_.border-sm:has(>input)]:!bg-neutral-disabled [&_.border-sm>input]:!text-neutral-strong",
+    "[&_textarea.border-sm]:!border-transparent [&_textarea.border-sm]:!bg-neutral-disabled [&_textarea.border-sm]:!text-neutral-strong [&_textarea]:resize-none"
 ].join(" ");
 
 /**
  * With "Changed" on, an unchanged field renders nothing, but its layout row stays and keeps the
- * gap after it. A row with no field in it, which is a row without an anchor, is left out.
+ * gap after it. A row with no field in it is left out.
  */
-const CHANGED_ONLY = "[&_.grid-cols-12:not(:has([data-compare-anchor]))]:hidden";
+const CHANGED_ONLY = "[&_[data-form-row]:not(:has([data-compare-field]))]:hidden";
 
 interface CompareFormsProps {
     diff: EntryDiff;

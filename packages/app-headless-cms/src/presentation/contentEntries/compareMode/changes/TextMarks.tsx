@@ -1,10 +1,15 @@
 import React from "react";
 import { useLayoutEffect } from "react";
 import { useRef } from "react";
+import { useState } from "react";
+import { cn } from "@webiny/admin-ui";
 import type { IWordDiffPart } from "./wordDiff.js";
+import { LAYER_CLASSES } from "./markStyles.js";
 import { MARK_CLASSES } from "./markStyles.js";
 import { REMOVED_UNDERLINE } from "./markStyles.js";
+import { moveParts } from "./moveMarks.js";
 import { firstMarkScroll } from "./textMarksLayer.js";
+import { firstMarkScrollTop } from "./textMarksLayer.js";
 import { matchingInput } from "./textMarksLayer.js";
 import { placeLayer } from "./textMarksLayer.js";
 
@@ -15,17 +20,24 @@ interface TextMarksProps {
 
 /**
  * Colours the changed words of a text field over its own input. It goes next to the input, in an
- * element that is `relative`. An input cannot style single
- * words, so this lays the same text over it, transparent, with a background on the changed words.
- * The input is not touched, except that a textarea grows to show its whole text.
+ * element that is `relative`. An input cannot style single words, so this lays the same text over
+ * it, transparent, with a background on the changed words. The input is not touched, except that a
+ * textarea grows to show its whole text, where there is room.
  *
- * Nothing is marked when no input in the field shows the text, as while the form has not caught up
- * with typing yet, or in a custom renderer that draws the value in another way.
+ * The form gets typed text only after a pause. Until then the marks move along with their words.
+ * Nothing is marked when no input in the field has shown the text, as in a custom renderer that
+ * draws the value in another way.
  */
-export const TextMarks = ({ parts }: TextMarksProps) => {
+export const TextMarks = ({ parts: ownParts }: TextMarksProps) => {
     const layerRef = useRef<HTMLDivElement>(null);
     /** The textarea that was made as tall as its text. */
     const grownRef = useRef<HTMLTextAreaElement | null>(null);
+    /** The input that has shown the text of the marks. */
+    const matchedRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+    /** The text in that input while the form does not have it yet. */
+    const [typed, setTyped] = useState<string | null>(null);
+    const ownText = ownParts.map(part => part.text).join("");
+    const parts = typed === null ? ownParts : moveParts(ownParts, typed);
     const text = parts.map(part => part.text).join("");
     // Typing on one side can move the first change on the other, where the text stays the same.
     const firstMark = parts.findIndex(part => part.kind !== "same");
@@ -37,7 +49,19 @@ export const TextMarks = ({ parts }: TextMarksProps) => {
             return;
         }
 
+        /** Finds the input again, and the text it shows now. */
+        const follow = () => {
+            const exact = matchingInput(wrapper, ownText);
+            if (exact) {
+                matchedRef.current = exact;
+                setTyped(null);
+                return;
+            }
+            const matched = matchedRef.current;
+            setTyped(matched && wrapper.contains(matched) ? matched.value : null);
+        };
         const place = () => {
+            follow();
             const input = matchingInput(wrapper, text);
             layer.style.display = input ? "block" : "none";
             if (!input) {
@@ -58,12 +82,27 @@ export const TextMarks = ({ parts }: TextMarksProps) => {
             input.scrollLeft = firstMarkScroll(mark, input.clientWidth);
             place();
         };
+        /** The same for a textarea that could not grow. */
+        const showFirstLine = () => {
+            const input = matchingInput(wrapper, text);
+            const mark = layer.querySelector<HTMLElement>("[data-compare-word]");
+            if (
+                input instanceof HTMLTextAreaElement &&
+                mark &&
+                input !== document.activeElement &&
+                input.scrollHeight > input.clientHeight
+            ) {
+                input.scrollTop = firstMarkScrollTop(mark, input.clientHeight);
+                place();
+            }
+        };
 
         place();
         // The input can get its new value after this effect: it keeps the typed text itself.
         const frame = requestAnimationFrame(() => {
             place();
             showFirstMark();
+            showFirstLine();
         });
 
         const resize = new ResizeObserver(place);
@@ -83,7 +122,7 @@ export const TextMarks = ({ parts }: TextMarksProps) => {
             wrapper.removeEventListener("scroll", place, true);
             wrapper.removeEventListener("focusout", showFirstMark);
         };
-    }, [text, firstMark]);
+    }, [ownText, text, firstMark]);
 
     // Only once the marks are gone: between two edits the textarea would shrink and grow again.
     useLayoutEffect(() => {
@@ -100,10 +139,7 @@ export const TextMarks = ({ parts }: TextMarksProps) => {
             aria-hidden={true}
             data-compare-text-marks={true}
             style={{ display: "none" }}
-            // `multiply` keeps the input's own text dark under the colours.
-            className={
-                "pointer-events-none absolute select-none overflow-hidden text-transparent mix-blend-multiply"
-            }
+            className={cn(LAYER_CLASSES, "select-none text-transparent")}
         >
             {parts.map((part, index) => (
                 <span

@@ -180,6 +180,10 @@ describe("EntryDiff.compare", () => {
                 current: { variants: "removed" },
                 baseline: { "variants.0": "removed" }
             });
+            // The fields of the removed item went with it. The fields of the others did not.
+            expect(diff.changeAt("baseline", "variants.0.sku")).toBe("removed");
+            expect(diff.changeAt("baseline", "variants.1.sku")).toBeUndefined();
+            expect(diff.changeAt("current", "variants.0.sku")).toBeUndefined();
         });
 
         it("marks only the item that moved, at its index on each side", () => {
