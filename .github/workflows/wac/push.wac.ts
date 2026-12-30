@@ -21,6 +21,7 @@ import {
     createStandaloneVariantJobs,
     createUploadVerdaccioStorageSteps,
     AWS_VARIANTS,
+    REPLAY_CACHE_DIR,
     SERVER_VARIANTS,
     WCP_VARIANTS,
     type AwsVariantJobsContext,
@@ -201,10 +202,11 @@ export const push = createWorkflow({
     on: {
         push: {
             branches: ["dev", "next", "release/*"],
-            // The nightly replay recordings merge (e2e/replayRecordings.ts) changes only these files.
-            // Without this, it reruns the whole suite and cancels a run already going on `next`.
-            "paths-ignore": ["e2e/cache/**"]
-        }
+            // The nightly recordings merge would rerun the suite and cancel a run in progress.
+            "paths-ignore": [`${REPLAY_CACHE_DIR}/**`]
+        },
+        // Starts the run by hand when a new release branch is cut from a recordings commit.
+        workflow_dispatch: {}
     },
     // A newer push to dev or next makes the running workflow redundant, so it gets cancelled.
     // On release branches every run gets its own group, so each release commit gets a full

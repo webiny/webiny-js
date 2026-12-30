@@ -11,6 +11,7 @@ name: Push
       - release/*
     paths-ignore:
       - e2e/cache/**
+  workflow_dispatch: {}
 concurrency:
   group: >-
     push-${{ startsWith(github.ref, 'refs/heads/release/') && github.run_id ||
