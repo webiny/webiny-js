@@ -1,6 +1,4 @@
 import { createImplementation } from "@webiny/feature/api";
-import { generateText } from "ai";
-import { streamText } from "ai";
 import { Ai as AiAbstraction } from "./abstractions.js";
 import { AiSdkFactory } from "./abstractions.js";
 import { AiConnectionFactory } from "./abstractions.js";
@@ -48,12 +46,16 @@ class AiImpl implements AiAbstraction.Interface {
         private readonly modelRegistry: AiModelRegistry.Interface
     ) {}
 
-    async generateText(params: AiGenerateTextParams): ReturnType<typeof generateText> {
+    async generateText(
+        params: AiGenerateTextParams
+    ): ReturnType<AiAbstraction.Interface["generateText"]> {
         const { model, connection, ...options } = params;
         const { languageModel: resolvedModel, model: catalogModel } =
             await this.resolveLanguageModel(model, connection);
         const rest = withSupportedOptions(options, catalogModel);
         const requestId = mdbid();
+        // Loaded on the first AI call, so it adds nothing to the API's startup.
+        const { generateText } = await import("ai");
 
         await this.eventPublisher.publish(new AiBeforeGenerateTextEvent({ requestId, params }));
 
@@ -83,11 +85,14 @@ class AiImpl implements AiAbstraction.Interface {
         }
     }
 
-    async streamText(params: AiStreamTextParams): Promise<ReturnType<typeof streamText>> {
+    async streamText(
+        params: AiStreamTextParams
+    ): ReturnType<AiAbstraction.Interface["streamText"]> {
         const { model, connection, ...options } = params;
         const { languageModel: resolvedModel, model: catalogModel } =
             await this.resolveLanguageModel(model, connection);
         const rest = withSupportedOptions(options, catalogModel);
+        const { streamText } = await import("ai");
 
         await this.eventPublisher.publish(new AiBeforeStreamTextEvent({ params }));
 

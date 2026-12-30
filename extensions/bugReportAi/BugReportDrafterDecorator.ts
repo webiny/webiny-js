@@ -1,4 +1,3 @@
-import { Output } from "ai";
 import { z } from "zod";
 import { Ai } from "webiny/api";
 import { Logger } from "webiny/api";
@@ -117,11 +116,12 @@ class BugReportDrafterDecoratorImpl implements IssueDrafter.Interface {
         const capability = resolved.value;
         const prompt = buildPrompt(payload, timeline);
 
-        const output = Output.object({ schema: issueDraftSchema });
         const system = withAdditionalInstructions(capability);
         const content = buildContent(payload, prompt);
 
         try {
+            const { Output } = await import("ai");
+            const output = Output.object({ schema: issueDraftSchema });
             const result = await this.ai.generateText({
                 model: capability.model,
                 connection: capability.connection,

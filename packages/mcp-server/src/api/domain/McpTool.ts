@@ -1,5 +1,4 @@
 import { Result } from "@webiny/feature/api";
-import { asSchema } from "ai";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { McpInvalidToolInputError } from "./errors.js";
@@ -16,6 +15,7 @@ const jsonInputSchemas = new WeakMap<object, Promise<JsonInputSchema>>();
 const toJsonInputSchema = async (
     inputSchema: AiSdkToolDefinition.Interface["inputSchema"]
 ): Promise<JsonInputSchema> => {
+    const { asSchema } = await import("ai");
     const jsonSchema = await asSchema(inputSchema).jsonSchema;
     // MCP requires an object schema; every tool's input is an object of named arguments.
     return { ...jsonSchema, type: "object" } as JsonInputSchema;
@@ -82,6 +82,7 @@ export class McpTool {
      * (a bare `jsonSchema()`) takes them as they are.
      */
     async parseInput(args: unknown): Promise<Result<unknown, McpInvalidToolInputError>> {
+        const { asSchema } = await import("ai");
         const schema = asSchema(this.definition.inputSchema);
         if (!schema.validate) {
             return Result.ok(args);

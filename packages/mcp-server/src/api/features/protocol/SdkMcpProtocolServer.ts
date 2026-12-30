@@ -1,9 +1,3 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { McpError } from "@modelcontextprotocol/sdk/types.js";
 import { MCP_MAX_REQUEST_BYTES } from "~/api/domain/constants.js";
 import { MCP_SERVER_INSTRUCTIONS } from "~/api/domain/constants.js";
 import { MCP_SERVER_NAME } from "~/api/domain/constants.js";
@@ -15,12 +9,19 @@ import { McpProtocolServer } from "./abstractions.js";
 
 /**
  * The MCP SDK's low-level `Server` on its web-standard Streamable HTTP transport, one of each per
- * request: with no session there is nothing to keep between requests.
+ * request: with no session there is nothing to keep between requests. The SDK loads on the first MCP
+ * request, so it adds nothing to the API's startup.
  */
 class SdkMcpProtocolServerImpl implements McpProtocolServer.Interface {
     constructor(private catalog: McpToolCatalog.Interface) {}
 
     async handle(request: Request, connection: McpConnection): Promise<Response> {
+        const { Server } = await import("@modelcontextprotocol/sdk/server/index.js");
+        const { WebStandardStreamableHTTPServerTransport } =
+            await import("@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js");
+        const { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } =
+            await import("@modelcontextprotocol/sdk/types.js");
+
         const server = new Server(
             { name: MCP_SERVER_NAME, title: MCP_SERVER_TITLE, version: MCP_SERVER_VERSION },
             { capabilities: { tools: {} }, instructions: MCP_SERVER_INSTRUCTIONS }

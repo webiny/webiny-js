@@ -234,7 +234,8 @@ export const pullRequests = createWorkflow({
             needs: ["constants", "build"],
             name: "Build project (core, api, admin)",
             env: {
-                WEBINY_INFRA_API_MAX_BUNDLE_SIZE: "${{ vars.WEBINY_INFRA_API_MAX_BUNDLE_SIZE }}"
+                WEBINY_INFRA_API_MAX_BUNDLE_SIZE: "${{ vars.WEBINY_INFRA_API_MAX_BUNDLE_SIZE }}",
+                WEBINY_INFRA_API_CHECK_STARTUP_LIBRARIES: "true"
             },
             checkout: { path: DIR_WEBINY_JS },
             steps: [

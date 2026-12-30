@@ -1,6 +1,7 @@
 import path from "path";
 import { pluginTypeCheck } from "@rsbuild/plugin-type-check";
 import { createImportValidatorPlugin } from "../importValidatorPlugin.js";
+import { createStartupLibrariesPlugin } from "./startupLibrariesPlugin.js";
 
 const DEFAULT_WEBINY_INFRA_API_MAX_BUNDLE_SIZE = 6.5 * 1024 * 1024;
 
@@ -138,6 +139,11 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
         mode,
         plugins
     });
+
+    // On in this repository's CI only. In a project, an extension may import one of these libraries.
+    if (process.env.WEBINY_INFRA_API_CHECK_STARTUP_LIBRARIES === "true") {
+        rsbuildConfig.tools.rspack.plugins.push(createStartupLibrariesPlugin());
+    }
 
     if (enforceMaxBundleSize) {
         rsbuildConfig.tools.rspack.performance = {

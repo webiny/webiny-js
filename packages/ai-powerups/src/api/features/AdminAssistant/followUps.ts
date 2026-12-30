@@ -1,4 +1,4 @@
-import { tool } from "ai";
+import type { Tool } from "ai";
 import { z } from "zod";
 
 export const FOLLOW_UPS_TOOL = "suggestFollowUps";
@@ -33,12 +33,12 @@ const inputSchema = z.object({
  * last, the answer was often hidden and the panel showed "No answer returned". `execute` exists only
  * because the SDK needs a result to record in the history the client replays.
  */
-export const followUpsTool = tool({
+export const followUpsTool: Tool<z.infer<typeof inputSchema>, string> = {
     description:
         "Call once, right before you write your answer, with up to three follow-up questions. Do not call it when your answer is an error, or when you have proposed a change that waits for approval.",
     inputSchema,
     execute: async () => "Shown to the user."
-});
+};
 
 /** The questions from a call's input, or none when the model sent something else. */
 export const readFollowUps = (input: unknown): string[] => {

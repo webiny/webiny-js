@@ -1,5 +1,4 @@
 import type { Transporter } from "nodemailer";
-import nodemailer from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { MailTransport } from "@webiny/api-mailer";
 import { SMTP_TRANSPORT_NAME } from "~/api/constants.js";
@@ -23,21 +22,20 @@ const getErrorMessage = (ex: any): string => {
 
 export class SmtpMailTransport implements MailTransport.Interface {
     public readonly name = SMTP_TRANSPORT_NAME;
-    private readonly transporter: Transporter<SMTPTransport.SentMessageInfo>;
+    private transporter: Transporter<SMTPTransport.SentMessageInfo> | null = null;
 
     constructor(
-        config: SMTPTransport.Options,
+        private readonly config: SMTPTransport.Options,
         private readonly defaultFrom?: string,
         private readonly defaultReplyTo?: string
-    ) {
-        this.transporter = nodemailer.createTransport(config);
-    }
+    ) {}
 
     async send(params: MailTransport.SendParams) {
         const { replyTo, text, html, to, bcc, cc, from, subject } = params;
 
         try {
-            const result = await this.transporter.sendMail({
+            const transporter = await this.getTransporter();
+            const result = await transporter.sendMail({
                 replyTo: replyTo || this.defaultReplyTo || undefined,
                 bcc,
                 cc,
@@ -87,5 +85,12 @@ export class SmtpMailTransport implements MailTransport.Interface {
                 }
             };
         }
+    }
+
+    private async getTransporter(): Promise<Transporter<SMTPTransport.SentMessageInfo>> {
+        // Loaded on the first email, so it adds nothing to the API's startup.
+        const { default: nodemailer } = await import("nodemailer");
+        this.transporter ??= nodemailer.createTransport(this.config);
+        return this.transporter;
     }
 }

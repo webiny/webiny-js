@@ -1,5 +1,4 @@
 import { ReviewActor } from "@webiny/workflows/api/domain/review/ReviewActor.js";
-import { NoObjectGeneratedError, NoOutputGeneratedError, Output, stepCountIs } from "ai";
 import type { ToolSet } from "ai";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
@@ -284,6 +283,8 @@ class AiStepRunnerImpl implements StepRunner.Interface {
             }
 
             // 9. The call.
+            const { NoObjectGeneratedError, NoOutputGeneratedError, Output, stepCountIs } =
+                await import("ai");
             let result: Awaited<ReturnType<Ai.Interface["generateText"]>> | undefined;
             let callError: unknown = null;
             try {

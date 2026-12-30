@@ -1,4 +1,3 @@
-import { stepCountIs } from "ai";
 import { Result } from "@webiny/feature/api";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkTools } from "@webiny/api-core/features/ai/index.js";
@@ -104,6 +103,7 @@ class CmsGenerateEntryContentUseCaseImpl implements CmsGenerateEntryContentUseCa
         };
 
         try {
+            const { stepCountIs } = await import("ai");
             const aiResult = await this.ai.generateText({
                 model: capability.model,
                 connection: capability.connection,

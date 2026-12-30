@@ -1,4 +1,3 @@
-import { stepCountIs } from "ai";
 import type { ModelMessage } from "ai";
 import type { ToolSet } from "ai";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
@@ -377,7 +376,7 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
         const clientDeclarations = (params.clientTools ?? []).filter(
             declaration => !(declaration.name in serverTools)
         );
-        const clientTools = toClientToolSet(clientDeclarations);
+        const clientTools = await toClientToolSet(clientDeclarations);
         const clientNames = Object.keys(clientTools);
         const clientToolNames = new Set(clientNames);
         const tools = { ...serverTools, ...clientTools };
@@ -430,6 +429,7 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
         }
         const system = withAdditionalInstructions(capability, guidance);
 
+        const { stepCountIs } = await import("ai");
         const request: Ai.GenerateTextParams = {
             model: capability.model,
             connection: capability.connection,
