@@ -42,9 +42,6 @@ class ListConnectionsUseCaseImpl implements WebsocketsListConnectionsUseCase.Int
             return Result.fail(new WebsocketServiceError(error as Error));
         }
 
-        const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-        connections = connections.filter(c => c.connectedOn >= threeHoursAgo);
-
         return Result.ok(connections);
     }
 }

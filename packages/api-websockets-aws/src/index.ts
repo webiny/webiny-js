@@ -1,6 +1,7 @@
 import { createFeature } from "@webiny/feature/api";
 import { AwsWebsocketsTransport } from "~/transport/AwsWebsocketsTransport.js";
 import { WebSocketLambdaHandler } from "~/WebSocketLambdaHandler.js";
+import { ListConnectionsWithAgeLimit } from "~/ListConnectionsWithAgeLimit.js";
 
 export { AwsWebsocketsTransport } from "~/transport/AwsWebsocketsTransport.js";
 export { WebSocketTenantSource } from "~/WebSocketTenantSource.js";
@@ -12,6 +13,7 @@ export const WebsocketsAwsFeature = createFeature({
     register(container) {
         container.register(WebSocketLambdaHandler);
         container.register(AwsWebsocketsTransport);
+        container.registerDecorator(ListConnectionsWithAgeLimit);
     }
 });
 
