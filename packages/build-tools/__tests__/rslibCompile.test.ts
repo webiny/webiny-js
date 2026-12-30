@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
@@ -13,14 +14,23 @@ describe("rslibCompile", () => {
     let cwd: string;
 
     beforeEach(() => {
-        // Inside this package, so that the compiled code can resolve its dependencies.
-        const prefix = path.join(import.meta.dirname, "rslib-compile-");
+        const tmpDir = os.tmpdir();
+        const prefix = path.join(tmpDir, "rslib-compile-");
         cwd = fs.mkdtempSync(prefix);
+
+        // The compiled SVG module imports `react`, and rslib has to find it.
+        const nodeModulesPath = path.resolve(import.meta.dirname, "../../../node_modules");
+        const linkPath = path.join(cwd, "node_modules");
+        fs.symlinkSync(nodeModulesPath, linkPath, "junction");
 
         const srcDir = path.join(cwd, "src");
         fs.mkdirSync(srcDir);
-        fs.writeFileSync(path.join(srcDir, "index.ts"), "export const a: number = 1;");
-        fs.writeFileSync(path.join(srcDir, "icon.svg"), SVG);
+
+        const scriptPath = path.join(srcDir, "index.ts");
+        fs.writeFileSync(scriptPath, "export const a: number = 1;");
+
+        const iconPath = path.join(srcDir, "icon.svg");
+        fs.writeFileSync(iconPath, SVG);
     });
 
     afterEach(() => {

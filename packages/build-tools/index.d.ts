@@ -68,11 +68,7 @@ interface BuildPackageConfig {
     cwd: string;
     logs?: boolean;
     debug?: boolean;
-    /**
-     * Compile each SVG file in `src` into a React component module, next to the copied SVG file.
-     * Set to `false` when the package only ships SVG files and does not import them.
-     * By default is set to `true`.
-     */
+    // Set to `false` only when the package does not import its own SVG files.
     compileSvg?: boolean;
 
     overrides?: {

@@ -35,8 +35,10 @@ export const rslibCompile = async ({ cwd, outputDir, compileSvg = true }) => {
 
     const entryExtensions = ["ts", "tsx", "js", "jsx"];
     if (compileSvg) {
-        // rslib runs SVGs through pluginSvg and emits a .js React-component module
-        // alongside the copied .svg asset.
+        /*
+         * rslib runs SVGs through pluginSvg and emits a .js React-component module
+         * alongside the copied .svg asset.
+         */
         entryExtensions.push("svg");
     }
 
