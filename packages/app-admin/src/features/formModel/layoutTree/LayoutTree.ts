@@ -37,8 +37,26 @@ export interface ILayoutTreeNode {
     error?: string;
     /** True when this node or anything under it has a validation error. */
     hasErrors: boolean;
+    /** How this node's value changed, when the tree was built with changes. */
+    change?: LayoutTreeChangeKind;
+    /** True when this node or anything under it changed. */
+    hasChanges?: boolean;
+    /** How many nodes under this one changed, not counting itself. */
+    changeCount?: number;
     children: ILayoutTreeNode[];
 }
+
+/**
+ * How a value changed: `changed`, an `added` list item, a list an item was `removed` from, or a
+ * list item that `moved`.
+ */
+export type LayoutTreeChangeKind = "changed" | "added" | "removed" | "moved";
+
+/**
+ * Changed values by path, as `form.field()` takes it. The tree marks the nodes at those paths and
+ * the containers above them.
+ */
+export type LayoutTreeChanges = ReadonlyMap<string, LayoutTreeChangeKind>;
 
 /** Where a search text sits in a label. */
 export interface ILayoutTreeLabelMatch {
@@ -54,9 +72,31 @@ export class LayoutTree {
     constructor(public readonly nodes: ILayoutTreeNode[]) {}
 
     /** Walks the resolved layout of a form, so hidden fields and disabled tabs are left out. */
-    static fromForm(form: IFormVM): LayoutTree {
+    static fromForm(form: IFormVM, changes?: LayoutTreeChanges | null): LayoutTree {
         const nodes = LayoutTree.walkLayout(form.layout, "");
+        if (changes && changes.size > 0) {
+            const marked = LayoutTree.markChanges(nodes, changes);
+            return new LayoutTree(marked);
+        }
         return new LayoutTree(nodes);
+    }
+
+    private static markChanges(
+        nodes: ILayoutTreeNode[],
+        changes: LayoutTreeChanges
+    ): ILayoutTreeNode[] {
+        return nodes.map(node => {
+            const children = LayoutTree.markChanges(node.children, changes);
+            let change: LayoutTreeChangeKind | undefined;
+            if (node.path) {
+                change = changes.get(node.path);
+            }
+            const hasChanges = !!change || children.some(child => child.hasChanges);
+            const changeCount = children.reduce((count, child) => {
+                return count + (child.change ? 1 : 0) + (child.changeCount ?? 0);
+            }, 0);
+            return { ...node, change, hasChanges, changeCount, children };
+        });
     }
 
     /** The first occurrence of `needle` (already lower case) in `label`, or `null`. */
@@ -84,6 +124,17 @@ export class LayoutTree {
         }
         const nodes = LayoutTree.filterNodes(this.nodes, needle);
         return new LayoutTree(nodes);
+    }
+
+    /** Only the nodes that changed, and the containers above them. */
+    onlyChanged(): LayoutTree {
+        return new LayoutTree(LayoutTree.changedNodes(this.nodes));
+    }
+
+    private static changedNodes(nodes: ILayoutTreeNode[]): ILayoutTreeNode[] {
+        return nodes
+            .filter(node => node.hasChanges)
+            .map(node => ({ ...node, children: LayoutTree.changedNodes(node.children) }));
     }
 
     find(id: string): ILayoutTreeNode | null {

@@ -3,7 +3,6 @@ import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin";
-import { RevisionsListPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { GetSettingsUseCase } from "~/admin/features/settings/getSettings/abstractions.js";
 import { UpdateSettingsUseCase } from "~/admin/features/settings/updateSettings/abstractions.js";
 import { CompareEntryRevisionsUseCase } from "~/admin/features/compareEntryRevisions/abstractions.js";
@@ -122,9 +121,6 @@ describe("AiPowerUpsSettingsPresenter", () => {
 describe("CmsCompareEntryRevisionsPresenter", () => {
     const createComparePresenter = (execute: CompareEntryRevisionsUseCase.Interface["execute"]) => {
         const container = new Container();
-        container.registerInstance(RevisionsListPresenter, {
-            vm: { revisions: [] }
-        } as unknown as RevisionsListPresenter.Interface);
         container.registerInstance(CompareEntryRevisionsUseCase, { execute });
         CmsCompareEntryRevisionsPresentationFeature.register(container);
         return CmsCompareEntryRevisionsPresentationFeature.resolve(container).presenter;
@@ -139,10 +135,7 @@ describe("CmsCompareEntryRevisionsPresenter", () => {
                 })
             )
         );
-        presenter.toggleRevision("a#0001");
-        presenter.toggleRevision("a#0002");
-
-        await presenter.compare("article");
+        await presenter.compareRevisions("article", "a#0001", "a#0002");
 
         expect(presenter.vm.comparing).toBe(false);
         expect(presenter.vm.dialogVisible).toBe(true);
@@ -153,10 +146,7 @@ describe("CmsCompareEntryRevisionsPresenter", () => {
     it("shows the comparison", async () => {
         const comparison = { html: "<p>diff</p>", summary: "One change." };
         const presenter = createComparePresenter(async () => Result.ok(comparison));
-        presenter.toggleRevision("a#0001");
-        presenter.toggleRevision("a#0002");
-
-        await presenter.compare("article");
+        await presenter.compareRevisions("article", "a#0001", "a#0002");
 
         expect(presenter.vm.comparing).toBe(false);
         expect(presenter.vm.error).toBeNull();

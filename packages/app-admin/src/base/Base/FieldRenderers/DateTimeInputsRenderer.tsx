@@ -68,7 +68,7 @@ export const DateTimeInputsRenderer = createFieldRenderer<"dateTimeInputs">(({ f
             {field.description && <FormComponentDescription text={field.description} />}
             {values.map((val, index) => (
                 <div key={index} className="flex items-center gap-sm">
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                         <DatePickerPrimitive
                             {...({
                                 type: pickerType,

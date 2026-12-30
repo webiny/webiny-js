@@ -17,6 +17,10 @@ import { OlderRevisionAlert } from "./OlderRevisionAlert.js";
 import { EntryFormHeaderLeft } from "./EntryFormHeaderLeft.js";
 import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
 import { LayoutPanel } from "./LayoutPanel.js";
+import { CompareModeFeature } from "../compareMode/feature.js";
+import { CompareView } from "../compareMode/CompareView.js";
+import { FormPaneHeader } from "./FormPaneHeader.js";
+import { hasLivePreview } from "../preview/hasLivePreview.js";
 import { EntrySidebar } from "../sidebar/EntrySidebar.js";
 
 export interface ContentEntryEditorBodyProps {
@@ -33,6 +37,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
     ({ entryId, modelName, onBack, fullScreen = true }: ContentEntryEditorBodyProps) => {
         const formPresenter = useContentEntryFormPresenter();
         const { presenter: revisionsPresenter } = useFeature(RevisionsListFeature);
+        const { presenter: compareMode } = useFeature(CompareModeFeature);
         const { newEntryWizard, width } = useContentEntryEditorConfig();
         const router = useRouter();
         const dialogs = useDialogs();
@@ -52,6 +57,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
             return () => {
                 formPresenter.reset();
                 revisionsPresenter.dispose();
+                compareMode.dispose();
             };
         }, [entryId]);
 
@@ -94,6 +100,13 @@ export const ContentEntryEditorBody = createReactiveComponent(
             );
         }
 
+        const formArea = (
+            <ScrollArea fullScreen={false} className={"min-w-0 flex-1"}>
+                {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
+                {content}
+            </ScrollArea>
+        );
+
         return (
             <Container fullScreen={fullScreen}>
                 <Helmet title={vm.entry?.meta?.title || modelName} />
@@ -111,10 +124,18 @@ export const ContentEntryEditorBody = createReactiveComponent(
                 />
                 <div className={fullScreen ? "flex h-main-content" : "flex min-h-0 flex-1"}>
                     {showWizard ? null : <LayoutPanel />}
-                    <ScrollArea fullScreen={fullScreen} className={"min-w-0 flex-1"}>
-                        {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
-                        {content}
-                    </ScrollArea>
+                    {/*
+                     * With a live preview, the preview puts the compare view around its form pane
+                     * only, so its rail keeps the full height beside the other panels.
+                     */}
+                    {hasLivePreview(vm.model) ? (
+                        formArea
+                    ) : (
+                        <div className={"flex min-w-0 flex-1 flex-col bg-neutral-base"}>
+                            {showWizard ? null : <FormPaneHeader />}
+                            <CompareView className={"min-h-0"}>{formArea}</CompareView>
+                        </div>
+                    )}
                     {/* The wizard takes the whole editor, so the sidebar waits for it. */}
                     {showWizard ? null : <EntrySidebar />}
                 </div>

@@ -1,0 +1,303 @@
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
+import type { FormModel } from "@webiny/app-admin";
+import { LayoutTreePresenter } from "@webiny/app-admin/features/formModel/layoutTree/abstractions.js";
+import type { CmsContentEntryRevision } from "~/types.js";
+import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
+import { GetRevisionUseCase } from "~/features/contentEntry/getRevision/abstractions.js";
+import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
+import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
+import { ContentEntryFormFactory } from "~/presentation/contentEntries/form/abstractions.js";
+import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
+import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
+import { CompareModePresenter as Abstraction } from "./abstractions.js";
+
+class CompareModePresenterImpl implements Abstraction.Interface {
+    private enabled = false;
+    private selectedBaselineId: string | null = null;
+    private loadingId: string | null = null;
+    private error: string | null = null;
+    private changedOnly = false;
+    private activeChangeId: string | null = null;
+    /** Revisions other than the latest draft never change, so a loaded one is kept. */
+    private baselineForms = new Map<string, FormModel.Interface>();
+
+    constructor(
+        private formPresenter: ContentEntryFormPresenter.Interface,
+        private revisionsPresenter: RevisionsListPresenter.Interface,
+        private getRevisionUseCase: GetRevisionUseCase.Interface,
+        private modelContext: CmsModelContext.Interface,
+        private formFactory: ContentEntryFormFactory.Interface,
+        private layoutTree: LayoutTreePresenter.Interface
+    ) {
+        makeAutoObservable<
+            CompareModePresenterImpl,
+            | "formPresenter"
+            | "revisionsPresenter"
+            | "getRevisionUseCase"
+            | "modelContext"
+            | "formFactory"
+            | "layoutTree"
+        >(this, {
+            formPresenter: false,
+            revisionsPresenter: false,
+            getRevisionUseCase: false,
+            modelContext: false,
+            formFactory: false,
+            layoutTree: false,
+            vm: computed
+        });
+
+        /*
+         * The baseline loads when compare mode is on and the baseline is known. The default
+         * baseline is only known once the revision list is in, which may be after `enable()`.
+         */
+        reaction(
+            () => (this.enabled ? this.baselineId : null),
+            revisionId => {
+                if (revisionId) {
+                    this.loadBaseline(revisionId);
+                }
+            }
+        );
+
+        // The editor's layout tree marks the fields of the open revision that changed.
+        reaction(
+            () => this.diff?.current ?? null,
+            changes => this.layoutTree.setChanges(changes),
+            { fireImmediately: true }
+        );
+
+        // "Changed" in the compare toolbar filters the layout tree the same way as the forms.
+        reaction(
+            () => this.enabled && this.changedOnly,
+            changedOnly => this.layoutTree.setChangedOnly(changedOnly),
+            { fireImmediately: true }
+        );
+    }
+
+    get vm(): Abstraction.ViewModel {
+        const baselineId = this.baselineId;
+        const changes = this.diff ? [...this.diff.changes] : [];
+        const activeIndex = changes.findIndex(change => change.id === this.activeChangeId);
+
+        return {
+            available: this.currentRevisionId !== null,
+            enabled: this.enabled,
+            loading: this.enabled && this.loadingId !== null && this.loadingId === baselineId,
+            error: this.enabled ? this.error : null,
+            currentRevisionId: this.currentRevisionId,
+            baselineRevisionId: baselineId,
+            baselineOptions: this.baselineOptions,
+            baselineForm: (baselineId && this.baselineForms.get(baselineId)?.vm) || null,
+            diff: this.diff,
+            changedOnly: this.changedOnly,
+            changes,
+            activeChangeId: activeIndex === -1 ? null : this.activeChangeId,
+            activeIndex
+        };
+    }
+
+    enable(): void {
+        if (this.currentRevisionId === null) {
+            return;
+        }
+        this.enabled = true;
+    }
+
+    disable(): void {
+        this.enabled = false;
+    }
+
+    toggle(): void {
+        if (this.enabled) {
+            this.disable();
+            return;
+        }
+        this.enable();
+    }
+
+    selectBaseline(revisionId: string): void {
+        this.selectedBaselineId = revisionId;
+        this.activeChangeId = null;
+    }
+
+    setChangedOnly(changedOnly: boolean): void {
+        this.changedOnly = changedOnly;
+    }
+
+    goTo(changeId: string): void {
+        const change = this.diff?.changes.find(item => item.id === changeId);
+        if (!change) {
+            return;
+        }
+        this.activeChangeId = changeId;
+        const path = this.focusPath(change);
+        if (path) {
+            this.formPresenter.vm.form?.focusField(path);
+        }
+        // The baseline opens the item the change is in and scrolls to it as well.
+        const baselinePath = this.baselinePath(change);
+        const baselineForm = this.baselineId ? this.baselineForms.get(this.baselineId) : undefined;
+        if (baselinePath && baselineForm) {
+            baselineForm.focusField(baselinePath);
+        }
+    }
+
+    next(): void {
+        this.step(1);
+    }
+
+    previous(): void {
+        this.step(-1);
+    }
+
+    dispose(): void {
+        this.enabled = false;
+        this.selectedBaselineId = null;
+        this.loadingId = null;
+        this.error = null;
+        this.changedOnly = false;
+        this.activeChangeId = null;
+        this.baselineForms.clear();
+    }
+
+    /** Moves to the next or the previous change, and wraps around at the ends. */
+    private step(direction: 1 | -1): void {
+        const changes = this.diff?.changes ?? [];
+        if (changes.length === 0) {
+            return;
+        }
+        const index = changes.findIndex(change => change.id === this.activeChangeId);
+        let from = index;
+        if (index === -1) {
+            // With no change picked yet, the next one is the first and the previous one the last.
+            from = direction === 1 ? -1 : 0;
+        }
+        const nextIndex = (from + direction + changes.length) % changes.length;
+        this.goTo(changes[nextIndex].id);
+    }
+
+    /**
+     * The form field a change is shown at: the field itself, the first field of an added or moved
+     * item, and the list a removed item was in.
+     */
+    private focusPath(change: IEntryChange): string | null {
+        if (change.kind === "removed") {
+            return change.item?.listPath.current ?? null;
+        }
+        return this.firstFieldOf(change, change.currentPath);
+    }
+
+    /**
+     * The baseline field a change is shown at: the field itself, the first field of a removed or
+     * moved item, and the list an added item went into.
+     */
+    private baselinePath(change: IEntryChange): string | null {
+        if (change.kind === "added") {
+            return change.item?.listPath.baseline ?? null;
+        }
+        return this.firstFieldOf(change, change.baselinePath);
+    }
+
+    /** For a list item, the path of its first field, which the form can focus. */
+    private firstFieldOf(change: IEntryChange, path: string | null): string | null {
+        if (change.kind === "changed" || !path) {
+            return path;
+        }
+        const fields = change.template?.fields ?? change.field.settings?.fields ?? [];
+        const first = fields[0];
+        return first ? `${path}.${first.fieldId}` : path;
+    }
+
+    private get currentRevisionId(): string | null {
+        return this.formPresenter.vm.entry?.id ?? null;
+    }
+
+    private get baselineOptions(): CmsContentEntryRevision[] {
+        const currentId = this.currentRevisionId;
+        return this.revisionsPresenter.vm.revisions.filter(revision => revision.id !== currentId);
+    }
+
+    /**
+     * The picked revision, or by default the published one. When the open revision is the
+     * published one, or nothing is published, it is the newest revision older than the open one.
+     */
+    private get baselineId(): string | null {
+        const options = this.baselineOptions;
+        const selected = this.selectedBaselineId;
+        if (selected && options.some(revision => revision.id === selected)) {
+            return selected;
+        }
+
+        const published = options.find(revision => revision.meta.status === "published");
+        if (published) {
+            return published.id;
+        }
+
+        const currentVersion = this.formPresenter.vm.entry?.meta?.version ?? Infinity;
+        const older = options.find(revision => revision.meta.version < currentVersion);
+        return older?.id ?? null;
+    }
+
+    private get diff(): EntryDiff | null {
+        if (!this.enabled) {
+            return null;
+        }
+        const baselineId = this.baselineId;
+        const baselineForm = baselineId ? this.baselineForms.get(baselineId) : undefined;
+        const currentForm = this.formPresenter.vm.form;
+        if (!baselineForm || !currentForm) {
+            return null;
+        }
+        const model = this.modelContext.getModel();
+        const baselineValues = baselineForm.getData();
+        const currentValues = currentForm.getData();
+        return EntryDiff.compare(model.fields, baselineValues, currentValues);
+    }
+
+    private async loadBaseline(revisionId: string): Promise<void> {
+        if (this.baselineForms.has(revisionId)) {
+            // A revision loaded before needs no request, and an error from another one is stale.
+            this.loadingId = null;
+            this.error = null;
+            return;
+        }
+        if (this.loadingId === revisionId) {
+            return;
+        }
+
+        this.loadingId = revisionId;
+        this.error = null;
+        const model = this.modelContext.getModel();
+        const result = await this.getRevisionUseCase.execute({ model, id: revisionId });
+
+        runInAction(() => {
+            if (this.loadingId !== revisionId) {
+                // Disposed, or another baseline was picked meanwhile.
+                return;
+            }
+            this.loadingId = null;
+            if (result.isFail()) {
+                this.error = result.error.message;
+                return;
+            }
+            const form = this.formFactory.create(model, result.value.values);
+            this.baselineForms.set(revisionId, form);
+        });
+    }
+}
+
+export const CompareModePresenter = Abstraction.createImplementation({
+    implementation: CompareModePresenterImpl,
+    dependencies: [
+        ContentEntryFormPresenter,
+        RevisionsListPresenter,
+        GetRevisionUseCase,
+        CmsModelContext,
+        ContentEntryFormFactory,
+        LayoutTreePresenter
+    ]
+});

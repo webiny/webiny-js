@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useOpenState } from "~/features/formModel/FormOpenState.js";
 import { Accordion } from "@webiny/admin-ui";
 import { createObjectFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
 import { NestedLayout, useFieldValueFormatters } from "./ObjectFieldComponents.js";
@@ -26,7 +27,7 @@ export const ObjectRenderer = createObjectFieldRenderer<"objectAccordionSingle">
     // Force the object accordion open when a focus request lands anywhere in
     // its subtree, so "jump to field" can cascade through collapsed levels.
     const focusInside = hasSubtreeFocusRequest(field.fields);
-    const [open, setOpen] = useState(settings?.open ?? true);
+    const [open, setOpen] = useOpenState({ field, part: "object" }, settings?.open ?? true);
     useEffect(() => {
         if (focusInside) {
             setOpen(true);

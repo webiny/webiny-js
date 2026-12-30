@@ -1,0 +1,407 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
+import { when } from "mobx";
+import { Container } from "@webiny/di";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import { LayoutTreePresenter } from "@webiny/app-admin/features/formModel/layoutTree/abstractions.js";
+import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
+import { GetRevisionUseCase } from "~/features/contentEntry/getRevision/abstractions.js";
+import { ContentEntryFormFactory } from "~/presentation/contentEntries/form/abstractions.js";
+import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
+import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
+import { CompareModePresenter as Abstraction } from "./abstractions.js";
+import { CompareModePresenter } from "./CompareModePresenter.js";
+
+type Status = "draft" | "published" | "unpublished";
+
+const revision = (version: number, status: Status) => ({
+    id: `e1#000${version}`,
+    meta: { version, status, title: "E1", locked: status !== "draft" }
+});
+
+/** A form that keeps its data in an observable box, like the real one does. */
+const createForm = () => {
+    const data = observable.box<Record<string, unknown>>({}, { deep: false });
+    const focusField = vi.fn();
+    return {
+        focusField,
+        setData: (values: Record<string, unknown>) => runInAction(() => data.set(values)),
+        getData: () => data.get(),
+        reset: () => undefined,
+        get vm() {
+            return {
+                getData: () => data.get(),
+                setData: (values: Record<string, unknown>) => runInAction(() => data.set(values)),
+                focusField
+            };
+        }
+    };
+};
+
+interface SetupParams {
+    /** Newest first, as the revision list keeps them. */
+    revisions: ReturnType<typeof revision>[];
+    openVersion: number | null;
+    values: Record<string, Record<string, unknown>>;
+    failing?: string[];
+}
+
+const setup = ({ revisions, openVersion, values, failing = [] }: SetupParams) => {
+    const openRevision = revisions.find(r => r.meta.version === openVersion);
+    const currentForm = createForm();
+    if (openRevision) {
+        currentForm.setData(values[openRevision.id]);
+    }
+
+    const formState = observable(
+        {
+            entry: openRevision ? { ...openRevision, values: values[openRevision.id] } : null,
+            form: openRevision ? currentForm.vm : null
+        },
+        {},
+        { deep: false }
+    );
+    const revisionsState = observable({ revisions }, {}, { deep: false });
+
+    const getEntry = vi.fn(async ({ id }: { id: string }) => {
+        if (failing.includes(id)) {
+            return Result.fail(DomainError.from(new Error(`Revision ${id} failed.`)));
+        }
+        return Result.ok({ id, values: values[id] });
+    });
+
+    const container = new Container();
+    container.registerInstance(ContentEntryFormPresenter, {
+        get vm() {
+            return formState;
+        }
+    } as unknown as ContentEntryFormPresenter.Interface);
+    container.registerInstance(RevisionsListPresenter, {
+        get vm() {
+            return revisionsState;
+        }
+    } as unknown as RevisionsListPresenter.Interface);
+    container.registerInstance(GetRevisionUseCase, {
+        execute: getEntry
+    } as unknown as GetRevisionUseCase.Interface);
+    container.registerInstance(CmsModelContext, {
+        getModel: () => ({
+            modelId: "article",
+            fields: [
+                { id: "title", fieldId: "title", type: "text" },
+                { id: "body", fieldId: "body", type: "long-text" }
+            ]
+        })
+    } as unknown as CmsModelContext.Interface);
+    container.registerInstance(ContentEntryFormFactory, {
+        create: (_model: unknown, formValues: Record<string, unknown>) => {
+            const form = createForm();
+            form.setData(formValues);
+            return form;
+        }
+    } as unknown as ContentEntryFormFactory.Interface);
+    const treeChanges: unknown[] = [];
+    const treeChangedOnly: boolean[] = [];
+    container.registerInstance(LayoutTreePresenter, {
+        setChanges: (changes: unknown) => treeChanges.push(changes),
+        setChangedOnly: (changedOnly: boolean) => treeChangedOnly.push(changedOnly)
+    } as unknown as LayoutTreePresenter.Interface);
+    container.register(CompareModePresenter);
+
+    const presenter = container.resolve(Abstraction);
+    const loaded = () => when(() => presenter.vm.diff !== null || presenter.vm.error !== null);
+
+    return {
+        presenter,
+        getEntry,
+        currentForm,
+        revisionsState,
+        loaded,
+        treeChanges,
+        treeChangedOnly
+    };
+};
+
+const values = {
+    "e1#0001": { title: "One", body: "Body" },
+    "e1#0002": { title: "Two", body: "Body" },
+    "e1#0003": { title: "Three", body: "Body" }
+};
+
+describe("CompareModePresenter", () => {
+    it("is not available for a new entry", () => {
+        const { presenter } = setup({ revisions: [], openVersion: null, values: {} });
+        presenter.enable();
+        expect(presenter.vm.available).toBe(false);
+        expect(presenter.vm.enabled).toBe(false);
+    });
+
+    it("compares the open revision with the published one by default", async () => {
+        const { presenter, getEntry, loaded } = setup({
+            revisions: [revision(3, "draft"), revision(2, "published"), revision(1, "unpublished")],
+            openVersion: 3,
+            values
+        });
+
+        presenter.enable();
+        await loaded();
+
+        expect(getEntry).toHaveBeenCalledTimes(1);
+        expect(getEntry.mock.calls[0][0].id).toBe("e1#0002");
+        expect(presenter.vm.baselineRevisionId).toBe("e1#0002");
+        expect(presenter.vm.baselineOptions.map(r => r.id)).toEqual(["e1#0002", "e1#0001"]);
+        expect(Object.fromEntries(presenter.vm.diff!.current)).toEqual({ title: "changed" });
+    });
+
+    it("uses the newest older revision when the open one is the published one", async () => {
+        const { presenter, loaded } = setup({
+            revisions: [revision(3, "draft"), revision(2, "published"), revision(1, "unpublished")],
+            openVersion: 2,
+            values
+        });
+
+        presenter.enable();
+        await loaded();
+
+        expect(presenter.vm.baselineRevisionId).toBe("e1#0001");
+    });
+
+    it("has no baseline when the entry has one revision", () => {
+        const { presenter, getEntry } = setup({
+            revisions: [revision(1, "draft")],
+            openVersion: 1,
+            values
+        });
+
+        presenter.enable();
+
+        expect(presenter.vm.enabled).toBe(true);
+        expect(presenter.vm.baselineRevisionId).toBeNull();
+        expect(presenter.vm.diff).toBeNull();
+        expect(getEntry).not.toHaveBeenCalled();
+    });
+
+    it("waits for the revision list before it loads the default baseline", async () => {
+        const revisions = [revision(2, "draft"), revision(1, "published")];
+        const { presenter, revisionsState, getEntry, loaded } = setup({
+            revisions,
+            openVersion: 2,
+            values
+        });
+        // The entry is open, but its revisions are still loading.
+        runInAction(() => {
+            revisionsState.revisions = [];
+        });
+
+        presenter.enable();
+        expect(getEntry).not.toHaveBeenCalled();
+
+        runInAction(() => {
+            revisionsState.revisions = revisions;
+        });
+        await loaded();
+
+        expect(getEntry.mock.calls[0][0].id).toBe("e1#0001");
+    });
+
+    it("loads a picked baseline and keeps loaded ones", async () => {
+        const { presenter, getEntry, loaded } = setup({
+            revisions: [revision(3, "draft"), revision(2, "published"), revision(1, "unpublished")],
+            openVersion: 3,
+            values
+        });
+
+        presenter.enable();
+        await loaded();
+
+        presenter.selectBaseline("e1#0001");
+        expect(presenter.vm.diff).toBeNull();
+        await loaded();
+        expect(presenter.vm.baselineRevisionId).toBe("e1#0001");
+
+        presenter.selectBaseline("e1#0002");
+        expect(presenter.vm.diff).not.toBeNull();
+        expect(getEntry).toHaveBeenCalledTimes(2);
+    });
+
+    it("follows unsaved changes in the open form", async () => {
+        const { presenter, currentForm, loaded } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values: { "e1#0001": { title: "Same" }, "e1#0002": { title: "Same" } }
+        });
+
+        presenter.enable();
+        await loaded();
+        expect(presenter.vm.diff!.hasChanges).toBe(false);
+
+        currentForm.setData({ title: "Edited" });
+        expect(Object.fromEntries(presenter.vm.diff!.current)).toEqual({ title: "changed" });
+    });
+
+    it("shows the error when the baseline fails to load", async () => {
+        const { presenter, loaded } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values,
+            failing: ["e1#0001"]
+        });
+
+        presenter.enable();
+        await loaded();
+
+        expect(presenter.vm.error).toBe("Revision e1#0001 failed.");
+        expect(presenter.vm.diff).toBeNull();
+    });
+
+    it("drops a load error when a revision loaded before is picked again", async () => {
+        const { presenter, loaded } = setup({
+            revisions: [revision(3, "draft"), revision(2, "draft"), revision(1, "published")],
+            openVersion: 3,
+            values,
+            failing: ["e1#0002"]
+        });
+
+        presenter.enable();
+        await loaded();
+        expect(presenter.vm.diff).not.toBeNull();
+
+        presenter.selectBaseline("e1#0002");
+        await when(() => presenter.vm.error !== null);
+
+        presenter.selectBaseline("e1#0001");
+        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.diff).not.toBeNull();
+    });
+
+    it("forgets everything on dispose", async () => {
+        const { presenter, getEntry, loaded } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values
+        });
+
+        presenter.enable();
+        await loaded();
+        presenter.dispose();
+
+        expect(presenter.vm.enabled).toBe(false);
+        expect(presenter.vm.diff).toBeNull();
+
+        presenter.enable();
+        await loaded();
+        expect(getEntry).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives the layout tree the changes of the open revision, and clears them", async () => {
+        const { presenter, loaded, treeChanges } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values
+        });
+
+        presenter.enable();
+        await loaded();
+        const marked = treeChanges.at(-1) as ReadonlyMap<string, string>;
+        expect(Object.fromEntries(marked)).toEqual({ title: "changed" });
+
+        presenter.disable();
+        expect(treeChanges.at(-1)).toBeNull();
+    });
+
+    it("shows only changed fields in the forms and the layout tree while compare mode is on", async () => {
+        const { presenter, loaded, treeChangedOnly } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values
+        });
+
+        presenter.enable();
+        await loaded();
+        expect(presenter.vm.changedOnly).toBe(false);
+
+        presenter.setChangedOnly(true);
+        expect(presenter.vm.changedOnly).toBe(true);
+        expect(treeChangedOnly.at(-1)).toBe(true);
+
+        presenter.disable();
+        expect(treeChangedOnly.at(-1)).toBe(false);
+
+        presenter.dispose();
+        expect(presenter.vm.changedOnly).toBe(false);
+    });
+
+    it("exposes the loaded baseline as a form", async () => {
+        const { presenter, loaded } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values
+        });
+
+        presenter.enable();
+        expect(presenter.vm.baselineForm).toBeNull();
+        await loaded();
+        expect(presenter.vm.baselineForm?.getData()).toEqual(values["e1#0001"]);
+    });
+
+    describe("the list of changes", () => {
+        const changedValues = {
+            "e1#0001": { title: "One", body: "Body" },
+            "e1#0002": { title: "Two", body: "Other" }
+        };
+
+        const open = async () => {
+            const result = setup({
+                revisions: [revision(2, "draft"), revision(1, "published")],
+                openVersion: 2,
+                values: changedValues
+            });
+            result.presenter.enable();
+            await result.loaded();
+            return result;
+        };
+
+        it("lists the changes, none of them active", async () => {
+            const { presenter } = await open();
+            expect(presenter.vm.changes.map(change => change.currentPath)).toEqual([
+                "title",
+                "body"
+            ]);
+            expect(presenter.vm.activeIndex).toBe(-1);
+        });
+
+        it("goes to the next change and focuses its field in the form", async () => {
+            const { presenter, currentForm } = await open();
+
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(0);
+            expect(currentForm.focusField).toHaveBeenLastCalledWith("title");
+
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(1);
+            expect(currentForm.focusField).toHaveBeenLastCalledWith("body");
+        });
+
+        it("wraps around at both ends", async () => {
+            const { presenter } = await open();
+
+            presenter.previous();
+            expect(presenter.vm.activeIndex).toBe(1);
+
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(0);
+        });
+
+        it("moves the baseline to the same field as the active change", async () => {
+            const { presenter } = await open();
+
+            presenter.next();
+            expect(presenter.vm.baselineForm?.focusField).toHaveBeenLastCalledWith("title");
+        });
+    });
+});

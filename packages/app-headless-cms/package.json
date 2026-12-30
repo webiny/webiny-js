@@ -44,6 +44,7 @@
     "@webiny/react-properties": "0.0.0",
     "@webiny/utils": "0.0.0",
     "@webiny/validation": "0.0.0",
+    "diff": "^10.0.1",
     "dot-prop-immutable": "^2.1.1",
     "graphql": "^16.15.0",
     "graphql-tag": "^2.13.0",
