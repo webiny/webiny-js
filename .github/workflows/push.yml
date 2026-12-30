@@ -9,6 +9,8 @@ name: Push
       - dev
       - next
       - release/*
+    paths-ignore:
+      - e2e/cache/**
 concurrency:
   group: >-
     push-${{ startsWith(github.ref, 'refs/heads/release/') && github.run_id ||

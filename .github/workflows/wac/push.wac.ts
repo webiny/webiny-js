@@ -198,7 +198,14 @@ const createVitestTestsJobs = (storageOps?: AbstractStorageOps) => {
 
 export const push = createWorkflow({
     name: `Push`,
-    on: { push: { branches: ["dev", "next", "release/*"] } },
+    on: {
+        push: {
+            branches: ["dev", "next", "release/*"],
+            // The nightly replay recordings merge (e2e/replayRecordings.ts) changes only these files.
+            // Without this, it reruns the whole suite and cancels a run already going on `next`.
+            "paths-ignore": ["e2e/cache/**"]
+        }
+    },
     // A newer push to dev or next makes the running workflow redundant, so it gets cancelled.
     // On release branches every run gets its own group, so each release commit gets a full
     // result. E2E infrastructure left behind by a cancelled run is removed by the nightly
