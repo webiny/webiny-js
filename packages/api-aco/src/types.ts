@@ -1,3 +1,4 @@
+import type {} from "@webiny/background-tasks/api/features/TaskController/augmentation.js";
 import type { Context as BaseContext } from "@webiny/handler/types.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { AcoFilterCrud, AcoFilterStorageOperations } from "~/filter/filter.types.js";
