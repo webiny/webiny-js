@@ -1,6 +1,7 @@
-import type { Abstraction, Container } from "@webiny/di";
-import type { KernelExecution } from "@webiny/api-kernel-core";
-import { TenantScope, TenantScopeIdentity } from "./abstractions.js";
+import type { Abstraction } from "@webiny/di";
+import { TenantScope } from "./abstractions.js";
+import { TenantScopeIdentity } from "./abstractions.js";
+import type { FramedTenantContainerFactory } from "./abstractions.js";
 import type { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import type { Tenant } from "~/types/tenancy.js";
 
@@ -14,8 +15,7 @@ export class TenantScopeImpl implements TenantScope.Interface {
     constructor(
         public readonly tenantId: string,
         public readonly storage: string,
-        private readonly container: Container,
-        private readonly execution: KernelExecution.Nested | undefined
+        private readonly framedContainer: FramedTenantContainerFactory.FramedTenantContainer
     ) {}
 
     /** The scope's tenant. Set once the scope is built: root's scope reads root's record inside itself. */
@@ -31,20 +31,20 @@ export class TenantScopeImpl implements TenantScope.Interface {
     }
 
     resolve<T>(abstraction: Abstraction<T>): T {
-        return this.container.resolve(abstraction);
+        return this.framedContainer.container.resolve(abstraction);
     }
 
     resolveAll<T>(abstraction: Abstraction<T>): T[] {
-        return this.container.resolveAll(abstraction);
+        return this.framedContainer.container.resolveAll(abstraction);
     }
 
-    /** Runs `cb` in the scope's execution frame (outside a kernel execution, just runs it). */
+    /** Runs `cb` in the scope's execution frame. */
     runInFrame<T>(cb: () => T): T {
-        return this.execution ? this.execution.run(cb) : cb();
+        return this.framedContainer.runInFrame(cb);
     }
 
     /** The scope's identity context, if its stack has one (a test's minimal stack may not). */
     getIdentityContext(): IdentityContext.Interface | undefined {
-        return this.container.resolve(TenantScopeIdentity).identityContext;
+        return this.resolve(TenantScopeIdentity).identityContext;
     }
 }
