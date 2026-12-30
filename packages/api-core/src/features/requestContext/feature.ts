@@ -5,6 +5,7 @@ import { RawAuthToken } from "./RawAuthToken.js";
 import { RawAssumePermissions } from "./RawAssumePermissions.js";
 import { RequestIdentityLoader } from "./RequestIdentityLoader.js";
 import { RequestTenantLoader } from "./RequestTenantLoader.js";
+import { RequestIdentityLoaderWithProjectStatus } from "~/features/wcp/ProjectStatusGuard/index.js";
 
 /**
  * The tenant-neutral part of the request context, for the request container:
@@ -34,6 +35,7 @@ export const TenantScopeRequestContextFeature = createFeature({
     name: "TenantScopeRequestContext",
     register(container: Container) {
         container.register(RequestIdentityLoader);
+        container.registerDecorator(RequestIdentityLoaderWithProjectStatus);
     }
 });
 

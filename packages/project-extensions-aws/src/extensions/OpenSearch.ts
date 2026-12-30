@@ -36,6 +36,6 @@ export const OpenSearch = defineExtension({
     description: "Enable and configure Opensearch integration with project-level setup.",
     paramsSchema: openSearchParamsSchema,
     render: () => {
-        throw new Error(`"Infra.OpenSearch" requires the "@webiny/project-aws" package.`);
+        throw new Error(`"Infra.Core.OpenSearch" requires the "@webiny/project-aws" package.`);
     }
 });

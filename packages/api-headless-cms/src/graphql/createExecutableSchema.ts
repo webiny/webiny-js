@@ -1,9 +1,13 @@
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import { mergeResolvers } from "@graphql-tools/merge";
+import { mergeTypeDefs } from "@graphql-tools/merge";
+import { buildASTSchema } from "graphql";
+import { ParsedSdl } from "@webiny/api-graphql";
 import { ResolverDecoration } from "@webiny/api-graphql";
 import type { Resolvers, TypeDefs } from "@webiny/api-graphql/types.js";
 import type { ICmsGraphQLSchemaPlugin } from "~/plugins/index.js";
 import type { GraphQLField, GraphQLSchema } from "graphql";
+import { InPlaceResolvers } from "./InPlaceResolvers.js";
 
 interface Params {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,11 +56,21 @@ export const createExecutableSchema = (params: Params) => {
         }
     }
 
+    const mergedResolvers = mergeResolvers(resolvers);
+    const parsedSdl = ParsedSdl.fromEnvironment();
+    // makeExecutableSchema would parse the typeDefs the same way, but the defaults are needed before it adds the resolvers.
+    const schemaWithoutResolvers = buildASTSchema(
+        mergeTypeDefs(typeDefs, { noLocation: parsedSdl.noLocation })
+    );
     const executableSchema = makeExecutableSchema({
-        typeDefs,
-        resolvers: resolverDecoration.decorateResolvers(mergeResolvers(resolvers))
+        typeDefs: schemaWithoutResolvers,
+        resolvers: resolverDecoration.decorateResolvers(mergedResolvers),
+        updateResolversInPlace: InPlaceResolvers.for(
+            schemaWithoutResolvers,
+            mergedResolvers
+        ).isSafe()
     });
     assertFieldDescriptionsAreStrings(executableSchema);
 
-    return executableSchema;
+    return parsedSdl.dropFrom(executableSchema);
 };

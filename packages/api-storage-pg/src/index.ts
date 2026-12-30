@@ -12,12 +12,19 @@ export { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 export type { PgConnectionEnv } from "./readPgConnectionEnv.js";
 export { PgSchema } from "./PgSchema.js";
 export { assertSetupSchema } from "./assertSetupSchema.js";
+export { createPgTenantStorages } from "./createPgTenantStorages.js";
+export type { CreatePgTenantStoragesParams } from "./createPgTenantStorages.js";
+export { TenantStorageEnv } from "./TenantStorageEnv.js";
+export { TENANT_STORAGES_ENV, TenantStorageEnvEntry } from "./TenantStorageEnvEntry.js";
 export {
-    createPgTenantStorages,
-    readTenantStoragesEnv,
-    TENANT_STORAGES_ENV
-} from "./createPgTenantStorages.js";
+    withPgConnectionRetry,
+    setPgConnectionErrorHandlers,
+    getPgConnectionErrorHandlers,
+    isPgConnectionError
+} from "./connectionRetry/index.js";
 export type {
-    CreatePgTenantStoragesParams,
-    TenantStorageEnvEntry
-} from "./createPgTenantStorages.js";
+    IPgConnectionErrorHandlers,
+    IPgConnectionRetryEvent,
+    IPgConnectionRetryOptions,
+    PgConnectionRetryEventType
+} from "./connectionRetry/index.js";

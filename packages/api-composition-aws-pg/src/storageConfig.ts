@@ -12,6 +12,8 @@ import {
 import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
 import { SchemaSetupUser, SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
+import { withStorageErrorHandlers } from "~/connection/withStorageErrorHandlers.js";
+import { attachStorageConnectionErrorHandlers } from "~/connection/attachStorageConnectionErrorHandlers.js";
 
 export interface CreateAwsPgApiHandlerConfig extends Pick<BaseConfig, "extensions"> {
     /**
@@ -64,6 +66,11 @@ const apiConnectionToWaitFor = (): (() => Knex) | undefined => {
     return () => createLambdaPgConnection();
 };
 
+/* `withStorageErrorHandlers`, for a connection the setup may not have. */
+const optionally = (knex: Knex, open: (() => Knex) | undefined): (() => Knex) | undefined => {
+    return open ? withStorageErrorHandlers(knex, open) : undefined;
+};
+
 /**
  * The storage half of the composition, shared by the buffered, streaming and web function entry points
  * so they cannot drift.
@@ -78,8 +85,9 @@ export function storageConfig(
             // and the streaming handler, and `root` runs once, lazily. The web function's bundle
             // registers the schema-setup event too; nothing sends it there.
             const tableNamePrefix = config.tableNamePrefix ?? (getSqlTablePrefix() || undefined);
+            const knex = config.knex ?? getLambdaPgKnex();
             const storage = createPgStorage({
-                knex: config.knex ?? getLambdaPgKnex(),
+                knex,
                 tableNamePrefix,
                 // The schema-setup event set the schema up before the deploy finished.
                 schemaManaged: true
@@ -93,16 +101,24 @@ export function storageConfig(
                 tableNamePrefix,
                 // The schema the connection's `search_path` names, which the setup checks first.
                 schema: PgSchema.parse(process.env.WEBINY_PG_SCHEMA),
-                open: config.createSetupKnex ?? openSchemaSetupConnection,
+                // The storage's connection type's error handlers, as its API connection has them.
+                open: withStorageErrorHandlers(
+                    knex,
+                    config.createSetupKnex ?? openSchemaSetupConnection
+                ),
                 // An injected connection is taken to be the API's user, as before.
                 user: config.createSetupKnex
                     ? SchemaSetupUser.apiUser()
                     : SchemaSetupUser.fromEnv(),
-                openApi: config.createApiKnex ?? apiConnectionToWaitFor()
+                openApi: optionally(knex, config.createApiKnex ?? apiConnectionToWaitFor())
             });
 
             // After the default storage: an extra storage's backend never replaces its parts.
             await config.tenantStorages?.register(container);
+
+            // Every storage's connections get their connection type's error handlers, from the
+            // extensions. Schema setup runs in its own invocation, after the root is complete.
+            await attachStorageConnectionErrorHandlers(container);
         }
     };
 }

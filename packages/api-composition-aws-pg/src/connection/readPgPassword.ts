@@ -1,14 +1,6 @@
-import {
-    GetSecretValueCommand,
-    SecretsManagerClient
-} from "@webiny/aws-sdk/client-secrets-manager/index.js";
+import { readSecretString } from "./readSecretString.js";
 
 type Env = Record<string, string | undefined>;
-
-/** Reads of the secret that are denied are tried this many times in all. */
-const SECRET_READ_ATTEMPTS = 5;
-/** The wait before the n-th retry, in milliseconds: 1 s, 2 s, 3 s, 4 s. */
-const retryDelayMs = (attempt: number) => 1_000 * attempt;
 
 /**
  * How long a password read from the secret is used before the next connection reads it again. RDS
@@ -33,21 +25,8 @@ const isExpired = (cached: ICachedPassword): boolean => {
 };
 
 const readSecretPassword = async (secretArn: string): Promise<string> => {
-    const client = new SecretsManagerClient({});
-    for (let attempt = 1; ; attempt++) {
-        try {
-            const result = await client.send(new GetSecretValueCommand({ SecretId: secretArn }));
-            return parsePassword(secretArn, result.SecretString);
-        } catch (error) {
-            // Right after a deploy, the function role's new permission to read the secret may not
-            // have reached every endpoint yet (IAM is eventually consistent).
-            const denied = (error as { name?: string }).name === "AccessDeniedException";
-            if (!denied || attempt >= SECRET_READ_ATTEMPTS) {
-                throw error;
-            }
-            await new Promise(resolve => setTimeout(resolve, retryDelayMs(attempt)));
-        }
-    }
+    const secretString = await readSecretString({ secretArn });
+    return parsePassword(secretArn, secretString);
 };
 
 const parsePassword = (secretArn: string, secretString: string | undefined): string => {

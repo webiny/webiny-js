@@ -21,6 +21,7 @@ import {
     createStandaloneVariantJobs,
     createUploadVerdaccioStorageSteps,
     AWS_VARIANTS,
+    REPLAY_CACHE_DIR,
     SERVER_VARIANTS,
     WCP_VARIANTS,
     type AwsVariantJobsContext,
@@ -198,8 +199,16 @@ const createVitestTestsJobs = (storageOps?: AbstractStorageOps) => {
 
 export const push = createWorkflow({
     name: `Push`,
-    on: { push: { branches: ["dev", "next", "release/*"] } },
-    // A newer push to dev or next makes the running workflow redundant, so it gets cancelled.
+    on: {
+        push: {
+            branches: ["next", "release/*"],
+            // The nightly recordings merge would rerun the suite and cancel a run in progress.
+            "paths-ignore": [`${REPLAY_CACHE_DIR}/**`]
+        },
+        // Starts the run by hand when a new release branch is cut from a recordings commit.
+        workflow_dispatch: {}
+    },
+    // A newer push to next makes the running workflow redundant, so it gets cancelled.
     // On release branches every run gets its own group, so each release commit gets a full
     // result. E2E infrastructure left behind by a cancelled run is removed by the nightly
     // `aws-nuke.yml` workflow in webiny/webiny-js-ci-infrastructure.

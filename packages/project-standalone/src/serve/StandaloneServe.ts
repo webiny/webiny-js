@@ -15,7 +15,6 @@ import { spawnDevProxy } from "./spawnDevProxy.js";
 import { isDevProxyEnabled } from "./devProxy/index.js";
 import { createDatabaseProcesses } from "./databaseProcesses.js";
 import { getStandaloneDatabase } from "../deploy/getStandaloneDbDriver.js";
-import { formatStandaloneStoragesLine } from "../deploy/tenantStoragesEnv.js";
 
 /**
  * Standalone hosting-type Serve implementation: describes the server process(es) for the requested app(s) as
@@ -53,12 +52,12 @@ export class StandaloneServe implements Serve.Interface {
 
         if (serveApi) {
             /*
-             * `<Infra.Pglite>` and each `<Infra.TenantStorage.Pglite>`: start the databases first;
-             * the api waits until they are all ready, then starts with the extra storages in its
-             * environment.
+             * `<Infra.Core.Pglite>` and each `<Infra.Core.TenantStorage.Pglite>`: start the
+             * databases first; the api waits until they are all ready, then starts with the extra
+             * storages in its environment.
              */
             const database = await getStandaloneDatabase(this.getProjectConfigService);
-            this.ui.info("%s", formatStandaloneStoragesLine(database));
+            this.ui.info("%s", database.storages.describe(database.family));
             const databases = createDatabaseProcesses(database);
             specs.push(...databases.specs);
 

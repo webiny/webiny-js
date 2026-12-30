@@ -24,3 +24,6 @@ export const STANDALONE_API_PORT = 3002;
 export const STANDALONE_ADMIN_PORT = 3001;
 export const STANDALONE_API_URL = `http://localhost:${STANDALONE_API_PORT}`;
 export const STANDALONE_ADMIN_URL = `http://localhost:${STANDALONE_ADMIN_PORT}`;
+
+// The replay recordings folder, relative to the repo root. `Push` ignores commits that only change it.
+export const REPLAY_CACHE_DIR = "e2e/cache";

@@ -16,6 +16,9 @@ const createValues = (initialValue: string | string[] | object): string[] => {
                 if (v !== null && typeof v === "object") {
                     return createValues(v);
                 }
+                if (v === null || v === undefined) {
+                    return [];
+                }
                 return v.toString();
             })
             .filter(Boolean);

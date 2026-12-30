@@ -3,8 +3,9 @@ import { ContentEntryFormModelModifier } from "@webiny/app-headless-cms/presenta
 import type { IField, IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
+import { TenantInstallStorage } from "~/shared/TenantInstallStorage.js";
 
-/** `form.field()` throws for a name the form doesn't have (the picker is off). */
+/** `form.field()` throws for a name the form doesn't have (the deploy has one storage). */
 const findField = (form: IFormModel, name: string): IField | null => {
     try {
         return form.field(name);
@@ -14,9 +15,11 @@ const findField = (form: IFormModel, name: string): IField | null => {
 };
 
 /**
- * A tenant's storage is chosen before it's installed: once it is, the Tenant form shows it
- * read-only. The form is built before the entry's values are set, so the field follows the entry's
- * `isInstalled` as it changes. The API refuses a changed storage either way.
+ * Root picks the storage of a tenant it creates, before the tenant is installed: until then the
+ * Tenant form requires one. After that, and for a tenant created by a sub-tenant (which goes on its
+ * creator's storage), the form shows the storage read-only. The form is built before the entry's
+ * values are set, so the field follows them as they change. The API refuses to change an installed
+ * tenant's storage, or to install a tenant without one, either way.
  */
 class TenantStorageFormModifierImpl implements ContentEntryFormModelModifier.Interface {
     modifyForm(form: IFormModel, model: CmsModel): void {
@@ -25,15 +28,21 @@ class TenantStorageFormModifierImpl implements ContentEntryFormModelModifier.Int
         }
         const storage = findField(form, "extensions.storage");
         const isInstalled = findField(form, "isInstalled");
-        if (!storage || !isInstalled) {
+        const parent = findField(form, "parent");
+        if (!storage || !isInstalled || !parent) {
             return;
         }
 
-        reaction(
-            () => isInstalled.getValue() === true,
-            installed => storage.setDisabled(installed),
-            { fireImmediately: true }
-        );
+        const isStillToBePicked = () =>
+            TenantInstallStorage.isStillToBePicked({
+                parent: parent.getValue() as string | null | undefined,
+                isInstalled: isInstalled.getValue() === true
+            });
+
+        storage.addRequiredWhen(isStillToBePicked, "Select a storage.");
+        reaction(isStillToBePicked, toBePicked => storage.setDisabled(!toBePicked), {
+            fireImmediately: true
+        });
     }
 }
 

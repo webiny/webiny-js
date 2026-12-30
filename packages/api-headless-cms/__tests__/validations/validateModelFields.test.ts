@@ -321,4 +321,44 @@ describe("Validate model fields", () => {
             stack: expect.any(String)
         });
     });
+
+    it("should throw an error when two fields generate the same filter", async () => {
+        const titleField = createTextField({
+            id: "title",
+            fieldId: "title",
+            storageId: "text@title"
+        });
+        // The "title" field also generates a "title_not" filter.
+        const titleNotField = createTextField({
+            id: "title_not",
+            fieldId: "title_not",
+            storageId: "text@title_not"
+        });
+        let error: ErrorObject | undefined = undefined;
+
+        try {
+            await validateModelFields({
+                context,
+                models: [],
+                model: createModel({
+                    fields: [titleField, titleNotField],
+                    layout: [[titleField.id], [titleNotField.id]]
+                })
+            });
+        } catch (ex) {
+            error = extractError(ex);
+        }
+
+        expect(error).toMatchObject({
+            code: "GRAPHQL_SCHEMA_ERROR",
+            data: {
+                modelId: "test",
+                error: {
+                    message: expect.stringContaining(
+                        `Field "TestListWhereInputValues.title_not" can only be defined once.`
+                    )
+                }
+            }
+        });
+    });
 });

@@ -13,7 +13,7 @@
   "author": "Webiny Ltd",
   "license": "MIT",
   "dependencies": {
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@webiny/lexical-editor": "0.0.0",
     "@webiny/lexical-theme": "0.0.0",
     "react": "19.3.1"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-18T02:12:57.232Z",
+  "createdAt": "2026-12-30T02:10:54.116Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry saved. The URL now has an entry id (6b249695f737b4389e169ad3#0001), and the heading reads \"E2E tenant 1797559956232\". The Name and Description fields hold the entered values. I saw no explicit save toast.",
+    "summary": "Tenant \"E2E tenant 1798596634666\" was saved. The URL now carries an entry id (6b34681ca735303b2ba4dbe7#0001), the heading shows the tenant name, and the Save button is disabled.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b249695f737b4389e169ad3%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b34681ca735303b2ba4dbe7%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -97,6 +97,12 @@
     ],
     "goneAnchors": [
       {
+        "text": "Tag icon"
+      },
+      {
+        "text": "More information"
+      },
+      {
         "role": "heading",
         "name": "Tenant"
       },
@@ -117,17 +123,9 @@
         "role": "textbox",
         "name": "Search...",
         "placeholder": "Search..."
-      },
-      {
-        "role": "button",
-        "name": "New Folder"
-      },
-      {
-        "role": "button",
-        "name": "New Entry"
       }
     ],
-    "endWaitMs": 10105,
+    "endWaitMs": 10097,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

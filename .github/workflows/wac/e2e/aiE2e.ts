@@ -1,5 +1,6 @@
 import type { NormalJob } from "github-actions-wac";
 import { ACTION } from "../utils/index.js";
+import { REPLAY_CACHE_DIR } from "./constants.js";
 import { STANDALONE_ADMIN_URL } from "./constants.js";
 import { STANDALONE_API_URL } from "./constants.js";
 import { createE2eSummaryStep, E2E_CLEAR_SUMMARY, E2E_REPORTER_ARGS } from "./e2eReport.js";
@@ -165,7 +166,7 @@ const createUploadRecordingsSteps = ({
         "working-directory": workingDirectory,
         run: [
             'mkdir -p "$RUNNER_TEMP/e2e-cache"',
-            "git status --porcelain --untracked-files=all -- e2e/cache | awk '{ print $2 }' |",
+            `git status --porcelain --untracked-files=all -- ${REPLAY_CACHE_DIR} | awk '{ print $2 }' |`,
             '  while read -r file; do cp "$file" "$RUNNER_TEMP/e2e-cache/"; done',
             'count=$(find "$RUNNER_TEMP/e2e-cache" -type f | wc -l | tr -d " ")',
             'echo "count=$count" >> "$GITHUB_OUTPUT"',

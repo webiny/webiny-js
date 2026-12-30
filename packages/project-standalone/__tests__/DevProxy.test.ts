@@ -56,6 +56,8 @@ const echo: http.RequestListener = (req, res) => {
 
 describe("DevProxy", () => {
     const cleanups: Array<() => Promise<void>> = [];
+    // `fetch` keeps connections per port, so a port used twice can get one the last test's proxy closed.
+    let nextPort = 45000;
 
     afterEach(async () => {
         for (const cleanup of cleanups.splice(0)) {
@@ -71,7 +73,8 @@ describe("DevProxy", () => {
 
         const apiPort = await api.listen();
         const adminPort = await admin.listen();
-        const port = await findFreePort(45000);
+        const port = await findFreePort(nextPort);
+        nextPort = port + 1;
 
         const proxy = await DevProxy.start({ port, apiPort, adminPort });
 

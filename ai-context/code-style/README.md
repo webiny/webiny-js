@@ -14,6 +14,7 @@ Read every rule in this folder before writing or editing code.
 | [no-backwards-compat.md](./no-backwards-compat.md)                                                     | Refactors ignore backwards compatibility unless the prompt says otherwise.                     |
 | [no-console-in-backend.md](./no-console-in-backend.md)                                                 | No `console.*` in `api-*` code; use the DI `Logger`.                                           |
 | [no-inline-class-in-create-implementation.md](./no-inline-class-in-create-implementation.md)           | Declare implementation classes separately with an `implements` clause.                         |
+| [no-impl-suffix-on-exports.md](./no-impl-suffix-on-exports.md)                                         | Exports and files never end in `Impl`; only the class internal to the file does.               |
 | [compose-css-class-names.md](./compose-css-class-names.md)                                             | Compose class names with a `cn` helper, never `+` or template literals.                        |
 | [style-with-tailwind.md](./style-with-tailwind.md)                                                     | Style admin UI with Tailwind classes and admin-ui tokens; no injected CSS or `.css` rules.     |
 | [no-inline-conditional-spreads.md](./no-inline-conditional-spreads.md)                                 | Build objects with `if` statements, not inline conditional spreads/casts.                      |

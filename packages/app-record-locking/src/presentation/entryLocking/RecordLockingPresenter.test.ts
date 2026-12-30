@@ -184,4 +184,64 @@ describe("RecordLockingPresenter", () => {
             expect(release).not.toHaveBeenCalled();
         });
     });
+
+    describe("heartbeat", () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("should keep the lock and beat again when a heartbeat does not get through", async () => {
+            await presenter.init("entry-1", "cms");
+            acquire.mockResolvedValueOnce(
+                Result.fail(DomainError.from(new TypeError("Failed to fetch")))
+            );
+
+            await vi.advanceTimersByTimeAsync(20_000);
+            expect(presenter.vm.status).toBe("acquired");
+            expect(presenter.vm.canEdit).toBe(true);
+
+            await vi.advanceTimersByTimeAsync(20_000);
+            // One call from init(), one failed beat, one beat after it.
+            expect(acquire).toHaveBeenCalledTimes(3);
+            expect(presenter.vm.status).toBe("acquired");
+        });
+
+        it("should stop and show the error status once the lock expired without a beat", async () => {
+            const expiresOn = new Date(Date.now() + 60_000).toISOString();
+            acquire.mockResolvedValueOnce(Result.ok({ ...LOCK_RECORD, expiresOn }));
+            await presenter.init("entry-1", "cms");
+            acquire.mockResolvedValue(
+                Result.fail(DomainError.from(new TypeError("Failed to fetch")))
+            );
+
+            await vi.advanceTimersByTimeAsync(40_000);
+            expect(presenter.vm.status).toBe("acquired");
+
+            await vi.advanceTimersByTimeAsync(20_000);
+            expect(presenter.vm.status).toBe("error");
+            expect(presenter.vm.canEdit).toBe(false);
+        });
+
+        it("should stop and show the error status when someone else holds the lock", async () => {
+            await presenter.init("entry-1", "cms");
+            acquire.mockResolvedValueOnce(
+                Result.fail(
+                    new DomainError({
+                        code: "RecordLocking/Entry/AlreadyLockedError",
+                        message: "Entry is already locked for editing."
+                    })
+                )
+            );
+
+            await vi.advanceTimersByTimeAsync(20_000);
+            expect(presenter.vm.status).toBe("error");
+
+            await vi.advanceTimersByTimeAsync(20_000);
+            expect(acquire).toHaveBeenCalledTimes(2);
+        });
+    });
 });

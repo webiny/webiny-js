@@ -1,5 +1,6 @@
 import type { WCP_FEATURE_LABEL } from "./index.js";
 import type { ILicense, WcpProject } from "./types.js";
+import { ProjectStatus } from "./ProjectStatus.js";
 
 export class NullLicense implements ILicense {
     getRawLicense() {
@@ -119,5 +120,9 @@ export class NullLicense implements ILicense {
     // still grants languages to a project without a WCP license.
     canUseLanguages(): boolean {
         return this.canUseFeature("multiTenancy");
+    }
+
+    getProjectStatus(): ProjectStatus {
+        return ProjectStatus.fromFeature(undefined);
     }
 }

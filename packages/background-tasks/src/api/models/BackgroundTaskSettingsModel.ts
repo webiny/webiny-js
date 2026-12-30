@@ -20,7 +20,8 @@ class BackgroundTaskSettingsModelFactory implements ModelFactory.Interface {
                 "$publishing:false",
                 "$hidden:true",
                 "$collaboration:false",
-                "$layoutPanel:false"
+                "$layoutPanel:false",
+                "$aiAssistant:false"
             ])
             .singleEntry();
 

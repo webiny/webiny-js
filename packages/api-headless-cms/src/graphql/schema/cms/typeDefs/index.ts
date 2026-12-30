@@ -1,3 +1,3 @@
-export { CmsResponseTypeDefsImpl } from "./responses.js";
-export { CmsQueryTypeDefsImpl } from "./query.js";
-export { CmsMutationTypeDefsImpl } from "./mutation.js";
+export { CmsResponseTypeDefs } from "./responses.js";
+export { CmsQueryTypeDefs } from "./query.js";
+export { CmsMutationTypeDefs } from "./mutation.js";

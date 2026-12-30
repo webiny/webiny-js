@@ -20,7 +20,7 @@ const resolveConfig = (params: Record<string, unknown>) => {
 };
 
 describe("bitmapHints in the CMS storage config", () => {
-    it("reads the defaults from the build param `<Infra.AuroraPostgres rdsProxy />` sets", () => {
+    it("reads the defaults from the build param `<Infra.Core.AuroraPostgres rdsProxy />` sets", () => {
         // `@webiny/project-extensions-aws` imports it from the `/project` entry.
         expect(PG_CMS_DEFAULTS_BUILD_PARAM_OF_PROJECT).toBe(PG_CMS_DEFAULTS_BUILD_PARAM);
     });

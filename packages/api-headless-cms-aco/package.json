@@ -32,7 +32,7 @@
     "@webiny/plugins": "0.0.0",
     "@webiny/wcp": "0.0.0",
     "graphql": "^16.15.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "@webiny/api-aco": "0.0.0",

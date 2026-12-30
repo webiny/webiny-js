@@ -47,7 +47,7 @@ class SearchableJsonSearchImpl implements CmsEntryOpenSearchValueSearch.Interfac
         }
 
         const key = getKey(params);
-        return value[key] || null;
+        return value[key] ?? null;
     }
 
     public createPath(params: CmsEntryOpenSearchValueSearch.CreatePath): string | null {

@@ -10,6 +10,7 @@ import {
     LoggerService
 } from "@webiny/project/abstractions/index.js";
 import { DatabaseSetup } from "@webiny/project/extensions/index.js";
+import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ReplaceApiLambdaFnHandlers } from "~/extensions/Postgres/ReplaceApiLambdaFnHandlers.js";
 import { ReplaceApiLambdaFnHandlers as ReplaceWithOpenSearchHandlers } from "~/extensions/OpenSearch/ReplaceApiLambdaFnHandlers.js";
@@ -29,14 +30,23 @@ describe("the api workspace's entry", () => {
         path.join(workspaceOf(appName), "graphql/src", file);
 
     /*
-     * The project's database setup (what `ProjectAws`, `<Infra.OpenSearch>` and
-     * `<Infra.AuroraPostgres />` render) and its `<Infra.TenantStorage.AuroraPostgres>`s.
+     * The project's database setup (what `<Infra.Core.DynamoDb />` and
+     * `<Infra.Core.AuroraPostgres />` render), its `<Infra.Core.TenantStorage.AuroraPostgres>`s and
+     * its `<Infra.Core.OpenSearch>`.
      */
-    const useConfig = (setupName: string, storages: (typeof PG_EU)[] = []) => {
-        const projectConfig = toProjectConfig({
-            [DatabaseSetup.def.type]: { setupName },
-            [TenantStorageAuroraPostgres.def.type]: storages
-        });
+    const useConfig = (
+        setupName: string | undefined,
+        storages: (typeof PG_EU & { default?: boolean })[] = [],
+        openSearch = false
+    ) => {
+        const config: Record<string, unknown> = {
+            [TenantStorageAuroraPostgres.def.type]: storages,
+            [PulumiOpenSearch.def.type]: { enabled: openSearch }
+        };
+        if (setupName) {
+            config[DatabaseSetup.def.type] = { setupName };
+        }
+        const projectConfig = toProjectConfig(config);
         container.registerInstance(GetProjectConfigService, {
             execute: async () => projectConfig
         } as unknown as GetProjectConfigService.Interface);
@@ -68,7 +78,7 @@ describe("the api workspace's entry", () => {
         fs.rmSync(tmp, { recursive: true, force: true });
     });
 
-    describe("with <Infra.AuroraPostgres />", () => {
+    describe("with <Infra.Core.AuroraPostgres />", () => {
         beforeEach(() => {
             useConfig("pg");
             container.registerDecorator(ApplyTenantStoragesApiEntry);
@@ -97,7 +107,7 @@ describe("the api workspace's entry", () => {
         });
     });
 
-    describe("with a <Infra.TenantStorage.AuroraPostgres>", () => {
+    describe("with a <Infra.Core.TenantStorage.AuroraPostgres>", () => {
         const expectEntry = (handlerPackage: string, handler: string, web: string) => {
             const entry = fs.readFileSync(entryOf("api"), "utf8");
             expect(entry).toContain(`from "${handlerPackage}"`);
@@ -130,7 +140,7 @@ describe("the api workspace's entry", () => {
         ])(
             "adds the storages to the DynamoDB + OpenSearch handlers, with the OpenSearch decorator registered %s it",
             async (_, openSearchFirst) => {
-                useConfig("ddb+os", [PG_EU]);
+                useConfig("ddb", [PG_EU], true);
                 if (openSearchFirst) {
                     container.registerDecorator(ReplaceWithOpenSearchHandlers);
                 }
@@ -173,6 +183,44 @@ describe("the api workspace's entry", () => {
                 );
             }
         );
+
+        it("gets the entry without a main storage when one is marked with `default`", async () => {
+            useConfig(undefined, [{ ...PG_EU, default: true }]);
+            container.registerDecorator(ApplyTenantStoragesApiEntry);
+
+            await container.resolve(BuildAppWorkspaceService).execute("api");
+
+            const entry = fs.readFileSync(entryOf("api"), "utf8");
+            expect(entry).toContain(
+                "export const handler = createAwsPgTenantStoragesApiHandler({ extensions });"
+            );
+            expect(entry).toContain(
+                "export const streamHandler = createAwsPgTenantStoragesStreamApiHandler({ extensions });"
+            );
+            const webEntry = fs.readFileSync(entryOf("api", "web.ts"), "utf8");
+            expect(webEntry).toContain("startAwsPgTenantStoragesWebApi({ extensions })");
+        });
+
+        it.each([
+            ["no database component", false],
+            ["only OpenSearch", true]
+        ])("fails with %s, naming the line to add", async (_, openSearch) => {
+            useConfig(undefined, [PG_EU], openSearch);
+            container.registerDecorator(ApplyTenantStoragesApiEntry);
+
+            await expect(
+                container.resolve(BuildAppWorkspaceService).execute("api")
+            ).rejects.toThrow("Add <Infra.Core.DynamoDb /> to your webiny.config.tsx");
+        });
+
+        it("says to put a deployed project's default storage back when none is declared", async () => {
+            useConfig(undefined, [PG_EU]);
+            container.registerDecorator(ApplyTenantStoragesApiEntry);
+
+            await expect(
+                container.resolve(BuildAppWorkspaceService).execute("api")
+            ).rejects.toThrow("put the default storage it was deployed with back");
+        });
 
         it("changes nothing without a declaration", async () => {
             useConfig("ddb");

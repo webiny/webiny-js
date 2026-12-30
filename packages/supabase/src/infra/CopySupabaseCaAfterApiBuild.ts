@@ -10,9 +10,9 @@ import { SUPABASE_CA_FILE, SUPABASE_CA_SOURCE } from "./supabaseCa.js";
 const BUILD_FOLDERS = ["build", "build-web"];
 
 /**
- * After `build api` with `<Infra.Supabase />`: put Supabase's root CA into each bundle, so every API
- * function can verify the pooler's certificate (see `supabaseCa.ts`). knex and pg get in with
- * `ExternalPostgres` (`@webiny/project-aws`), as for any Postgres database.
+ * After `build api` with `<Infra.Core.Supabase />`: put Supabase's root CA into each bundle, so
+ * every API function can verify the pooler's certificate (see `supabaseCa.ts`). knex and pg get in
+ * with `ExternalPostgres` (`@webiny/project-aws`), as for any Postgres database.
  */
 export class CopySupabaseCaAfterApiBuildImpl implements ApiAfterBuild.Interface {
     constructor(

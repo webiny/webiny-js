@@ -1,4 +1,4 @@
-export type StorageOps = "ddb" | "ddb-os" | "pg" | "supabase";
+export type StorageOps = "ddb" | "ddb-os" | "pg" | "supabase" | "planetscale";
 export type AiAgent = string | "other";
 
 export interface AwsProjectParams {

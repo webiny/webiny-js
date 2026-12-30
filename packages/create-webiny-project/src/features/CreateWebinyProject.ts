@@ -12,6 +12,7 @@ import { SetupBaseWebinyProject } from "./CreateWebinyProject/projects/base/Setu
 import { SetupAwsWebinyProject } from "./CreateWebinyProject/projects/aws/SetupAwsWebinyProject.js";
 import { AwsStorage } from "./CreateWebinyProject/projects/aws/AwsStorage.js";
 import { supabaseNextSteps } from "./CreateWebinyProject/projects/supabaseNextSteps.js";
+import { planetScaleNextSteps } from "./CreateWebinyProject/projects/planetScaleNextSteps.js";
 import { SetupStandaloneWebinyProject } from "./CreateWebinyProject/projects/standalone/SetupStandaloneWebinyProject.js";
 import type { StorageOps as StandaloneStorageOps } from "./CreateWebinyProject/projects/standalone/types.js";
 import {
@@ -261,16 +262,19 @@ export class CreateWebinyProject {
                 await configureMcp({ instructions: true });
             }
 
-            // Supabase: the database is the user's own, so the server can't start until it's set up.
+            // Supabase, PlanetScale: the database is the user's own, so the server can't start until
+            // it's set up.
             const start =
                 standaloneStorage === "supabase"
                     ? [supabaseNextSteps(projectName, "standalone").join("\n"), ""]
-                    : [
-                          `First, enter the project directory: ${green(`cd ${projectName}`)}`,
-                          "",
-                          `Then start Webiny locally: ${green("yarn dev")}`,
-                          ""
-                      ];
+                    : standaloneStorage === "planetscale"
+                      ? [planetScaleNextSteps(projectName, "standalone").join("\n"), ""]
+                      : [
+                            `First, enter the project directory: ${green(`cd ${projectName}`)}`,
+                            "",
+                            `Then start Webiny locally: ${green("yarn dev")}`,
+                            ""
+                        ];
 
             console.log(
                 [
@@ -291,11 +295,15 @@ export class CreateWebinyProject {
             return;
         }
 
-        // Supabase: the database is the user's own, so the deploy can't succeed until it's set up.
-        if (awsStorage?.isSupabase()) {
+        // Supabase, PlanetScale: the database is the user's own, so the deploy can't succeed until
+        // it's set up.
+        if (awsStorage?.isSupabase() || awsStorage?.isPlanetScale()) {
+            const nextSteps = awsStorage.isSupabase()
+                ? supabaseNextSteps(projectName, "aws")
+                : planetScaleNextSteps(projectName, "aws");
             console.log(`🎉 Your new Webiny project ${green(projectName)} has been created!`);
             console.log();
-            console.log(supabaseNextSteps(projectName, "aws").join("\n"));
+            console.log(nextSteps.join("\n"));
             console.log();
 
             if (aiAgent === "other") {

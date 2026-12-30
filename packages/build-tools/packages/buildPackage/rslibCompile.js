@@ -8,7 +8,7 @@ import { assertSvgModules } from "./assertSvgModules.js";
 const COMPILE_EXTENSIONS = [".js", ".jsx", ".ts", ".tsx"];
 const SKIP_EXTENSIONS = [".d.ts"];
 
-export const rslibCompile = async ({ cwd, outputDir }) => {
+export const rslibCompile = async ({ cwd, outputDir, compileSvg = true }) => {
     const distRoot = outputDir || path.join(cwd, "dist");
 
     // Copy non-compilable files (assets, json, graphql, etc.) as-is.
@@ -33,16 +33,24 @@ export const rslibCompile = async ({ cwd, outputDir }) => {
     // the workers that actually need it.
     const { createRslib } = await import("@rslib/core");
 
+    const entryExtensions = ["ts", "tsx", "js", "jsx"];
+    if (compileSvg) {
+        /*
+         * rslib runs SVGs through pluginSvg and emits a .js React-component module
+         * alongside the copied .svg asset.
+         */
+        entryExtensions.push("svg");
+    }
+
+    // One pattern, not one per file type: with two patterns, rslib skipped one of the SVG files.
+    const entryPattern = `./src/**/*.{${entryExtensions.join(",")}}`;
+
     const rslib = await createRslib({
         cwd,
         config: {
             lib: [{ format: "esm", bundle: false }],
             source: {
-                /*
-                 * SVGs included so rslib runs them through pluginSvg and emits
-                 * a .js React-component module alongside the copied .svg asset.
-                 */
-                entry: ["./src/**/*.{ts,tsx,js,jsx,svg}"],
+                entry: [entryPattern],
                 alias: { "~": "./src" }
             },
             output: {
@@ -64,5 +72,7 @@ export const rslibCompile = async ({ cwd, outputDir }) => {
     const { close } = await rslib.build();
     await close();
 
-    assertSvgModules({ cwd, distRoot });
+    if (compileSvg) {
+        assertSvgModules({ cwd, distRoot });
+    }
 };

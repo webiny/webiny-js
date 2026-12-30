@@ -19,17 +19,43 @@ export const StandaloneExtensions = () => {
                   SUPABASE_POOLER_HOST, SUPABASE_PROJECT_REF, SUPABASE_APP_PASSWORD and
                   SUPABASE_MIGRATOR_PASSWORD (its roles set up once with
                   @webiny/supabase/infra/supabase-roles.sql)
+                - "planetscale": a PlanetScale Postgres branch, through its PgBouncer, configured
+                  with PLANETSCALE_HOST, PLANETSCALE_BRANCH_ID, PLANETSCALE_APP_PASSWORD and
+                  PLANETSCALE_MIGRATOR_PASSWORD (its roles set up once with
+                  @webiny/planetscale/infra/planetscale-roles.sql). Optionally PLANETSCALE_SCHEMA,
+                  PLANETSCALE_APP_ROLE and PLANETSCALE_MIGRATOR_ROLE, e.g. to run the local server
+                  in a schema of its own on a branch an AWS environment also uses
+                - "tenant-storages": no main storage, only tenant storages, two PGlite databases that
+                  `webiny watch` starts. The one marked with `default` holds the root tenant
                 Relative paths resolve against the project root (not the disposable app
                 workspace), so data persists across builds/watch restarts. */}
-            {process.env.WEBINY_DB === "supabase" ? (
-                <Infra.Supabase
+            {process.env.WEBINY_DB === "planetscale" ? (
+                <Infra.Core.PlanetScale
+                    host={process.env.PLANETSCALE_HOST || ""}
+                    branchId={process.env.PLANETSCALE_BRANCH_ID || ""}
+                    appPassword={process.env.PLANETSCALE_APP_PASSWORD || ""}
+                    migratorPassword={process.env.PLANETSCALE_MIGRATOR_PASSWORD || ""}
+                    // Passed only when set, as an undefined prop reaches the extension as null
+                    // and fails validation.
+                    {...(process.env.PLANETSCALE_SCHEMA
+                        ? { schema: process.env.PLANETSCALE_SCHEMA }
+                        : {})}
+                    {...(process.env.PLANETSCALE_APP_ROLE
+                        ? { appRole: process.env.PLANETSCALE_APP_ROLE }
+                        : {})}
+                    {...(process.env.PLANETSCALE_MIGRATOR_ROLE
+                        ? { migratorRole: process.env.PLANETSCALE_MIGRATOR_ROLE }
+                        : {})}
+                />
+            ) : process.env.WEBINY_DB === "supabase" ? (
+                <Infra.Core.Supabase
                     poolerHost={process.env.SUPABASE_POOLER_HOST || ""}
                     projectRef={process.env.SUPABASE_PROJECT_REF || ""}
                     appPassword={process.env.SUPABASE_APP_PASSWORD || ""}
                     migratorPassword={process.env.SUPABASE_MIGRATOR_PASSWORD || ""}
                 />
             ) : process.env.WEBINY_DB === "pglite" ? (
-                <Infra.Pglite
+                <Infra.Core.Pglite
                     dataDir={process.env.WEBINY_PGLITE_DIR || "./.webiny/postgres"}
                     // Unset: the first free port from 54320. Passed only when set, as an
                     // undefined prop reaches the extension as null and fails validation.
@@ -37,8 +63,22 @@ export const StandaloneExtensions = () => {
                         ? { port: Number(process.env.WEBINY_PGLITE_PORT) }
                         : {})}
                 />
+            ) : process.env.WEBINY_DB === "tenant-storages" ? (
+                <>
+                    <Infra.Core.TenantStorage.Pglite
+                        id="main"
+                        label="Main"
+                        dataDir="./.webiny/pglite-main"
+                        default
+                    />
+                    <Infra.Core.TenantStorage.Pglite
+                        id="eu"
+                        label="Europe"
+                        dataDir="./.webiny/pglite-eu"
+                    />
+                </>
             ) : process.env.WEBINY_DB === "postgres" ? (
-                <Infra.Postgres
+                <Infra.Core.Postgres
                     host={process.env.WEBINY_PG_HOST || "localhost"}
                     port={Number(process.env.WEBINY_PG_PORT) || 5432}
                     user={process.env.WEBINY_PG_USER || "postgres"}
@@ -46,7 +86,7 @@ export const StandaloneExtensions = () => {
                     database={process.env.WEBINY_PG_DATABASE || "webiny"}
                 />
             ) : (
-                <Infra.Sqlite
+                <Infra.Core.Sqlite
                     filename={process.env.WEBINY_SQL_FILENAME || "./.webiny/server.sqlite"}
                 />
             )}
@@ -55,7 +95,7 @@ export const StandaloneExtensions = () => {
                 second PGlite that `webiny watch` starts next to the default database, so root runs
                 on SQLite (or whichever database is picked above) and tenants on Postgres. */}
             {process.env.WEBINY_PGLITE_STORAGE === "1" ? (
-                <Infra.TenantStorage.Pglite
+                <Infra.Core.TenantStorage.Pglite
                     id="local-pg"
                     label="Local Postgres"
                     dataDir="./.webiny/pglite-tenants"

@@ -1,4 +1,6 @@
 import { DomainError } from "@webiny/feature/admin";
+import { LocalStorage } from "@webiny/app/features/localStorage";
+import { EntrySidebarFeature } from "~/presentation/contentEntries/sidebar/feature.js";
 /**
  * @vitest-environment jsdom
  */
@@ -166,6 +168,7 @@ vi.mock("@webiny/app", async importOriginal => {
         useFeature: (feature: { resolve: (container: Container) => unknown }) => {
             return feature.resolve(hoisted.container.current as Container);
         },
+        useContainer: () => hoisted.container.current as Container,
         useRouter: () => ({
             addTransitionGuard: () => () => undefined,
             goToRoute: vi.fn()
@@ -205,7 +208,8 @@ vi.mock("~/admin/config/contentEntries/index.js", () => {
             menuItemActions: [],
             width: "1020px",
             newEntryWizard: null,
-            panels: []
+            sidebarPanels: [],
+            sidebarButtons: []
         }),
         ContentEntryEditorConfig: {
             Actions: {
@@ -388,6 +392,11 @@ const setup = (options: SetupOptions) => {
         init: revisionsInit,
         dispose: revisionsDispose
     } as unknown as RevisionsListPresenter.Interface);
+    container.registerInstance(LocalStorage, {
+        get: () => undefined,
+        set: () => undefined
+    } as unknown as LocalStorage.Interface);
+    EntrySidebarFeature.register(container);
     container.registerInstance(
         SingletonEditorPresenter,
         singletonPresenter as unknown as SingletonEditorPresenter.Interface

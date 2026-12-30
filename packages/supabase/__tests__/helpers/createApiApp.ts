@@ -4,12 +4,14 @@ import * as pulumi from "@pulumi/pulumi";
 import type { PulumiAppModuleDefinition } from "@webiny/pulumi";
 import type { ApiPulumiApp } from "@webiny/project-aws/pulumi/apps/api/createApiPulumiApp.js";
 import { ApiSchemaSetup } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetup.js";
+import { ApiTenantStoragesSecret } from "@webiny/project-aws/pulumi/apps/api/ApiTenantStoragesSecret.js";
 import { ApiGraphql } from "@webiny/project-aws/pulumi/apps/api/ApiGraphql.js";
 import { ApiGraphqlStream } from "@webiny/project-aws/pulumi/apps/api/ApiGraphqlStream.js";
 import { ApiGraphqlWeb } from "@webiny/project-aws/pulumi/apps/api/ApiGraphqlWeb.js";
 import { ApiFileManager } from "@webiny/project-aws/pulumi/apps/api/ApiFileManager.js";
 import { ApiBackgroundTask } from "@webiny/project-aws/pulumi/apps/api/ApiBackgroundTask.js";
 import { CoreOutput } from "@webiny/project-aws/pulumi/apps/common/CoreOutput.js";
+import type { TenantStorageOutput } from "@webiny/project-aws/pulumi/apps/common/CoreOutput.js";
 import { VpcConfig } from "@webiny/project-aws/pulumi/apps/common/VpcConfig.js";
 import type { ApiSchemaSetupParams } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetup.js";
 import {
@@ -100,13 +102,24 @@ export interface CreateApiAppOptions {
     graphqlEnv?: Record<string, pulumi.Input<string>>;
     /* The web function's env from the api app. Default: the default database's. */
     webEnv?: Record<string, string>;
+    /*
+     * With extra storages of any kind: the core's `storages` output, which may have none of its own.
+     * The api app then keeps the storages' connections in a secret.
+     */
+    coreStorages?: TenantStorageOutput[];
     /* What the api app passes `ApiSchemaSetup` besides the manifests (Aurora clusters). */
     schemaSetup?: Partial<ApiSchemaSetupParams>;
 }
 
 export const createApiApp = (
     postgres: PostgresConfig | undefined,
-    { isProduction = false, graphqlEnv, webEnv, schemaSetup = {} }: CreateApiAppOptions = {}
+    {
+        isProduction = false,
+        graphqlEnv,
+        webEnv,
+        coreStorages,
+        schemaSetup = {}
+    }: CreateApiAppOptions = {}
 ) => {
     const resources: RecordedResource[] = [];
     const modules = new Map<unknown, unknown>();
@@ -117,7 +130,8 @@ export const createApiApp = (
         pulumi.output({
             eventBusName: "event-bus",
             eventBusArn: "event-bus-arn",
-            fileManagerBucketId: "fm-bucket"
+            fileManagerBucketId: "fm-bucket",
+            storages: coreStorages
         })
     );
     modules.set(VpcConfig, {
@@ -168,6 +182,14 @@ export const createApiApp = (
 
     // As `createApiPulumiApp` with an external database: no `WEBINY_PG_*` env from the core app.
     const env = graphqlEnv ?? { DB_TABLE: "" };
+    let tenantStoragesSecret: ApiTenantStoragesSecret | undefined;
+    if (coreStorages) {
+        tenantStoragesSecret = app.addModule(
+            ApiTenantStoragesSecret as never
+        ) as ApiTenantStoragesSecret;
+        app.resources.tenantStoragesSecret = tenantStoragesSecret;
+        Object.assign(env, tenantStoragesSecret.env);
+    }
     app.resources.graphql = app.addModule(ApiGraphql as never, { env });
     app.resources.graphqlStream = app.addModule(ApiGraphqlStream as never, { env });
     app.resources.graphqlWeb = app.addModule(ApiGraphqlWeb as never, {
@@ -184,6 +206,7 @@ export const createApiApp = (
     app.resources.schemaSetup = app.addModule(ApiSchemaSetup as never, {
         serviceManifests: [],
         trigger: "deploy-1",
+        tenantStoragesSecret,
         ...schemaSetup
     });
 
@@ -212,5 +235,18 @@ export const createApiApp = (
         return envs;
     };
 
-    return { app: app as unknown as ApiPulumiApp, resources, one, create, functionEnvs };
+    /* The entries in the secret the API reads its extra storages from. */
+    const storageEntries = async (): Promise<Array<{ id: string }>> => {
+        const version = one(aws.secretsmanager.SecretVersion, "tenant-storages");
+        return JSON.parse(await resolve(version.raw.secretString as pulumi.Output<string>));
+    };
+
+    return {
+        app: app as unknown as ApiPulumiApp,
+        resources,
+        one,
+        create,
+        functionEnvs,
+        storageEntries
+    };
 };

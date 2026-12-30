@@ -13,7 +13,7 @@ export interface INewContentModelPresenterViewModel {
 
 export interface INewContentModelPresenter {
     readonly vm: INewContentModelPresenterViewModel;
-    init(): void;
+    init(): Promise<void>;
     save(): Promise<CmsModel | null>;
     reset(): void;
 }

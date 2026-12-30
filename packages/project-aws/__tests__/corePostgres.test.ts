@@ -271,7 +271,10 @@ const projectConfigWith = (extensions: Array<[unknown, ExtensionParams]>): IProj
             extensions.filter(([ext]) => ext === type).map(([, params]) => ({ params }))
     }) as unknown as IProjectConfigModel;
 
-/* Runs the `<Infra.AuroraPostgres />` core Pulumi hook; the module itself only records its params. */
+/*
+ * Runs the `<Infra.Core.AuroraPostgres />` core Pulumi hook; the module itself only records its
+ * params.
+ */
 const runHook = async (
     extensions: Array<[unknown, ExtensionParams]>,
     appParams: Parameters<typeof createFakeApp>[0] = {}
@@ -293,8 +296,8 @@ const runHook = async (
     return { fake, params: added?.config as CorePostgresParams | undefined };
 };
 
-describe("the <Infra.AuroraPostgres /> core Pulumi hook", () => {
-    it("adds nothing without <Infra.AuroraPostgres />", async () => {
+describe("the <Infra.Core.AuroraPostgres /> core Pulumi hook", () => {
+    it("adds nothing without <Infra.Core.AuroraPostgres />", async () => {
         const { params, fake } = await runHook([[Vpc, { enabled: true }]]);
 
         expect(params).toBeUndefined();

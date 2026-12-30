@@ -7,19 +7,6 @@ import {
     type SqlConnectionConfig
 } from "~/connection/SqlConnectionFeature.js";
 
-/** Which storage a SQL storage is: the deploy's default, or an extra one tenants can be placed on. */
-export interface SqlStorageIdentityParams {
-    /**
-     * The storage's id. Left out (or `default`): the deploy's default storage, root's. Any other id
-     * makes it an extra storage, used only by the tenants whose `settings.storage` names it.
-     */
-    id?: string;
-    /** How the storage is shown (the Tenant Manager's storage picker). Default: its family's name. */
-    label?: string;
-    /** No longer offered for new tenants; tenants already on it keep running there. */
-    retired?: boolean;
-}
-
 /** A storage's own parts of a tenant scope: core, audit logs, websockets, and so on. */
 export type RegisterSqlStorageParts = (container: Container) => void | Promise<void>;
 
@@ -63,6 +50,7 @@ export const createSqlTenantStorageBackend = (
         label,
         type,
         retired: retired === true,
+        isDefault: false,
         async registerScope(container) {
             SqlConnectionFeature.register(container, connection);
             await registerParts(container);

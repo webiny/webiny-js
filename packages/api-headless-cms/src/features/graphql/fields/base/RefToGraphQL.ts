@@ -72,8 +72,6 @@ const getFieldModels = (field: CmsModelField): Pick<CmsModel, "modelId">[] => {
     return field.settings.models as Pick<CmsModel, "modelId">[];
 };
 
-const modelIdToTypeName = new Map<string, string>();
-
 interface GetModelParams {
     models: CmsModel[];
     modelId: string;
@@ -131,6 +129,7 @@ class ReadApi implements CmsModelFieldToGraphQL.ReadApi {
         models
     }: CmsModelFieldToGraphQL.ResolverParams): CmsModelFieldToGraphQL.Resolver {
         const fieldModels = field.settings?.models || [];
+        const modelIdToTypeName = new Map<string, string>();
         for (const item of fieldModels) {
             modelIdToTypeName.set(
                 item.modelId,

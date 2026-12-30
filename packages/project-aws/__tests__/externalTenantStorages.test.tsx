@@ -10,6 +10,7 @@ import type {
 } from "@webiny/project/abstractions/index.js";
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
+    DynamoDb,
     ExternalTenantStorage,
     TenantStorageAuroraPostgres,
     Vpc
@@ -24,12 +25,9 @@ import {
     hasAuroraTenantStorages,
     hasTenantStorages
 } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
-import {
-    getTenantStoragesLambdaEnv,
-    getTenantStoragesLambdaEnvFromCore,
-    TENANT_STORAGES_ENV
-} from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { addTenantStorageEntries } from "~/pulumi/apps/api/ApiTenantStorages.js";
+import { ApiTenantStoragesSecret } from "~/pulumi/apps/api/ApiTenantStoragesSecret.js";
+import type { TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
 import { ExternalPostgresConfig } from "~/pulumi/apps/extensions/ExternalPostgresConfig.js";
 import { WEB_FUNCTION_RDS_CA_CERTS } from "~/extensions/Postgres/rdsCaBundle.js";
@@ -39,7 +37,7 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsCon
  * `ExternalTenantStorage`: an extra storage in a Postgres database Webiny doesn't create, which a
  * Postgres provider's storage component renders. The deploy treats it as every extra storage (ids,
  * storages line, removal guard, the API's build and schema setup) and creates nothing for it; the
- * provider adds its entry to the API functions' `WEBINY_TENANT_STORAGES` itself.
+ * provider adds its entry to the API's tenant storages' secret itself.
  */
 
 const resolve = <T,>(value: pulumi.Input<T>): Promise<T> => {
@@ -59,7 +57,7 @@ const failure = async (promise: Promise<unknown>) => {
     throw new Error("Expected the check to fail, and it passed.");
 };
 
-const COMPONENT = "<Infra.TenantStorage.Acme>";
+const COMPONENT = "<Infra.Core.TenantStorage.Acme>";
 
 /* A provider's storage, as its component renders it. */
 const Acme = (props: { id: string; label?: string; retired?: boolean }) => (
@@ -84,7 +82,13 @@ describe("an external tenant storage in an AWS project", () => {
     });
 
     const render = async (children: React.ReactNode) => {
-        return toProjectConfig(await renderAwsConfig(children));
+        const config = await renderAwsConfig(
+            <>
+                <DynamoDb />
+                {children}
+            </>
+        );
+        return toProjectConfig(config);
     };
 
     const validate = async (projectConfig: IProjectConfigModel, env = "dev") => {
@@ -133,7 +137,7 @@ describe("an external tenant storage in an AWS project", () => {
                 )
             );
             expect(result.reason).toBe("Cannot deploy Postgres without a VPC.");
-            expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
+            expect(result.message).toContain("<Infra.Core.TenantStorage.AuroraPostgres>");
         });
 
         it("refuse an id an Aurora storage has: ids are unique across every kind", async () => {
@@ -149,7 +153,7 @@ describe("an external tenant storage in an AWS project", () => {
                 )
             );
             expect(result.message).toContain(
-                `<Infra.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "eu".`
+                `<Infra.Core.TenantStorage.AuroraPostgres> and ${COMPONENT} both have the id "eu".`
             );
         });
 
@@ -161,14 +165,6 @@ describe("an external tenant storage in an AWS project", () => {
             const result = await failure(validate(await render(<Acme id={id} />)));
             expect(result.message).toMatch(message);
             expect(result.message).toContain(COMPONENT);
-        });
-
-        it("count it in the API functions' environment budget", async () => {
-            const many = Array.from({ length: 6 }, (_, index) => (
-                <Acme key={index} id={`acme-${index}`} label={`Acme storage number ${index}`} />
-            ));
-            const result = await failure(validate(await render(<>{many}</>)));
-            expect(result.message).toMatch(/don't fit in the API functions' environment/);
         });
     });
 
@@ -233,7 +229,7 @@ describe("an external tenant storage in an AWS project", () => {
             expect(
                 storages.map(storage => [storage.id, storage.component, storage.external])
             ).toEqual([
-                ["pg-eu", "<Infra.TenantStorage.AuroraPostgres>", undefined],
+                ["pg-eu", "<Infra.Core.TenantStorage.AuroraPostgres>", undefined],
                 ["acme-eu", COMPONENT, true]
             ]);
             expect(storages[0].pgWriterHost).toBe("storage-pg-eu-pg-db.endpoint");
@@ -285,21 +281,112 @@ describe("an external tenant storage in an AWS project", () => {
             const swapped = <Acme id="pg-eu" />;
 
             const result = await failure(
-                guard([{ ...aurora, component: "<Infra.TenantStorage.AuroraPostgres>" }], swapped)
+                guard(
+                    [{ ...aurora, component: "<Infra.Core.TenantStorage.AuroraPostgres>" }],
+                    swapped
+                )
             );
             expect(result.reason).toBe(
-                `Storage \`pg-eu\` of <Infra.TenantStorage.AuroraPostgres> is now declared by ${COMPONENT}, but wasn't retired.`
+                `Storage \`pg-eu\` of <Infra.Core.TenantStorage.AuroraPostgres> is now declared by ${COMPONENT}, but wasn't retired.`
             );
-            expect(result.message).toContain("put its <Infra.TenantStorage.AuroraPostgres> back");
+            expect(result.message).toContain(
+                "put its <Infra.Core.TenantStorage.AuroraPostgres> back"
+            );
 
             // A core deployed before storages recorded their component had Aurora ones only.
             await failure(guard([aurora], swapped));
 
             // Retired first, its tenants were moved: the swap goes on.
             await guard(
-                [{ ...aurora, retired: true, component: "<Infra.TenantStorage.AuroraPostgres>" }],
+                [
+                    {
+                        ...aurora,
+                        retired: true,
+                        component: "<Infra.Core.TenantStorage.AuroraPostgres>"
+                    }
+                ],
                 swapped
             );
+        });
+
+        /*
+         * Before the components moved to `Infra.Core.TenantStorage`, a core recorded them as
+         * `<Infra.TenantStorage.*>`.
+         */
+        describe("with a core deployed with the components' old names", () => {
+            const OLD_AURORA = {
+                id: "pg-eu",
+                label: "Postgres EU",
+                retired: false,
+                family: "Aurora Postgres",
+                component: "<Infra.TenantStorage.AuroraPostgres>"
+            };
+            const OLD_ACME = {
+                id: "acme-eu",
+                label: "Acme acme-eu",
+                retired: false,
+                family: "Acme Postgres",
+                component: "<Infra.TenantStorage.Acme>",
+                external: true
+            };
+
+            it("passes while its storages are declared unchanged", async () => {
+                await expect(
+                    guard(
+                        [OLD_AURORA, OLD_ACME],
+                        <>
+                            <Vpc enabled />
+                            <TenantStorageAuroraPostgres id="pg-eu" label="Postgres EU" />
+                            <Acme id="acme-eu" />
+                        </>
+                    )
+                ).resolves.toBeUndefined();
+            });
+
+            it("passes while a storage's provider still declares its component by the old name", async () => {
+                const declared = (
+                    <ExternalTenantStorage
+                        id={OLD_ACME.id}
+                        label={OLD_ACME.label}
+                        family={OLD_ACME.family}
+                        component={OLD_ACME.component}
+                    />
+                );
+                await expect(guard([OLD_ACME], declared)).resolves.toBeUndefined();
+                await expect(
+                    guard([{ ...OLD_ACME, component: COMPONENT }], declared)
+                ).resolves.toBeUndefined();
+            });
+
+            it("refuses to swap a storage for another kind, by the components' new names", async () => {
+                const toExternal = await failure(guard([OLD_AURORA], <Acme id="pg-eu" />));
+                expect(toExternal.reason).toBe(
+                    `Storage \`pg-eu\` of <Infra.Core.TenantStorage.AuroraPostgres> is now declared by ${COMPONENT}, but wasn't retired.`
+                );
+                expect(toExternal.message).toContain(
+                    "put its <Infra.Core.TenantStorage.AuroraPostgres> back"
+                );
+                expect(toExternal.message).not.toContain("<Infra.TenantStorage.");
+
+                const toAurora = await failure(
+                    guard(
+                        [OLD_ACME],
+                        <>
+                            <Vpc enabled />
+                            <TenantStorageAuroraPostgres id="acme-eu" label="Postgres EU" />
+                        </>
+                    )
+                );
+                expect(toAurora.reason).toBe(
+                    `Storage \`acme-eu\` of ${COMPONENT} is now declared by <Infra.Core.TenantStorage.AuroraPostgres>, but wasn't retired.`
+                );
+            });
+
+            it("refuses to remove a storage, naming the component to put back by its new name", async () => {
+                const result = await failure(guard([OLD_ACME], null));
+                expect(result.reason).toBe("Storage `acme-eu` was removed but not retired.");
+                expect(result.message).toContain(`put its ${COMPONENT} back`);
+            });
         });
 
         it("refuses to swap an external storage that wasn't retired for an Aurora one of the same id", async () => {
@@ -313,7 +400,7 @@ describe("an external tenant storage in an AWS project", () => {
                 )
             );
             expect(result.reason).toBe(
-                `Storage \`acme-eu\` of ${COMPONENT} is now declared by <Infra.TenantStorage.AuroraPostgres>, but wasn't retired.`
+                `Storage \`acme-eu\` of ${COMPONENT} is now declared by <Infra.Core.TenantStorage.AuroraPostgres>, but wasn't retired.`
             );
         });
     });
@@ -338,21 +425,37 @@ describe("an external tenant storage in an AWS project", () => {
             external: true
         } as typeof AURORA_STORAGE & { external: true };
 
-        it("connects the core's clusters itself and leaves external storages to their provider", () => {
-            const entries = JSON.parse(
-                getTenantStoragesLambdaEnv([AURORA_STORAGE, EXTERNAL_STORAGE])
-            ) as Array<{ id: string }>;
-            expect(entries.map(entry => entry.id)).toEqual(["pg-eu"]);
-            expect(JSON.parse(getTenantStoragesLambdaEnv([EXTERNAL_STORAGE]))).toEqual([]);
-        });
+        /* The api app with only its tenant storages' secret, for the core's `storages` output. */
+        const createStoragesSecret = (storages: TenantStorageOutput[]) => {
+            const app = {
+                env: { isProduction: false },
+                getModule: () => pulumi.output({ storages }),
+                addResource: (_: unknown, resource: { config: Record<string, any> }) => ({
+                    raw: resource.config,
+                    config: {
+                        secretString: (modify: (current: unknown) => unknown) => {
+                            const current = pulumi.output(resource.config.secretString);
+                            resource.config.secretString = current.apply(value =>
+                                pulumi.output(modify(value))
+                            );
+                        }
+                    },
+                    output: {}
+                })
+            };
+            const tenantStoragesSecret = ApiTenantStoragesSecret.run(app as never, undefined);
+            const version = tenantStoragesSecret.version as unknown as {
+                raw: { secretString: pulumi.Output<string> };
+            };
+            return {
+                app: { resources: { tenantStoragesSecret } } as unknown as ApiPulumiApp,
+                entries: async (): Promise<Array<{ id: string }>> => {
+                    return JSON.parse(await resolve(version.raw.secretString));
+                }
+            };
+        };
 
-        it("gives the functions the RDS certificates only with an Aurora storage", () => {
-            const core = pulumi.output({ storages: [EXTERNAL_STORAGE] });
-            expect(
-                getTenantStoragesLambdaEnvFromCore(core, { auroraStorages: false })
-            ).not.toHaveProperty("NODE_EXTRA_CA_CERTS");
-            expect(getTenantStoragesLambdaEnvFromCore(core)).toHaveProperty("NODE_EXTRA_CA_CERTS");
-
+        it("gives the web function the RDS certificates only with an Aurora storage", () => {
             const external = new ExternalPostgresConfig({ storageFamily: "Acme", poolSize: 8 });
             expect(
                 PostgresDatabaseConfig.webFunctionEnv(external, {
@@ -371,36 +474,10 @@ describe("an external tenant storage in an AWS project", () => {
             });
         });
 
-        it("lets a provider add its entries after the core's, on every function that connects", async () => {
-            const env = (variables: Record<string, string>) => ({ environment: { variables } });
-            const functions: Record<string, { raw: Record<string, any>; config: any }> = {};
-            const fn = (name: string) => {
-                const raw: Record<string, any> = env({
-                    [TENANT_STORAGES_ENV]: JSON.stringify([{ id: "pg-eu" }]),
-                    OTHER: "kept"
-                });
-                functions[name] = {
-                    raw,
-                    config: {
-                        environment: (modify: (current: unknown) => unknown) => {
-                            raw.environment = pulumi
-                                .output(raw.environment)
-                                .apply(current => pulumi.output(modify(current)));
-                        }
-                    }
-                };
-                return functions[name];
-            };
-            const app = {
-                resources: {
-                    graphql: { functions: { graphql: fn("graphql") } },
-                    graphqlStream: { functions: { graphqlStream: fn("graphql-stream") } },
-                    backgroundTask: { backgroundTask: fn("background-task") },
-                    schemaSetup: { functions: { schemaSetup: fn("schema-setup") } }
-                }
-            } as unknown as ApiPulumiApp;
+        it("lets a provider add its entries to the secret, after the core's clusters", async () => {
+            const api = createStoragesSecret([AURORA_STORAGE, EXTERNAL_STORAGE]);
 
-            addTenantStorageEntries(app, [
+            addTenantStorageEntries(api.app, [
                 {
                     id: "acme-eu",
                     label: "Acme EU",
@@ -410,22 +487,42 @@ describe("an external tenant storage in an AWS project", () => {
                 }
             ]);
 
-            for (const name of Object.keys(functions)) {
-                const { variables } = (await resolve(functions[name].raw.environment)) as {
-                    variables: Record<string, string>;
-                };
-                expect(variables.OTHER, name).toBe("kept");
-                expect(JSON.parse(variables[TENANT_STORAGES_ENV]), name).toEqual([
-                    { id: "pg-eu" },
-                    {
-                        id: "acme-eu",
-                        label: "Acme EU",
-                        retired: false,
-                        type: "postgres",
-                        connection: { WEBINY_PG_SECRET_ARN: "acme-eu.secret" }
-                    }
+            const entries = await api.entries();
+            // The core's `storages` output has the external one too, with no connection.
+            expect(entries.map(entry => entry.id)).toEqual(["pg-eu", "acme-eu"]);
+            expect(entries[1]).toEqual({
+                id: "acme-eu",
+                label: "Acme EU",
+                retired: false,
+                type: "postgres",
+                connection: { WEBINY_PG_SECRET_ARN: "acme-eu.secret" }
+            });
+        });
+
+        it("keeps the entries of two providers, each adding its own", async () => {
+            const api = createStoragesSecret([EXTERNAL_STORAGE]);
+            for (const id of ["acme-eu", "other-us"]) {
+                addTenantStorageEntries(api.app, [
+                    { id, label: id, retired: false, type: "postgres", connection: {} }
                 ]);
             }
+            const entries = await api.entries();
+            expect(entries.map(entry => entry.id)).toEqual(["acme-eu", "other-us"]);
+        });
+
+        it("refuses a provider's entries when the config declares no storage", () => {
+            const app = { resources: { tenantStoragesSecret: null } } as unknown as ApiPulumiApp;
+            const entry = {
+                id: "acme-eu",
+                label: "Acme EU",
+                retired: false,
+                type: "postgres" as const,
+                connection: {}
+            };
+            expect(() => addTenantStorageEntries(app, [entry])).toThrow(
+                "The api app has no tenant storages' secret"
+            );
+            expect(() => addTenantStorageEntries(app, [])).not.toThrow();
         });
     });
 });

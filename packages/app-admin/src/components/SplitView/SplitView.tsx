@@ -58,7 +58,21 @@ interface SplitViewPanelProps extends Omit<PanelProps, "id"> {
     span?: ColumnProps["span"];
 }
 
-export const LeftPanel = ({ children, className, span, ...props }: SplitViewPanelProps) => {
+interface LeftPanelProps extends SplitViewPanelProps {
+    /**
+     * Stops the user dragging the line between the panels. Unlike a disabled panel, the panels can
+     * still be resized, collapsed and expanded from code.
+     */
+    resizeDisabled?: boolean;
+}
+
+export const LeftPanel = ({
+    children,
+    className,
+    span,
+    resizeDisabled,
+    ...props
+}: LeftPanelProps) => {
     const defaultSize = props.defaultSize ?? getDefaultSize(span || 5);
 
     return (
@@ -72,7 +86,7 @@ export const LeftPanel = ({ children, className, span, ...props }: SplitViewPane
             >
                 {children}
             </Panel>
-            <PanelResizeHandle className={"outline-0"}>
+            <PanelResizeHandle className={"outline-0"} disabled={resizeDisabled}>
                 <Separator orientation={"vertical"} />
             </PanelResizeHandle>
         </>

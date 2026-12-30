@@ -298,19 +298,19 @@ export const Documentation: Story = {
             description: "Size of the tabs",
             control: "select",
             options: ["sm", "md", "lg", "xl"],
-            defaultValue: "md"
+            table: { defaultValue: { summary: "md" } }
         },
         spacing: {
             description: "Spacing around the tabs and content",
             control: "select",
             options: ["xs", "sm", "md", "lg", "xl", "xxl"],
-            defaultValue: "lg"
+            table: { defaultValue: { summary: "lg" } }
         },
         separator: {
             description:
                 "Whether to show a separator line below the tabs, by default it's `false`.",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         defaultValue: {
             description: "The value of the tab that should be active by default",

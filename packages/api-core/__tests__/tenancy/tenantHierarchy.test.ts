@@ -6,6 +6,7 @@ import { UpdateTenantUseCase } from "~/features/tenancy/UpdateTenant/index.js";
 import { ListTenantsUseCase } from "~/features/tenancy/ListTenants/index.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
 import { TenancyStorageOperations } from "~/features/tenancy/shared/storageOperations.js";
+import { ApiCoreStorage } from "~/features/storageOperations/abstractions.js";
 import type { ListTenantsParams, Tenant } from "~/types/tenancy.js";
 
 /*
@@ -149,7 +150,8 @@ describe("Tenant hierarchy", () => {
     });
 
     it("keys a tenant's children apart from the rest of its subtree (DynamoDB)", async context => {
-        const storage = resolve<TenancyStorageOperations.Interface>(TenancyStorageOperations) as {
+        const storage = resolve<ApiCoreStorage.Interface>(ApiCoreStorage)
+            .tenancyStorageOperations as {
             getEntities?: () => {
                 tenants: {
                     queryAll(params: Record<string, unknown>): Promise<{ data: Tenant }[]>;
@@ -182,7 +184,8 @@ describe("Tenant hierarchy", () => {
     });
 
     it("finds a first-level tenant stored before paths existed (DynamoDB)", async context => {
-        const storage = resolve<TenancyStorageOperations.Interface>(TenancyStorageOperations) as {
+        const storage = resolve<ApiCoreStorage.Interface>(ApiCoreStorage)
+            .tenancyStorageOperations as {
             getEntities?: () => { tenants: { put(item: Record<string, unknown>): Promise<void> } };
         };
         const entities = storage.getEntities?.();

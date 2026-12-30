@@ -5,7 +5,7 @@ import os from "os";
 import { X509Certificate } from "crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as aws from "@pulumi/aws";
-import type * as pulumi from "@pulumi/pulumi";
+import * as pulumi from "@pulumi/pulumi";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import type {
     ApiBeforeWatch,
@@ -14,7 +14,6 @@ import type {
     ProjectSdkParamsService,
     UiService
 } from "@webiny/project/abstractions/index.js";
-import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/PulumiOpenSearch.js";
 import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/BlueGreenDeployments.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/TenantStorageAuroraPostgres.js";
@@ -35,14 +34,17 @@ import { ValidateSupabaseBeforeCoreDeployImpl } from "~/infra/ValidateSupabaseBe
 import { CopySupabaseCaAfterApiBuildImpl } from "~/infra/CopySupabaseCaAfterApiBuild.js";
 import { UseLocalSupabaseCaInApiWatchImpl } from "~/infra/UseLocalSupabaseCaInApiWatch.js";
 import { LAMBDA_SUPABASE_CA, SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
+import { LocalInvocationEnv } from "@webiny/project-aws/features/Watch/LocalInvocationEnv.js";
+import type { TenantStoragesSecretReader } from "@webiny/project-aws/features/Watch/TenantStoragesSecretReader.js";
 import { DefaultWatchLocalFilesService } from "@webiny/project-aws/services/WatchLocalFilesService/WatchLocalFilesService.js";
 import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/renderAwsConfig.js";
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 /**
- * `<Infra.Supabase />`: the API runs on a Supabase database, through the project's shared pooler.
- * The functions use the transaction pooler (6543) as `webiny_app.<ref>`, the schema setup the session
- * pooler (5432) as `webiny_migrator.<ref>`. Webiny creates no database, no RDS Proxy and needs no VPC.
+ * `<Infra.Core.Supabase />`: the API runs on a Supabase database, through the project's shared
+ * pooler. The functions use the transaction pooler (6543) as `webiny_app.<ref>`, the schema setup
+ * the session pooler (5432) as `webiny_migrator.<ref>`. Webiny creates no database, no RDS Proxy
+ * and needs no VPC.
  */
 
 const POOLER = "aws-0-eu-west-1.pooler.supabase.com";
@@ -62,7 +64,7 @@ const PARAMS = {
 
 const SUPABASE = SupabaseConfig.fromParams(PARAMS);
 
-/* The external database `<Infra.Supabase />` renders, as the api app reads it. */
+/* The external database `<Infra.Core.Supabase />` renders, as the api app reads it. */
 const EXTERNAL_POSTGRES = new ExternalPostgresConfig({
     storageFamily: "Supabase Postgres",
     poolSize: 8
@@ -121,7 +123,7 @@ const failure = async (check: () => unknown) => {
     throw new Error("Expected the check to fail, and it passed.");
 };
 
-/* The api app with the external database, and `<Infra.Supabase />`'s Pulumi part on top. */
+/* The api app with the external database, and `<Infra.Core.Supabase />`'s Pulumi part on top. */
 const createSupabaseApi = (supabase = SUPABASE, options: { isProduction?: boolean } = {}) => {
     const api = createApiApp(
         new ExternalPostgresConfig({
@@ -134,7 +136,7 @@ const createSupabaseApi = (supabase = SUPABASE, options: { isProduction?: boolea
     return api;
 };
 
-describe("<Infra.Supabase /> in an AWS project's config", () => {
+describe("<Infra.Core.Supabase /> in an AWS project's config", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -152,7 +154,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         expect(config[SUPABASE_EXTENSION_TYPE]).toEqual(PARAMS);
         expect(config["Infra/ExternalPostgres"]).toEqual({
             storageFamily: "Supabase Postgres",
-            component: "<Infra.Supabase />",
+            component: "<Infra.Core.Supabase />",
             poolSize: 8
         });
         expect(config["Infra/AuroraPostgresCluster"]).toBeUndefined();
@@ -225,10 +227,11 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         ]);
     });
 
-    it("adds the Postgres CMS storage and the ACO folder catalog to the api", async () => {
+    it("adds its connection errors' extension, the Postgres CMS storage and the ACO folder catalog to the api", async () => {
         const config = await renderAwsConfig(<Supabase {...PARAMS} />);
 
         expect(fileNames(config, "Api/Extension")).toEqual([
+            "SupabaseConnectionErrors.js",
             "HeadlessCmsPgExtension.js",
             "AcoPgExtension.js"
         ]);
@@ -294,7 +297,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
     });
 });
 
-describe("deploy core with <Infra.Supabase />", () => {
+describe("deploy core with <Infra.Core.Supabase />", () => {
     const SUPABASE_EXTENSION: [unknown, ExtensionParams] = [SUPABASE_EXTENSION_TYPE, PARAMS];
 
     const validate = (extensions: Array<[unknown, ExtensionParams]>) => {
@@ -333,13 +336,6 @@ describe("deploy core with <Infra.Supabase />", () => {
         expect(added).toEqual([]);
     });
 
-    it("stops with <Infra.AuroraPostgres /> as well", async () => {
-        const result = await failure(() =>
-            validate([SUPABASE_EXTENSION, [AuroraPostgresCluster, {}]])
-        );
-        expect(result.reason).toBe("Cannot deploy Supabase and Aurora Postgres together.");
-    });
-
     it("stops with OpenSearch or blue-green deployments, which are DynamoDB-only", async () => {
         const openSearch = await failure(() =>
             validate([SUPABASE_EXTENSION, [PulumiOpenSearch, { enabled: true }]])
@@ -362,7 +358,7 @@ describe("deploy core with <Infra.Supabase />", () => {
 
 const PLAIN_LAMBDAS = ["background-task", "fm-download", "graphql", "graphql-stream"];
 
-describe("the API's functions on <Infra.Supabase />", () => {
+describe("the API's functions on <Infra.Core.Supabase />", () => {
     let restoreRegion: string | undefined;
 
     beforeAll(() => {
@@ -428,7 +424,7 @@ describe("the API's functions on <Infra.Supabase />", () => {
             );
             const secretString = version.raw.secretString as pulumi.Output<string>;
             // Encrypted in the Pulumi state.
-            expect(await secretString.isSecret, name).toBe(true);
+            expect(await pulumi.isSecret(secretString), name).toBe(true);
             return JSON.parse(await resolve(secretString));
         };
 
@@ -465,6 +461,30 @@ describe("the API's functions on <Infra.Supabase />", () => {
             }
             const setupNames = Object.keys(env).filter(key => key.startsWith("WEBINY_PG_SETUP"));
             expect(setupNames, name).toEqual([]);
+        }
+    });
+
+    it("get no env variable for the connection type, which is a build param", async () => {
+        const envs = await createSupabaseApi().functionEnvs();
+        const pgNames = (name: string) =>
+            Object.keys(envs[name])
+                .filter(key => key.startsWith("WEBINY_PG_"))
+                .sort();
+
+        // Exactly the connection settings: the storage's type (`SqlConnectionType/default`) is a
+        // build param written into the API's code, so it takes no space in the 4 KB env.
+        expect(pgNames("graphql")).toEqual(Object.keys(API_ENV).sort());
+        expect(pgNames("graphql-web")).toEqual(
+            [...Object.keys(API_ENV), "WEBINY_PG_POOL_MAX"].sort()
+        );
+        expect(pgNames("schema-setup")).toEqual(
+            [...Object.keys(API_ENV), ...Object.keys(SETUP_ENV)].sort()
+        );
+        for (const [name, env] of Object.entries(envs)) {
+            expect(
+                Object.keys(env).filter(key => /CONNECTION_TYPE/i.test(key)),
+                name
+            ).toEqual([]);
         }
     });
 
@@ -566,7 +586,7 @@ describe("the API's functions on <Infra.Supabase />", () => {
         expect(unwanted).toEqual([]);
     });
 
-    it("are connected by the package's ApiPulumi only when the project has <Infra.Supabase />", async () => {
+    it("are connected by the package's ApiPulumi only when the project has <Infra.Core.Supabase />", async () => {
         const run = async (extensions: Array<[unknown, ExtensionParams]>) => {
             const api = createApiApp(EXTERNAL_POSTGRES);
             const handler = new SupabaseApiPulumiImpl(getProjectConfigService(extensions));
@@ -579,7 +599,7 @@ describe("the API's functions on <Infra.Supabase />", () => {
     });
 });
 
-describe("the api build with <Infra.Supabase />", () => {
+describe("the api build with <Infra.Core.Supabase />", () => {
     let workspace: string;
 
     beforeEach(() => {
@@ -637,7 +657,7 @@ describe("the api build with <Infra.Supabase />", () => {
     });
 });
 
-describe("watching the API with <Infra.Supabase />", () => {
+describe("watching the API with <Infra.Core.Supabase />", () => {
     const sdkParams = {
         get: () => ({ env: "dev" })
     } as unknown as ProjectSdkParamsService.Interface;
@@ -649,7 +669,8 @@ describe("watching the API with <Infra.Supabase />", () => {
         );
         await hook.execute({ app: "api" } as ApiBeforeWatch.Params);
 
-        // What a deployed function forwards: the CA path in its code, as SupabaseConfig sets it.
+        // What a deployed function has: the CA path in its code, as SupabaseConfig sets it, in its env
+        // and in the storages' secret.
         const deployed = SupabaseConfig.fromParams({ ...PARAMS }).toLambdaEnv("app.arn");
         expect(deployed.WEBINY_PG_SSL_CA).toBe(LAMBDA_SUPABASE_CA);
         const storage = SupabaseTenantStorage.fromParams({
@@ -660,9 +681,13 @@ describe("watching the API with <Infra.Supabase />", () => {
         }).toEntry("s1-app.arn", "s1-migrator.arn");
         const storages = JSON.stringify([storage]);
 
-        const local = watchLocalFiles.toLocalEnv({
+        const secretReader = {
+            read: async () => storages
+        } as unknown as TenantStoragesSecretReader;
+        const local = await new LocalInvocationEnv(watchLocalFiles, secretReader).fromDeployed({
             WEBINY_PG_SSL_CA: deployed.WEBINY_PG_SSL_CA as string,
-            WEBINY_TENANT_STORAGES: storages
+            WEBINY_TENANT_STORAGES_SECRET_ARN: "tenant-storages.arn",
+            WEBINY_TENANT_STORAGES_SECRET_VERSION: "version-1"
         });
 
         expect(local.WEBINY_PG_SSL_CA).toBe(SUPABASE_CA_SOURCE);

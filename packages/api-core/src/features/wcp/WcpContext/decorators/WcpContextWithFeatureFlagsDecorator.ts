@@ -329,6 +329,10 @@ class WcpContextWithFeatureFlagsDecoratorImpl implements WcpContext.Interface {
         return this.decoratee.canUseLanguages() && this.featureFlags.get().isEnabled("languages");
     }
 
+    getProjectStatus() {
+        return this.decoratee.getProjectStatus();
+    }
+
     ensureCanUseFeature(featureId: keyof typeof WCP_FEATURE_LABEL) {
         return this.decoratee.ensureCanUseFeature(featureId);
     }

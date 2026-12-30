@@ -203,11 +203,10 @@ export const pullRequests = createWorkflow({
                 {
                     name: "Detect changed packages",
                     id: "detect-changed-packages",
-                    run: runNodeScript(
-                        "listChangedPackages",
-                        "${{ steps.detect-changed-files.outputs.changed_files }}",
-                        { outputAs: "changed-packages" }
-                    )
+                    run: runNodeScript("listChangedPackages", "", {
+                        stdin: "${{ steps.detect-changed-files.outputs.changed_files }}",
+                        outputAs: "changed-packages"
+                    })
                 },
                 {
                     name: "Get latest Webiny version on NPM",
@@ -248,10 +247,6 @@ export const pullRequests = createWorkflow({
                     "working-directory": DIR_WEBINY_JS
                 },
                 {
-                    name: "API bundle size limit",
-                    run: 'echo "API bundle size limit: ${WEBINY_INFRA_API_MAX_BUNDLE_SIZE:-6291456} bytes"'
-                },
-                {
                     name: "Build api",
                     run: "yarn webiny build api --no-deployment-checks",
                     "working-directory": DIR_WEBINY_JS
@@ -277,6 +272,14 @@ export const pullRequests = createWorkflow({
                         { name: "Check dependencies", run: "yarn adio" },
                         { name: "Check TS configs", run: "yarn check-ts-configs" },
                         { name: "Lint", run: "yarn lint" },
+                        {
+                            name: "Test workflow code",
+                            run: "yarn vitest run --config .github/workflows/wac/vitest.config.ts"
+                        },
+                        {
+                            name: "Test build scripts",
+                            run: "yarn vitest run --root scripts/buildPackages"
+                        },
                         {
                             name: "Check Package Node Modules",
                             run: "yarn check:node-modules:ci"

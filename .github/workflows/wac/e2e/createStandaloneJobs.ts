@@ -238,8 +238,8 @@ const createBuildStandaloneProjectSteps = (
          * static server on its own port, so it needs the API's full URL. The API's own
          * WEBINY_API_URL is not baked into anything; the API reads it when it starts (see
          * the runtime env on "Start API"). Database configuration is NOT needed here either -
-         * `<Infra.Sqlite>` / `<Infra.Postgres>` in webiny.config.tsx already bake their own
-         * values, and the standalone handler we run below ignores those anyway.
+         * `<Infra.Core.Sqlite>` / `<Infra.Core.Postgres>` in webiny.config.tsx already bake their
+         * own values, and the standalone handler we run below ignores those anyway.
          */
         env: {
             WEBINY_HOSTING_TYPE: "standalone",
@@ -307,13 +307,14 @@ const createStartStandaloneProjectSteps = (
     // Supplied to the API process, so it talks to the right database.
     //
     // Why this is needed even though webiny.config.tsx already configures the database:
-    // `<Infra.Sqlite>` renders an `EnvVar` that is BAKED for the api runtime, and `runApiServer`
-    // (what `yarn webiny watch` uses) hands that baked env to the API process. Running the
-    // standalone handler directly - `node start.mjs`, which is what the documented Docker setup
-    // does too - bypasses that entirely, so the process sees none of it and exits immediately:
+    // `<Infra.Core.Sqlite>` renders an `EnvVar` that is BAKED for the api runtime, and
+    // `runApiServer` (what `yarn webiny watch` uses) hands that baked env to the API process.
+    // Running the standalone handler directly - `node start.mjs`, which is what the documented
+    // Docker setup does too - bypasses that entirely, so the process sees none of it and exits
+    // immediately:
     //
     //   Error: WEBINY_SQL_FILENAME is not set. Configure the database via
-    //   <Infra.Sqlite filename="..." /> in webiny.config.
+    //   <Infra.Core.Sqlite filename="..." /> in webiny.config.
     //
     // Absolute paths, because the API is started from inside its build folder rather than from the
     // project root.

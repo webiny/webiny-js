@@ -9,14 +9,11 @@ import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { TenantInstallStorage } from "~/shared/TenantInstallStorage.js";
 import type { TenantValues } from "~/shared/Tenant.js";
-import { TenantStoragesRepository } from "~/admin/TenantStorages/abstractions.js";
 
 class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private gateway: InstallTenantGateway.Interface,
-        private cacheProvider: ContentEntriesCacheProvider.Interface,
-        // Registered with the Storage column (`perTenantStorage`).
-        private tenantStorages?: TenantStoragesRepository.Interface
+        private cacheProvider: ContentEntriesCacheProvider.Interface
     ) {}
 
     async execute(tenantId: string): RepositoryAbstraction.Return {
@@ -37,12 +34,10 @@ class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
                 status: "enabled",
                 isInstalled: true
             };
-            if (this.tenantStorages) {
+            const storage = this.installedStorageOf(item, entries);
+            if (storage) {
                 // What the install wrote to the entry, so the Storage column shows it.
-                values.extensions = {
-                    ...item.values.extensions,
-                    storage: this.installedStorageOf(item, entries)
-                };
+                values.extensions = { ...item.values.extensions, storage: storage.toString() };
             }
             return { ...item, values };
         });
@@ -51,30 +46,24 @@ class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
     }
 
     /**
-     * The storage the install put the tenant on (see `TenantInstallStorage`). When its creator isn't
-     * in the list, the entry keeps its value until the list loads again.
+     * The storage the install put the tenant on (see `TenantInstallStorage`). `null` when the list
+     * can't tell, or the deploy has one storage and the entries name none: the entry keeps its
+     * value until the list loads again.
      */
-    private installedStorageOf(entry: CmsContentEntry, entries: CmsContentEntry[]): string | null {
+    private installedStorageOf(
+        entry: CmsContentEntry,
+        entries: CmsContentEntry[]
+    ): TenantInstallStorage | null {
         const values = entry.values as TenantValues;
-        if (TenantInstallStorage.isPickedOnEntry(values.parent)) {
-            return TenantInstallStorage.from(values).toString();
-        }
         const creator = entries.find(item => item.entryId === values.parent);
-        if (!creator) {
-            return values.extensions?.storage ?? null;
-        }
-        return TenantInstallStorage.from(
-            values,
-            (creator.values as TenantValues).extensions?.storage
-        ).toString();
+        const creatorValues = creator?.values as TenantValues | undefined;
+        return TenantInstallStorage.from(values, {
+            creatorStorage: creatorValues?.extensions?.storage
+        });
     }
 }
 
 export const InstallTenantRepository = RepositoryAbstraction.createImplementation({
     implementation: InstallTenantRepositoryImpl,
-    dependencies: [
-        InstallTenantGateway,
-        ContentEntriesCacheProvider,
-        [TenantStoragesRepository, { optional: true }]
-    ]
+    dependencies: [InstallTenantGateway, ContentEntriesCacheProvider]
 });

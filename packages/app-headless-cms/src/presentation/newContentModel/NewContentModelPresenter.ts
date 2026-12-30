@@ -3,6 +3,7 @@ import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstracti
 import type { IFormModel, IRowNodeVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsModel } from "~/types.js";
 import { ListModelGroupsUseCase } from "~/features/modelGroup/listModelGroups/abstractions.js";
+import { ListModelsUseCase } from "~/features/model/listModels/abstractions.js";
 import { CreateModelUseCase } from "~/features/model/createModel/abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
@@ -27,6 +28,7 @@ class NewContentModelPresenterImpl implements INewContentModelPresenter {
     constructor(
         private formModelFactory: FormModelFactory.Interface,
         private listModelGroupsUseCase: ListModelGroupsUseCase.Interface,
+        private listModelsUseCase: ListModelsUseCase.Interface,
         private createModelUseCase: CreateModelUseCase.Interface,
         private groupsCache: ModelGroupsCache.Interface,
         private modelsCache: ModelsCache.Interface
@@ -36,12 +38,14 @@ class NewContentModelPresenterImpl implements INewContentModelPresenter {
             NewContentModelPresenterImpl,
             | "formModelFactory"
             | "listModelGroupsUseCase"
+            | "listModelsUseCase"
             | "createModelUseCase"
             | "groupsCache"
             | "modelsCache"
         >(this, {
             formModelFactory: false,
             listModelGroupsUseCase: false,
+            listModelsUseCase: false,
             createModelUseCase: false,
             groupsCache: false,
             modelsCache: false,
@@ -68,13 +72,20 @@ class NewContentModelPresenterImpl implements INewContentModelPresenter {
     }
 
     async init(): Promise<void> {
-        const result = await this.listModelGroupsUseCase.execute();
+        // The API name check compares against the loaded models.
+        const [groupsResult, modelsResult] = await Promise.all([
+            this.listModelGroupsUseCase.execute(),
+            this.listModelsUseCase.execute()
+        ]);
 
         runInAction(() => {
             this.loading = false;
-            if (result.isFail()) {
-                this.error = result.error.message;
+            if (groupsResult.isFail()) {
+                this.error = groupsResult.error.message;
                 return;
+            }
+            if (modelsResult.isFail()) {
+                this.error = modelsResult.error.message;
             }
             const groups = this.groupsCache.getItems();
             if (groups.length > 0) {
@@ -236,6 +247,7 @@ export const NewContentModelPresenter = Abstraction.createImplementation({
     dependencies: [
         FormModelFactory,
         ListModelGroupsUseCase,
+        ListModelsUseCase,
         CreateModelUseCase,
         ModelGroupsCache,
         ModelsCache

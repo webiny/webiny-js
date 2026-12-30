@@ -1,4 +1,5 @@
 import type { WCP_FEATURE_LABEL } from "./index.js";
+import type { ProjectStatus } from "./ProjectStatus.js";
 
 export interface WcpProject {
     orgId: string;
@@ -38,6 +39,7 @@ export interface ILicense {
     canUseComments: () => boolean;
     canUseActivityLog: () => boolean;
     canUseLanguages: () => boolean;
+    getProjectStatus(): ProjectStatus;
 }
 
 export declare type WcpProjectEnvironment = {
@@ -50,6 +52,25 @@ export declare type WcpProjectEnvironment = {
         id: string;
     };
 };
+
+export interface WcpEnvironmentResponseDto {
+    id: string;
+    status: string;
+    name: string;
+    apiKey: string;
+    org: {
+        id: string;
+        name: string;
+    };
+    project: {
+        id: string;
+        name: string;
+    };
+    user: {
+        id: string;
+        email: string;
+    } | null;
+}
 
 export declare type EncryptedWcpProjectLicense = string;
 
@@ -69,12 +90,20 @@ export enum PROJECT_PACKAGE_FEATURE_NAME {
     FILE_MANAGER = "fileManager",
     AI_POWERUPS = "aiPowerups",
     AB_TESTING = "abTesting",
-    COLLABORATION = "collaboration"
+    COLLABORATION = "collaboration",
+    STATUS = "status"
 }
 
 export enum MT_OPTIONS_MAX_COUNT_TYPE {
     SEAT_BASED = "seatBased",
     FIXED = "fixed"
+}
+
+export type ProjectStatusMessageType = "red" | "yellow" | "green";
+
+export interface ProjectStatusMessage {
+    type: ProjectStatusMessageType;
+    text: string;
 }
 
 export interface ProjectPackageFeatures {
@@ -140,6 +169,16 @@ export interface ProjectPackageFeatures {
         options: {
             comments?: boolean;
             activityLog?: boolean;
+        };
+    };
+    // Optional: licenses issued before WCP had it carry none. Read it through `getProjectStatus()`.
+    [PROJECT_PACKAGE_FEATURE_NAME.STATUS]?: {
+        // `false` shuts the project down.
+        enabled: boolean;
+        options: {
+            message: ProjectStatusMessage | null;
+            // Blocks admin logins while the API keeps serving content.
+            loginBlocked?: boolean;
         };
     };
 }

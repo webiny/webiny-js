@@ -10,14 +10,22 @@ export class AwsStorage {
         return new AwsStorage(ops);
     }
 
-    /** Whether the API runs on Postgres: Aurora (`pg`) or Supabase. */
+    /** Whether the API runs on Postgres: Aurora (`pg`), Supabase or PlanetScale. */
     isPostgres(): boolean {
-        return this.ops === "pg" || this.isSupabase();
+        return this.ops === "pg" || this.isSupabase() || this.isPlanetScale();
     }
 
     /** Whether the database is the user's own Supabase project, which they set up before deploying. */
     isSupabase(): boolean {
         return this.ops === "supabase";
+    }
+
+    /**
+     * Whether the database is the user's own PlanetScale Postgres database, which they set up before
+     * deploying.
+     */
+    isPlanetScale(): boolean {
+        return this.ops === "planetscale";
     }
 
     toString(): StorageOps {

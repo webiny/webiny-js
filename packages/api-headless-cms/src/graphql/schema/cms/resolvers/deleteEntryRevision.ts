@@ -2,7 +2,7 @@ import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractio
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { createDeleteEntryRevisionResolver } from "../deleteEntryResolver.js";
 
-class DeleteEntryRevisionResolver implements CoreGraphQLSchemaFactory.Interface {
+class DeleteEntryRevisionResolverImpl implements CoreGraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("api-headless-cms/DeleteEntryRevisionResolver");
 
     async execute(
@@ -17,7 +17,7 @@ class DeleteEntryRevisionResolver implements CoreGraphQLSchemaFactory.Interface 
     }
 }
 
-export const DeleteEntryRevisionResolverImpl = CoreGraphQLSchemaFactory.createImplementation({
-    implementation: DeleteEntryRevisionResolver,
+export const DeleteEntryRevisionResolver = CoreGraphQLSchemaFactory.createImplementation({
+    implementation: DeleteEntryRevisionResolverImpl,
     dependencies: []
 });

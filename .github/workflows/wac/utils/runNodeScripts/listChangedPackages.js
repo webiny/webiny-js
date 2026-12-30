@@ -1,5 +1,7 @@
-const args = process.argv.slice(2); // Removes the first two elements
-const [detectedChangedFilesString] = args;
+import fs from "fs";
+
+// The list comes through stdin, because a large PR does not fit in a command argument.
+const detectedChangedFilesString = fs.readFileSync(0, "utf8");
 const detectedChangedFiles = JSON.parse(detectedChangedFilesString);
 
 const changedPackages = detectedChangedFiles

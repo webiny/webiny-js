@@ -17,7 +17,10 @@ interface CollapsibleSidePanelHeaderProps extends Omit<
     side?: "left" | "right";
     /** Shown before the label. Pass the icon the panel's rail shows, so the two read as one. */
     icon?: React.ReactNode;
-    onCollapse: () => void;
+    /** Collapses the panel. Without it the header is a plain title row, with no collapse button. */
+    onCollapse?: () => void;
+    /** Buttons before the collapse button, like a toggle for what the panel shows. */
+    actions?: React.ReactNode;
     /** The button's accessible label. Default: "Collapse {label}". */
     collapseLabel?: string;
 }
@@ -36,6 +39,7 @@ const CollapsibleSidePanelHeaderBase = ({
     side = "left",
     icon: labelIcon,
     onCollapse,
+    actions,
     collapseLabel,
     className,
     ...props
@@ -48,7 +52,7 @@ const CollapsibleSidePanelHeaderBase = ({
     return (
         <div
             onClick={onCollapse}
-            className={cn("flex-none cursor-pointer select-none", className)}
+            className={cn("flex-none select-none", onCollapse && "cursor-pointer", className)}
             {...props}
         >
             <div className={"flex h-[24px] items-center justify-between gap-xs"}>
@@ -70,14 +74,27 @@ const CollapsibleSidePanelHeaderBase = ({
                         {label}
                     </Text>
                 </div>
-                <IconButton
-                    variant={"ghost"}
-                    size={"xs"}
-                    icon={icon}
-                    aria-label={collapseLabel ?? `Collapse ${label}`}
-                    title={collapseLabel ?? `Collapse ${label}`}
-                    data-role={"collapsible-side-panel-collapse"}
-                />
+                <div className={"flex shrink-0 items-center gap-xs"}>
+                    {actions ? (
+                        // A click on an action does its own thing, not collapse the panel.
+                        <div
+                            className={"flex items-center gap-xs cursor-auto"}
+                            onClick={event => event.stopPropagation()}
+                        >
+                            {actions}
+                        </div>
+                    ) : null}
+                    {onCollapse ? (
+                        <IconButton
+                            variant={"ghost"}
+                            size={"xs"}
+                            icon={icon}
+                            aria-label={collapseLabel ?? `Collapse ${label}`}
+                            title={collapseLabel ?? `Collapse ${label}`}
+                            data-role={"collapsible-side-panel-collapse"}
+                        />
+                    ) : null}
+                </div>
             </div>
             <div className={"mt-sm-plus mb-sm pb-px"}>
                 <Separator />

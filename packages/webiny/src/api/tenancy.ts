@@ -3,13 +3,13 @@ export { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 export {
     TenantScope,
     TenantScopes,
-    DEFAULT_TENANT_STORAGE,
     TenantStorageNotConfiguredError
 } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 export {
     TenantStorages,
     TenantStorageBackend,
-    createDefaultTenantStorageBackend
+    createDefaultTenantStorageBackend,
+    TenantStorageNotRecordedError
 } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 export {
     CreateTenantUseCase,

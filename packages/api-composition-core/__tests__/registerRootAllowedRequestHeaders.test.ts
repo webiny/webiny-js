@@ -3,7 +3,7 @@ import { Abstraction, Container } from "@webiny/di";
 import { createRegisterExtensionPlugin, registerExtensions } from "@webiny/handler";
 import { HttpAllowedRequestHeaders } from "@webiny/api-kernel-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ApiRequestRegistration } from "~/requestRegistration/index.js";
+import { ApiRequestRegistration, getRootRequestContainer } from "~/requestRegistration/index.js";
 import {
     AllowedRequestHeadersError,
     registerRootAllowedRequestHeaders
@@ -101,5 +101,50 @@ describe("registerRootAllowedRequestHeaders", () => {
         await expect(registerRootAllowedRequestHeaders(root)).rejects.toThrow(
             AllowedRequestHeadersError
         );
+    });
+
+    it("reads them from the root's one throwaway container, which others asked for first share", async () => {
+        const { root, registeredIn } = setup([allowing("X-One")]);
+
+        // The SQL connections' error handlers ask for it after the storages register.
+        const first = await getRootRequestContainer(root);
+        await registerRootAllowedRequestHeaders(root);
+        const again = await getRootRequestContainer(root);
+
+        // A request's services were registered once, in one child of the root.
+        expect(registeredIn).toEqual([first.container]);
+        expect(again).toBe(first);
+        expect(root.resolve(HttpAllowedRequestHeaders).headers).toEqual(["X-One"]);
+    });
+
+    it("builds one throwaway container per root", async () => {
+        const one = setup([]);
+        const two = setup([]);
+
+        const [a, b] = await Promise.all([
+            getRootRequestContainer(one.root),
+            getRootRequestContainer(one.root)
+        ]);
+        const c = await getRootRequestContainer(two.root);
+
+        expect(a).toBe(b);
+        expect(one.registeredIn).toHaveLength(1);
+        expect(c.container).not.toBe(a.container);
+        expect(two.registeredIn).toEqual([c.container]);
+    });
+
+    it("hands the registration's error to every reader, and warns about it for CORS only", async () => {
+        const { root, warn } = setup([
+            createRegisterExtensionPlugin(() => {
+                throw new Error("a module failed to register");
+            })
+        ]);
+
+        const throwaway = await getRootRequestContainer(root);
+        expect(warn).not.toHaveBeenCalled();
+        await registerRootAllowedRequestHeaders(root);
+
+        expect((throwaway.registrationError as Error).message).toBe("a module failed to register");
+        expect(warn).toHaveBeenCalledTimes(1);
     });
 });

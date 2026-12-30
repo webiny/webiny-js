@@ -21,7 +21,7 @@ export const Extensions = () => {
                 Dashboard's SQL editor: run `node_modules/@webiny/supabase/infra/supabase-roles.sql`,
                 with your two role passwords filled in. Then set the four variables below, for
                 example in `.env`, which git ignores. */}
-            <Infra.Supabase
+            <Infra.Core.Supabase
                 poolerHost={process.env.SUPABASE_POOLER_HOST || ""}
                 projectRef={process.env.SUPABASE_PROJECT_REF || ""}
                 appPassword={process.env.SUPABASE_APP_PASSWORD || ""}

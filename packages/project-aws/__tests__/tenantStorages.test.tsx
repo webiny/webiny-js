@@ -12,25 +12,16 @@ import type {
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
     AuroraPostgres,
+    DynamoDb,
+    ExternalTenantStorage,
     TenantStorageAuroraPostgres,
     Vpc
 } from "@webiny/project-extensions-aws/extensions/index.js";
 import { OpenSearch } from "~/extensions/OpenSearch.js";
 import { CoreVpc } from "~/pulumi/apps/core/CoreVpc.js";
-import {
-    getTenantStoragesFromExtension,
-    TenantStorage
-} from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
-import {
-    estimateTenantStoragesEnvSize,
-    TENANT_STORAGES_ENV_BUDGET,
-    ValidateTenantStoragesBeforeCoreDeployImpl
-} from "~/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
-import {
-    getTenantStoragesLambdaEnv,
-    TENANT_STORAGES_ENV
-} from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { ValidateTenantStoragesBeforeCoreDeployImpl } from "~/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
 import { EnsureStoragesNotRemovedImpl } from "~/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
 import { addTenantStorageClusters } from "~/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
 import type { CorePulumiApp } from "~/pulumi/apps/core/createCorePulumiApp.js";
@@ -57,7 +48,7 @@ const failure = async (promise: Promise<unknown>) => {
     throw new Error("Expected the check to fail, and it passed.");
 };
 
-describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
+describe("<Infra.Core.TenantStorage.AuroraPostgres> in an AWS project", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -68,9 +59,15 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
         restoreHostingType();
     });
 
-    /** Renders a config and returns it as the project config model the deploy reads. */
-    const render = async (children: React.ReactNode) => {
-        return toProjectConfig(await renderAwsConfig(children));
+    /* Renders a config on a main storage, and returns it as the model the deploy reads. */
+    const render = async (children: React.ReactNode, mainStorage = <DynamoDb />) => {
+        const config = await renderAwsConfig(
+            <>
+                {mainStorage}
+                {children}
+            </>
+        );
+        return toProjectConfig(config);
     };
 
     /** The storages line and the validation, as `deploy core` runs them before Pulumi. */
@@ -110,7 +107,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                     label: "Postgres EU",
                     retired: false,
                     family: "Aurora Postgres",
-                    component: "<Infra.TenantStorage.AuroraPostgres>",
+                    component: "<Infra.Core.TenantStorage.AuroraPostgres>",
                     cluster: { minCapacity: 0.5, maxCapacity: 16, readers: 0, rdsProxy: false }
                 },
                 {
@@ -118,7 +115,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                     label: "Postgres US",
                     retired: true,
                     family: "Aurora Postgres",
-                    component: "<Infra.TenantStorage.AuroraPostgres>",
+                    component: "<Infra.Core.TenantStorage.AuroraPostgres>",
                     cluster: { minCapacity: 1, maxCapacity: 8, readers: 0, rdsProxy: true }
                 }
             ]);
@@ -130,8 +127,8 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                 "HeadlessCmsPgExtension.js",
                 "AcoPgExtension.js"
             ]);
-            // Not the default storage: the database setup stays DynamoDB.
-            expect(config["Project/DatabaseSetup"]).toEqual({ setupName: "ddb" });
+            // Extra storages only: they declare no main storage.
+            expect(config).not.toHaveProperty("Project/DatabaseSetup");
         });
 
         it("names the default storage by the database setup the config picks", async () => {
@@ -140,7 +137,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
 
             expect(familyOf(await render(null))).toBe("DynamoDB");
             expect(familyOf(await render(<OpenSearch enabled />))).toBe("DynamoDB + OpenSearch");
-            expect(familyOf(await render(<AuroraPostgres />))).toBe("Aurora Postgres");
+            expect(familyOf(await render(null, <AuroraPostgres />))).toBe("Aurora Postgres");
         });
     });
 
@@ -168,16 +165,9 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                     )
                 )
             ).toEqual([`Storages: default = DynamoDB + OpenSearch (root); ${storagesPart}`]);
-            expect(
-                await validate(
-                    await render(
-                        <>
-                            <AuroraPostgres />
-                            {storages}
-                        </>
-                    )
-                )
-            ).toEqual([`Storages: default = Aurora Postgres (root); ${storagesPart}`]);
+            expect(await validate(await render(storages, <AuroraPostgres />))).toEqual([
+                `Storages: default = Aurora Postgres (root); ${storagesPart}`
+            ]);
         });
 
         it("prints the default storage alone without declarations", async () => {
@@ -204,7 +194,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                 )
             );
             expect(result.message).toMatch(message);
-            expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
+            expect(result.message).toContain("<Infra.Core.TenantStorage.AuroraPostgres>");
         });
 
         it("refuses two storages with one id", async () => {
@@ -229,58 +219,56 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                 )
             );
             expect(result.reason).toBe("Cannot deploy Postgres without a VPC.");
-            expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
+            expect(result.message).toContain("<Infra.Core.TenantStorage.AuroraPostgres>");
             expect(result.message).toContain("<Infra.Vpc enabled />");
         });
 
-        it("estimates the storages env no smaller than the one the API functions get", () => {
-            const storage = {
-                id: "pg-eu",
-                label: "Postgres EU",
-                retired: false,
-                pgProxyHost:
-                    "wby-storage-pg-eu-pg-proxy-a1b2c3d.proxy-c1a2b3c4d5e6.eu-central-1.rds.amazonaws.com",
-                pgWriterHost:
-                    "wby-storage-pg-eu-pg-db-a1b2c3d.cluster-c1a2b3c4d5e6.eu-central-1.rds.amazonaws.com",
-                pgReaderHost:
-                    "wby-storage-pg-eu-pg-db-a1b2c3d.cluster-ro-c1a2b3c4d5e6.eu-central-1.rds.amazonaws.com",
-                pgPort: 5432,
-                pgDatabase: "webiny",
-                pgUser: "webiny",
-                pgSecretArn:
-                    "arn:aws:secretsmanager:eu-central-1:123456789012:secret:wby-storage-pg-eu-pg-db-a1b2c3d-AbCdEf"
-            };
-            const actual = Buffer.byteLength(
-                TENANT_STORAGES_ENV + getTenantStoragesLambdaEnv([storage, storage])
+        const declareAurora = (count: number, label = "Postgres") =>
+            render(
+                <>
+                    <Vpc enabled />
+                    {Array.from({ length: count }, (_, index) => (
+                        <TenantStorageAuroraPostgres
+                            key={index}
+                            id={`pg-${index}`}
+                            label={`${label} ${index}`}
+                        />
+                    ))}
+                </>
             );
 
-            const declared = TenantStorage.fromDeployed(storage);
-            expect(estimateTenantStoragesEnvSize([declared, declared])).toBeGreaterThanOrEqual(
-                actual
+        const declareExternal = (count: number) =>
+            render(
+                <>
+                    {Array.from({ length: count }, (_, index) => (
+                        <ExternalTenantStorage
+                            key={index}
+                            id={`acme-${index}`}
+                            label={`Acme ${index}`}
+                            family="Acme Postgres"
+                            component="<Infra.Core.TenantStorage.Acme>"
+                        />
+                    ))}
+                </>
             );
+
+        it("takes far more storages than fit in a function's 4 KB of env", async () => {
+            await expect(validate(await declareExternal(30))).resolves.toHaveLength(1);
+            await expect(validate(await declareAurora(30))).resolves.toHaveLength(1);
         });
 
-        it("refuses more storages than the API functions' environment can carry, before any is created", async () => {
-            const declare = (count: number) =>
-                render(
-                    <>
-                        <Vpc enabled />
-                        {Array.from({ length: count }, (_, index) => (
-                            <TenantStorageAuroraPostgres
-                                key={index}
-                                id={`pg-${index}`}
-                                label={`Postgres ${index}`}
-                            />
-                        ))}
-                    </>
-                );
+        it("refuses more storages than their secret can hold, before any is created", async () => {
+            const result = await failure(validate(await declareAurora(60, "L".repeat(400))));
+            expect(result.message).toContain("The 60 declared storages don't fit in the secret");
+            expect(result.message).toContain("Secrets Manager allows 65536");
+            expect(result.message).toContain("<Infra.Core.TenantStorage.AuroraPostgres>");
+        });
 
-            await expect(validate(await declare(3))).resolves.toHaveLength(1);
-
-            const result = await failure(validate(await declare(8)));
-            expect(result.message).toContain("8 declared storages don't fit");
-            expect(result.message).toContain(`at most ${TENANT_STORAGES_ENV_BUDGET}`);
-            expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
+        it("refuses more storages than one IAM role can read the passwords of", async () => {
+            const result = await failure(validate(await declareExternal(45)));
+            expect(result.message).toContain("The 45 declared storages have more secrets");
+            expect(result.message).toContain("AWS allows 10240 for each role");
+            expect(result.message).toContain("<Infra.Core.TenantStorage.Acme>");
         });
 
         it("passes in production, which has a VPC by default, and with OpenSearch", async () => {
@@ -335,7 +323,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
             const result = await failure(guard([{ id: "pg-eu", retired: false }], null));
 
             expect(result.reason).toBe("Storage `pg-eu` was removed but not retired.");
-            expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
+            expect(result.message).toContain("<Infra.Core.TenantStorage.AuroraPostgres>");
             expect(result.message).toContain("retired");
             expect(result.message).toContain("In production its cluster stays protected");
         });
@@ -489,7 +477,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
             ]);
         });
 
-        it("protects each cluster in production as <Infra.AuroraPostgres /> does", async () => {
+        it("protects each cluster in production as <Infra.Core.AuroraPostgres /> does", async () => {
             const fake = await addStorages(
                 <TenantStorageAuroraPostgres id="pg-eu" label="Postgres EU" />,
                 true

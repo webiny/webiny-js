@@ -10,9 +10,9 @@ import { getTemplatesFolderPath } from "~/utils/index.js";
 import { hasTenantStorages } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 
 /**
- * With `<Infra.AuroraPostgres />`, the api workspace gets the Postgres entry file: it exports the
- * handlers from `@webiny/api-composition-aws-pg` instead of the DynamoDB ones. Every API function
- * runs this one bundle, so this puts all of them on Postgres.
+ * With `<Infra.Core.AuroraPostgres />`, the api workspace gets the Postgres entry file: it exports
+ * the handlers from `@webiny/api-composition-aws-pg` instead of the DynamoDB ones. Every API
+ * function runs this one bundle, so this puts all of them on Postgres.
  */
 class ReplaceApiLambdaFnHandlersDecorator implements BuildAppWorkspaceService.Interface {
     constructor(

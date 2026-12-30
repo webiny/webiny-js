@@ -18,6 +18,30 @@ const GET_WCP_PROJECT = /* GraphQL */ `
                             }
                         }
                     }
+                    environment {
+                        id
+                    }
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const GET_WCP_PROJECT_STATUS = /* GraphQL */ `
+    query GetWcpProjectStatus {
+        wcp {
+            getProject {
+                data {
+                    status {
+                        message {
+                            type
+                            text
+                        }
+                    }
                 }
                 error {
                     code
@@ -29,6 +53,33 @@ const GET_WCP_PROJECT = /* GraphQL */ `
 `;
 
 describe("wcp.getProject", () => {
+    it("should return the project status message from the license", async () => {
+        const wcpLicense = createTestWcpLicense();
+        wcpLicense.package.features.status = {
+            enabled: true,
+            options: { message: { type: "yellow", text: "Renew soon." } }
+        };
+        const { invoke } = useGqlHandler({ wcpLicense });
+
+        const [response] = await invoke({ body: { query: GET_WCP_PROJECT_STATUS } });
+
+        expect(response.data.wcp.getProject).toEqual({
+            data: { status: { message: { type: "yellow", text: "Renew soon." } } },
+            error: null
+        });
+    });
+
+    it("should return no status message when the license has none", async () => {
+        const { invoke } = useGqlHandler({ wcpLicense: createTestWcpLicense() });
+
+        const [response] = await invoke({ body: { query: GET_WCP_PROJECT_STATUS } });
+
+        expect(response.data.wcp.getProject).toEqual({
+            data: { status: { message: null } },
+            error: null
+        });
+    });
+
     it("should return the abTesting and collaboration features from the license", async () => {
         const wcpLicense = createTestWcpLicense();
         wcpLicense.package.features.abTesting = { enabled: true };
@@ -54,12 +105,33 @@ describe("wcp.getProject", () => {
                                         options: { comments: true, activityLog: false }
                                     }
                                 }
-                            }
+                            },
+                            environment: null
                         },
                         error: null
                     }
                 }
             }
         });
+    });
+
+    it("should mark the package field as deprecated", async () => {
+        const { invoke } = useGqlHandler({ wcpLicense: createTestWcpLicense() });
+        const query = /* GraphQL */ `
+            {
+                __type(name: "WcpProject") {
+                    fields(includeDeprecated: true) {
+                        name
+                        isDeprecated
+                    }
+                }
+            }
+        `;
+
+        const [response] = await invoke({ body: { query } });
+
+        const fields: { name: string; isDeprecated: boolean }[] = response.data.__type.fields;
+        const deprecated = fields.filter(field => field.isDeprecated).map(field => field.name);
+        expect(deprecated).toEqual(["package"]);
     });
 });

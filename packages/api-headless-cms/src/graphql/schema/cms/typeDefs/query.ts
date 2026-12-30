@@ -1,7 +1,7 @@
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.core.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 
-class CmsQueryTypeDefs implements CoreGraphQLSchemaFactory.Interface {
+class CmsQueryTypeDefsImpl implements CoreGraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("api-headless-cms/CmsQueryTypeDefs");
 
     async execute(
@@ -37,7 +37,7 @@ class CmsQueryTypeDefs implements CoreGraphQLSchemaFactory.Interface {
     }
 }
 
-export const CmsQueryTypeDefsImpl = CoreGraphQLSchemaFactory.createImplementation({
-    implementation: CmsQueryTypeDefs,
+export const CmsQueryTypeDefs = CoreGraphQLSchemaFactory.createImplementation({
+    implementation: CmsQueryTypeDefsImpl,
     dependencies: []
 });

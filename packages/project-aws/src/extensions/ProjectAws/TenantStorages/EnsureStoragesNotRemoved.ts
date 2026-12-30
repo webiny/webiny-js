@@ -27,8 +27,8 @@ const idsOf = (storages: TenantStorage[]): string => {
  * Compares the storages the core was deployed with (its `storages` stack output) with the ones the
  * config declares, and stops the deploy, before Pulumi runs, when one that was deployed and wasn't
  * retired when it was deployed is missing, or is now declared by another component: an
- * `<Infra.TenantStorage.AuroraPostgres>` swapped for an external storage of the same id would lose
- * its cluster just as a removed one does. A first deploy, or a core deployed before storages
+ * `<Infra.Core.TenantStorage.AuroraPostgres>` swapped for an external storage of the same id would
+ * lose its cluster just as a removed one does. A first deploy, or a core deployed before storages
  * existed, has nothing to compare.
  *
  * Retiring first is the operator's promise that no tenant runs on the storage any more: there is no
@@ -38,6 +38,9 @@ const idsOf = (storages: TenantStorage[]): string => {
  * `deletionProtection`), so the deploy that removes a retired storage fails until the operator lifts
  * them by hand. The guard says so: in its removal steps, and as a warning when a retired storage is
  * removed in production.
+ *
+ * The storage marked with `default` never gets here: `EnsureDefaultStorageUnchanged` refuses to
+ * remove or replace it, retired or not.
  *
  * Rendered by `ProjectAws`, not by a storage component, so it still runs when the declaration is
  * deleted.

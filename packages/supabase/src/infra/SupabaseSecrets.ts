@@ -4,9 +4,9 @@ import type { PulumiApp } from "@webiny/pulumi";
 import type { SupabaseConfig } from "./SupabaseConfig.js";
 
 /**
- * The Secrets Manager secrets `<Infra.Supabase />`'s two role passwords live in, so no password goes
- * into a function's env: each holds `{ "username", "password" }`, the role's pooler user
- * (`<role>.<ref>`) and its password, of which the functions only read the password.
+ * The Secrets Manager secrets `<Infra.Core.Supabase />`'s two role passwords live in, so no
+ * password goes into a function's env: each holds `{ "username", "password" }`, the role's pooler
+ * user (`<role>.<ref>`) and its password, of which the functions only read the password.
  *
  * - `supabase-app-pg`: the app role's, which every API function reads (`WEBINY_PG_SECRET_ARN`).
  * - `supabase-migrator-pg`: the migrator role's, which only the schema setup reads

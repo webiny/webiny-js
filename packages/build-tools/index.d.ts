@@ -68,6 +68,8 @@ interface BuildPackageConfig {
     cwd: string;
     logs?: boolean;
     debug?: boolean;
+    // Set to `false` only when the package does not import its own SVG files.
+    compileSvg?: boolean;
 
     overrides?: {
         tsConfig?: Record<string, any> | ((tsConfig: Record<string, any>) => Record<string, any>);

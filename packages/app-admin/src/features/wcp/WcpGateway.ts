@@ -1,54 +1,23 @@
 import { createImplementation } from "@webiny/di";
 import { WcpGateway as WcpGatewayAbstraction } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import type { GetWcpProjectResponse, WcpProjectData } from "./types.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GetWcpProjectResponse } from "./types.js";
+import type { WcpProjectDto } from "./types.js";
 
 const GET_WCP_PROJECT = /* GraphQL */ `
     query GetWcpProject {
         wcp {
             getProject {
                 data {
-                    orgId
-                    projectId
-                    package {
-                        features {
-                            seats {
-                                enabled
-                                options
-                            }
-                            multiTenancy {
-                                enabled
-                                options
-                            }
-                            advancedPublishingWorkflow {
-                                enabled
-                            }
-                            advancedAccessControlLayer {
-                                enabled
-                                options
-                            }
-                            auditLogs {
-                                enabled
-                            }
-                            recordLocking {
-                                enabled
-                            }
-                            fileManager {
-                                enabled
-                                options
-                            }
-                            aiPowerups {
-                                enabled
-                                options
-                            }
-                            abTesting {
-                                enabled
-                            }
-                            collaboration {
-                                enabled
-                                options
-                            }
+                    status {
+                        message {
+                            type
+                            text
                         }
+                    }
+                    environment {
+                        id
                     }
                 }
                 error {
@@ -64,19 +33,17 @@ const GET_WCP_PROJECT = /* GraphQL */ `
 class WcpGraphQLGateway implements WcpGatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async fetchProject(): Promise<WcpProjectData | null> {
-        const response = await this.client.execute<GetWcpProjectResponse>({
-            query: GET_WCP_PROJECT,
-            headers: {
-                "x-tenant": "root"
-            }
+    async fetchProject(): Promise<WcpProjectDto | null> {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetWcpProjectResponse>({
+                query: GET_WCP_PROJECT,
+                headers: {
+                    "x-tenant": "root"
+                }
+            });
+            return response.wcp.getProject;
         });
-
-        if (response.wcp.getProject.error) {
-            throw new Error(response.wcp.getProject.error.message);
-        }
-
-        return response.wcp.getProject.data;
+        return data;
     }
 }
 

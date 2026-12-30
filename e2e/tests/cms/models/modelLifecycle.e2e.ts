@@ -21,11 +21,11 @@ const fieldRow = (screen: Screen, label: string) => {
     return screen.getByTestId("cms.editor.field-row").filter({ hasText: label });
 };
 
-/** Fills the open field settings dialog's General tab and saves the field. */
-const fillFieldSettings = async (screen: Screen, label: string, fieldId: string) => {
+// Typing the field ID too would race with the dialog generating it, and could give "titletitle".
+const fillFieldLabel = async (screen: Screen, label: string, expectedFieldId: string) => {
     const dialog = screen.getByTestId("cms-editor-edit-fields-dialog");
     await dialog.getByRole("textbox", "Label *").fill(label);
-    await dialog.getByRole("textbox", "Field ID *").fill(fieldId);
+    await expect(dialog.getByRole("textbox", "Field ID *")).toHaveValue(expectedFieldId);
     return dialog;
 };
 
@@ -140,7 +140,7 @@ describe(
             await screen
                 .getByTestId("cms-editor-fields-field-text")
                 .dragTo(screen.getByTestId("cms-editor-first-field-area"));
-            const dialog = await fillFieldSettings(screen, "Title", "title");
+            const dialog = await fillFieldLabel(screen, "Title", "title");
             await dialog.getByRole("tab", "Validations").tap();
             // Every validator's switch is named "Enabled": the validator's header names it.
             await dialog
@@ -169,7 +169,7 @@ describe(
                 to: { x: row.x + row.width / 2, y: row.y + row.height + 6 },
                 duration: 1_000
             });
-            const dialog = await fillFieldSettings(screen, "Price", "price");
+            const dialog = await fillFieldLabel(screen, "Price", "price");
             await dialog.getByTestId("cms.editor.field.settings.save").tap();
 
             await expect(dialog).toBeHidden();

@@ -7,6 +7,7 @@ import type { IHttpRequest } from "@webiny/api-kernel-core";
 import { TenancyFeature } from "@webiny/api-core/features/tenancy/TenancyFeature.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { SingleContainerTenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/SingleContainerTenantScopes.js";
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorages.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import type { TenancyStorageOperations as ITenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
 import { AssetDeliveryRouteDefinition } from "~/delivery/AssetDeliveryRoute.js";
@@ -57,6 +58,10 @@ class MockTenancyStorageOperations implements ITenancyStorageOperations {
         return tenant;
     }
 
+    async recordTenantStorage(tenant: Tenant): Promise<Tenant | null> {
+        return tenant;
+    }
+
     async deleteTenant(): Promise<void> {}
 }
 
@@ -75,6 +80,7 @@ describe("AssetDeliveryRoute - routing", () => {
         TenancyFeature.register(container, tenancyStorageOperations);
         container.resolve(TenantContext).setTenant(root);
         // Every asset here is root's: the container is root's only scope.
+        container.register(TenantStorages).inSingletonScope();
         container.register(SingleContainerTenantScopes).inSingletonScope();
 
         container.register(AssetDeliveryRouteDefinition);

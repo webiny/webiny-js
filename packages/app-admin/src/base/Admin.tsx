@@ -13,6 +13,7 @@ import { createDrawersProvider } from "~/components/Drawers/DrawersContext.js";
 import { DefaultIcons, IconPickerConfigProvider } from "~/components/IconPicker/config/index.js";
 import { FeatureFlagsProvider } from "~/presentation/featureFlags/FeatureFlagsProvider.js";
 import { createTenancyProvider } from "~/presentation/tenancy/createTenancyProvider.js";
+import { createProjectStatusProvider } from "~/presentation/projectStatus/createProjectStatusProvider.js";
 import { TelemetryAdminAppStart } from "./TelemetryAdminAppStart.js";
 import type { PluginCollection } from "@webiny/plugins/types.js";
 import { AdminConfigPlugin, AdminConfigProvider } from "~/config/AdminConfig.js";
@@ -52,6 +53,7 @@ export const Admin = observer(({ children, createLegacyPlugins }: AdminProps) =>
     const DialogsProvider = createDialogsProvider();
     const DrawersProvider = createDrawersProvider();
     const TenancyProvider = createTenancyProvider();
+    const ProjectStatusProvider = createProjectStatusProvider();
 
     return (
         <DiContainerProvider container={container}>
@@ -63,6 +65,7 @@ export const Admin = observer(({ children, createLegacyPlugins }: AdminProps) =>
                     providers={[
                         AdminConfigProvider,
                         UIProviders,
+                        ProjectStatusProvider,
                         UiStateProvider,
                         DialogsProvider,
                         DrawersProvider,

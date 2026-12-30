@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
+import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
 import { createAwsPgTenantStorages, SqlSchemaSetupConnection } from "~/index.js";
 
 /**
@@ -23,6 +24,7 @@ const storage = (id: string, extra: Record<string, unknown> = {}) => ({
 describe("createAwsPgTenantStorages — a storage with its own schema and setup login", () => {
     it("sets a storage up with its entry's own schema and setup login, as the default storage's WEBINY_PG_SETUP_* do", async () => {
         const root = new Container();
+        BuildParamsFeature.register(root);
         const pooled = storage("pooled", {
             connection: {
                 WEBINY_PG_HOST: "pooler.example.com",

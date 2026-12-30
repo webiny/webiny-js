@@ -506,6 +506,10 @@ Resources:
               - s3:ListBucketVersions
               - s3:PutBucketTagging
               - s3:GetBucketTagging
+              # Buckets are created with their tags, and those are read and changed with these.
+              - s3:TagResource
+              - s3:UntagResource
+              - s3:ListTagsForResource
               - s3:PutBucketAcl
               - s3:GetBucketAcl
               - s3:GetBucketPolicy
@@ -609,6 +613,12 @@ Resources:
               - ec2:DescribeAddressesAttribute
               - ec2:DescribeVpcEndpoints
 
+              # Read for every gateway endpoint (S3, DynamoDB).
+              - ec2:DescribePrefixLists
+
+              # Read for every VPC, to find its default network ACL.
+              - ec2:DescribeNetworkAcls
+
           - Effect: Allow
             # Resource ARNs must include at least 6 fields and include the following structure: arn:partition:service:region:account:resource.
             Resource: arn:aws:ec2:*:*:*
@@ -623,6 +633,11 @@ Resources:
               - ec2:DeleteVpc
               - ec2:DescribeVpcAttribute
               - ec2:AttachInternetGateway
+
+              # Creating an endpoint is authorized on the VPC, its route tables and its subnets too (and
+              # on its security group, see below). A project on DynamoDB gets a DynamoDB endpoint with
+              # its first Aurora tenant storage.
+              - ec2:CreateVpcEndpoint
 
               # Interface endpoints resolve via private DNS, which requires both DNS support and
               # DNS hostnames on the VPC. Enabling them is a modify on the VPC itself.
@@ -655,6 +670,13 @@ Resources:
               - ec2:DeleteVpcEndpoints
 
           - Effect: Allow
+            # The interface endpoints use the VPC's default security group. AWS creates it itself,
+            # without the project's tags.
+            Resource: arn:aws:ec2:*:*:security-group/*
+            Action:
+              - ec2:CreateVpcEndpoint
+
+          - Effect: Allow
             # Could not use tags.
             Resource: arn:aws:ec2:*:*:network-interface/*
             Action:
@@ -682,6 +704,160 @@ Resources:
             Action:
               - logs:Unmask
               - logs:GetLogEvents
+
+          # AWS Secrets Manager
+          # Only needed for projects that use Postgres (Aurora, Supabase or PlanetScale), either as the
+          # default storage or as a tenant storage. The database passwords and the tenant storages'
+          # connections are kept in secrets, which the deployment creates, updates and reads back.
+          - Effect: Allow
+            Action:
+              - secretsmanager:CreateSecret
+              - secretsmanager:DescribeSecret
+              - secretsmanager:UpdateSecret
+              - secretsmanager:DeleteSecret
+              - secretsmanager:GetResourcePolicy
+              - secretsmanager:TagResource
+              - secretsmanager:UntagResource
+              - secretsmanager:PutSecretValue
+              - secretsmanager:GetSecretValue
+              - secretsmanager:ListSecretVersionIds
+              - secretsmanager:UpdateSecretVersionStage
+            Resource: arn:aws:secretsmanager:*:*:secret:wby-*
+
+          # Amazon RDS
+          # Only needed for projects that use Aurora Postgres, either as the default storage or as a
+          # tenant storage. The database also needs the VPC permissions above.
+          #
+          # The clusters and their instances are named `tf-{timestamp}`, not `wby-*`: Pulumi only
+          # prefixes resources that have a `name`, and these have an identifier. So, changing and
+          # deleting them also requires the project's tag.
+          - Effect: Allow
+            Action:
+              - rds:CreateDBCluster
+              - rds:CreateDBInstance
+              - rds:CreateDBClusterSnapshot
+              - rds:AddTagsToResource
+            Resource:
+              - arn:aws:rds:*:*:cluster:tf-*
+              - arn:aws:rds:*:*:db:tf-*
+              - arn:aws:rds:*:*:cluster-pg:wby-*
+              - arn:aws:rds:*:*:subgrp:wby-*
+              # The final snapshot of a production cluster.
+              - arn:aws:rds:*:*:cluster-snapshot:webiny-*
+              # AWS's default option and parameter groups, which the clusters and instances use.
+              - arn:aws:rds:*:*:og:default*
+              - arn:aws:rds:*:*:pg:default*
+
+          - Effect: Allow
+            Action:
+              - rds:ModifyDBCluster
+              - rds:DeleteDBCluster
+              - rds:ModifyDBInstance
+              - rds:DeleteDBInstance
+              - rds:RebootDBInstance
+              - rds:RemoveTagsFromResource
+            Resource:
+              - arn:aws:rds:*:*:cluster:tf-*
+              - arn:aws:rds:*:*:db:tf-*
+            Condition:
+              "Null":
+                aws:ResourceTag/WbyProjectName: "false"
+
+          - Effect: Allow
+            Action:
+              - rds:CreateDBSubnetGroup
+              - rds:ModifyDBSubnetGroup
+              - rds:DeleteDBSubnetGroup
+              - rds:CreateDBClusterParameterGroup
+              - rds:ModifyDBClusterParameterGroup
+              - rds:ResetDBClusterParameterGroup
+              - rds:DeleteDBClusterParameterGroup
+              - rds:RemoveTagsFromResource
+              # These are authorized on the groups a cluster or an instance uses, and on the final
+              # snapshot, besides the cluster or the instance itself (see above).
+              - rds:ModifyDBCluster
+              - rds:ModifyDBInstance
+              - rds:DeleteDBCluster
+            Resource:
+              - arn:aws:rds:*:*:cluster-pg:wby-*
+              - arn:aws:rds:*:*:subgrp:wby-*
+              - arn:aws:rds:*:*:cluster-snapshot:webiny-*
+              - arn:aws:rds:*:*:og:default*
+              - arn:aws:rds:*:*:pg:default*
+
+          # Amazon RDS Proxy (the `rdsProxy` option)
+          # The ARNs of proxies and target groups end in a generated ID rather than a name, so they
+          # can't be scoped to `wby-*`.
+          - Effect: Allow
+            # CreateDBProxy does not support resource-level permissions.
+            # https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonrds.html
+            Resource: "*"
+            Action:
+              - rds:CreateDBProxy
+            Condition:
+              "Null":
+                aws:RequestTag/WbyProjectName: "false"
+
+          - Effect: Allow
+            Resource: arn:aws:rds:*:*:db-proxy:*
+            Action:
+              - rds:AddTagsToResource
+
+          - Effect: Allow
+            Resource: arn:aws:rds:*:*:db-proxy:*
+            Action:
+              - rds:ModifyDBProxy
+              - rds:DeleteDBProxy
+              - rds:RemoveTagsFromResource
+            Condition:
+              "Null":
+                aws:ResourceTag/WbyProjectName: "false"
+
+          - Effect: Allow
+            # AWS creates a proxy's default target group itself, and Pulumi can't tag it.
+            Resource:
+              - arn:aws:rds:*:*:target-group:*
+              - arn:aws:rds:*:*:db-proxy:*
+              - arn:aws:rds:*:*:cluster:tf-*
+              - arn:aws:rds:*:*:db:tf-*
+            Action:
+              - rds:ModifyDBProxyTargetGroup
+              - rds:RegisterDBProxyTargets
+              - rds:DeregisterDBProxyTargets
+
+          - Effect: Allow
+            Resource: "*"
+            Action:
+              - rds:DescribeDBClusters
+              - rds:DescribeDBInstances
+              - rds:DescribeDBSubnetGroups
+              - rds:DescribeDBClusterParameterGroups
+              - rds:DescribeDBClusterParameters
+              - rds:DescribeDBEngineVersions
+              # Read for every cluster, although Webiny creates no global clusters.
+              - rds:DescribeGlobalClusters
+              - rds:DescribeDBProxies
+              - rds:DescribeDBProxyTargetGroups
+              - rds:DescribeDBProxyTargets
+              - rds:ListTagsForResource
+
+          # The first Aurora cluster of an AWS account creates RDS's service-linked role.
+          - Effect: Allow
+            Action:
+              - iam:CreateServiceLinkedRole
+            Resource: arn:aws:iam::*:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS
+            Condition:
+              StringLike:
+                "iam:AWSServiceName": rds.amazonaws.com
+
+          # The first API Gateway API of an AWS account creates API Gateway's service-linked role.
+          - Effect: Allow
+            Action:
+              - iam:CreateServiceLinkedRole
+            Resource: arn:aws:iam::*:role/aws-service-role/ops.apigateway.amazonaws.com/AWSServiceRoleForAPIGateway
+            Condition:
+              StringLike:
+                "iam:AWSServiceName": ops.apigateway.amazonaws.com
 
           # Malware Protection Plan (File Manager Threat Detection)
           - Effect: Allow

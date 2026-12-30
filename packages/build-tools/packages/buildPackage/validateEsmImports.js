@@ -1,8 +1,8 @@
 import fs from "fs";
 import { join } from "path";
 import glob from "fast-glob";
-import { Project, SyntaxKind } from "ts-morph";
 import chalk from "chalk";
+import { getModuleSpecifiers } from "./getModuleSpecifiers.js";
 
 export const validateEsmImports = async ({ cwd }) => {
     console.log("Validating ESM imports...");
@@ -14,43 +14,11 @@ export const validateEsmImports = async ({ cwd }) => {
     });
 
     const errors = [];
-    const project = new Project({
-        useInMemoryFileSystem: true,
-        skipFileDependencyResolution: true
-    });
 
     for (const filePath of files) {
-        const content = await fs.promises.readFile(filePath, "utf8");
-        const sourceFile = project.createSourceFile(filePath, content, { overwrite: true });
-
-        // Get all import declarations: import { x } from 'y'
-        const importDeclarations = sourceFile.getImportDeclarations();
-        for (const importDecl of importDeclarations) {
-            const spec = importDecl.getModuleSpecifierValue();
-            await validateImportSpec(spec, filePath, errors);
-        }
-
-        // Get all export declarations: export { x } from 'y'
-        const exportDeclarations = sourceFile.getExportDeclarations();
-        for (const exportDecl of exportDeclarations) {
-            const moduleSpecifier = exportDecl.getModuleSpecifier();
-            if (moduleSpecifier) {
-                const spec = moduleSpecifier.getLiteralValue();
-                await validateImportSpec(spec, filePath, errors);
-            }
-        }
-
-        // Get all dynamic imports: import('y')
-        const callExpressions = sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression);
-        for (const callExpr of callExpressions) {
-            const expression = callExpr.getExpression();
-            if (expression.getKind() === SyntaxKind.ImportKeyword) {
-                const args = callExpr.getArguments();
-                if (args.length > 0 && args[0].getKind() === SyntaxKind.StringLiteral) {
-                    const spec = args[0].getLiteralValue();
-                    await validateImportSpec(spec, filePath, errors);
-                }
-            }
+        const content = fs.readFileSync(filePath, "utf8");
+        for (const spec of getModuleSpecifiers(filePath, content)) {
+            validateImportSpec(spec, filePath, errors);
         }
     }
 
@@ -71,7 +39,7 @@ export const validateEsmImports = async ({ cwd }) => {
     }
 };
 
-async function validateImportSpec(spec, file, errors) {
+function validateImportSpec(spec, file, errors) {
     if (spec.startsWith("~") || spec.startsWith("./") || spec.startsWith("../")) {
         // Extract the file extension from the import path
         const lastDotIndex = spec.lastIndexOf(".");

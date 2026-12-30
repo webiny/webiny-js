@@ -17,8 +17,8 @@ const projectConfigWith = (
     }) as unknown as IProjectConfigModel;
 
 describe.each([
-    ["Infra.DynamoDb.Pitr", DynamoDbPitr],
-    ["Infra.S3Bucket.Versioning", S3BucketVersioning]
+    ["Infra.Core.DynamoDb.Pitr", DynamoDbPitr],
+    ["Infra.Core.S3Bucket.Versioning", S3BucketVersioning]
 ])("isProductionDefaultEnabled with %s", (_, extension) => {
     it("should be on for production when the extension is not registered", () => {
         expect(isProductionDefaultEnabled(projectConfigWith(), extension, PROD)).toBe(true);

@@ -16,6 +16,12 @@ import type { IRecordLockingLockRecord } from "~/types.js";
 
 const HEARTBEAT_INTERVAL_MS = 20_000;
 
+/** The errors with which the API refuses a heartbeat because the lock is no longer ours. */
+const LOST_LOCK_ERRORS = [
+    "RecordLocking/Entry/AlreadyLockedError",
+    "RecordLocking/Identity/MismatchError"
+] as const;
+
 class RecordLockingPresenterImpl implements IRecordLockingPresenter {
     private _status: RecordLockingStatus = null;
     private _lockRecord: IRecordLockingLockRecord | null = null;
@@ -243,6 +249,17 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
         this._heartbeatTimer = setInterval(async () => {
             const result = await this.acquireLockUseCase.execute({ id: entryId, type });
             if (result.isFail()) {
+                /*
+                 * A request that did not get through (the API restarting, the network gone) leaves
+                 * the lock ours until it expires, so the next beat tries again. The API saying
+                 * that someone else holds the lock ends it, and so does the lock running out.
+                 */
+                const taken = LOST_LOCK_ERRORS.some(code => result.error.is(code));
+                const expiresOn = this._lockRecord ? Date.parse(this._lockRecord.expiresOn) : NaN;
+                const expired = Date.now() >= expiresOn;
+                if (!taken && !expired) {
+                    return;
+                }
                 this.stopHeartbeat();
                 runInAction(() => {
                     this._status = "error";

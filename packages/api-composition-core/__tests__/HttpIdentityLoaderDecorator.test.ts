@@ -7,9 +7,12 @@ import type { IHttpRequest } from "@webiny/api-kernel-core";
 import { RawAuthToken as RawAuthTokenImpl } from "@webiny/api-core/features/requestContext/RawAuthToken.js";
 import { RawAuthToken } from "@webiny/api-core/features/requestContext/index.js";
 import { RequestIdentityLoader } from "@webiny/api-core/features/requestContext/index.js";
+import { ProjectShutDownError } from "@webiny/api-core/features/wcp/ProjectStatusGuard/index.js";
+import { ProjectLoginBlockedError } from "@webiny/api-core/features/wcp/ProjectStatusGuard/index.js";
+import { ProjectStatus } from "@webiny/wcp";
 import { HttpIdentityLoaderDecorator } from "~/http/HttpIdentityLoaderDecorator.js";
 
-function setup() {
+function setup(establishError?: Error) {
     const container = new Container();
     container.register(RawAuthTokenImpl).inSingletonScope();
 
@@ -17,6 +20,9 @@ function setup() {
     container.registerInstance(RequestIdentityLoader, {
         async establish() {
             establishCalled = true;
+            if (establishError) {
+                throw establishError;
+            }
         }
     });
 
@@ -41,7 +47,7 @@ function setup() {
                 pathParameters: {},
                 body: {}
             };
-            await router.route(request);
+            return router.route(request);
         },
         token: () => container.resolve(RawAuthToken).get(),
         establishCalled: () => establishCalled,
@@ -75,5 +81,44 @@ describe("HttpIdentityLoaderDecorator", () => {
 
         expect(t.token()).toBeNull();
         expect(t.routed()).toBe(true);
+    });
+
+    describe("refusing a request because of the WCP project status", () => {
+        const message = { type: "red" as const, text: "Your license expired." };
+
+        it("answers 503 when the project is shut down", async () => {
+            const feature = { enabled: false, options: { message } };
+            const status = ProjectStatus.fromFeature(feature);
+            const t = setup(new ProjectShutDownError(status));
+
+            const response = await t.run({});
+
+            expect(response).toEqual({
+                statusCode: 503,
+                headers: { "content-type": "application/json" },
+                body: {
+                    message: "This project has been shut down.",
+                    code: "Wcp/ProjectStatus/ShutDown",
+                    data: { state: "shutDown", message }
+                }
+            });
+            expect(t.routed()).toBe(false);
+        });
+
+        it("answers 403 when logins are blocked", async () => {
+            const feature = { enabled: true, options: { message, loginBlocked: true } };
+            const status = ProjectStatus.fromFeature(feature);
+            const t = setup(new ProjectLoginBlockedError(status));
+
+            const response = await t.run({});
+
+            expect(response.statusCode).toBe(403);
+            expect(response.body).toEqual({
+                message: "Logging in to this project has been blocked.",
+                code: "Wcp/ProjectStatus/LoginBlocked",
+                data: { state: "loginBlocked", message }
+            });
+            expect(t.routed()).toBe(false);
+        });
     });
 });
