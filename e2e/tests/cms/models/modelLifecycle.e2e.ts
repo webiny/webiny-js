@@ -21,11 +21,7 @@ const fieldRow = (screen: Screen, label: string) => {
     return screen.getByTestId("cms.editor.field-row").filter({ hasText: label });
 };
 
-/**
- * Fills the label in the open field settings dialog and waits for the field ID the dialog makes
- * from it. Filling the field ID as well would race with that: the dialog can write its own value
- * after `fill` has selected the old one, and the ID becomes "titletitle".
- */
+// Typing the field ID too would race with the dialog generating it, and could give "titletitle".
 const fillFieldLabel = async (screen: Screen, label: string, expectedFieldId: string) => {
     const dialog = screen.getByTestId("cms-editor-edit-fields-dialog");
     await dialog.getByRole("textbox", "Label *").fill(label);
