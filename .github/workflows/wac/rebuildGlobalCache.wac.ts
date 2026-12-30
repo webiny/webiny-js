@@ -74,7 +74,6 @@ const createRebuildGlobalCacheWorkflow = (branchName: string) => ({
     }
 });
 
-export const rebuildGlobalCacheDev = createRebuildGlobalCacheWorkflow("dev");
 export const rebuildGlobalCacheNext = createRebuildGlobalCacheWorkflow("next");
 
 // The v5 "rebuildGlobalCacheV5" workflow is intentionally not exported: v5 flows
