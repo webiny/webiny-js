@@ -105,4 +105,16 @@ describe("WcpService", () => {
 
         expect(fetchProject).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ["linked", "org/project"],
+        ["not linked", undefined]
+    ])("removes the license an older admin cached, in a %s project", (_, wcpProjectId) => {
+        const localStorage = new MemoryLocalStorage();
+        localStorage.set("wcp/project", { orgId: "org", projectId: "project" });
+
+        setup({ localStorage, wcpProjectId, fetchProject: () => new Promise(() => {}) });
+
+        expect(localStorage.keys()).toEqual([]);
+    });
 });

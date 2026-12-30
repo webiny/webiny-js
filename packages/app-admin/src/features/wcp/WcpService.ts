@@ -10,6 +10,8 @@ import type { WcpProjectStatusDto } from "./types.js";
 
 const STATUS_STORAGE_KEY = "wcp/status";
 const ENVIRONMENT_STORAGE_KEY = "wcp/environment";
+// Older versions of the admin cached the whole license under this key.
+const LEGACY_LICENSE_STORAGE_KEY = "wcp/project";
 
 class WcpServiceImpl implements Abstraction.Interface {
     private statusMessage: ProjectStatusMessage | null = null;
@@ -25,6 +27,8 @@ class WcpServiceImpl implements Abstraction.Interface {
     }
 
     private initializeFromLocalStorage(): void {
+        this.localStorage.remove(LEGACY_LICENSE_STORAGE_KEY);
+
         if (!this.envConfig.get("wcpProjectId")) {
             return;
         }
