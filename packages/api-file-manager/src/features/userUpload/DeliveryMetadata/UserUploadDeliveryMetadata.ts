@@ -36,18 +36,33 @@ class UserUploadDeliveryMetadataImpl implements Abstraction.Interface {
     }
 
     async isStoredFor(key: string): Promise<Result<boolean, FilePersistenceError>> {
+        const metadata = await this.read(key);
+        if (!metadata) {
+            return Result.ok(false);
+        }
+        const tenant = this.tenantContext.getTenant();
+        return Result.ok(metadata.isFor(key, tenant.id));
+    }
+
+    async findTenantOf(key: string): Promise<Result<string | null, FilePersistenceError>> {
+        const metadata = await this.read(key);
+        if (!metadata || !metadata.isFor(key, metadata.tenant)) {
+            return Result.ok(null);
+        }
+        return Result.ok(metadata.tenant);
+    }
+
+    private async read(key: string): Promise<FileDeliveryMetadata | null> {
         const fileId = UserUploadFolder.permanentFileId(key);
         if (!fileId) {
-            return Result.ok(false);
+            return null;
         }
         const storeKey = FileDeliveryMetadata.storeKey(fileId);
         const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(storeKey);
         if (result.isFail() || !result.value) {
-            return Result.ok(false);
+            return null;
         }
-        const tenant = this.tenantContext.getTenant();
-        const metadata = FileDeliveryMetadata.fromStored(result.value);
-        return Result.ok(metadata.isFor(key, tenant.id));
+        return FileDeliveryMetadata.fromStored(result.value);
     }
 
     async delete(fileId: string): Promise<Result<void, FilePersistenceError>> {

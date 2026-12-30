@@ -6,7 +6,7 @@ class KeepAvatarOnUserCreateHandlerImpl implements UserBeforeCreateEventHandler.
 
     async handle(event: UserBeforeCreateEventHandler.Event): Promise<void> {
         const { user } = event.payload;
-        user.avatar = await this.keeper.keep(user.avatar);
+        user.avatar = await this.keeper.keep(user.avatar, user.id);
     }
 }
 
