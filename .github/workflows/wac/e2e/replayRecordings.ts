@@ -2,6 +2,7 @@ import { createJob } from "../jobs/index.js";
 import { ACTION } from "../utils/index.js";
 import { WEBINY_BOT_TOKEN } from "../utils/index.js";
 import { createCheckWebinyBotTokenSteps } from "../steps/index.js";
+import { REPLAY_CACHE_DIR } from "./constants.js";
 
 /*
  * The branch the recordings are committed to, and the PR it is opened as. Rebuilt from `next` on
@@ -119,7 +120,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     "set -euo pipefail",
                     "shopt -s nullglob",
                     "",
-                    "mkdir -p e2e/cache",
+                    `mkdir -p ${REPLAY_CACHE_DIR}`,
                     "# One folder per artifact, or the files straight in $RECORDINGS when only one artifact",
                     "# was downloaded. A key recorded by both SQLite and Postgres has a twin in each folder,",
                     "# and either recording is valid, so the first one copied is kept.",
@@ -144,11 +145,11 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     '    echo "::warning::Skipping $name: not valid JSON."',
                     "    continue",
                     "  fi",
-                    '  cp "$file" "e2e/cache/$name"',
+                    `  cp "$file" "${REPLAY_CACHE_DIR}/$name"`,
                     '  copied+="$name "',
                     "done",
                     "",
-                    "git add e2e/cache",
+                    `git add ${REPLAY_CACHE_DIR}`,
                     "if git diff --cached --quiet; then",
                     '  echo "::notice::next already has these recordings."',
                     "  exit 0",
@@ -201,7 +202,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     "# Listed on its own line, so `set -e` stops the job if the request fails. Inside the",
                     "# pipe below, `|| true` would hide that failure and the PR would merge unchecked.",
                     'files=$(gh api --paginate "repos/$REPO/pulls/$pr/files" --jq ".[].filename")',
-                    `others=$(echo "$files" | grep -Ev '^e2e/cache/${CACHE_ENTRY_NAME}$' || true)`,
+                    `others=$(echo "$files" | grep -Ev '^${REPLAY_CACHE_DIR}/${CACHE_ENTRY_NAME}$' || true)`,
                     'if [ -n "$others" ]; then',
                     '  echo "::warning::The PR changes files other than replay cache entries, so it was not merged:"',
                     '  echo "$others"',
