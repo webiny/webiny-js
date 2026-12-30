@@ -242,7 +242,7 @@ export class CreateWebinyProject {
 
         console.log();
 
-        // Standalone hosting type: no deploy step (ALPHA — dev-first, run with `webiny watch`).
+        // Standalone hosting type: no deploy step. It runs with `webiny watch`.
         if (hostingType === "standalone") {
             console.log(
                 `🎉 Your new standalone Webiny project ${green(projectName)} has been created!`
@@ -250,9 +250,9 @@ export class CreateWebinyProject {
             console.log();
             console.log(
                 yellow(
-                    "⚠ The standalone hosting type is in ALPHA. It's for local\n" +
-                        "  development and testing with `webiny watch`.\n" +
-                        "  It's still maturing, so expect some rough edges."
+                    "⚠ The standalone hosting type is in BETA.\n" +
+                        "  SQLite and PGlite are for development only.\n" +
+                        "  Use Postgres in production."
                 )
             );
             console.log();
