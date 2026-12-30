@@ -37,11 +37,24 @@ class WcpSchemaFactoryImpl implements CoreGraphQLSchemaFactory.Interface {
                 id: ID
             }
 
+            type WcpProjectStatusMessage {
+                type: String!
+                text: String!
+            }
+
+            type WcpProjectStatus {
+                message: WcpProjectStatusMessage
+            }
+
             type WcpProject {
                 orgId: ID
                 projectId: ID
                 package: WcpProjectPackage
+                    @deprecated(
+                        reason: "Use the featureFlags query for paid features, and status for the project status."
+                    )
                 environment: WcpEnvironment
+                status: WcpProjectStatus
             }
 
             type WcpError {
@@ -107,6 +120,15 @@ class WcpSchemaFactoryImpl implements CoreGraphQLSchemaFactory.Interface {
             resolver: (environmentProvider: WcpEnvironmentProvider.Interface) => async () => {
                 const environment = await environmentProvider.get();
                 return environment ? environment.toDto() : null;
+            }
+        });
+
+        builder.addResolver({
+            path: "WcpProject.status",
+            dependencies: [WcpContext],
+            resolver: (wcpContext: WcpContext.Interface) => async () => {
+                const status = wcpContext.getProjectStatus();
+                return { message: status.message };
             }
         });
 

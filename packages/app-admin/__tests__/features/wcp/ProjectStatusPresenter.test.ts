@@ -2,51 +2,28 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { License } from "@webiny/wcp";
-import { NullLicense } from "@webiny/wcp";
 import { ProjectStatus } from "@webiny/wcp";
-import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
-import type { ILicense } from "@webiny/wcp/types.js";
+import type { ProjectStatusMessage } from "@webiny/wcp/types.js";
+import type { ProjectStatusMessageType } from "@webiny/wcp/types.js";
 import { WcpService } from "~/features/wcp/abstractions.js";
 import { ProjectStatusFeature } from "~/features/wcp/projectStatus/feature.js";
 import { ProjectStatusPresenterFeature } from "~/presentation/projectStatus/feature.js";
 
 class StaticWcpService implements WcpService.Interface {
-    constructor(private license: ILicense) {}
+    constructor(private message: ProjectStatusMessage | null) {}
 
-    getProject(): ILicense {
-        return this.license;
+    getStatusMessage(): ProjectStatusMessage | null {
+        return this.message;
     }
 
     getEnvironment(): null {
         return null;
     }
-
-    isLoaded(): boolean {
-        return true;
-    }
-
-    canUseFeature(): boolean {
-        return false;
-    }
-
-    async loadProject(): Promise<void> {
-        return;
-    }
 }
 
-const licenseWithStatus = (status: unknown) => {
-    const dto = {
-        orgId: "org",
-        projectId: "project",
-        package: { features: { status } }
-    } as unknown as DecryptedWcpProjectLicense;
-    return License.fromLicenseDto(dto);
-};
-
-const setup = (license: ILicense = new NullLicense()) => {
+const setup = (message: ProjectStatusMessage | null = null) => {
     const container = new Container();
-    const wcpService = new StaticWcpService(license);
+    const wcpService = new StaticWcpService(message);
     container.registerInstance(WcpService, wcpService);
     ProjectStatusFeature.register(container);
     ProjectStatusPresenterFeature.register(container);
@@ -116,17 +93,12 @@ describe("ProjectStatusPresenter", () => {
         });
     });
 
-    it.each([
+    it.each<[ProjectStatusMessageType, string]>([
         ["red", "error"],
         ["yellow", "warning"],
         ["green", "success"]
-    ])("shows a %s license message as a %s banner", (type, variant) => {
-        const license = licenseWithStatus({
-            enabled: true,
-            options: { message: { type, text: "Maintenance on Friday." } }
-        });
-
-        const { presenter } = setup(license);
+    ])("shows a %s status message as a %s banner", (type, variant) => {
+        const { presenter } = setup({ type, text: "Maintenance on Friday." });
 
         expect(presenter.vm.banner).toEqual({ variant, message: "Maintenance on Friday." });
     });
