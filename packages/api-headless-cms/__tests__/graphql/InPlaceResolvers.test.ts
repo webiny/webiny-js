@@ -3,11 +3,12 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { buildSchema } from "graphql";
 import { GraphQLScalarType } from "graphql";
+import { ResolverAttachment } from "@webiny/api-graphql";
 import { webinyScalars } from "~/graphql/scalars/webinyScalars.js";
 import { InPlaceResolvers } from "~/graphql/InPlaceResolvers.js";
 
-const createSchema = (typeDefs: string) => {
-    return buildSchema(/* GraphQL */ `
+const createAttachment = (typeDefs: string) => {
+    const schema = buildSchema(/* GraphQL */ `
         scalar Number
 
         enum Sort {
@@ -21,6 +22,7 @@ const createSchema = (typeDefs: string) => {
 
         ${typeDefs}
     `);
+    return ResolverAttachment.to(schema);
 };
 
 describe("in-place resolvers", () => {
@@ -32,7 +34,7 @@ describe("in-place resolvers", () => {
         ["an input object", "type Query { list(filter: Filter = { number: 5 }): String }"],
         ["a directive argument", "directive @cost(value: Number = 5) on FIELD_DEFINITION"]
     ])("should not be safe with a default on %s", (_, typeDefs) => {
-        expect(InPlaceResolvers.for(createSchema(typeDefs), {}).isSafe()).toBe(false);
+        expect(InPlaceResolvers.for(createAttachment(typeDefs), {}).isSafe()).toBe(false);
     });
 
     it.each([
@@ -41,7 +43,7 @@ describe("in-place resolvers", () => {
         ["a built-in scalar", "type Query { list(all: Boolean = true, limit: Int = 5): String }"],
         ["an enum", "type Query { list(sort: Sort = asc): String }"]
     ])("should be safe with %s", (_, typeDefs) => {
-        expect(InPlaceResolvers.for(createSchema(typeDefs), {}).isSafe()).toBe(true);
+        expect(InPlaceResolvers.for(createAttachment(typeDefs), {}).isSafe()).toBe(true);
     });
 
     it.each([
@@ -49,13 +51,13 @@ describe("in-place resolvers", () => {
         ["an object with prefixed methods", { __parseValue: String }],
         ["a scalar type", new GraphQLScalarType({ name: "Number" })]
     ])("should not be safe with an extension's scalar defined as %s", (_, scalar) => {
-        const schema = createSchema("type Query { list: String }");
-        expect(InPlaceResolvers.for(schema, { Number: scalar }).isSafe()).toBe(false);
+        const attachment = createAttachment("type Query { list: String }");
+        expect(InPlaceResolvers.for(attachment, { Number: scalar }).isSafe()).toBe(false);
     });
 
     it("should be safe with Webiny's own scalars and field resolvers", () => {
-        const schema = createSchema("type Query { list: String }");
+        const attachment = createAttachment("type Query { list: String }");
         const resolvers = { ...webinyScalars, Query: { list: () => "list" } };
-        expect(InPlaceResolvers.for(schema, resolvers).isSafe()).toBe(true);
+        expect(InPlaceResolvers.for(attachment, resolvers).isSafe()).toBe(true);
     });
 });

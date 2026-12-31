@@ -1,6 +1,5 @@
+import { buildASTSchema } from "graphql";
 import { graphql } from "graphql";
-import { makeExecutableSchema } from "@graphql-tools/schema";
-import { mergeResolvers } from "@graphql-tools/merge";
 import { Container } from "@webiny/di";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import { GraphQLEngine as GraphQLEngineAbstraction } from "./abstractions.js";
@@ -10,6 +9,8 @@ import { GraphQLSchemaComposer } from "~/features/GraphQLSchemaBuilder/abstracti
 import { ResolverDecoration } from "~/ResolverDecoration.js";
 import { createRequestBody } from "~/createRequestBody.js";
 import { ParsedSdl } from "~/ParsedSdl.js";
+import { ResolverAttachment } from "~/executableSchema/ResolverAttachment.js";
+import { TypeDefinitions } from "~/executableSchema/TypeDefinitions.js";
 import type { IGraphQLSchemaComposer } from "~/features/GraphQLSchemaBuilder/abstractions.js";
 import type { IGraphQLSchema } from "~/graphql/abstractions.public.js";
 import type { GraphQLRequestBody } from "~/types.js";
@@ -25,20 +26,19 @@ const buildStaticSchema = (schemaConfig: IGraphQLSchema): GraphQLSchema => {
     // requiring callers to define them. With assumeValidSDL:true, empty base types are
     // allowed at build time; graphql() then returns schema-validation errors at execution
     // time (e.g. "Type Query must define one or more fields.") when no fields are registered.
+    // In production, assumeValid:true skips that validation as well.
     const typeDefs = `type Query\ntype Mutation\n${schemaConfig.typeDefs ?? ""}`;
-    const resolvers = mergeResolvers([schemaConfig.resolvers ?? {}]);
 
     const parsedSdl = ParsedSdl.fromEnvironment();
-    const schema = makeExecutableSchema({
-        typeDefs,
-        resolvers: resolverDecoration.decorateResolvers(resolvers),
-        assumeValidSDL: true,
-        noLocation: parsedSdl.noLocation,
-        inheritResolversFromInterfaces: true,
-        // The schema built from typeDefs above is new and nothing else holds it, so resolvers go
-        // onto it directly. Without this, graphql-tools rebuilds the whole schema to attach them,
-        // which was about half of the schema build on a cold Lambda.
-        updateResolversInPlace: true
+    const schemaWithoutResolvers = buildASTSchema(
+        TypeDefinitions.from(typeDefs).toDocument({ noLocation: parsedSdl.noLocation }),
+        { assumeValidSDL: true, assumeValid: parsedSdl.skipsChecks }
+    );
+    const resolvers = resolverDecoration.decorateResolvers(schemaConfig.resolvers ?? {});
+
+    // The schema built from typeDefs above is new and nothing else holds it, so resolvers go onto it directly.
+    const schema = ResolverAttachment.to(schemaWithoutResolvers).attach(resolvers, {
+        inheritResolversFromInterfaces: true
     });
 
     return parsedSdl.dropFrom(schema);

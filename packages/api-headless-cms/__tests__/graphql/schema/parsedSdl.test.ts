@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { ResolverAttachment } from "@webiny/api-graphql";
 import type { ApiEndpoint } from "~/types/index.js";
 import { HeadlessCmsEndpointConfig } from "~/HeadlessCmsEndpointConfig.js";
 import { generateSchema } from "~/graphql/generateSchema.js";
@@ -39,6 +40,6 @@ describe("parsed SDL of the CMS schemas", () => {
         expect(mutations.includes("createContentModel")).toBe(type === "manage");
         expect(findParsedSdl(schema)).toEqual([]);
         // A default like this in Webiny's own typeDefs would make every CMS schema slower to build.
-        expect(InPlaceResolvers.for(schema, {}).isSafe()).toBe(true);
+        expect(InPlaceResolvers.for(ResolverAttachment.to(schema), {}).isSafe()).toBe(true);
     });
 });
