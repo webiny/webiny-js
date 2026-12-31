@@ -1,3 +1,6 @@
+import type { Knex } from "knex";
+import { DatabaseConnection } from "./DatabaseConnection.js";
+
 /**
  * What this process knows about some tables: whether they were created, and a set of names it has
  * checked (tables, tenants). Shared by every caller that asks for the same key, so it outlives the
@@ -9,10 +12,12 @@ export interface ISchemaMemory {
     /** What the memory is of: the key it was asked for with. */
     readonly key: string;
     /**
-     * Runs `create` once per process; callers at the same time wait for the same run. A failed run is
-     * forgotten, so the next call tries again.
+     * Runs `create` unless a run has succeeded in this process. Callers at the same time wait for the
+     * same run only on one connection (`knex`): a run never settles once the kernel whose connection
+     * it uses is destroyed. So `create` must cope with another connection creating the same tables.
+     * A failed run is forgotten, so the next call tries again.
      */
-    once(create: () => Promise<void>): Promise<void>;
+    once(knex: Knex, create: () => Promise<void>): Promise<void>;
     /** Whether the tables are known to exist (`once` succeeded, or `markReady` was called). */
     isReady(): boolean;
     /** Records that the tables exist (created in a caller's transaction that has committed). */
@@ -30,7 +35,8 @@ export interface ISchemaMemory {
 
 class SchemaMemory implements ISchemaMemory {
     public readonly known = new Set<string>();
-    private pending?: Promise<void>;
+    // Unfinished runs, by the connection they run on.
+    private pending = new WeakMap<object, Promise<void>>();
     private ready = false;
     private currentGeneration = 0;
 
@@ -39,29 +45,31 @@ class SchemaMemory implements ISchemaMemory {
         private readonly onReset?: () => void
     ) {}
 
-    public once(create: () => Promise<void>): Promise<void> {
+    public once(knex: Knex, create: () => Promise<void>): Promise<void> {
         if (this.ready) {
             return Promise.resolve();
         }
-        if (this.pending) {
-            return this.pending;
+        const connection = DatabaseConnection.from(knex).identity();
+        const pending = this.pending;
+        const running = pending.get(connection);
+        if (running) {
+            return running;
         }
         // A run that ends after a reset() must neither mark the tables ready nor clear a newer run.
         const generation = this.currentGeneration;
-        const run: Promise<void> = create().then(
+        const run = create().then(
             () => {
+                pending.delete(connection);
                 if (this.currentGeneration === generation) {
                     this.ready = true;
                 }
             },
             error => {
-                if (this.pending === run) {
-                    this.pending = undefined;
-                }
+                pending.delete(connection);
                 throw error;
             }
         );
-        this.pending = run;
+        pending.set(connection, run);
         return run;
     }
 
@@ -79,7 +87,7 @@ class SchemaMemory implements ISchemaMemory {
 
     public reset(): void {
         this.currentGeneration += 1;
-        this.pending = undefined;
+        this.pending = new WeakMap();
         this.ready = false;
         this.known.clear();
         this.onReset?.();

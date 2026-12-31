@@ -1,5 +1,5 @@
 import type { Knex } from "knex";
-import { getConnectionKey } from "@webiny/api-core-sql";
+import { DatabaseConnection } from "@webiny/api-core-sql";
 import { SqlFragment } from "./SqlFragment.js";
 import { cachedEstimate } from "./estimateCache.js";
 
@@ -30,7 +30,7 @@ export interface IMatchesEstimate {
  * the same table names), the statement and its bindings.
  */
 const estimateKey = (db: Knex, sql: string, bindings: unknown): string => {
-    return `${getConnectionKey(db)}\u0000${sql}\u0000${JSON.stringify(bindings)}`;
+    return `${DatabaseConnection.from(db).key()}\u0000${sql}\u0000${JSON.stringify(bindings)}`;
 };
 
 /* The planner's row estimate for `filter` (planning only, no rows read). */
@@ -42,7 +42,7 @@ const plannerRows = (
 ): Promise<number> => {
     const sql = `EXPLAIN (FORMAT JSON) SELECT 1 FROM "${search}" WHERE ${filter.sql}`;
     const bindings = filter.rawBindings();
-    return cachedEstimate(estimateKey(db, sql, bindings), ttlMs, async () => {
+    return cachedEstimate(db, estimateKey(db, sql, bindings), ttlMs, async () => {
         const result = await db.raw(sql, bindings);
         const plan = result.rows[0]["QUERY PLAN"];
         return (typeof plan === "string" ? JSON.parse(plan) : plan)[0].Plan["Plan Rows"];
@@ -93,7 +93,7 @@ export const estimateMatches = async (
         const filter = SqlFragment.join([...base, fragment], " AND ");
         const sql = `SELECT count(*)::int AS n FROM (SELECT 1 FROM "${search}" WHERE ${filter.sql} LIMIT ${limit}) t`;
         const bindings = filter.rawBindings();
-        return cachedEstimate(estimateKey(db, sql, bindings), ttlMs, async () => {
+        return cachedEstimate(db, estimateKey(db, sql, bindings), ttlMs, async () => {
             const counted = await db.raw(sql, bindings);
             return counted.rows[0].n;
         });

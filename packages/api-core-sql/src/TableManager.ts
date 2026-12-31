@@ -1,6 +1,6 @@
 import type { Knex } from "knex";
 import { getSchemaMemory, type ISchemaMemory } from "./schemaMemory/getSchemaMemory.js";
-import { getConnectionKey } from "./schemaMemory/getConnectionKey.js";
+import { DatabaseConnection } from "./schemaMemory/DatabaseConnection.js";
 import {
     createTableIfMissing,
     ensureTable,
@@ -102,7 +102,7 @@ export class TableManager {
     /* Made on first use: a schema-managed manager never needs it. */
     private get memory(): ISchemaMemory {
         this.memoryOfTables ??= getSchemaMemory(
-            `core.sql.tables:${getConnectionKey(this.knex)}:${this.prefix}`
+            `core.sql.tables:${DatabaseConnection.from(this.knex).key()}:${this.prefix}`
         );
         return this.memoryOfTables;
     }

@@ -95,6 +95,19 @@ describe("ensureTable", () => {
         expect(connection.hasTable).toHaveBeenCalled();
     });
 
+    it("doesn't let a connection wait for a check that another connection abandoned", async () => {
+        const memory = newMemory();
+        const abandoned = createDatabase();
+        abandoned.hold();
+        void ensureTable({ knex: abandoned.connection().knex, memory, tableName: "t", create });
+
+        const connection = createDatabase().connection();
+        await ensureTable({ knex: connection.knex, memory, tableName: "t", create });
+
+        expect(connection.createTable).toHaveBeenCalledTimes(1);
+        expect(memory.known.has("t")).toBe(true);
+    });
+
     it("remembers only what was created outside a transaction", async () => {
         const database = createDatabase();
         const memory = newMemory();
@@ -128,8 +141,10 @@ describe("ensureTable", () => {
 describe("schema memory once()", () => {
     it("isn't marked ready by a run that ends after a reset", async () => {
         const memory = newMemory();
+        const { knex } = createDatabase().connection();
         let finish: () => void = () => undefined;
         const run = memory.once(
+            knex,
             () =>
                 new Promise<void>(resolve => {
                     finish = resolve;
@@ -145,8 +160,10 @@ describe("schema memory once()", () => {
 
     it("doesn't let an old failure clear a newer run", async () => {
         const memory = newMemory();
+        const { knex } = createDatabase().connection();
         let fail: (error: Error) => void = () => undefined;
         const oldRun = memory.once(
+            knex,
             () =>
                 new Promise<void>((_, reject) => {
                     fail = reject;
@@ -156,6 +173,7 @@ describe("schema memory once()", () => {
         memory.reset();
         let finishNew: () => void = () => undefined;
         const newRun = memory.once(
+            knex,
             () =>
                 new Promise<void>(resolve => {
                     finishNew = resolve;
@@ -166,11 +184,36 @@ describe("schema memory once()", () => {
 
         // A caller now still waits for the newer run instead of starting another.
         const create = vi.fn(async () => undefined);
-        const joined = memory.once(create);
+        const joined = memory.once(knex, create);
         finishNew();
         await Promise.all([newRun, joined]);
 
         expect(create).not.toHaveBeenCalled();
+        expect(memory.isReady()).toBe(true);
+    });
+
+    it("makes the callers on one connection share a run", async () => {
+        const memory = newMemory();
+        const database = createDatabase();
+        const create = vi.fn(async () => undefined);
+
+        await Promise.all([
+            memory.once(database.connection().knex, create),
+            memory.once(database.connection().knex, create)
+        ]);
+
+        expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it("doesn't wait for a run that another connection abandoned, and shares what finished", async () => {
+        const memory = newMemory();
+        void memory.once(createDatabase().connection().knex, () => new Promise(() => {}));
+
+        const create = vi.fn(async () => undefined);
+        await memory.once(createDatabase().connection().knex, create);
+        await memory.once(createDatabase().connection().knex, create);
+
+        expect(create).toHaveBeenCalledTimes(1);
         expect(memory.isReady()).toBe(true);
     });
 });

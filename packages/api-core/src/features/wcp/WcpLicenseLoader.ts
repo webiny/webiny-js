@@ -1,10 +1,21 @@
+import type { KernelInstance } from "@webiny/api-kernel-core";
 import { getWcpProjectLicense, NullLicense, License } from "@webiny/wcp";
 import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 import type { ILicense } from "@webiny/wcp/types.js";
 import type { WcpProjectEnvironment } from "@webiny/wcp/types.js";
-import type { CachedWcpProjectLicense } from "~/features/wcp/WcpContext/types.js";
-import { getWcpProjectLicenseCacheKey } from "~/features/wcp/WcpContext/utils.js";
+import { ProcessCache } from "~/features/processCache/index.js";
 import { resolveWcpProjectEnvironment } from "~/features/wcp/resolveWcpProjectEnvironment.js";
+
+const LICENSE_KEY = "license";
+const BLOCK_MS = 5 * 60 * 1000;
+
+/*
+ * A license is kept until the current 5-minute block of the clock is over, not for 5 minutes, so
+ * all server instances of a deployment fetch it again at the same time.
+ */
+const getBlockEnd = (): number => {
+    return (Math.floor(Date.now() / BLOCK_MS) + 1) * BLOCK_MS;
+};
 
 /**
  * Loads and process-caches the WCP project license. Static because the cache is process-global (one
@@ -15,15 +26,11 @@ import { resolveWcpProjectEnvironment } from "~/features/wcp/resolveWcpProjectEn
 export class WcpLicenseLoader {
     private static readonly wcpProjectEnvironment = resolveWcpProjectEnvironment();
 
-    private static cached: CachedWcpProjectLicense = {
-        cacheKey: null,
-        project: null,
-        license: new NullLicense()
-    };
+    // The license of the current 5-minute block.
+    private static readonly fresh = new ProcessCache<ILicense>(1);
 
-    // In-flight fetch, memoized so concurrent cache-miss callers coalesce onto a single WCP request
-    // (standalone runs many requests in one process; we never want two license fetches at once).
-    private static inflight: Promise<ILicense> | null = null;
+    // The last license known, also once its block is over.
+    private static license: ILicense = new NullLicense();
 
     static getProjectEnvironment(): WcpProjectEnvironment | null {
         return WcpLicenseLoader.wcpProjectEnvironment;
@@ -35,7 +42,7 @@ export class WcpLicenseLoader {
      * register()-time feature-flag checks read it synchronously.
      */
     static getCached(): ILicense {
-        return WcpLicenseLoader.cached.license;
+        return WcpLicenseLoader.license;
     }
 
     /**
@@ -44,57 +51,44 @@ export class WcpLicenseLoader {
      * an initial license.
      */
     static seed(license: ILicense): void {
-        WcpLicenseLoader.cached.license = license;
-        WcpLicenseLoader.cached.cacheKey = getWcpProjectLicenseCacheKey();
+        WcpLicenseLoader.license = license;
+        WcpLicenseLoader.fresh.set(LICENSE_KEY, { value: license, expiresAt: getBlockEnd() });
     }
 
-    static async load(testProjectLicense?: DecryptedWcpProjectLicense): Promise<ILicense> {
-        const cached = WcpLicenseLoader.cached;
-
+    static async load(
+        testProjectLicense?: DecryptedWcpProjectLicense,
+        kernel?: KernelInstance.Interface
+    ): Promise<ILicense> {
         if (testProjectLicense) {
-            cached.license = License.fromLicenseDto(testProjectLicense);
-            return cached.license;
+            WcpLicenseLoader.license = License.fromLicenseDto(testProjectLicense);
+            return WcpLicenseLoader.license;
         }
 
         const env = WcpLicenseLoader.wcpProjectEnvironment;
         if (!env) {
-            return cached.license;
+            return WcpLicenseLoader.license;
         }
 
-        const currentCacheKey = getWcpProjectLicenseCacheKey();
-        if (cached.cacheKey === currentCacheKey) {
-            return cached.license;
-        }
-
-        // Cache miss (first load or the ~5-min key rotated). Coalesce concurrent callers onto one fetch.
-        if (WcpLicenseLoader.inflight) {
-            return WcpLicenseLoader.inflight;
-        }
-
-        WcpLicenseLoader.inflight = (async () => {
-            // Pull the project license from the WCP API.
-            const decryptedLicenseDto = await getWcpProjectLicense({
-                orgId: env.org.id,
-                projectId: env.project.id,
-                projectEnvironmentApiKey: env.apiKey
-            });
-
-            if (decryptedLicenseDto) {
-                cached.project = {
-                    orgId: decryptedLicenseDto.orgId,
-                    projectId: decryptedLicenseDto.projectId,
-                    package: decryptedLicenseDto.package
+        // Requests that arrive together wait for one fetch. One that throws is tried again next time.
+        // Kernels fetch on their own, so what this returns can be the better license another one got.
+        WcpLicenseLoader.license = await WcpLicenseLoader.fresh.load({
+            key: LICENSE_KEY,
+            owner: kernel,
+            load: async () => {
+                const expiresAt = getBlockEnd();
+                const decryptedLicenseDto = await getWcpProjectLicense({
+                    orgId: env.org.id,
+                    projectId: env.project.id,
+                    projectEnvironmentApiKey: env.apiKey
+                });
+                return {
+                    value: License.fromLicenseDto(decryptedLicenseDto),
+                    expiresAt,
+                    // A request that failed also gets `null`.
+                    failed: !decryptedLicenseDto
                 };
             }
-
-            cached.license = License.fromLicenseDto(decryptedLicenseDto);
-            // Mark fresh only after a successful fetch — a throw leaves the key unset so the next call retries.
-            cached.cacheKey = currentCacheKey;
-            return cached.license;
-        })().finally(() => {
-            WcpLicenseLoader.inflight = null;
         });
-
-        return WcpLicenseLoader.inflight;
+        return WcpLicenseLoader.license;
     }
 }

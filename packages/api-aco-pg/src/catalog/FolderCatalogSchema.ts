@@ -1,7 +1,7 @@
 import type { Knex } from "knex";
 import { createAbstraction } from "@webiny/feature/api";
 import {
-    getConnectionKey,
+    DatabaseConnection,
     getSchemaMemory,
     KnexClient,
     SqlSchemaConfig,
@@ -116,7 +116,7 @@ class FolderCatalogSchemaImpl implements FolderCatalogSchema.Interface {
         };
         // One memory per database and table set.
         this.memory = getSchemaMemory(
-            `aco.pg.folderCatalog:${getConnectionKey(knex.client)}:${this.tables.folders}`
+            `aco.pg.folderCatalog:${DatabaseConnection.from(knex.client).key()}:${this.tables.folders}`
         );
     }
 
@@ -147,7 +147,7 @@ class FolderCatalogSchemaImpl implements FolderCatalogSchema.Interface {
             // ready before it commits.
             return this.ensureIn(knex as Knex.Transaction);
         }
-        return this.memory.once(() => this.create());
+        return this.memory.once(this.knex.client, () => this.create());
     }
 
     public setup(): Promise<void> {

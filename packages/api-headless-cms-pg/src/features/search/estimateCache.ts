@@ -1,3 +1,7 @@
+import type { Knex } from "knex";
+import { ProcessCache } from "@webiny/api-core/features/processCache/index.js";
+import { DatabaseConnection } from "@webiny/api-core-sql";
+
 /**
  * Per-process cache of the row estimates estimateMatches asks for (planner estimates and counts up
  * to a limit), keyed by statement and bindings.
@@ -12,18 +16,14 @@
  */
 const MAX_ENTRIES = 2_000;
 
-interface IEntry {
-    value: Promise<number>;
-    expiresAt: number;
-}
-
-const entries = new Map<string, IEntry>();
+const estimates = new ProcessCache<number>(MAX_ENTRIES);
 
 /*
- * The cached estimate for `key`, or `compute()`'s. Concurrent callers share one computation; a
- * failed one is not kept.
+ * The cached estimate for `key`, or `compute()`'s. Concurrent callers on one connection share one
+ * computation; a failed one is not kept.
  */
 export const cachedEstimate = (
+    db: Knex,
     key: string,
     ttl: number,
     compute: () => Promise<number>
@@ -31,26 +31,16 @@ export const cachedEstimate = (
     if (ttl === 0) {
         return compute();
     }
-    const now = Date.now();
-    const cached = entries.get(key);
-    if (cached && cached.expiresAt > now) {
-        return cached.value;
-    }
-    entries.delete(key);
-    const value = compute();
-    entries.set(key, { value, expiresAt: now + ttl });
-    value.catch(() => {
-        if (entries.get(key)?.value === value) {
-            entries.delete(key);
+    return estimates.load({
+        key,
+        owner: DatabaseConnection.from(db).identity(),
+        load: async () => {
+            const value = await compute();
+            return { value, expiresAt: Date.now() + ttl };
         }
     });
-    if (entries.size > MAX_ENTRIES) {
-        // Maps iterate in insertion order: the first key is the oldest.
-        entries.delete(entries.keys().next().value!);
-    }
-    return value;
 };
 
 export const clearEstimateCache = (): void => {
-    entries.clear();
+    estimates.clear();
 };

@@ -78,8 +78,10 @@ the API image built and tested in one environment runs unchanged in the others:
   - Timeouts, in ms: `WEBINY_PG_CONNECTION_TIMEOUT_MILLIS`, `WEBINY_PG_STATEMENT_TIMEOUT`,
     `WEBINY_PG_QUERY_TIMEOUT`, `WEBINY_PG_IDLE_IN_TRANSACTION_SESSION_TIMEOUT`.
   - TCP keep-alive: `WEBINY_PG_KEEP_ALIVE` (`true`), `WEBINY_PG_KEEP_ALIVE_INITIAL_DELAY_MILLIS`.
-  - `WEBINY_PG_POOL_MAX` (connections per API process), `WEBINY_PG_RETRY_MS` (how long a read or
-    transaction that lost its connection is retried, default 15000, 0 turns retries off),
+  - `WEBINY_PG_POOL_MAX` (connections per API process), `WEBINY_PG_POOL_MIN` (connections kept open
+    when idle, default 2, 0 closes them all), `WEBINY_PG_RETRY_MS` (how long a read or transaction
+    that lost its connection is retried, default 15000, 0 turns retries off),
+    `WEBINY_PG_VERSION` (the server's version, such as `18.0`, so the API doesn't ask for it),
     `WEBINY_PG_APPLICATION_NAME`, `WEBINY_PG_OPTIONS`, `WEBINY_PG_PARSE_INPUT_DATES_AS_UTC`.
 - `WEBINY_PROJECT_ID`, `WEBINY_PROJECT_API_KEY` — WCP license.
 - `WEBINY_REDIS_URL` (optional, `redis://` or `rediss://`) — a Redis or Valkey server that carries

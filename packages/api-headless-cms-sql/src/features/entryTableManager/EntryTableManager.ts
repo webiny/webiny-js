@@ -1,5 +1,5 @@
 import {
-    getConnectionKey,
+    DatabaseConnection,
     getSchemaMemory,
     KnexClient,
     SqlSchemaConfig
@@ -25,7 +25,7 @@ class EntryTableManagerImpl implements EntryTableManagerAbstraction.Interface {
         this.knex = knex;
         this.tableName = tableNameResolver.resolve("entries");
         this.memory = getSchemaMemory(
-            `cms.sql.entries:${getConnectionKey(knex.client)}:${this.tableName}`
+            `cms.sql.entries:${DatabaseConnection.from(knex.client).key()}:${this.tableName}`
         );
     }
 
@@ -51,9 +51,9 @@ class EntryTableManagerImpl implements EntryTableManagerAbstraction.Interface {
             });
             return this.inTransaction;
         }
-        // One hasTable+createTable per process: concurrent callers (e.g. Promise.all entry creates)
-        // share it instead of racing into "table already exists". A failed one is retried next call.
-        return this.memory.once(() => this.doEnsureTable());
+        // Checked until one check succeeds: concurrent callers on this connection (e.g. Promise.all
+        // entry creates) share it instead of racing into "table already exists".
+        return this.memory.once(this.knex.client, () => this.doEnsureTable());
     }
 
     public async setup(): Promise<void> {

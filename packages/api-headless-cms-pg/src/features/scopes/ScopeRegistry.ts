@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Knex } from "knex";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import { getConnectionKey, KnexClient } from "@webiny/api-core-sql";
+import { DatabaseConnection, KnexClient } from "@webiny/api-core-sql";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsEntrySystemField } from "@webiny/api-headless-cms/features/contentEntry/EntrySystemField/index.js";
 import {
@@ -146,7 +146,7 @@ class ScopeRegistryImpl implements Abstraction.Interface {
     public forget(model: CmsModel): void {
         scopeCache.delete(
             scopeCacheKey(
-                getConnectionKey(this.knex.client),
+                DatabaseConnection.from(this.knex.client).key(),
                 this.schema.getTables().scopes,
                 this.scopeTenant.getId(),
                 model.modelId
@@ -159,7 +159,7 @@ class ScopeRegistryImpl implements Abstraction.Interface {
         await this.schema.ensure();
         const { scopes } = this.schema.getTables();
         const key = scopeCacheKey(
-            getConnectionKey(this.knex.client),
+            DatabaseConnection.from(this.knex.client).key(),
             scopes,
             tenant,
             model.modelId

@@ -26,6 +26,15 @@ describe("the transaction-pooler rules", () => {
             expect(rules(`knex({ client: "pg", searchPath: ["webiny"] });`)).toEqual([
                 "search-path-option"
             ]);
+            expect(rules("const config = { searchPath };")).toEqual(["search-path-option"]);
+            expect(rules("config.searchPath = schema;")).toEqual(["search-path-option"]);
+            for (const operator of ["??=", "||=", "&&="]) {
+                expect(rules(`config.searchPath ${operator} schema;`)).toEqual([
+                    "search-path-option"
+                ]);
+            }
+            expect(rules("return [host, config.searchPath];")).toEqual([]);
+            expect(rules("return config.searchPath === schema;")).toEqual([]);
         });
 
         it("a named prepared statement", () => {

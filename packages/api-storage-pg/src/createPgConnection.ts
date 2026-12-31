@@ -108,14 +108,25 @@ export function createPgConnection(options: CreatePgConnectionOptions = {}): Kne
         );
     }
 
-    const poolMax = env.poolMax;
+    const { poolMax, poolMin, version } = env;
+    const pool: Knex.PoolConfig = {};
+    // The minimum must not exceed the maximum, also when one of them is Knex's default (2 and 10).
+    if (poolMax !== undefined) {
+        pool.min = Math.min(poolMin ?? 2, poolMax);
+        pool.max = poolMax;
+    } else if (poolMin !== undefined) {
+        pool.min = poolMin;
+        pool.max = Math.max(10, poolMin);
+    }
 
-    const client = knex({
-        client: "pg",
-        connection: connectionConfig,
-        // knex's default minimum (2) must not exceed the maximum.
-        ...(poolMax !== undefined ? { pool: { min: Math.min(2, poolMax), max: poolMax } } : {})
-    });
+    const config: Knex.Config = { client: "pg", connection: connectionConfig };
+    if (pool.min !== undefined) {
+        config.pool = pool;
+    }
+    if (version) {
+        config.version = version;
+    }
+    const client = knex(config);
 
     // Reads and transactions that lose their connection run again on a new one (see
     // withPgConnectionRetry); writes outside a transaction are not retried. The storage gives the

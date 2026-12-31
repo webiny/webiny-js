@@ -215,6 +215,8 @@ const PREPARE = /^(prepare\s+[a-z_"]|execute\s+[a-z_"][\w"]*\s*(\(|;|$))/i;
  */
 const TEMPORARY_TABLE =
     /^(create\s+(?:(?:global|local)\s+)?(temp|temporary)\s+table\b|select\b[\s\S]*\binto\s+(temp|temporary)\b)/i;
+// Setting it, as a key, a shorthand or an assignment. Reading `config.searchPath` runs no `SET`.
+const SEARCH_PATH_OPTION = /(?<!\.)\bsearchPath\b|\.searchPath\s*(?:\?\?|\|\||&&)?=(?!=)/g;
 const ON_COMMIT_DROP = /\bon\s+commit\s+drop\b/i;
 
 const statements = (sql: string) => sql.split(";").map(statement => statement.trim());
@@ -252,7 +254,7 @@ export const findTransactionPoolerViolations = (source: string): TransactionPool
         }
     }
 
-    for (const match of code.matchAll(/\bsearchPath\b/g)) {
+    for (const match of code.matchAll(SEARCH_PATH_OPTION)) {
         violations.push({
             rule: "search-path-option",
             line: lineOf(code, match.index),

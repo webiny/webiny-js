@@ -4,6 +4,7 @@ export { InputType } from "./InputType.js";
 export * from "./RequestContainer.js";
 export { KernelExecution } from "./KernelExecution.js";
 export { KernelExecutionId } from "./KernelExecutionId.js";
+export { KernelInstance } from "./KernelInstance.js";
 export * from "./StaleKernelExecutionError.js";
 export * from "./NoMatchingInputTypeError.js";
 export * from "./chain.js";

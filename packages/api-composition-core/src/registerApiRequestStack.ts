@@ -1,5 +1,6 @@
 import type { Container } from "@webiny/di";
 import { registerExtensions } from "@webiny/handler";
+import { KernelInstance } from "@webiny/api-kernel-core";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
 import { ApiCoreFeature } from "@webiny/api-core";
@@ -100,7 +101,8 @@ export async function registerApiRequestStack(
     // read it via the process cache (`WcpLicenseProvider.get()` / `WcpLicenseLoader.getCached()`). Runs here
     // — the shared request stack both hosting types call — so no handler wires it. Process-cached
     // (~5-min TTL) + single-flighted → cheap no-op on warm requests.
-    await WcpLicenseLoader.load();
+    const [kernel] = container.resolveAll(KernelInstance);
+    await WcpLicenseLoader.load(undefined, kernel);
 
     const extensions = config.extensions();
 

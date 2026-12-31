@@ -27,7 +27,7 @@ export type {
     SqlSchemaSetupRunParams
 } from "./schemaSetup/index.js";
 export { getSchemaMemory } from "./schemaMemory/getSchemaMemory.js";
-export { getConnectionKey } from "./schemaMemory/getConnectionKey.js";
+export { DatabaseConnection } from "./schemaMemory/DatabaseConnection.js";
 export { ensureTable, createTableIfMissing, recordTable } from "./schemaMemory/ensureTable.js";
 export type { EnsureTableParams, TableCreator, TableUpgrade } from "./schemaMemory/ensureTable.js";
 export type { ISchemaMemory } from "./schemaMemory/getSchemaMemory.js";

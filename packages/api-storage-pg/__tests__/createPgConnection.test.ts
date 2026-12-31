@@ -86,6 +86,36 @@ describe("createPgConnection", () => {
         expect(connectionOf(knex).connectionString).toBe("postgres://u:p@db.local:5432/webiny");
     });
 
+    it.each([
+        ["nothing set", {}, undefined],
+        ["a maximum", { WEBINY_PG_POOL_MAX: "5" }, { min: 2, max: 5 }],
+        ["a maximum of 1", { WEBINY_PG_POOL_MAX: "1" }, { min: 1, max: 1 }],
+        ["a minimum", { WEBINY_PG_POOL_MIN: "0" }, { min: 0, max: 10 }],
+        ["a minimum over Knex's maximum", { WEBINY_PG_POOL_MIN: "20" }, { min: 20, max: 20 }],
+        ["both", { WEBINY_PG_POOL_MIN: "0", WEBINY_PG_POOL_MAX: "5" }, { min: 0, max: 5 }],
+        [
+            "a minimum over the maximum",
+            { WEBINY_PG_POOL_MIN: "9", WEBINY_PG_POOL_MAX: "5" },
+            { min: 5, max: 5 }
+        ]
+    ])("sizes the pool with %s", (_, settings, pool) => {
+        const url = "postgres://u:p@db.local:5432/webiny";
+        const knex = create({ env: { WEBINY_PG_CONNECTION_STRING: url, ...settings } });
+
+        expect(knex.client.config.pool).toEqual(pool);
+    });
+
+    it("tells Knex the server's version only when it is set", () => {
+        const url = "postgres://u:p@db.local:5432/webiny";
+        const unset = create({ env: { WEBINY_PG_CONNECTION_STRING: url } });
+        const set = create({
+            env: { WEBINY_PG_CONNECTION_STRING: url, WEBINY_PG_VERSION: "18.0" }
+        });
+
+        expect(unset.client.version).toBeUndefined();
+        expect(set.client.version).toBe("18.0");
+    });
+
     it("validates after `options.connection` is applied", () => {
         clearPgEnv();
 

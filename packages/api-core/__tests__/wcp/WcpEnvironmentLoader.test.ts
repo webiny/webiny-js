@@ -96,6 +96,21 @@ describe("WcpEnvironmentLoader", () => {
         });
     });
 
+    it("doesn't wait on a lookup that another kernel abandoned", async () => {
+        useProjectEnvironment("");
+        fetchMock.mockReturnValueOnce(new Promise(() => {}));
+        fetchMock.mockResolvedValueOnce(response("dev#atfnvduid5"));
+        const logger = createLogger();
+        void WcpEnvironmentLoader.load(logger, { id: Symbol("Kernel") });
+
+        const environment = await WcpEnvironmentLoader.load(logger, { id: Symbol("Kernel") });
+        const again = await WcpEnvironmentLoader.load(logger, { id: Symbol("Kernel") });
+
+        expect(environment?.id).toBe("dev#atfnvduid5");
+        expect(again).toBe(environment);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
     it("logs a failed lookup and asks again on the next call", async () => {
         useProjectEnvironment("");
         const error = new Error("WCP returned 500 for the project environment.");

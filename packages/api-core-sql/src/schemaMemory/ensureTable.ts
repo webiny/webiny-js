@@ -1,4 +1,5 @@
 import type { Knex } from "knex";
+import { DatabaseConnection } from "./DatabaseConnection.js";
 import type { ISchemaMemory } from "./getSchemaMemory.js";
 
 export type TableCreator = (table: Knex.CreateTableBuilder) => void;
@@ -20,30 +21,18 @@ export interface EnsureTableParams {
 }
 
 /*
- * Checks in flight, per memory, table and handle, so concurrent first uses share one
- * hasTable+createTable instead of racing into "table already exists".
+ * Checks in flight, by the handle they run on (`ownerOf`), then by memory and table, so concurrent
+ * first uses share one hasTable+createTable instead of racing into "table already exists".
  */
-const inFlight = new Map<string, Promise<void>>();
-
-const transactionIds = new WeakMap<object, number>();
-let lastTransactionId = 0;
+const inFlight = new WeakMap<object, Map<string, Promise<void>>>();
 
 /*
- * Which handle a check runs on. A transaction shares its connection's key (`getConnectionKey`), but
- * a table it creates is visible to others only once it commits, and is gone if it rolls back. So a
- * check in a transaction is shared only with checks in that same transaction.
+ * Who shares a check. Never two connections: a check never settles once the kernel whose connection
+ * it uses is destroyed. A transaction shares only with itself: a table it creates is visible to
+ * others only once it commits, and is gone if it rolls back.
  */
-const handleOf = (knex: Knex): string => {
-    if (!knex.isTransaction) {
-        return "connection";
-    }
-    let id = transactionIds.get(knex);
-    if (id === undefined) {
-        lastTransactionId += 1;
-        id = lastTransactionId;
-        transactionIds.set(knex, id);
-    }
-    return `trx${id}`;
+const ownerOf = (knex: Knex): object => {
+    return knex.isTransaction ? knex : DatabaseConnection.from(knex).identity();
 };
 
 /**
@@ -59,24 +48,25 @@ export function ensureTable(params: EnsureTableParams): Promise<void> {
     }
 
     const generation = memory.generation;
-    const key = `${memory.key}#${generation}:${tableName}:${handleOf(knex)}`;
-    const pending = inFlight.get(key);
+    const key = `${memory.key}#${generation}:${tableName}`;
+    const owner = ownerOf(knex);
+    const checks = inFlight.get(owner) ?? new Map<string, Promise<void>>();
+    inFlight.set(owner, checks);
+    const pending = checks.get(key);
     if (pending) {
         return pending;
     }
 
-    const check: Promise<void> = createTableIfMissing(knex, tableName, create, upgrade)
+    const check = createTableIfMissing(knex, tableName, create, upgrade)
         .then(() => {
             if (memory.generation === generation) {
                 recordTable(knex, memory, tableName);
             }
         })
         .finally(() => {
-            if (inFlight.get(key) === check) {
-                inFlight.delete(key);
-            }
+            checks.delete(key);
         });
-    inFlight.set(key, check);
+    checks.set(key, check);
     return check;
 }
 
