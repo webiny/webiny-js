@@ -1,5 +1,5 @@
 import type { Asset } from "../../../../delivery/index.js";
-import type { Framing } from "./imageTypes.js";
+import type { Framing } from "~/domain/image/Framing.js";
 import * as newUtils from "./utils.js";
 
 export class AssetKeyGenerator {
@@ -18,10 +18,7 @@ export class AssetKeyGenerator {
     }
 
     private signature() {
-        if (this.framing) {
-            return this.utils.getFramingSignature(this.framing);
-        }
-        return undefined;
+        return this.framing?.signature();
     }
 
     public getOptimizedImageKey() {

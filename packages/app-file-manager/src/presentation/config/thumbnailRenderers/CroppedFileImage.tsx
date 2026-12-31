@@ -1,15 +1,9 @@
 import * as React from "react";
-import { useLayoutEffect, useRef, useState } from "react";
 import { Image } from "@webiny/app/components/index.js";
-import { cn, getCroppedImageRenderStyles } from "@webiny/admin-ui";
-import type { FileItem } from "~/domain/types.js";
+import { useShownImageSize } from "~/presentation/hooks/useShownImageSize.js";
+import { CroppedImage, type CroppedImageProps } from "./CroppedImage.js";
 
-interface CroppedFileImageProps {
-    file: FileItem;
-    /** Width passed to the delivery transform (`?width=`). */
-    width: number;
-    /** How the (cropped) image fits its slot. */
-    fit: "cover" | "contain";
+interface CroppedFileImageProps extends CroppedImageProps {
     /** Class applied to the `<Image>` when there is no crop (original behavior). */
     fallbackClassName?: string;
 }
@@ -29,32 +23,9 @@ export const CroppedFileImage = ({
     fit,
     fallbackClassName
 }: CroppedFileImageProps) => {
-    const ref = useRef<HTMLDivElement>(null);
-    const [box, setBox] = useState({ w: 0, h: 0 });
+    const shownSize = useShownImageSize(file);
 
-    useLayoutEffect(() => {
-        const el = ref.current;
-        if (!el) {
-            return;
-        }
-        const measure = () => {
-            const rect = el.getBoundingClientRect();
-            setBox({ w: rect.width, h: rect.height });
-        };
-        measure();
-        if (typeof ResizeObserver === "undefined") {
-            return;
-        }
-        const ro = new ResizeObserver(measure);
-        ro.observe(el);
-        return () => ro.disconnect();
-    }, []);
-
-    const img = file.metadata?.image;
-    const imageWidth = img?.width ?? 0;
-    const imageHeight = img?.height ?? 0;
-
-    if (isFullCrop(img?.crop) || imageWidth <= 0 || imageHeight <= 0) {
+    if (isFullCrop(file.metadata?.image?.crop) || shownSize.width <= 0 || shownSize.height <= 0) {
         return (
             <Image
                 src={file.src}
@@ -65,31 +36,5 @@ export const CroppedFileImage = ({
         );
     }
 
-    const focalPoint = img?.focalPoint;
-    const hotspot = focalPoint
-        ? { x: focalPoint.x, y: focalPoint.y, width: 1, height: 1 }
-        : undefined;
-
-    const { wrapper, image } = getCroppedImageRenderStyles(
-        imageWidth,
-        imageHeight,
-        img?.crop,
-        hotspot,
-        {
-            boxWidth: box.w,
-            boxHeight: box.h,
-            fit
-        }
-    );
-
-    return (
-        <div
-            ref={ref}
-            className={cn("flex h-full w-full items-center justify-center overflow-hidden")}
-        >
-            <div style={wrapper}>
-                <Image src={file.src} alt={file.name} transform={{ width }} style={image} />
-            </div>
-        </div>
-    );
+    return <CroppedImage file={file} width={width} fit={fit} />;
 };

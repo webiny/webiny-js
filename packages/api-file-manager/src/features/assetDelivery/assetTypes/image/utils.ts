@@ -1,6 +1,7 @@
 import objectHash from "object-hash";
 import path from "node:path";
-import type { Framing } from "./imageTypes.js";
+import { Crop } from "~/domain/image/Crop.js";
+import type { AssetCrop } from "./imageTypes.js";
 
 const SUPPORTED_TRANSFORMABLE_IMAGES = ["jpg", "jpeg", "png", "webp"];
 
@@ -34,19 +35,9 @@ const getOptimizedTransformedImageKeyPrefix = (
     return `${dirname}/optimized/${cropSegment(cropSignature)}${transformationsHash}-${filename}`;
 };
 
-interface Crop {
-    top: number;
-    left: number;
-    bottom: number;
-    right: number;
-}
-
-/** Short, stable signature of a crop; `undefined` for no/empty crop (so keys are unchanged). */
-const getCropSignature = (crop?: Crop): string | undefined => {
-    if (!crop || (crop.top === 0 && crop.left === 0 && crop.bottom === 0 && crop.right === 0)) {
-        return undefined;
-    }
-    return objectHash(crop).slice(0, 16);
+/** @deprecated Use `Crop.from(crop).signature()`. Kept for external packages that import it. */
+const getCropSignature = (crop?: AssetCrop): string | undefined => {
+    return Crop.from(crop).signature();
 };
 
 interface GetImageKeyParams {
@@ -63,31 +54,10 @@ const getImageKey = ({ key, transformations, cropSignature }: GetImageKeyParams)
     return getOptimizedTransformedImageKeyPrefix(key, objectHash(transformations), cropSignature);
 };
 
-/**
- * Signature for a full framing (crop + focal + aspect ratio) used to namespace
- * cached derivatives. `undefined` when the framing is a no-op. A crop-only framing
- * intentionally hashes to the same value as `getCropSignature`, so existing
- * asset-level-crop derivatives keep their cache keys (backward compatible).
- */
-const getFramingSignature = (framing: Framing): string | undefined => {
-    const { crop, focal, aspectRatio } = framing;
-    const cropped =
-        !!crop && !(crop.top === 0 && crop.left === 0 && crop.bottom === 0 && crop.right === 0);
-
-    if (!cropped && aspectRatio === undefined) {
-        return undefined;
-    }
-    if (cropped && focal === undefined && aspectRatio === undefined) {
-        return objectHash(crop).slice(0, 16);
-    }
-    return objectHash({ crop: cropped ? crop : undefined, focal, aspectRatio }).slice(0, 16);
-};
-
 export {
     SUPPORTED_TRANSFORMABLE_IMAGES,
     getImageKey,
     getCropSignature,
-    getFramingSignature,
     getOptimizedImageKeyPrefix,
     getOptimizedTransformedImageKeyPrefix
 };

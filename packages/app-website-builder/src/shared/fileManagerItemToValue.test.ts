@@ -50,6 +50,21 @@ describe("fileManagerItemToValue", () => {
         expect(value.image).toMatchObject({ width: 640, height: 480, alt: "A dog" });
     });
 
+    it("gives a photo turned by its rotation tag the size people see", () => {
+        const value = fileManagerItemToValue({
+            id: "file-4",
+            src: "https://cdn.test/files/file-4/phone.jpg",
+            name: "phone.jpg",
+            type: "image/jpeg",
+            size: 10,
+            metadata: { image: { width: 800, height: 400, orientation: 6 } }
+        });
+
+        expect(value.width).toBe(400);
+        expect(value.height).toBe(800);
+        expect(value.image).toMatchObject({ width: 400, height: 800 });
+    });
+
     it("leaves dimensions out for non-image files", () => {
         const value = fileManagerItemToValue({
             id: "file-3",

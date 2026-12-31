@@ -1,4 +1,5 @@
 import type { FileManagerFileItem } from "@webiny/app-admin";
+import { ShownImageSize } from "@webiny/app-admin/domain/ShownImageSize.js";
 import { getAssetCategory, type Asset } from "@webiny/website-builder-sdk";
 
 /**
@@ -20,9 +21,10 @@ export const fileManagerItemToValue = (file: FileManagerFileItem): Asset => {
 
     if (getAssetCategory(file.type) === "image") {
         const meta = file.metadata?.image;
+        const size = ShownImageSize.fromMetadata(meta);
         asset.image = {
-            width: meta?.width ?? file.width,
-            height: meta?.height ?? file.height,
+            width: size.width ?? file.width,
+            height: size.height ?? file.height,
             crop: meta?.crop ?? undefined,
             focalPoint: meta?.focalPoint ?? undefined,
             alt: meta?.alt ?? undefined,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Tool } from "@webiny/app-admin/exports/admin.js";
+import { ShownImageSize } from "@webiny/app-admin/domain/ShownImageSize.js";
 import { GetFileUseCase } from "~/features/getFile/index.js";
 
 const inputSchema = z.object({
@@ -38,14 +39,16 @@ class ResolveImageToolImpl implements Tool.Interface<typeof inputSchema, typeof 
         }
 
         const file = result.value;
+        const size = ShownImageSize.fromMetadata(file.metadata?.image);
+
         return {
             id: file.id,
             name: file.name,
             mimeType: file.type,
             src: file.src,
             size: file.size,
-            width: file.metadata?.image?.width,
-            height: file.metadata?.image?.height
+            width: size.width,
+            height: size.height
         };
     }
 }
