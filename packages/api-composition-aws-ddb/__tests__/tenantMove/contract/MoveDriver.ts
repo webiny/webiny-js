@@ -84,7 +84,7 @@ const LIST_MOVES = tenantManager(
 const GET_MOVE = tenantManager(
     "query",
     "($id: ID!)",
-    `getTenantMove(tenantId: $id) { data { move { ${MOVE_FIELDS} } waitingTasks } ${ERROR_FIELDS} }`
+    `getTenantMove(tenantId: $id) { data { move { ${MOVE_FIELDS} } waitingTasks catchesUpUntil } ${ERROR_FIELDS} }`
 );
 const MOVE = tenantManager(
     "mutation",

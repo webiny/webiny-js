@@ -4,6 +4,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app-admin";
 import type { TenantEntry } from "~/admin/types.js";
 import { TenantMovesFeature } from "./feature.js";
+import { ShowMoveButton } from "./ShowMoveButton.js";
 import { TenantMoveDetail } from "./TenantMoveDetail.js";
 import { TryMoveAgain } from "./TryMoveAgain.js";
 
@@ -32,7 +33,10 @@ export const TenantMoveState = createReactiveComponent(function TenantMoveState(
         <div className={"flex flex-col items-start gap-xs pt-xs"}>
             <Tag variant={TAG_VARIANTS[state.status]} content={state.label} />
             <TenantMoveDetail state={state} />
-            <TryMoveAgain entry={entry} state={state} />
+            <div className={"flex gap-xs"}>
+                <ShowMoveButton entry={entry} />
+                <TryMoveAgain entry={entry} state={state} />
+            </div>
         </div>
     );
 });

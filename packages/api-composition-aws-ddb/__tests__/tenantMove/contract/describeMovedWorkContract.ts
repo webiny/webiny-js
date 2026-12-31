@@ -147,6 +147,10 @@ export const describeMovedWorkContract = (
 
             await tasks.run(handler, move, {
                 onWait: async () => {
+                    const { move, catchesUpUntil } = (await driver.getMove(MOVED)).data;
+                    expect(Date.parse(catchesUpUntil)).toBeGreaterThan(
+                        Date.parse(move.switchedOn) + 15 * 60_000
+                    );
                     vi.setSystemTime(Date.now() + 9 * 60_000);
                     await run();
                 }

@@ -94,7 +94,11 @@ export const describeTenantMoveContract = (
             // By something that was running at the switch.
             await addOnSource("after-switch");
             const { data: followed } = await driver.getMove(MOVED);
-            expect(followed).toMatchObject({ move: { status: "running" }, waitingTasks: 0 });
+            expect(followed).toMatchObject({
+                move: { status: "running" },
+                waitingTasks: 0,
+                catchesUpUntil: null
+            });
 
             expect((await runToEnd(task)).status).toBe("done");
 

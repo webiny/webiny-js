@@ -5,7 +5,7 @@ import type { IReactionDisposer } from "mobx";
 import { Result } from "@webiny/feature/admin";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { DeclaredStorages } from "~/admin/domain/DeclaredStorages.js";
-import { RefreshPace } from "~/admin/domain/RefreshPace.js";
+import type { TenantMove } from "~/admin/domain/TenantMove.js";
 import { TenantStoragesRepository } from "~/admin/TenantStorages/abstractions.js";
 import type { TenantEntry } from "~/admin/types.js";
 import { MAX_TENANTS_PER_MOVES_REQUEST } from "~/shared/constants.js";
@@ -14,25 +14,22 @@ import { Tenant } from "~/shared/Tenant.js";
 import type { TenantValues } from "~/shared/Tenant.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { TenantMoveListPresenter as PresenterAbstraction } from "./abstractions.js";
+import { RepeatedRefresh } from "./RepeatedRefresh.js";
+import type { RefreshOutcome } from "./RepeatedRefresh.js";
+import { STEP_ACTIVITIES } from "./stepTexts.js";
 
 type Machinery =
     | "moves"
     | "storages"
     | "cacheProvider"
-    | "timer"
+    | "updates"
     | "stopFollowing"
-    | "refreshing"
-    | "pace"
-    | "generation"
     | "loadedIds"
     | "tryingAgain";
 
 class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
-    private timer: ReturnType<typeof setInterval> | null = null;
+    private updates = new RepeatedRefresh(isStopped => this.refresh(isStopped));
     private stopFollowing: IReactionDisposer | null = null;
-    private refreshing = false;
-    private pace = RefreshPace.start();
-    private generation = 0;
     private loadedIds = new Set<string>();
     private tryingAgain = observable.set<string>();
 
@@ -45,11 +42,8 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
             moves: false,
             storages: false,
             cacheProvider: false,
-            timer: false,
+            updates: false,
             stopFollowing: false,
-            refreshing: false,
-            pace: false,
-            generation: false,
             loadedIds: false,
             tryingAgain: false
         });
@@ -61,22 +55,15 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
         }
         this.stopFollowing = reaction(
             () => this.movableIds.join(","),
-            () => this.refresh(),
-            { fireImmediately: true }
+            () => this.updates.run()
         );
-        this.timer = setInterval(() => this.refresh(), RefreshPace.NORMAL_MS);
+        this.updates.start();
     }
 
     dispose(): void {
         this.stopFollowing?.();
         this.stopFollowing = null;
-        if (this.timer) {
-            clearInterval(this.timer);
-            this.timer = null;
-        }
-        this.generation++;
-        this.refreshing = false;
-        this.pace = RefreshPace.start();
+        this.updates.stop();
         this.loadedIds.clear();
     }
 
@@ -88,30 +75,31 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
         }
 
         const target = this.declared.labelOf(move.target);
-        const source = this.declared.labelOf(move.source);
         const failure = move.getFailure();
         if (failure !== null) {
             return {
                 status: "failed",
                 label: move.isSwitched() ? "Catching up failed" : `Move to ${target} failed`,
                 detail: failure,
-                canTryAgain: move.isSwitched() || this.hasTargets(tenant),
+                canTryAgain: move.isContinuable() || this.hasTargets(tenant),
                 isTryingAgain: this.tryingAgain.has(tenant.id)
             };
         }
         if (!move.isRunning()) {
             return null;
         }
-        const state = { canTryAgain: false, isTryingAgain: false };
-        if (!move.isSwitched()) {
-            return { ...state, status: "moving", label: `Moving to ${target}`, detail: null };
-        }
+        const isSwitched = move.isSwitched();
         return {
-            ...state,
-            status: "catchingUp",
-            label: "Catching up",
-            detail: `The latest changes are still arriving from ${source}.`
+            status: isSwitched ? "catchingUp" : "moving",
+            label: isSwitched ? "Catching up" : `Moving to ${target}`,
+            detail: isSwitched ? this.describeCatchUp(move) : this.describeStep(move),
+            canTryAgain: false,
+            isTryingAgain: false
         };
+    }
+
+    hasMove(entry: TenantEntry): boolean {
+        return this.moves.getMove(entry.entryId) !== undefined;
     }
 
     canBeMoved(entry: TenantEntry): boolean {
@@ -129,16 +117,26 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
         }
         this.tryingAgain.add(entryId);
         const result = await this.moves.retry(move);
-        if (result.isFail()) {
-            // Someone else may have tried it again, or moved the tenant meanwhile.
-            await this.moves.load([entryId]);
-        }
         this.endTryingAgain(entryId);
         return result;
     }
 
     private endTryingAgain(tenantId: string): void {
         this.tryingAgain.delete(tenantId);
+    }
+
+    private describeStep(move: TenantMove): string {
+        const activity = STEP_ACTIVITIES[move.currentStep];
+        const { percent } = move.copied;
+        return move.currentStep === "copy" && percent !== null
+            ? `${activity}: ${percent}%`
+            : activity;
+    }
+
+    private describeCatchUp(move: TenantMove): string {
+        return move.hasChangesOfCopy()
+            ? "Changes made during the copy have arrived."
+            : `Changes made during the copy are still arriving from ${this.declared.labelOf(move.source)}.`;
     }
 
     private toTenant(entry: TenantEntry): Tenant {
@@ -165,34 +163,20 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
      * Asks only for the tenants just listed and the ones being moved: the others don't change by
      * themselves.
      */
-    private async refresh(): Promise<void> {
-        if (this.refreshing || !this.pace.allowsAt(Date.now())) {
-            return;
-        }
+    private refresh(isStopped: () => boolean): Promise<RefreshOutcome> | null {
         const ids = this.movableIds.filter(
             id => !this.loadedIds.has(id) || this.moves.getMove(id)?.isRunning()
         );
-        if (!ids.length) {
-            return;
-        }
-
-        this.refreshing = true;
-        const generation = this.generation;
-        const pace = await this.loadInParts(ids);
-        if (generation === this.generation) {
-            this.refreshing = false;
-            this.pace = pace;
-        }
+        return ids.length ? this.loadInParts(ids, isStopped) : null;
     }
 
     /* A part that fails doesn't hold back the others, and only its tenants are asked for again. */
-    private async loadInParts(ids: string[]): Promise<RefreshPace> {
-        const generation = this.generation;
-        let hasFailed = false;
+    private async loadInParts(ids: string[], isStopped: () => boolean): Promise<RefreshOutcome> {
+        let outcome: RefreshOutcome = "done";
         for (let start = 0; start < ids.length; start += MAX_TENANTS_PER_MOVES_REQUEST) {
             const part = ids.slice(start, start + MAX_TENANTS_PER_MOVES_REQUEST);
             const result = await this.moves.load(part);
-            if (generation !== this.generation) {
+            if (isStopped()) {
                 break;
             }
             if (result.isOk()) {
@@ -200,11 +184,11 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
                 continue;
             }
             if (result.error.is("Security/Identity/NotAuthorized")) {
-                return this.pace.stop();
+                return "refused";
             }
-            hasFailed = true;
+            outcome = "failed";
         }
-        return hasFailed ? this.pace.slowDown(Date.now()) : RefreshPace.start();
+        return outcome;
     }
 }
 

@@ -125,6 +125,14 @@ export class TenantMoveNotLatestError extends BaseError<{ tenantId: string }> {
     }
 }
 
+export class TenantMoveNotCancelableError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotCancelable" as const;
+
+    public constructor(message: string, tenantId: string) {
+        super({ message, data: { tenantId } });
+    }
+}
+
 export class TenantMoveNotRetryableError extends BaseError<{ tenantId: string }> {
     override readonly code = "TenantManager/TenantMove/NotRetryable" as const;
 

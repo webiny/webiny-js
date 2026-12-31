@@ -3,6 +3,7 @@ import { RegisterFeature } from "@webiny/app-admin";
 import { ContentEntryListConfig } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import { ChangeStorageAction } from "~/admin/TenantMoves/ChangeStorageAction.js";
 import { TenantMovesFeature } from "~/admin/TenantMoves/feature.js";
+import { ShowMoveAction } from "~/admin/TenantMoves/ShowMoveAction.js";
 import { TenantMoves } from "~/admin/TenantMoves/TenantMoves.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { TenantStoragesFeature } from "./feature.js";
@@ -36,6 +37,12 @@ export const TenantStorages = () => {
                         name={"changeStorage"}
                         modelIds={[TENANT_MODEL_ID]}
                         element={<ChangeStorageAction />}
+                        before={"delete"}
+                    />
+                    <Browser.Entry.Action
+                        name={"showStorageMove"}
+                        modelIds={[TENANT_MODEL_ID]}
+                        element={<ShowMoveAction />}
                         before={"delete"}
                     />
                     <TenantMoves />

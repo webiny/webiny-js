@@ -6,7 +6,8 @@ import { TenantAccess } from "../TenantAccess/abstractions.js";
 import { GetTenantMoveUseCase as Abstraction } from "./abstractions.js";
 import { TenantMovesRepository } from "./abstractions.js";
 
-type CountResult = Promise<Result<number, CatchUpProgressRepository.Error>>;
+type CatchingUp = Pick<Abstraction.FollowedMove, "waitingTasks" | "catchesUpUntil">;
+type CatchingUpResult = Promise<Result<CatchingUp, CatchUpProgressRepository.Error>>;
 
 class GetTenantMoveUseCaseImpl implements Abstraction.Interface {
     public constructor(
@@ -28,23 +29,23 @@ class GetTenantMoveUseCaseImpl implements Abstraction.Interface {
         if (!move) {
             return Result.fail(new TenantMoveNotFoundError(tenantId));
         }
-        const waitingTasks = await this.countWaitingTasks(move);
-        return waitingTasks.map(waitingTasks => ({
-            move: move.describe(new Date()),
-            waitingTasks
-        }));
+        const catchingUp = await this.getCatchingUp(move);
+        return catchingUp.map(catchingUp => ({ move: move.describe(new Date()), ...catchingUp }));
     }
 
-    private async countWaitingTasks({ id, tenantId }: TenantMove): CountResult {
-        const progress = await this.progress.get(tenantId);
-        if (progress.isFail()) {
-            return Result.fail(progress.error);
+    private async getCatchingUp({ id, tenantId }: TenantMove): CatchingUpResult {
+        const found = await this.progress.get(tenantId);
+        if (found.isFail()) {
+            return Result.fail(found.error);
         }
+        const progress = found.value;
         // Forgotten once nothing waits any more.
-        if (progress.value?.copyId !== id) {
-            return Result.ok(0);
+        if (progress?.copyId !== id) {
+            return Result.ok({ waitingTasks: 0, catchesUpUntil: null });
         }
-        return this.progress.countWaiting(progress.value);
+        const catchesUpUntil = progress.oldRunsEndOn?.toISOString() ?? null;
+        const waiting = await this.progress.countWaiting(progress);
+        return waiting.map(waitingTasks => ({ waitingTasks, catchesUpUntil }));
     }
 }
 

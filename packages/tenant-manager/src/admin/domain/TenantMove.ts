@@ -1,4 +1,7 @@
 import type { TenantMoveRecord } from "~/shared/TenantMoveRecord.js";
+import type { TenantMoveStatus } from "~/shared/TenantMoveRecord.js";
+import type { TenantMoveStepName } from "~/shared/TenantMoveRecord.js";
+import { CopiedData } from "./CopiedData.js";
 
 /* What the tenants list needs to know about a move. */
 export type TenantMoveSummary = Pick<
@@ -11,8 +14,27 @@ export type TenantMoveSummary = Pick<
     | "startedOn"
     | "requestedOn"
     | "switchedOn"
+    | "finishedOn"
+    | "steps"
+    | "copied"
+    | "roundCount"
     | "error"
 >;
+
+/*
+ * - `waiting`: the move will get to it.
+ * - `notReached`: the move ended before it.
+ */
+export type MoveStepStatus = "done" | "running" | "failed" | "canceled" | "waiting" | "notReached";
+
+export interface MoveStep {
+    name: TenantMoveStepName;
+    status: MoveStepStatus;
+    startedOn: string | null;
+    finishedOn: string | null;
+}
+
+const STEPS: TenantMoveStepName[] = ["check", "copy", "verify", "access", "switch", "catchUp"];
 
 /* A tenant's latest move to another storage, as far as the admin knows. */
 export class TenantMove {
@@ -38,8 +60,70 @@ export class TenantMove {
         return this.record.target;
     }
 
+    get status(): TenantMoveStatus {
+        return this.record.status;
+    }
+
+    get startedOn(): string {
+        return this.record.startedOn;
+    }
+
+    get finishedOn(): string | null {
+        return this.record.finishedOn;
+    }
+
+    get copied(): CopiedData {
+        return CopiedData.from(this.record.copied);
+    }
+
+    /* Where it is, or where it ended. */
+    get currentStep(): TenantMoveStepName {
+        return this.record.steps.at(-1)?.name ?? STEPS[0];
+    }
+
+    /* All the steps of a move, also the ones it didn't get to. */
+    listSteps(): MoveStep[] {
+        return STEPS.map(name => {
+            const step = this.record.steps.find(step => step.name === name);
+            if (!step) {
+                const status = this.isRunning() ? "waiting" : "notReached";
+                return { name, status, startedOn: null, finishedOn: null };
+            }
+            const { startedOn, finishedOn } = step;
+            return {
+                name,
+                status: finishedOn ? "done" : this.openStepStatus,
+                startedOn,
+                finishedOn
+            };
+        });
+    }
+
     isRunning(): boolean {
         return this.record.status === "running";
+    }
+
+    /* Until the switch begins. The API has the last word. */
+    canBeCanceled(): boolean {
+        return this.isRunning() && !this.isSwitched() && this.currentStep !== "switch";
+    }
+
+    /* Everything that was changed on the old storage during the copy is on the new one. */
+    hasChangesOfCopy(): boolean {
+        return this.record.roundCount > 0;
+    }
+
+    /*
+     * It ended in the middle of the switch, so nobody knows yet on which storage the tenant runs. Trying
+     * again finds out, and completes the switch.
+     */
+    isSwitchUncertain(): boolean {
+        return this.isFailed() && !this.isSwitched() && this.currentStep === "switch";
+    }
+
+    /* Trying it again goes on with it. Otherwise it starts over, with a new move. */
+    isContinuable(): boolean {
+        return this.isFailed() && (this.isSwitched() || this.isSwitchUncertain());
     }
 
     /* The tenant runs on the new storage. */
@@ -49,7 +133,7 @@ export class TenantMove {
 
     /* While it is, the tenant can't be moved again: it's running, or its new storage lacks changes. */
     isUnfinished(): boolean {
-        return this.isRunning() || (this.isFailed() && this.isSwitched());
+        return this.isRunning() || this.isContinuable();
     }
 
     /* Why it failed, or `null` when it didn't. */
@@ -70,7 +154,12 @@ export class TenantMove {
             return newerBy > 0;
         }
         // By itself, a move only gets further.
-        return !this.isFinished() && (answer.isSwitched() || !this.isSwitched());
+        return this.isFinished() ? answer.isFinished() : answer.isSwitched() || !this.isSwitched();
+    }
+
+    private get openStepStatus(): MoveStepStatus {
+        const { status } = this.record;
+        return status === "finished" ? "done" : status;
     }
 
     private isFailed(): boolean {

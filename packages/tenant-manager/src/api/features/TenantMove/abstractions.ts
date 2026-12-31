@@ -350,6 +350,11 @@ export interface IFollowedTenantMove {
     move: TenantMoveRecord;
     /* How many of the tenant's background tasks wait until what they did on the old storage has arrived. */
     waitingTasks: number;
+    /*
+     * It goes on catching up at least until then. `null` before its first round after the switch, and
+     * once it's finished.
+     */
+    catchesUpUntil: string | null;
 }
 
 export interface IGetTenantMoveErrors {
@@ -372,6 +377,7 @@ export const GetTenantMoveUseCase = createAbstraction<IGetTenantMoveUseCase>(
 
 export namespace GetTenantMoveUseCase {
     export type Interface = IGetTenantMoveUseCase;
+    export type FollowedMove = IFollowedTenantMove;
     export type Error = GetTenantMoveError;
     export type Return = ReturnType<IGetTenantMoveUseCase["execute"]>;
 }

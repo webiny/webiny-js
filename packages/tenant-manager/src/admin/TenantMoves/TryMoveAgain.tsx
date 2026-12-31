@@ -1,11 +1,11 @@
 import React from "react";
 import { useCallback } from "react";
 import { Button } from "@webiny/admin-ui";
-import { useToast } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app-admin";
 import type { TenantEntry } from "~/admin/types.js";
 import type { TenantMoveListPresenter } from "./abstractions.js";
 import { TenantMovesFeature } from "./feature.js";
+import { useMoveRequest } from "./useMoveRequest.js";
 
 interface TryMoveAgainProps {
     entry: TenantEntry;
@@ -14,18 +14,8 @@ interface TryMoveAgainProps {
 
 export const TryMoveAgain = ({ entry, state }: TryMoveAgainProps) => {
     const { listPresenter } = useFeature(TenantMovesFeature);
-    const toast = useToast();
-
-    const tryAgain = useCallback(async () => {
-        const result = await listPresenter.tryAgain(entry);
-        if (result.isFail()) {
-            toast.showWarningToast({
-                title: "Could not try the move again",
-                description: result.error.message,
-                duration: Infinity
-            });
-        }
-    }, [listPresenter, entry]);
+    const send = useCallback(() => listPresenter.tryAgain(entry), [listPresenter, entry]);
+    const tryAgain = useMoveRequest(send, "Could not try the move again");
 
     if (!state.canTryAgain) {
         return null;

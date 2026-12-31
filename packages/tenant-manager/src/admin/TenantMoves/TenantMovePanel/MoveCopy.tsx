@@ -1,0 +1,37 @@
+import React from "react";
+import { ProgressBar } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import type { TenantMovePanelPresenter } from "../abstractions.js";
+import { MoveSection } from "./MoveSection.js";
+
+interface MoveCopyProps {
+    copy: NonNullable<TenantMovePanelPresenter.Move["copy"]>;
+}
+
+export const MoveCopy = ({ copy }: MoveCopyProps) => {
+    return (
+        <MoveSection title={"Copied data"}>
+            {copy.percent !== null ? (
+                <ProgressBar
+                    value={copy.percent}
+                    valuePosition={"end"}
+                    getValueLabel={value => `${value}%`}
+                    aria-label={"Copied data"}
+                />
+            ) : null}
+            <Text as={"div"}>{copy.amount}</Text>
+            <ul className={"flex flex-col gap-xs list-none p-0 m-0"}>
+                {copy.kinds.map(({ kind, label, amount }) => (
+                    <li key={kind} className={"flex justify-between gap-md"}>
+                        <Text as={"div"} size={"sm"} className={"first-letter:uppercase"}>
+                            {label}
+                        </Text>
+                        <Text as={"div"} size={"sm"} className={"text-neutral-strong"}>
+                            {amount}
+                        </Text>
+                    </li>
+                ))}
+            </ul>
+        </MoveSection>
+    );
+};

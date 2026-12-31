@@ -1,136 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Container } from "@webiny/di";
-import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
-import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
-import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
-import type { TenantMoveSummary } from "~/admin/domain/TenantMove.js";
-import { TenantMovesFeature } from "~/admin/TenantMoves/feature.js";
-import { TenantStoragesFeature } from "~/admin/TenantStorages/feature.js";
-import type { TenantStorageOption } from "~/admin/TenantStorages/abstractions.js";
-import type { TenantEntry } from "~/admin/types.js";
-
-const ROUND_MS = 3000;
-
-const storages: TenantStorageOption[] = [
-    {
-        id: "main",
-        label: "Default (Main)",
-        type: "postgres",
-        isDefault: true,
-        retired: false,
-        canMoveTenantsFrom: true,
-        canMoveTenantsTo: true
-    },
-    {
-        id: "eu",
-        label: "Europe",
-        type: "postgres",
-        isDefault: false,
-        retired: false,
-        canMoveTenantsFrom: true,
-        canMoveTenantsTo: true
-    },
-    {
-        id: "old",
-        label: "Old (retired)",
-        type: "postgres",
-        isDefault: false,
-        retired: true,
-        canMoveTenantsFrom: true,
-        canMoveTenantsTo: false
-    }
-];
-
-const tenantEntry = (entryId: string, values: Record<string, unknown> = {}) =>
-    ({
-        id: `${entryId}#0001`,
-        entryId,
-        values: {
-            name: entryId.toUpperCase(),
-            isInstalled: true,
-            status: "enabled",
-            extensions: { storage: "main" },
-            ...values
-        }
-    }) as unknown as CmsContentEntry;
-
-const STARTED = "2026-12-28T10:00:00.000Z";
-const LATER = "2026-12-28T11:00:00.000Z";
-
-const moveOf = (tenantId: string, values: Partial<TenantMoveSummary> = {}): TenantMoveSummary => ({
-    id: `${tenantId}-move`,
-    tenantId,
-    source: "main",
-    target: "eu",
-    status: "running",
-    startedOn: STARTED,
-    requestedOn: STARTED,
-    switchedOn: null,
-    error: null,
-    ...values
-});
-
-const failure = { code: "X", message: "Slug is taken." };
-
-const apiError = (code: string, message: string) => ({ data: null, error: { code, message } });
-
-type Variables = Record<string, any>;
-
-// The admin's features over an API whose answers a test can change.
-async function setup(entries: CmsContentEntry[], declared = storages) {
-    const api = {
-        moves: [] as TenantMoveSummary[],
-        listTenantMoves: vi.fn(({ tenantIds }: Variables): unknown => ({
-            data: api.moves.filter(move => tenantIds.includes(move.tenantId)),
-            error: null
-        })),
-        moveTenantToStorage: vi.fn((_: Variables): unknown => ({ data: null, error: null })),
-        retryTenantMove: vi.fn((_: Variables): unknown => ({ data: null, error: null })),
-        listStorages: vi.fn((): unknown => ({ data: { storages: declared }, error: null }))
-    };
-    const operations = [
-        "listTenantMoves",
-        "moveTenantToStorage",
-        "retryTenantMove",
-        "listStorages"
-    ] as const;
-
-    const container = new Container();
-    container.registerInstance(MainGraphQLClient, {
-        execute: async ({ query, variables }: { query: string; variables?: Variables }) => {
-            const operation = operations.find(name => new RegExp(`\\b${name}\\b`).test(query))!;
-            return { tenantManager: { [operation]: api[operation](variables ?? {}) } };
-        }
-    } as unknown as MainGraphQLClient.Interface);
-    const cache = new ListCache<CmsContentEntry>("entryId");
-    cache.setItems(entries);
-    container.registerInstance(ContentEntriesCacheProvider, { get: () => cache });
-    TenantStoragesFeature.register(container);
-    TenantMovesFeature.register(container);
-
-    TenantStoragesFeature.resolve(container).listPresenter.init();
-    await vi.advanceTimersByTimeAsync(0);
-
-    const features = TenantMovesFeature.resolve(container);
-    const tenant = (id: string) =>
-        cache.getItem(item => item.entryId === id) as unknown as TenantEntry;
-    return {
-        api,
-        cache,
-        tenant,
-        list: features.listPresenter,
-        change: features.changePresenter,
-        storageOf: (id: string) => tenant(id).values.extensions?.storage,
-        stateOf: (id: string) => features.listPresenter.getState(tenant(id)),
-        askedFor: () => api.listTenantMoves.mock.calls.map(([variables]) => variables.tenantIds),
-        open: async () => {
-            features.listPresenter.init();
-            await vi.advanceTimersByTimeAsync(0);
-        },
-        nextRound: (rounds = 1) => vi.advanceTimersByTimeAsync(rounds * ROUND_MS)
-    };
-}
+import { apiError } from "./setupTenantMoves.js";
+import { failure } from "./setupTenantMoves.js";
+import { LATER } from "./setupTenantMoves.js";
+import { moveOf } from "./setupTenantMoves.js";
+import { setup } from "./setupTenantMoves.js";
+import { STARTED } from "./setupTenantMoves.js";
+import { stepOf } from "./setupTenantMoves.js";
+import { storages } from "./setupTenantMoves.js";
+import { tenantEntry } from "./setupTenantMoves.js";
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -152,7 +29,7 @@ describe("Tenant Manager — the state of a tenant's move in the list", () => {
         expect(stateOf("acme")).toEqual({
             status: "moving",
             label: "Moving to Europe",
-            detail: null,
+            detail: "Checking the new storage",
             canTryAgain: false,
             isTryingAgain: false
         });
@@ -164,7 +41,7 @@ describe("Tenant Manager — the state of a tenant's move in the list", () => {
         expect(stateOf("acme")).toMatchObject({
             status: "catchingUp",
             label: "Catching up",
-            detail: "The latest changes are still arriving from Default (Main).",
+            detail: "Changes made during the copy are still arriving from Default (Main).",
             canTryAgain: false
         });
         // The list was loaded before the switch.
@@ -177,6 +54,36 @@ describe("Tenant Manager — the state of a tenant's move in the list", () => {
         await nextRound();
         // All the tenants once, then only the one being moved, until it's finished.
         expect(askedFor()).toEqual([["acme", "beta"], ["acme"], ["acme"]]);
+    });
+
+    it("shows the step a move is at, and how much is copied", async () => {
+        const { api, open, nextRound, stateOf } = await setup([tenantEntry("acme")]);
+        const copied = (users: number | null, entries: [number, number]) => [
+            { kind: "core/users", label: "users", done: users ?? 0, total: users },
+            { kind: "cms/entries", label: "entries", done: entries[0], total: entries[1] }
+        ];
+        const steps = [stepOf("check", STARTED, LATER), stepOf("copy", LATER)];
+        api.moves = [moveOf("acme", { steps, copied: copied(null, [299, 600]) })];
+        await open();
+        expect(stateOf("acme")?.detail).toBe("Copying the data: 49%");
+
+        // How many users there are isn't known yet.
+        api.moves = [moveOf("acme", { steps, copied: copied(null, [600, 600]) })];
+        await nextRound();
+        expect(stateOf("acme")?.detail).toBe("Copying the data: 99%");
+
+        api.moves = [
+            moveOf("acme", {
+                steps: [...steps, stepOf("verify", LATER)],
+                copied: copied(3, [600, 600])
+            })
+        ];
+        await nextRound();
+        expect(stateOf("acme")?.detail).toBe("Checking the copied data");
+
+        api.moves = [moveOf("acme", { switchedOn: LATER, roundCount: 1 })];
+        await nextRound();
+        expect(stateOf("acme")?.detail).toBe("Changes made during the copy have arrived.");
     });
 
     it("shows why a move failed on either side of the switch, and nothing about a canceled one", async () => {
@@ -197,6 +104,20 @@ describe("Tenant Manager — the state of a tenant's move in the list", () => {
         expect(stateOf("acme")).toMatchObject({ ...failed, label: "Move to Europe failed" });
         expect(stateOf("beta")).toMatchObject({ ...failed, label: "Catching up failed" });
         expect(stateOf("canceled")).toBeNull();
+    });
+
+    it("lets a move that failed in the middle of the switch only go on", async () => {
+        const { api, list, tenant, open, stateOf } = await setup([
+            // The storage it may still be on can't be moved from any more.
+            tenantEntry("acme", { extensions: { storage: "gone" } })
+        ]);
+        api.moves = [
+            moveOf("acme", { status: "failed", error: failure, steps: [stepOf("switch")] })
+        ];
+        await open();
+
+        expect(stateOf("acme")).toMatchObject({ status: "failed", canTryAgain: true });
+        expect(list.hasUnfinishedMove(tenant("acme"))).toBe(true);
     });
 
     it("asks for the tenants listed later, and never for root or one that isn't installed", async () => {

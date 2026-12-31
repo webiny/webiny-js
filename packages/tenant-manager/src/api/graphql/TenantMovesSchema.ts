@@ -137,6 +137,8 @@ class TenantMovesSchemaImpl implements GraphQLSchemaFactory.Interface {
                 move: TenantManagerTenantMove!
                 # The tenant's background tasks that wait until what they did on the old storage has arrived.
                 waitingTasks: Int!
+                # It goes on catching up at least until then. Known once the first round has started.
+                catchesUpUntil: DateTime
             }
 
             type TenantManagerTenantMoveResponse {

@@ -134,14 +134,20 @@ export class CatchUpProgress {
         return Math.max(0, Math.ceil((startsAt - now.getTime()) / 1000));
     }
 
-    /* Whether a run with a time limit that started before the switch must have ended. */
-    haveOldRunsEnded(now: Date): boolean {
+    /*
+     * When a run with a time limit that started before the switch must have ended. The last round can't
+     * start any earlier. `null` before the first one.
+     */
+    get oldRunsEndOn(): Date | null {
         const { switchedOn } = this.data;
-        if (switchedOn === null) {
-            return false;
-        }
-        const endedAt = Date.parse(switchedOn) + CatchUpProgress.OLD_RUNS_END_AFTER_MS;
-        return now.getTime() >= endedAt;
+        return switchedOn === null
+            ? null
+            : new Date(Date.parse(switchedOn) + CatchUpProgress.OLD_RUNS_END_AFTER_MS);
+    }
+
+    haveOldRunsEnded(now: Date): boolean {
+        const endOn = this.oldRunsEndOn;
+        return endOn !== null && now >= endOn;
     }
 
     /* Only once the tenant runs on the new storage. */

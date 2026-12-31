@@ -174,7 +174,24 @@ describe("Tenant manager: starting, canceling and following a move", () => {
         await setProgress("another-move");
         expect((await harness.get()).value.waitingTasks).toBe(0);
         await setProgress(id);
-        expect((await harness.get()).value.waitingTasks).toBe(1);
+        expect((await harness.get()).value).toMatchObject({
+            waitingTasks: 1,
+            catchesUpUntil: null
+        });
+    });
+
+    it("says until when it catches up at least, once the first round has started", async () => {
+        const { id } = await startMove();
+        const { progress } = harness;
+        const begun = CatchUpProgress.begin({ copyId: id, source: "default", target: "pg" });
+        await progress.begin(TENANT, begun);
+        const now = new Date();
+
+        expect((await progress.save(begun.startRound(now, false))).isOk()).toBe(true);
+
+        expect((await harness.get()).value.catchesUpUntil).toBe(
+            new Date(now.getTime() + 16 * 60_000).toISOString()
+        );
     });
 
     it("lists each asked tenant's move once, for 100 tenants at most", async () => {

@@ -57,10 +57,12 @@ describe("CatchUpProgress", () => {
 
     it("counts the time for old runs from the first round after the switch", () => {
         expect(begun.haveOldRunsEnded(at(60 * MINUTE))).toBe(false);
+        expect(begun.oldRunsEndOn).toBeNull();
         const first = begun.startRound(at(0), false).finishRound(at(1000), CHANGED);
         const second = first.startRound(at(10 * MINUTE), false);
         expect(second.haveOldRunsEnded(at(15 * MINUTE))).toBe(false);
         expect(second.haveOldRunsEnded(at(16 * MINUTE))).toBe(true);
+        expect(second.oldRunsEndOn).toEqual(at(16 * MINUTE));
     });
 
     it("is done after a round that found nothing, if nothing could write when it started", () => {
