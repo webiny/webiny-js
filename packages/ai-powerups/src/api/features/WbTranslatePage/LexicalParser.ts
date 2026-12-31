@@ -2,32 +2,23 @@ import type { createHtmlToLexicalParser } from "@webiny/lexical-converter";
 import { LexicalParser as Abstraction } from "./abstractions/LexicalParser.js";
 
 class LexicalParserImpl implements Abstraction.Interface {
-    private WindowClass: typeof import("happy-dom").Window | null = null;
     private parser: ReturnType<typeof createHtmlToLexicalParser> | null = null;
 
     async parse(html: string): Promise<Record<string, unknown> | null> {
         try {
-            const Window = await this.loadWindow();
-            const window = new Window();
-            const document = window.document;
+            // The "worker" build is a single file that runs on Node and on Cloudflare Workers.
+            const { parseHTML } = await import("linkedom/worker");
+            const { document } = parseHTML(
+                "<!DOCTYPE html><html><head></head><body></body></html>"
+            );
             document.body.innerHTML = html;
             const parser = await this.loadParser();
-            const result = parser(document as unknown as Document);
-            await window.happyDOM.close();
-            return result;
+            return parser(document);
         } catch (error) {
             console.error("[LexicalParser] Failed to parse HTML to Lexical state:", error);
             console.error("[LexicalParser] Input HTML:", html);
             return null;
         }
-    }
-
-    private async loadWindow() {
-        if (!this.WindowClass) {
-            const { Window } = await import("happy-dom");
-            this.WindowClass = Window;
-        }
-        return this.WindowClass;
     }
 
     private async loadParser() {
