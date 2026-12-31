@@ -13,6 +13,7 @@ import { useLexicalEditorConfig } from "~/components/LexicalEditorConfig/Lexical
 import { useRichTextEditor } from "~/hooks/useRichTextEditor.js";
 import { useDeriveValueFromSelection } from "~/hooks/useCurrentSelection.js";
 import { HIDE_FLOATING_TOOLBAR } from "~/commands/toolbar.js";
+import { OPEN_LINK_FORM_COMMAND } from "~/commands/link.js";
 import { setFloatingElemPosition } from "~/utils/setFloatingElemPosition.js";
 
 export interface FloatingToolbarProps {
@@ -113,6 +114,14 @@ export const FloatingToolbar = ({
                     if (payload) {
                         setIsVisible(false);
                     }
+                    return false;
+                },
+                COMMAND_PRIORITY_LOW
+            ),
+            editor.registerCommand(
+                OPEN_LINK_FORM_COMMAND,
+                () => {
+                    setIsVisible(false);
                     return false;
                 },
                 COMMAND_PRIORITY_LOW

@@ -10,18 +10,13 @@ import {
 } from "lexical";
 import { $isLinkNode, TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
 import { getSelectedNode } from "~/utils/getSelectedNode.js";
-import { setFloatingElemPosition } from "~/utils/setFloatingElemPosition.js";
 import { sanitizeUrl } from "~/utils/sanitizeUrl.js";
+import { OPEN_LINK_FORM_COMMAND } from "~/commands/link.js";
+import { LinkSelection } from "./LinkSelection.js";
 import { LinkData } from "./types.js";
+import { useFloatingPosition } from "./useFloatingPosition.js";
 
 const emptyLinkData: LinkData = { url: "", target: null, alt: null };
-
-function getSelectionKey(selection: BaseSelection | null): string | null {
-    if ($isRangeSelection(selection)) {
-        return `${selection.anchor.key}:${selection.anchor.offset}-${selection.focus.key}:${selection.focus.offset}`;
-    }
-    return null;
-}
 
 function getLinkDataFromSelection(): LinkData {
     const selection = $getSelection();
@@ -52,52 +47,32 @@ function getLinkDataFromSelection(): LinkData {
 }
 
 export function useFloatingLinkEditor(editor: LexicalEditor) {
-    const editorRef = useRef<HTMLDivElement | null>(null);
+    const { elementRef: editorRef, setRange } = useFloatingPosition();
     const [linkData, setLinkData] = useState<LinkData>(emptyLinkData);
     const [lastSelection, setLastSelection] = useState<BaseSelection | null>(null);
-    const suppressedSelectionKeyRef = useRef<string | null>(null);
-    // The popover is rendered outside the editor, so it doesn't move when the page scrolls.
-    // We keep the last range around to reposition the popover on scroll.
-    const rangeRef = useRef<Range | null>(null);
-    const cancelPositionRef = useRef<(() => void) | null>(null);
-
-    const positionEditor = useCallback((range: Range | null, editorElem: HTMLElement) => {
-        cancelPositionRef.current?.();
-        cancelPositionRef.current = setFloatingElemPosition(range, editorElem);
-    }, []);
-
-    // A position still waiting on its timer would write to a popover that is gone.
-    useEffect(() => {
-        return () => cancelPositionRef.current?.();
-    }, []);
+    const suppressedSelectionRef = useRef<LinkSelection | null>(null);
 
     const updateLinkEditor = useCallback(() => {
         const selection = $getSelection();
-        const selectionKey = getSelectionKey(selection);
 
         // If we're still on the same selection that was suppressed, hide the popover.
-        if (suppressedSelectionKeyRef.current !== null) {
-            if (selectionKey === suppressedSelectionKeyRef.current) {
-                const editorElem = editorRef.current;
-                if (editorElem) {
-                    positionEditor(null, editorElem);
-                }
-                rangeRef.current = null;
+        if (suppressedSelectionRef.current !== null) {
+            if (suppressedSelectionRef.current.equals(LinkSelection.from(selection))) {
+                setRange(null);
                 setLastSelection(null);
                 setLinkData(emptyLinkData);
                 return true;
             }
             // New selection — clear suppression.
-            suppressedSelectionKeyRef.current = null;
+            suppressedSelectionRef.current = null;
         }
 
         setLinkData(getLinkDataFromSelection());
 
-        const editorElem = editorRef.current;
         const nativeSelection = window.getSelection();
         const activeElement = document.activeElement;
 
-        if (editorElem === null) {
+        if (editorRef.current === null) {
             return;
         }
 
@@ -109,21 +84,16 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
             rootElement !== null &&
             rootElement.contains(nativeSelection.anchorNode)
         ) {
-            const range = nativeSelection.getRangeAt(0);
-            rangeRef.current = range;
-            positionEditor(range, editorElem);
+            setRange(nativeSelection.getRangeAt(0));
             setLastSelection(selection);
         } else if (!activeElement || activeElement.className !== "link-input") {
-            if (rootElement !== null) {
-                positionEditor(null, editorElem);
-            }
-            rangeRef.current = null;
+            setRange(null);
             setLastSelection(null);
             setLinkData(emptyLinkData);
         }
 
         return true;
-    }, [editor, positionEditor]);
+    }, [editor, editorRef, setRange]);
 
     const removeLink = useCallback(() => {
         editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
@@ -139,8 +109,7 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
 
             if (lastSelection !== null) {
                 editor.read(() => {
-                    const selection = $getSelection();
-                    suppressedSelectionKeyRef.current = getSelectionKey(selection);
+                    suppressedSelectionRef.current = LinkSelection.from($getSelection());
                 });
 
                 editor.dispatchCommand(TOGGLE_LINK_COMMAND, confirmedLinkData);
@@ -166,26 +135,20 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
                     return false;
                 },
                 COMMAND_PRIORITY_LOW
+            ),
+
+            editor.registerCommand(
+                OPEN_LINK_FORM_COMMAND,
+                () => {
+                    // Asked for explicitly: show the popover also right after a save.
+                    suppressedSelectionRef.current = null;
+                    updateLinkEditor();
+                    return false;
+                },
+                COMMAND_PRIORITY_LOW
             )
         );
     }, [editor, updateLinkEditor]);
-
-    useEffect(() => {
-        const reposition = () => {
-            if (rangeRef.current && editorRef.current) {
-                positionEditor(rangeRef.current, editorRef.current);
-            }
-        };
-
-        // Capture scroll events from any scrollable ancestor, not only the window.
-        window.addEventListener("scroll", reposition, true);
-        window.addEventListener("resize", reposition);
-
-        return () => {
-            window.removeEventListener("scroll", reposition, true);
-            window.removeEventListener("resize", reposition);
-        };
-    }, [positionEditor]);
 
     useEffect(() => {
         editor.read(() => {

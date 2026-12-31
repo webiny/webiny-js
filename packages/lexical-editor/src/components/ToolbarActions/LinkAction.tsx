@@ -1,8 +1,10 @@
 import React, { useCallback } from "react";
 import { $isLinkNode, TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
+import { OPEN_LINK_FORM_COMMAND } from "~/commands/link.js";
 import { getNodeFromSelection } from "~/hooks/useCurrentElement.js";
 import { useDeriveValueFromSelection } from "~/hooks/useCurrentSelection.js";
 import { useRichTextEditor } from "~/hooks/index.js";
+import { NewLink } from "~/plugins/FloatingLinkEditorPlugin/NewLink.js";
 import { ReactComponent as LinkIcon } from "@webiny/icons/link.svg";
 import cn from "clsx";
 
@@ -17,10 +19,15 @@ export const LinkAction = () => {
     });
 
     const insertLink = useCallback(() => {
-        if (!isLink) {
-            editor.dispatchCommand(TOGGLE_LINK_COMMAND, { url: "https://" });
-        } else {
+        if (isLink) {
             editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
+            return;
+        }
+
+        const isFormOpen = editor.dispatchCommand(OPEN_LINK_FORM_COMMAND, undefined);
+        if (!isFormOpen) {
+            // This editor has no link form. Insert a placeholder, for whatever handles it instead.
+            editor.dispatchCommand(TOGGLE_LINK_COMMAND, { url: NewLink.create().url });
         }
     }, [editor, isLink]);
 
