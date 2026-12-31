@@ -7,14 +7,12 @@ import type { ApiEndpoint, CmsContext } from "~/types/index.js";
 import type { GraphQLSchema } from "graphql";
 import { generateCacheId } from "./getSchema/generateCacheId.js";
 import { generateCacheKey } from "./getSchema/generateCacheKey.js";
+import { CmsSchemaCache } from "./getSchema/CmsSchemaCache.js";
+import { CmsSchemaCacheLimit } from "~/domain/schemaCache/CmsSchemaCacheLimit.js";
+import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { ListModelsUseCase } from "~/features/contentModel/ListModels/index.js";
 import { HeadlessCmsEndpointConfig } from "~/HeadlessCmsEndpointConfig.js";
-
-interface SchemaCache {
-    key: string;
-    schema: GraphQLSchema;
-}
 
 interface GetSchemaParams {
     context: CmsContext;
@@ -22,7 +20,7 @@ interface GetSchemaParams {
     getTenant: () => Tenant;
 }
 
-const schemaList = new Map<string, SchemaCache>();
+const schemaCache = new CmsSchemaCache();
 
 /**
  * Gets an existing schema or rewrites existing one or creates a completely new one
@@ -52,9 +50,9 @@ export const getSchema = async (params: GetSchemaParams): Promise<GraphQLSchema>
 
     const factories = context.container.resolveAll(CmsGraphQLSchemaFactory);
     const cacheKey = await generateCacheKey({ models, factoryCount: factories.length });
-    const cachedSchema = schemaList.get(cacheId);
-    if (cachedSchema?.key === cacheKey) {
-        return cachedSchema.schema;
+    const cachedSchema = schemaCache.get(cacheId, cacheKey);
+    if (cachedSchema) {
+        return cachedSchema;
     }
 
     try {
@@ -62,9 +60,13 @@ export const getSchema = async (params: GetSchemaParams): Promise<GraphQLSchema>
             ...params,
             models
         });
-        schemaList.set(cacheId, {
+        const buildParams = context.container.resolve(BuildParams);
+        schemaCache.set({
+            id: cacheId,
             key: cacheKey,
-            schema
+            schema,
+            modelCount: models.length,
+            limit: CmsSchemaCacheLimit.from(buildParams.get(CmsSchemaCacheLimit.BUILD_PARAM))
         });
         return schema;
     } catch (err) {

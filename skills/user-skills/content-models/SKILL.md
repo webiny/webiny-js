@@ -1018,6 +1018,16 @@ Register:     <Api.Extension src={"/extensions/MyModel.ts"} />
 Deploy:       yarn webiny deploy api  (or use watch mode)
 ```
 
+## Schema Memory With Many Tenants
+
+The API keeps the most recently used CMS GraphQL schemas in memory, one per tenant and content API (manage, read, preview), up to 1,000 models in total. A dropped schema is built again when it's next needed. Lower the limit where memory is tight:
+
+```tsx
+<Api.BuildParam paramName="CmsSchemaCacheMaxModels" value={100} />
+```
+
+A model takes about 0.2 MB per content API. `0` keeps only the last schema built, and a negative number removes the limit.
+
 ## Related Skills
 
 - `webiny-dependency-injection` -- The `createImplementation` pattern used here
