@@ -1,3 +1,4 @@
+import type {} from "@webiny/background-tasks/api/features/TaskController/augmentation.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 
