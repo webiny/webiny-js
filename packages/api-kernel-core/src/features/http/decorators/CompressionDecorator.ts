@@ -8,6 +8,13 @@ import { VaryHeader } from "~/features/http/VaryHeader.js";
 const gzip = promisify(zlib.gzip);
 const brotli = promisify(zlib.brotliCompress);
 
+// Don't compress tiny payloads — the gzip/br framing overhead can make them LARGER, and the CPU
+// cost isn't worth it. Matches the threshold used by the old Fastify (@fastify/compress) setup.
+const THRESHOLD_BYTES = 1024;
+
+// Node's default, 11, takes up to 250x longer. Level 4 is no faster and compresses worse.
+const BROTLI_QUALITY = 5;
+
 /**
  * Compresses HTTP response bodies with brotli/gzip when the client accepts it.
  *
@@ -22,37 +29,29 @@ const brotli = promisify(zlib.brotliCompress);
  * and other headers are set).
  */
 class CompressionDecoratorImpl implements IHttpRouter {
-    // Don't compress tiny payloads — the gzip/br framing overhead can make them LARGER, and the CPU
-    // cost isn't worth it. Matches the threshold used by the old Fastify (@fastify/compress) setup.
-    private static readonly THRESHOLD_BYTES = 1024;
-
-    // Node's default, 11, takes up to 250x longer. Level 4 is no faster and compresses worse.
-    private static readonly BROTLI_QUALITY = 5;
-
     constructor(private decoratee: IHttpRouter) {}
 
     async route(request: IHttpRequest): Promise<IHttpResponse> {
         const response = await this.decoratee.route(request);
 
         // Never double-encode a body a route already compressed itself.
-        if (CompressionDecoratorImpl.getHeader(response.headers, "content-encoding")) {
+        if (this.getHeader(response.headers, "content-encoding")) {
             return response;
         }
 
-        const acceptEncoding =
-            CompressionDecoratorImpl.getHeader(request.headers, "accept-encoding") || "";
-        const encoding = CompressionDecoratorImpl.negotiateEncoding(acceptEncoding);
+        const acceptEncoding = this.getHeader(request.headers, "accept-encoding") || "";
+        const encoding = this.negotiateEncoding(acceptEncoding);
         if (!encoding) {
             return response;
         }
 
-        const serialized = CompressionDecoratorImpl.serializeBody(response.body);
-        if (!serialized || serialized.length < CompressionDecoratorImpl.THRESHOLD_BYTES) {
+        const serialized = this.serializeBody(response.body);
+        if (!serialized || serialized.length < THRESHOLD_BYTES) {
             return response;
         }
 
-        const compressed = await CompressionDecoratorImpl.compress(serialized, encoding);
-        const routeVary = CompressionDecoratorImpl.getHeader(response.headers, "vary");
+        const compressed = await this.compress(serialized, encoding);
+        const routeVary = this.getHeader(response.headers, "vary");
         const vary = VaryHeader.from(routeVary).add("accept-encoding");
 
         return {
@@ -69,7 +68,7 @@ class CompressionDecoratorImpl implements IHttpRouter {
 
     // Case-insensitive header lookup. Header casing isn't guaranteed across transports (Node
     // lowercases them, API Gateway payload formats vary), so we can't index by a fixed key.
-    private static getHeader(
+    private getHeader(
         headers: Record<string, string> | undefined,
         name: string
     ): string | undefined {
@@ -89,7 +88,7 @@ class CompressionDecoratorImpl implements IHttpRouter {
     // the size check and the compressed output match what the client receives. Binary bodies (Buffer
     // / Uint8Array — e.g. asset delivery images) are returned as `null`: they're already in a
     // compressed media format, so gzipping them wastes CPU and can even enlarge them.
-    private static serializeBody(body: any): Buffer | null {
+    private serializeBody(body: any): Buffer | null {
         if (body === undefined || body === null) {
             return null;
         }
@@ -114,7 +113,7 @@ class CompressionDecoratorImpl implements IHttpRouter {
     // the API Gateway response-size limit) and fall back to gzip. Only encodings the client
     // explicitly lists are used, so non-browser clients that send `accept-encoding: gzip` still get a
     // body they can read.
-    private static negotiateEncoding(acceptEncoding: string): "br" | "gzip" | null {
+    private negotiateEncoding(acceptEncoding: string): "br" | "gzip" | null {
         const value = acceptEncoding.toLowerCase();
         if (value.includes("br")) {
             return "br";
@@ -125,13 +124,13 @@ class CompressionDecoratorImpl implements IHttpRouter {
         return null;
     }
 
-    private static compress(body: Buffer, encoding: "br" | "gzip"): Promise<Buffer> {
+    private compress(body: Buffer, encoding: "br" | "gzip"): Promise<Buffer> {
         if (encoding === "gzip") {
             return gzip(body);
         }
         return brotli(body, {
             params: {
-                [zlib.constants.BROTLI_PARAM_QUALITY]: CompressionDecoratorImpl.BROTLI_QUALITY,
+                [zlib.constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY,
                 [zlib.constants.BROTLI_PARAM_SIZE_HINT]: body.length
             }
         });
