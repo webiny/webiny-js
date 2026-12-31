@@ -24,12 +24,29 @@ const isFullCrop = (crop: any): boolean => {
  * `cover`, the hotspot). Falls back to the plain image when the file has no crop,
  * so un-edited files render exactly as before.
  */
-export const CroppedFileImage = ({
-    file,
-    width,
-    fit,
-    fallbackClassName
-}: CroppedFileImageProps) => {
+export const CroppedFileImage = (props: CroppedFileImageProps) => {
+    const { file, width, fallbackClassName } = props;
+    const shownSize = useShownImageSize(file);
+
+    if (isFullCrop(file.metadata?.image?.crop) || shownSize.width <= 0 || shownSize.height <= 0) {
+        return (
+            <Image
+                src={file.src}
+                alt={file.name}
+                transform={{ width }}
+                className={fallbackClassName}
+            />
+        );
+    }
+
+    return <CroppedImage {...props} />;
+};
+
+/**
+ * A component of its own so that it mounts, and measures its box, when a file gets its
+ * first crop while it's on screen.
+ */
+const CroppedImage = ({ file, width, fit }: CroppedFileImageProps) => {
     const ref = useRef<HTMLDivElement>(null);
     const [box, setBox] = useState({ w: 0, h: 0 });
     const { width: imageWidth, height: imageHeight } = useShownImageSize(file);
@@ -53,17 +70,6 @@ export const CroppedFileImage = ({
     }, []);
 
     const img = file.metadata?.image;
-
-    if (isFullCrop(img?.crop) || imageWidth <= 0 || imageHeight <= 0) {
-        return (
-            <Image
-                src={file.src}
-                alt={file.name}
-                transform={{ width }}
-                className={fallbackClassName}
-            />
-        );
-    }
 
     const focalPoint = img?.focalPoint;
     const hotspot = focalPoint
