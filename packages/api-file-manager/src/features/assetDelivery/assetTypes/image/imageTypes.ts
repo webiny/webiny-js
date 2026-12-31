@@ -13,6 +13,10 @@ export interface AssetImageEdit {
     crop?: AssetCrop;
 }
 
+export interface AssetImageMetadata extends AssetImageEdit {
+    orientation?: number;
+}
+
 /** Image-specific request options parsed from query parameters. */
 export interface ImageRequestOptions {
     original?: boolean;
@@ -27,11 +31,4 @@ export interface ImageRequestOptions {
     aspectRatio?: number;
     /** Normalized 0–1 focal point kept in frame when aspectRatio forces extra cutting. */
     focal?: { x: number; y: number };
-}
-
-/** Combined crop + focal + aspect ratio for cache key generation and pixel extraction. */
-export interface Framing {
-    crop?: AssetCrop;
-    focal?: { x: number; y: number };
-    aspectRatio?: number;
 }

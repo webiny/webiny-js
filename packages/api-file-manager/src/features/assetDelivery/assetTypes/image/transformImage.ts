@@ -6,6 +6,7 @@
  */
 import sharp from "sharp";
 import type { Sharp } from "sharp";
+import { Framing } from "~/domain/image/Framing.js";
 import { WidthCollection } from "./WidthCollection.js";
 import {
     contentTypeForFormat,
@@ -91,37 +92,6 @@ interface CropInsets {
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
-/**
- * Extract the crop region (edge insets, 0..1) from an image buffer. Returns the
- * original buffer unchanged if the crop is empty/full or the dimensions are unknown.
- */
-export const cropImageBuffer = async (buffer: Buffer, crop: CropInsets): Promise<Buffer> => {
-    const image = sharp(buffer);
-    const meta = await image.metadata();
-    const w = meta.width ?? 0;
-    const h = meta.height ?? 0;
-    if (!w || !h) {
-        return buffer;
-    }
-
-    const left = Math.max(0, Math.min(w - 1, Math.round(clamp01(crop.left) * w)));
-    const top = Math.max(0, Math.min(h - 1, Math.round(clamp01(crop.top) * h)));
-    const width = Math.max(
-        1,
-        Math.min(w - left, Math.round((1 - clamp01(crop.left) - clamp01(crop.right)) * w))
-    );
-    const height = Math.max(
-        1,
-        Math.min(h - top, Math.round((1 - clamp01(crop.top) - clamp01(crop.bottom)) * h))
-    );
-
-    if (left === 0 && top === 0 && width === w && height === h) {
-        return buffer;
-    }
-
-    return image.extract({ left, top, width, height }).toBuffer();
-};
-
 interface NormalizedRect {
     x: number;
     y: number;
@@ -178,31 +148,19 @@ export const getVisibleRect = (
     return { x, y, width: w, height: h };
 };
 
-export interface Framing {
-    crop?: CropInsets;
-    focal?: { x: number; y: number };
-    aspectRatio?: number;
-}
-
-export const hasFraming = (framing: Framing): boolean => {
-    const c = framing.crop;
-    const cropped = !!c && !(c.top === 0 && c.left === 0 && c.bottom === 0 && c.right === 0);
-    return cropped || framing.aspectRatio !== undefined;
-};
-
 export const extractFramedRegion = async (buffer: Buffer, framing: Framing): Promise<Buffer> => {
-    if (!hasFraming(framing)) {
+    if (framing.isWholeImage()) {
         return buffer;
     }
-    const image = sharp(buffer);
-    const meta = await image.metadata();
-    const w = meta.width ?? 0;
-    const h = meta.height ?? 0;
+    const image = sharp(buffer).autoOrient();
+    const { autoOrient } = await image.metadata();
+    const w = autoOrient.width ?? 0;
+    const h = autoOrient.height ?? 0;
     if (!w || !h) {
         return buffer;
     }
 
-    const rect = getVisibleRect(w, h, framing.crop, framing.focal, framing.aspectRatio);
+    const rect = getVisibleRect(w, h, framing.crop.insets, framing.focal, framing.aspectRatio);
     const left = Math.max(0, Math.min(w - 1, Math.round(rect.x * w)));
     const top = Math.max(0, Math.min(h - 1, Math.round(rect.y * h)));
     const width = Math.max(1, Math.min(w - left, Math.round(rect.width * w)));
@@ -214,10 +172,26 @@ export const extractFramedRegion = async (buffer: Buffer, framing: Framing): Pro
     return image.extract({ left, top, width, height }).toBuffer();
 };
 
+/**
+ * Extract the crop region (edge insets, 0..1) from an image buffer. Returns the
+ * original buffer unchanged if the crop is empty/full or the dimensions are unknown.
+ */
+export const cropImageBuffer = (buffer: Buffer, crop: CropInsets): Promise<Buffer> => {
+    const framing = Framing.from({ crop });
+    return extractFramedRegion(buffer, framing);
+};
+
+// Sharp can't turn an image with several frames, so an animation keeps its tag instead.
+const orientStillImage = async (image: Sharp): Promise<Sharp> => {
+    const { pages = 1 } = await image.metadata();
+    return pages > 1 ? image : image.autoOrient();
+};
+
 export const transformImageBuffer = async (
     params: TransformImageParams
 ): Promise<TransformImageResult> => {
-    let pipeline = sharp(params.buffer, { animated: params.animated }).withMetadata();
+    const image = sharp(params.buffer, { animated: params.animated }).withMetadata();
+    let pipeline = await orientStillImage(image);
 
     if (params.options.width) {
         const width = WidthCollection.create(params.widths).getClosestOrMax(params.options.width);

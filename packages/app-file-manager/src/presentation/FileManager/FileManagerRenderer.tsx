@@ -1,18 +1,21 @@
 import React from "react";
 import type { FileManagerFileItem, FileManagerOnChange } from "@webiny/app-admin";
 import { FileManager } from "@webiny/app-admin";
+import { ShownImageSize } from "@webiny/app-admin/domain/ShownImageSize.js";
 import type { FmFile } from "~/features/shared/types.js";
 import { FileManagerView } from "./FileManagerView.js";
 
 const formatFileItem = (file: FmFile): FileManagerFileItem => {
+    const size = ShownImageSize.fromMetadata(file.metadata?.image);
+
     return {
         id: file.id,
         src: file.src,
         name: file.name,
         type: file.type,
         size: file.size,
-        width: file.metadata?.image?.width,
-        height: file.metadata?.image?.height,
+        width: size.width,
+        height: size.height,
         extensions: file.extensions,
         metadata: file.metadata
     };

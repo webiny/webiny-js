@@ -2,6 +2,7 @@ import * as React from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Image } from "@webiny/app/components/index.js";
 import { cn, getCroppedImageRenderStyles } from "@webiny/admin-ui";
+import { useShownImageSize } from "~/presentation/hooks/useShownImageSize.js";
 import type { FileItem } from "~/domain/types.js";
 
 interface CroppedFileImageProps {
@@ -31,6 +32,7 @@ export const CroppedFileImage = ({
 }: CroppedFileImageProps) => {
     const ref = useRef<HTMLDivElement>(null);
     const [box, setBox] = useState({ w: 0, h: 0 });
+    const { width: imageWidth, height: imageHeight } = useShownImageSize(file);
 
     useLayoutEffect(() => {
         const el = ref.current;
@@ -51,8 +53,6 @@ export const CroppedFileImage = ({
     }, []);
 
     const img = file.metadata?.image;
-    const imageWidth = img?.width ?? 0;
-    const imageHeight = img?.height ?? 0;
 
     if (isFullCrop(img?.crop) || imageWidth <= 0 || imageHeight <= 0) {
         return (

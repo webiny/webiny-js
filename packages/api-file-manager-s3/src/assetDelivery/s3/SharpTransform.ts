@@ -7,13 +7,13 @@ import {
     type ImageFormat
 } from "@webiny/api-file-manager/features/assetDelivery/transformation/index.js";
 import type {
-    AssetImageEdit,
-    Framing,
+    AssetImageMetadata,
     ImageRequestOptions
 } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/imageTypes.js";
 import { normalizeImageOptions } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/normalizeImageOptions.js";
 import { CallableContentsReader } from "@webiny/api-file-manager/features/assetDelivery/transformation/index.js";
 import { AssetKeyGenerator } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/index.js";
+import { Framing } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/index.js";
 import { ImageAssetTypeHandler } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/index.js";
 import type { Asset } from "@webiny/api-file-manager/delivery/AssetDelivery/Asset.js";
 import type { AssetRequest } from "@webiny/api-file-manager/delivery/AssetDelivery/AssetRequest.js";
@@ -72,12 +72,8 @@ export class SharpTransform implements ImageAssetTypeHandler.Interface {
             asset.getContentType()
         );
 
-        const assetCrop = await this.loadAssetCrop(asset.getId());
-        const framing: Framing = {
-            crop: crop ?? assetCrop,
-            focal,
-            aspectRatio
-        };
+        const imageMetadata = await this.loadImageMetadata(asset.getId());
+        const framing = Framing.from({ crop, focal, aspectRatio }, imageMetadata);
 
         const transformedAsset = asset.clone();
 
@@ -88,7 +84,7 @@ export class SharpTransform implements ImageAssetTypeHandler.Interface {
         return this.optimizeAsset(transformedAsset, framing);
     }
 
-    private async loadAssetCrop(fileId: string) {
+    private async loadImageMetadata(fileId: string) {
         const result = await this.identityContext.withoutAuthorization(() =>
             this.getFile.execute(fileId)
         );
@@ -97,8 +93,7 @@ export class SharpTransform implements ImageAssetTypeHandler.Interface {
             return undefined;
         }
 
-        const imageEdit = result.value.metadata?.image as AssetImageEdit | undefined;
-        return imageEdit?.crop;
+        return result.value.metadata?.image as AssetImageMetadata | undefined;
     }
 
     private async transformAsset(asset: Asset, options: TransformOptions, framing: Framing) {

@@ -1,23 +1,30 @@
 import { describe, it, expect } from "vitest";
 import sharp from "sharp";
-import { getCropSignature, getImageKey } from "~/features/assetDelivery/assetTypes/image/utils.js";
+import { Crop } from "~/domain/image/Crop.js";
+import { getImageKey } from "~/features/assetDelivery/assetTypes/image/utils.js";
 import { cropImageBuffer } from "~/features/assetDelivery/assetTypes/image/transformImage.js";
 
 const KEY = "tenants/root/files/685abc/photo.jpg";
 
-describe("getCropSignature", () => {
+describe("Crop signature", () => {
     it("is undefined for no crop or a full (no-op) crop", () => {
-        expect(getCropSignature(undefined)).toBeUndefined();
-        expect(getCropSignature({ top: 0, left: 0, bottom: 0, right: 0 })).toBeUndefined();
+        expect(Crop.from(undefined).signature()).toBeUndefined();
+        expect(Crop.from({ top: 0, left: 0, bottom: 0, right: 0 }).signature()).toBeUndefined();
     });
 
     it("is a stable, crop-specific signature", () => {
-        const a = getCropSignature({ top: 0.1, left: 0.1, bottom: 0.1, right: 0.1 });
-        const b = getCropSignature({ top: 0.1, left: 0.1, bottom: 0.1, right: 0.1 });
-        const c = getCropSignature({ top: 0.2, left: 0, bottom: 0, right: 0 });
+        const a = Crop.from({ top: 0.1, left: 0.1, bottom: 0.1, right: 0.1 }).signature();
+        const b = Crop.from({ top: 0.1, left: 0.1, bottom: 0.1, right: 0.1 }).signature();
+        const c = Crop.from({ top: 0.2, left: 0, bottom: 0, right: 0 }).signature();
         expect(a).toBeTruthy();
         expect(a).toBe(b);
         expect(a).not.toBe(c);
+    });
+
+    it("keeps the signature that names the folders of already stored copies", () => {
+        const crop = Crop.from({ top: 0.1, left: 0.1, bottom: 0.1, right: 0.1 });
+
+        expect(crop.signature()).toBe("21b71ef032077238");
     });
 });
 

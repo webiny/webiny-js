@@ -1,3 +1,4 @@
+import { ShownImageSize } from "@webiny/app-admin/domain/ShownImageSize.js";
 import type { ImageEditorValue } from "@webiny/admin-ui";
 import type { FileManagerFileItem } from "@webiny/app-admin/base/ui/FileManager.js";
 import type { Asset, AssetImage } from "@webiny/sdk";
@@ -30,6 +31,7 @@ export const hasImageEdit = (image: AssetImage | null | undefined): boolean => {
 interface FileImageMetadata {
     width?: number;
     height?: number;
+    orientation?: number;
     crop?: { top: number; left: number; bottom: number; right: number };
     focalPoint?: { x: number; y: number };
     alt?: string;
@@ -48,9 +50,10 @@ export const fileItemToAsset = (file: FileManagerFileItem): Asset => {
     };
     if (typeof file.type === "string" && file.type.startsWith("image/")) {
         const meta = file.metadata?.image as FileImageMetadata | undefined;
+        const size = ShownImageSize.fromMetadata(meta);
         const image: AssetImage = {
-            width: meta?.width ?? file.width,
-            height: meta?.height ?? file.height
+            width: size.width ?? file.width,
+            height: size.height ?? file.height
         };
         if (meta?.crop) {
             image.crop = meta.crop;

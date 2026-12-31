@@ -3,6 +3,7 @@ import { useSnackbar } from "@webiny/app-admin";
 import { useContainer } from "@webiny/app";
 import type { ImageEditorValue } from "@webiny/admin-ui";
 import { UpdateFileUseCase } from "~/features/updateFile/abstractions.js";
+import { useShownImageSize } from "~/presentation/hooks/useShownImageSize.js";
 import type { FileItem } from "~/domain/types.js";
 
 interface UseEditImageOptions {
@@ -17,6 +18,7 @@ export function useEditImage(file: FileItem, options: UseEditImageOptions = {}) 
     const { onSaved } = options;
 
     const [open, setOpen] = useState(false);
+    const { width, height } = useShownImageSize(file);
 
     const img = file.metadata?.image as Record<string, any> | undefined;
     const value: ImageEditorValue | undefined = img
@@ -58,5 +60,12 @@ export function useEditImage(file: FileItem, options: UseEditImageOptions = {}) 
         [file.id, file.metadata, updateFileUseCase, showSnackbar, onSaved]
     );
 
-    return { open, openEditor, closeEditor, value, save };
+    return {
+        open,
+        openEditor,
+        closeEditor,
+        image: { src: file.src, width, height },
+        value,
+        save
+    };
 }

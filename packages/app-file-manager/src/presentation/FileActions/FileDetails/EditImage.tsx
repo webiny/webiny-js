@@ -22,7 +22,7 @@ export const EditImage = () => {
         [fileDetails]
     );
 
-    const { open, openEditor, closeEditor, value, save } = useEditImage(file, { onSaved });
+    const { open, openEditor, closeEditor, image, value, save } = useEditImage(file, { onSaved });
 
     if (!file.type?.startsWith("image/") || file.type === "image/svg+xml") {
         return null;
@@ -38,11 +38,7 @@ export const EditImage = () => {
             <ImageEditor
                 open={open}
                 onClose={closeEditor}
-                image={{
-                    src: file.src,
-                    width: file.metadata?.image?.width ?? 0,
-                    height: file.metadata?.image?.height ?? 0
-                }}
+                image={image}
                 value={value}
                 onSave={save}
             />

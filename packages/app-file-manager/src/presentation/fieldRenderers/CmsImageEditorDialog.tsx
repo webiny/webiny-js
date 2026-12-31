@@ -7,7 +7,7 @@ interface CmsImageEditorDialogProps {
 }
 
 export const CmsImageEditorDialog = ({ editor }: CmsImageEditorDialogProps) => {
-    const { open, close, file, save } = editor;
+    const { open, close, file, image, save } = editor;
 
     if (!file) {
         return null;
@@ -26,17 +26,5 @@ export const CmsImageEditorDialog = ({ editor }: CmsImageEditorDialogProps) => {
               }
             : undefined;
 
-    return (
-        <ImageEditor
-            open={open}
-            onClose={close}
-            image={{
-                src: file.src,
-                width: img?.width ?? 0,
-                height: img?.height ?? 0
-            }}
-            value={value}
-            onSave={save}
-        />
-    );
+    return <ImageEditor open={open} onClose={close} image={image} value={value} onSave={save} />;
 };

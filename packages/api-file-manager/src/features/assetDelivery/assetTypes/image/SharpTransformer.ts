@@ -1,5 +1,5 @@
 import type { TransformImageParams, TransformImageResult } from "./transformImage.js";
-import type { Framing } from "./imageTypes.js";
+import type { Framing } from "~/domain/image/Framing.js";
 
 export class SharpTransformer {
     private module?: typeof import("./transformImage.js");
@@ -40,6 +40,7 @@ export class SharpTransformer {
     async optimizePng(buffer: Buffer) {
         const s = await this.getSharp();
         return s(buffer)
+            .autoOrient()
             .resize({ width: 2560, withoutEnlargement: true, fit: "inside" })
             .png({ compressionLevel: 9, adaptiveFiltering: true, force: true })
             .withMetadata();
@@ -48,6 +49,7 @@ export class SharpTransformer {
     async optimizeJpeg(buffer: Buffer) {
         const s = await this.getSharp();
         return s(buffer)
+            .autoOrient()
             .resize({ width: 2560, withoutEnlargement: true, fit: "inside" })
             .withMetadata()
             .toFormat("jpeg", { quality: 90 });

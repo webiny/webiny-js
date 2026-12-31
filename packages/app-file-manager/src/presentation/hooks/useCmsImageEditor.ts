@@ -4,6 +4,7 @@ import { useContainer } from "@webiny/app";
 import type { ImageEditorValue } from "@webiny/admin-ui";
 import { GetFileUseCase } from "~/features/getFile/abstractions.js";
 import { UpdateFileUseCase } from "~/features/updateFile/abstractions.js";
+import { useShownImageSize } from "~/presentation/hooks/useShownImageSize.js";
 import type { FileItem } from "~/domain/types.js";
 
 const IMAGE_URL = /\.(jpe?g|png|webp|avif|gif)$/i;
@@ -32,6 +33,7 @@ export function useCmsImageEditor() {
 
     const [open, setOpen] = useState(false);
     const [file, setFile] = useState<FileItem | null>(null);
+    const { width, height } = useShownImageSize(file);
 
     const openFor = useCallback(
         async (url: string) => {
@@ -79,5 +81,12 @@ export function useCmsImageEditor() {
         [file, updateFileUseCase, showSnackbar]
     );
 
-    return { open, openFor, close, file, save };
+    return {
+        open,
+        openFor,
+        close,
+        file,
+        image: { src: file?.src ?? "", width, height },
+        save
+    };
 }

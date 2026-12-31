@@ -20,6 +20,21 @@ describe("assetValue", () => {
         expect(isImageAsset(asset)).toBe(true);
     });
 
+    it("fileItemToAsset gives a photo turned by its rotation tag the size people see", () => {
+        const asset = fileItemToAsset({
+            id: "file-1",
+            src: "https://cdn.test/files/file-1/cat.jpg",
+            name: "cat.jpg",
+            type: "image/jpeg",
+            size: 1234,
+            metadata: { image: { width: 800, height: 400, orientation: 6 } }
+        });
+
+        expect(asset.width).toBe(400);
+        expect(asset.height).toBe(800);
+        expect(asset.image).toEqual({ width: 400, height: 800 });
+    });
+
     it("applyImageEditToAsset keeps the root dimensions in sync and sets the cropped url", () => {
         const asset = fileItemToAsset({
             id: "file-1",
