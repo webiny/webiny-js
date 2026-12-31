@@ -1,10 +1,9 @@
-import { createHtmlToLexicalParser } from "@webiny/lexical-converter";
+import type { createHtmlToLexicalParser } from "@webiny/lexical-converter";
 import { LexicalParser as Abstraction } from "./abstractions/LexicalParser.js";
-
-const parser = createHtmlToLexicalParser();
 
 class LexicalParserImpl implements Abstraction.Interface {
     private WindowClass: typeof import("happy-dom").Window | null = null;
+    private parser: ReturnType<typeof createHtmlToLexicalParser> | null = null;
 
     async parse(html: string): Promise<Record<string, unknown> | null> {
         try {
@@ -12,6 +11,7 @@ class LexicalParserImpl implements Abstraction.Interface {
             const window = new Window();
             const document = window.document;
             document.body.innerHTML = html;
+            const parser = await this.loadParser();
             const result = parser(document as unknown as Document);
             await window.happyDOM.close();
             return result;
@@ -28,6 +28,14 @@ class LexicalParserImpl implements Abstraction.Interface {
             this.WindowClass = Window;
         }
         return this.WindowClass;
+    }
+
+    private async loadParser() {
+        if (!this.parser) {
+            const { createHtmlToLexicalParser } = await import("@webiny/lexical-converter");
+            this.parser = createHtmlToLexicalParser();
+        }
+        return this.parser;
     }
 }
 
