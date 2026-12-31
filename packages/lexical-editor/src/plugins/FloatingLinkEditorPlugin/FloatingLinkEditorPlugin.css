@@ -40,3 +40,10 @@
   width: 20px;
   vertical-align: -0.25em;
 }
+
+/* The text a new link is for, while its form is open. */
+.new-link-highlight {
+  background-color: var(--color-primary);
+  opacity: 0.25;
+  pointer-events: none;
+}
