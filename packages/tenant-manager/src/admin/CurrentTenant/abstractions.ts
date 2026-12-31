@@ -8,6 +8,7 @@ import type {
     TenantNotFoundError,
     TenantPersistenceError
 } from "~/admin/domain/errors.js";
+import type { DataSyncRecord } from "~/shared/DataSyncRecord.js";
 import type { Tenant } from "../../shared/Tenant.js";
 
 // Presenter
@@ -46,6 +47,13 @@ export interface ICurrentTenantRepository {
     getTenant(): Tenant | undefined;
     /** Why the last `loadTenant` failed. */
     getError(): RepositoryError | undefined;
+    /** Whether the loaded tenant can ever have a data sync to tell its people about. */
+    isDataSyncPossible(): boolean;
+    /**
+     * The tenant's data sync as it was when the page was loaded: `null` when there was none, `undefined`
+     * when that's not known.
+     */
+    getDataSyncAtPageLoad(): DataSyncRecord | null | undefined;
     /** Loads the current tenant, once: later calls answer with the loaded one. */
     loadTenant(): Promise<Result<Tenant, RepositoryError>>;
 }
@@ -60,9 +68,20 @@ export namespace CurrentTenantRepository {
 }
 
 // Gateway
+export interface ILoadedTenant {
+    tenant: Tenant;
+    /** Read along with the tenant, so that a project that can't move tenants sends no request for it. */
+    isDataSyncPossible: boolean;
+    /**
+     * Read along with the tenant too: nothing of the app is rendered before that, so whatever the page
+     * opens is at least as new. `null` when there is none, `undefined` when it couldn't be read.
+     */
+    dataSync: DataSyncRecord | null | undefined;
+}
+
 export interface ICurrentTenantGateway {
     /** Resolves to `null` when the API returns no tenant and no error. */
-    getTenant(): Promise<Tenant | null>;
+    getTenant(): Promise<ILoadedTenant | null>;
 }
 
 export const CurrentTenantGateway =
@@ -72,5 +91,6 @@ export namespace CurrentTenantGateway {
     export type Interface = ICurrentTenantGateway;
     // Thrown, never returned: the repository turns it into a failed `Result`.
     export type Error = GatewayError;
-    export type Return = Promise<Tenant | null>;
+    export type LoadedTenant = ILoadedTenant;
+    export type Return = Promise<ILoadedTenant | null>;
 }

@@ -1,7 +1,15 @@
 import React from "react";
 import { cn } from "@webiny/admin-ui";
+import { BannerBar } from "@webiny/app-admin";
+import { MAKE_ROOM_FOR_BANNER } from "@webiny/app-admin";
 
-const FULL_SCREEN_CLASSES = ["bg-neutral-light", "fixed z-overlay top-0 left-0", "w-full h-screen"];
+// Covers the layout's banner bar too, so it has one of its own.
+const FULL_SCREEN_CLASSES = [
+    "bg-neutral-light",
+    "fixed z-overlay top-0 left-0",
+    "w-full h-screen",
+    MAKE_ROOM_FOR_BANNER
+];
 
 // Rendered inside the admin layout, below its header, so the navigation stays visible.
 const IN_LAYOUT_CLASSES = ["bg-neutral-light", "flex flex-col", "w-full h-main-content"];
@@ -20,6 +28,7 @@ export const Container = ({ children, className, fullScreen = true, ...props }: 
     return (
         <div className={"[&_#cms-content-details-tabs>[role=tablist]]:hidden"}>
             <div className={cn(classes, className)} {...props}>
+                {fullScreen ? <BannerBar /> : null}
                 {children}
             </div>
         </div>

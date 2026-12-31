@@ -10,8 +10,8 @@ import { Tenant } from "~/shared/Tenant.js";
 import { TenantMovePanelPresenter as PresenterAbstraction } from "./abstractions.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { MoveDescription } from "./MoveDescription.js";
-import { RepeatedRefresh } from "./RepeatedRefresh.js";
-import type { RefreshOutcome } from "./RepeatedRefresh.js";
+import { RepeatedRefresh } from "~/admin/shared/RepeatedRefresh.js";
+import type { RefreshOutcome } from "~/admin/shared/RepeatedRefresh.js";
 
 /* Asking again changes nothing about these. */
 const FINAL_ERRORS = [

@@ -14,8 +14,8 @@ import { Tenant } from "~/shared/Tenant.js";
 import type { TenantValues } from "~/shared/Tenant.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { TenantMoveListPresenter as PresenterAbstraction } from "./abstractions.js";
-import { RepeatedRefresh } from "./RepeatedRefresh.js";
-import type { RefreshOutcome } from "./RepeatedRefresh.js";
+import { RepeatedRefresh } from "~/admin/shared/RepeatedRefresh.js";
+import type { RefreshOutcome } from "~/admin/shared/RepeatedRefresh.js";
 import { STEP_ACTIVITIES } from "./stepTexts.js";
 
 type Machinery =

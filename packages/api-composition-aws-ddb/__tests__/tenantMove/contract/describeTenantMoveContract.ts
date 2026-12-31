@@ -34,6 +34,8 @@ export const describeTenantMoveContract = (
                 data: await driver.run("readData", { tenant: MOVED, storage })
             };
         };
+        /* What the people in the tenant see. */
+        const getDataSync = () => driver.run("getDataSync", { tenant: MOVED });
         const where = () => driver.run("where", { tenant: MOVED });
         const startMove = async () => {
             const { data, error } = await driver.move(MOVED, backend.target);
@@ -88,8 +90,10 @@ export const describeTenantMoveContract = (
             await runUntil(task, "access");
             await addOnSource("in-access");
             expect(await where()).toBe(source);
+            expect(await getDataSync()).toBeNull();
             await runUntil(task, "catchUp");
             expect(await where()).toBe(target);
+            expect(await getDataSync()).toEqual({ id, status: "running" });
             expect(await driver.getEntryStorage(MOVED)).toBe(target);
             // By something that was running at the switch.
             await addOnSource("after-switch");
@@ -101,6 +105,7 @@ export const describeTenantMoveContract = (
             });
 
             expect((await runToEnd(task)).status).toBe("done");
+            expect(await getDataSync()).toEqual({ id, status: "finished" });
 
             const move = await driver.findMove(MOVED);
             expect(move).toMatchObject({
@@ -227,6 +232,7 @@ export const describeTenantMoveContract = (
             const failed = await driver.findMove(MOVED);
             expect(failed).toMatchObject({ id, status: "failed" });
             expect(failed.error.message).toContain(notes);
+            expect(await getDataSync()).toEqual({ id, status: "failed" });
             expect(await where()).toBe(target);
             expect((await driver.move(MOVED, target)).error.code).toBe(
                 "TenantManager/Storage/NotMoveTarget"
@@ -236,7 +242,9 @@ export const describeTenantMoveContract = (
             passTime(1);
             const { data: again } = await driver.retry(MOVED, id);
             expect(again).toMatchObject({ id, status: "running", error: null });
+            expect(await getDataSync()).toEqual({ id, status: "running" });
             expect((await runToEnd(tasks.takeLast())).status).toBe("done");
+            expect(await getDataSync()).toEqual({ id, status: "finished" });
             const articles = [...ARTICLES, "late"];
             expect(await read(target, articles)).toEqual(await read(source, articles));
         });

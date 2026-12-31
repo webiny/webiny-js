@@ -332,6 +332,14 @@ Root can move an installed tenant from any storage except SQLite to a declared P
 2. The tenant switches to the new storage by itself as soon as the copy is checked. From the next request it runs there.
 3. The Storage column then says **Catching up**: what was changed on the old storage during the copy is carried over in rounds. Until the first round has finished, an edit made during the copy shows its old content, a new entry is missing, and a deleted one is back. Catching up takes at least 16 minutes, because work that started before the switch can still write to the old storage.
 
+The people in the tenant see a bar at the top of their Admin after the switch, also in the content entry editor and in the Website Builder editor, whatever their permissions:
+
+- **"Data sync in progress. You can add new content, but please wait before changing existing content."** Until everything that people changed on the old storage has arrived. That's usually a minute or two after the switch, long before the catching up ends. The bar only asks them to wait: nothing is blocked, and it says nothing to those who change content through the API or an SDK.
+- **"Data sync finished. Reload to see the latest content."** In every browser that was open before that, also in one that missed the sync itself. Somebody who goes on with an entry opened earlier could save its old content over the new one.
+- **"Data sync stopped. Some recent changes are missing here. Please contact your administrator."** When catching up failed before their changes had arrived. It goes away after a successful **Try again**.
+
+An open browser shows them within about 30 seconds, without a reload. The Admin shows one bar at a time, the most severe one, so an error about the project's license hides the first two.
+
 To follow a move, click **Show move** in the Storage column, or pick **Show last move** in the tenant's options menu, also after the move ended. The panel shows only the tenant's latest move, and updates by itself:
 
 - The storage the tenant runs on right now, and each step with its time.

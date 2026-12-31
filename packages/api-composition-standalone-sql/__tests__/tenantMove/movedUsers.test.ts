@@ -11,6 +11,7 @@ import { moveActions } from "../../../api-composition-aws-ddb/__tests__/tenantMo
 import { PG_A } from "../signIn/startSignInServer.js";
 import { PG_B } from "../signIn/startSignInServer.js";
 import { SignInServer } from "../signIn/startSignInServer.js";
+import { askForDataSync } from "./askForDataSync.js";
 
 const INVALID = "SelfHostedAuth/Credentials/Invalid";
 
@@ -108,6 +109,28 @@ describe("the users of a tenant that root moves to another storage", () => {
 
         const { token } = await app.signIn(old.email, old.password);
         expect((await app.enter(token!)).tenants).toEqual(["old"]);
+    });
+
+    it("are told that their latest changes are still arriving, but only once they're signed in", async () => {
+        await driver.createTenant("told", PG_A);
+        await app.createUser("told", "told@example.com");
+        const { token } = await app.signIn("told@example.com", "first-password");
+        const ask = (options: { token?: string }) => {
+            return askForDataSync(query => app.send(query, {}, { ...options, tenant: "told" }));
+        };
+        expect(await ask({ token })).toEqual({ isPossible: true, sync: null, code: undefined });
+
+        await move("told", PG_B);
+
+        const { id } = await driver.findMove("told");
+        expect((await ask({ token })).sync).toEqual({ id, status: "running" });
+        expect(await ask({})).toEqual({
+            isPossible: false,
+            sync: null,
+            code: "Security/Identity/NotAuthorized"
+        });
+        await finishMove("told");
+        expect((await ask({ token })).sync).toEqual({ id, status: "finished" });
     });
 
     it("can be moved back, with what changed meanwhile", async () => {

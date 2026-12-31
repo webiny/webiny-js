@@ -16,19 +16,27 @@ type Refresh = (isStopped: () => boolean) => Promise<RefreshOutcome> | null;
 /* Reads something from the API again and again, one read at a time, from `start` until `stop`. */
 export class RepeatedRefresh {
     private timer: ReturnType<typeof setInterval> | null = null;
-    private pace = RefreshPace.start();
+    private pace: RefreshPace;
     private refreshing = false;
     /* Tells a read that was still going on at `stop` from the ones after it. */
     private generation = 0;
 
-    constructor(private readonly refresh: Refresh) {}
+    constructor(
+        private readonly refresh: Refresh,
+        private readonly everyMs = RefreshPace.NORMAL_MS
+    ) {
+        this.pace = RefreshPace.start(everyMs);
+    }
 
-    start(): void {
+    /* `later`: what it reads is known already, so the first read is after the normal wait, or at `run`. */
+    start(firstRead: "now" | "later" = "now"): void {
         if (this.timer) {
             return;
         }
-        this.timer = setInterval(() => this.run(), RefreshPace.NORMAL_MS);
-        this.run();
+        this.timer = setInterval(() => this.run(), this.everyMs);
+        if (firstRead === "now") {
+            this.run();
+        }
     }
 
     stop(): void {
@@ -38,7 +46,7 @@ export class RepeatedRefresh {
         }
         this.generation++;
         this.refreshing = false;
-        this.pace = RefreshPace.start();
+        this.pace = RefreshPace.start(this.everyMs);
     }
 
     /* At once, unless it's reading already or has to wait after a failure. */
@@ -67,7 +75,7 @@ export class RepeatedRefresh {
             case "refused":
                 return this.pace.stop();
             default:
-                return RefreshPace.start();
+                return RefreshPace.start(this.everyMs);
         }
     }
 }

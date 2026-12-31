@@ -1,5 +1,5 @@
 /*
- * When the moves may be asked for again. After each failed round the wait doubles, up to a minute, so
+ * When the API may be asked again. After each failed round the wait doubles, up to a minute, so
  * that an API in trouble isn't asked more than it has to be.
  */
 export class RefreshPace {
@@ -11,8 +11,8 @@ export class RefreshPace {
         private readonly nextAt: number
     ) {}
 
-    static start(): RefreshPace {
-        return new RefreshPace(RefreshPace.NORMAL_MS, 0);
+    static start(everyMs: number): RefreshPace {
+        return new RefreshPace(everyMs, 0);
     }
 
     allowsAt(now: number): boolean {

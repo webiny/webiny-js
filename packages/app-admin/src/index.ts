@@ -77,6 +77,7 @@ export { WcpEnvironmentNoticePresenterFeature } from "./presentation/wcpEnvironm
 export { Banner } from "./presentation/banners/components/Banner.js";
 export type { BannerProps } from "./presentation/banners/components/Banner.js";
 export { BannerBar } from "./presentation/banners/components/BannerBar.js";
+export { MAKE_ROOM_FOR_BANNER } from "./presentation/banners/makeRoomForBanner.js";
 export { useBanner } from "./presentation/banners/useBanner.js";
 export type { UseBannerResponse } from "./presentation/banners/useBanner.js";
 

@@ -18,6 +18,11 @@ export type TenantListScope = { all: true } | { all: false; tenantIds: string[] 
  * every tenant, so it manages them all.
  */
 export interface ITenantAccess {
+    /*
+     * The current identity is signed in and has any permission in the current tenant. The tenant comes
+     * from the caller-chosen `x-tenant` header, so being signed in isn't enough.
+     */
+    isInCurrentTenant(): Promise<boolean>;
     /** The current identity may create tenants (as children of the current tenant). */
     canCreate(): Promise<Result<void, NotAuthorizedError>>;
     /*

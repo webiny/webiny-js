@@ -3,6 +3,7 @@ import { BaseError } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { GetTenantByIdUseCase as GetCoreTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantStorageId } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantStorages } from "@webiny/api-core/exports/api/tenancy.js";
@@ -23,6 +24,8 @@ import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/content
 import { ModelNotFoundError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import { TenantMoveTargetError } from "~/api/domain/errors.js";
 import type { TenantMoveRun } from "~/api/domain/TenantMoveTurn.js";
+import { GetDataSyncUseCase } from "~/api/features/DataSync/abstractions.js";
+import { DataSyncFeature } from "~/api/features/DataSync/feature.js";
 import { GetTenantByIdUseCase } from "~/api/features/GetTenantById/abstractions.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { CancelTenantMoveUseCase } from "~/api/features/TenantMove/abstractions.js";
@@ -96,7 +99,8 @@ export class MoveHarness {
         container.registerInstance(GlobalKeyValueStore, this.memory.store);
         container.registerInstance(Logger, new NullLogger());
         container.registerInstance(TenantAccess, {
-            canMoveTenants: async () => Result.ok()
+            canMoveTenants: async () => Result.ok(),
+            isInCurrentTenant: async () => true
         } as unknown as TenantAccess.Interface);
         container.registerInstance(TaskService, {
             trigger: async ({ input }: { input: MoveTenantTaskInput }) => {
@@ -107,7 +111,11 @@ export class MoveHarness {
         this.registerCopying();
         this.registerSwitch();
         this.registerRounds();
+        container.registerInstance(TenantContext, {
+            getTenant: () => ({ id: TENANT })
+        } as unknown as TenantContext.Interface);
         TenantMoveFeature.register(container);
+        DataSyncFeature.register(container);
         // After the feature: the last one wins.
         container.registerInstance(MoveTargetChecker, {
             check: async (_, storage) => {
@@ -134,6 +142,11 @@ export class MoveHarness {
     /* As root sees it. */
     public async describe() {
         return (await this.latest()).describe(new Date());
+    }
+
+    /* As the people in the tenant see it. */
+    public async getDataSync() {
+        return (await this.container.resolve(GetDataSyncUseCase).execute()).value;
     }
 
     public start(storage = "pg") {
@@ -202,6 +215,7 @@ export class MoveHarness {
         const { container } = this;
         const storages = ["default", "pg", "other-pg"];
         container.registerInstance(TenantStorages, {
+            list: () => storages.map(id => ({ id, type: "postgres", retired: false })),
             forTenant: () => TenantStorageId.from(this.recorded),
             get: (id: string) => (storages.includes(id) ? { id, type: "postgres" } : undefined)
         } as unknown as TenantStorages.Interface);

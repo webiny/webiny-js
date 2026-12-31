@@ -33,6 +33,11 @@ const STOPPED_AFTER_MS = 20 * 60_000;
 /* Saved at least this often while the task has nothing else to save. */
 const SHOWS_IT_RUNS_EVERY_MS = 60_000;
 const MAX_FAILED_TRIES = 3;
+/*
+ * A request ends within 30 seconds, so whatever a person saved on the old storage is there by then. Only
+ * background tasks can go on for longer.
+ */
+const REQUESTS_END_AFTER_MS = 30_000;
 /* A round without changes says little, and there can be hundreds. */
 const KEPT_ROUNDS = 50;
 
@@ -123,6 +128,20 @@ export class TenantMove {
 
     isFinished(): boolean {
         return this.turn.phase === "finished";
+    }
+
+    /*
+     * Whether the new storage has everything that people changed on the old one: a round read the old
+     * storage after their last requests had ended.
+     */
+    hasChangesOfPeople(): boolean {
+        const { switchedOn, rounds } = this.data;
+        const lastRound = rounds.at(-1);
+        if (switchedOn === null || !lastRound) {
+            return false;
+        }
+        const requestsEndedAt = Date.parse(switchedOn) + REQUESTS_END_AFTER_MS;
+        return Date.parse(lastRound.startedOn) >= requestsEndedAt;
     }
 
     /*

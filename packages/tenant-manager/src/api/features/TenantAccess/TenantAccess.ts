@@ -18,6 +18,18 @@ class TenantAccess implements Abstraction.Interface {
         private resolveIdentityTenants: ResolveIdentityTenantsUseCase.Interface
     ) {}
 
+    async isInCurrentTenant() {
+        if (this.identityContext.getIdentity().isAnonymous()) {
+            return false;
+        }
+        if (await this.identityContext.hasFullAccess()) {
+            return true;
+        }
+        // `aacl` is a license flag added to every identity's permissions, not an actual permission.
+        const permissions = await this.identityContext.listPermissions();
+        return permissions.some(permission => permission.name !== "aacl");
+    }
+
     async canCreate() {
         if (!(await this.identityContext.getPermission("tm.tenant"))) {
             return Result.fail(new NotAuthorizedError());
