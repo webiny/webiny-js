@@ -6,9 +6,9 @@ export {
     DEFAULT_IMAGE_QUALITY,
     contentTypeForFormat,
     formatFromContentType,
-    resolveRequestedFormat,
     clampQuality
 } from "../assetTypes/image/imageFormat.js";
+export { RequestedImageFormat } from "~/domain/image/RequestedImageFormat.js";
 
 // Re-export image asset type utilities for backward compatibility with
 // external packages that import from this barrel.

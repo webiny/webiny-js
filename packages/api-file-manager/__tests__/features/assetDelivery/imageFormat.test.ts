@@ -4,36 +4,56 @@ import {
     clampQuality,
     contentTypeForFormat,
     formatFromContentType,
-    resolveRequestedFormat
+    RequestedImageFormat
 } from "~/features/assetDelivery/transformation/index.js";
 import { transformImageBuffer } from "~/features/assetDelivery/assetTypes/image/transformImage.js";
 
-describe("resolveRequestedFormat", () => {
+describe("RequestedImageFormat", () => {
+    it("is negotiated only for auto", () => {
+        expect(RequestedImageFormat.from("auto").isNegotiated()).toBe(true);
+        expect(RequestedImageFormat.from("webp").isNegotiated()).toBe(false);
+        expect(RequestedImageFormat.from(undefined).isNegotiated()).toBe(false);
+    });
+
     it("returns undefined when nothing is requested", () => {
-        expect(resolveRequestedFormat(undefined, "image/avif")).toBeUndefined();
+        expect(
+            RequestedImageFormat.from(undefined).resolve("image/avif", "image/jpeg")
+        ).toBeUndefined();
     });
 
     it("returns the explicit format when supported", () => {
-        expect(resolveRequestedFormat("webp", undefined)).toBe("webp");
-        expect(resolveRequestedFormat("avif", undefined)).toBe("avif");
+        expect(RequestedImageFormat.from("webp").resolve(undefined, "image/jpeg")).toBe("webp");
+        expect(RequestedImageFormat.from("avif").resolve(undefined, "image/jpeg")).toBe("avif");
     });
 
     it("ignores unsupported explicit formats", () => {
-        expect(resolveRequestedFormat("gif", undefined)).toBeUndefined();
-        expect(resolveRequestedFormat("tiff", undefined)).toBeUndefined();
+        expect(RequestedImageFormat.from("gif").resolve(undefined, "image/jpeg")).toBeUndefined();
+        expect(RequestedImageFormat.from("tiff").resolve(undefined, "image/jpeg")).toBeUndefined();
     });
 
     it("negotiates auto -> avif when Accept allows it", () => {
-        expect(resolveRequestedFormat("auto", "image/avif,image/webp,*/*")).toBe("avif");
+        expect(
+            RequestedImageFormat.from("auto").resolve("image/avif,image/webp,*/*", "image/jpeg")
+        ).toBe("avif");
     });
 
     it("negotiates auto -> webp when only webp is accepted", () => {
-        expect(resolveRequestedFormat("auto", "image/webp,*/*")).toBe("webp");
+        expect(RequestedImageFormat.from("auto").resolve("image/webp,*/*", "image/jpeg")).toBe(
+            "webp"
+        );
     });
 
     it("keeps the original (undefined) for auto when no modern format is accepted", () => {
-        expect(resolveRequestedFormat("auto", "image/jpeg,*/*")).toBeUndefined();
-        expect(resolveRequestedFormat("auto", undefined)).toBeUndefined();
+        expect(
+            RequestedImageFormat.from("auto").resolve("image/jpeg,*/*", "image/jpeg")
+        ).toBeUndefined();
+        expect(RequestedImageFormat.from("auto").resolve(undefined, "image/jpeg")).toBeUndefined();
+    });
+
+    it("keeps a WebP source as WebP for auto", () => {
+        expect(
+            RequestedImageFormat.from("auto").resolve("image/avif,image/webp", "image/webp")
+        ).toBe(undefined);
     });
 });
 

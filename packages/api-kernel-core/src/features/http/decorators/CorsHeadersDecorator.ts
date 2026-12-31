@@ -2,6 +2,7 @@ import { HttpAllowedRequestHeaders, HttpRouter } from "~/features/http/abstracti
 import type { IHttpRouter, IHttpRequest, IHttpResponse } from "~/features/http/abstractions.js";
 import { corsHeaders } from "~/features/http/corsHeaders.js";
 import { getHeader } from "~/features/http/getHeader.js";
+import { VaryHeader } from "~/features/http/VaryHeader.js";
 
 const ALLOWED_HEADERS = [
     "accept",
@@ -66,13 +67,15 @@ class CorsHeadersDecoratorImpl implements IHttpRouter {
         }
 
         const response = await this.decoratee.route(request);
+        const routeVary = getHeader(response.headers, "vary");
+        const vary = VaryHeader.from(routeVary).add("origin");
 
         return {
             ...response,
             headers: {
                 ...response.headers,
                 ...corsOriginHeaders(request),
-                vary: "origin"
+                vary: vary.toString()
             }
         };
     }

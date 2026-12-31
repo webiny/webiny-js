@@ -8,6 +8,7 @@ export * from "./invokeHttpRoute.js";
 export * from "./corsHeaders.js";
 export * from "./codedErrorBody.js";
 export * from "./getHeader.js";
+export * from "./VaryHeader.js";
 export * from "./internalServerErrorResponse.js";
 export * from "./decorators/index.js";
 export * from "./feature.js";

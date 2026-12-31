@@ -1,5 +1,6 @@
 import type { ImageRequestOptions } from "./imageTypes.js";
-import { clampQuality, resolveRequestedFormat } from "./imageFormat.js";
+import { clampQuality } from "./imageFormat.js";
+import { RequestedImageFormat } from "~/domain/image/RequestedImageFormat.js";
 
 /**
  * Parse raw query params into typed image request options.
@@ -7,7 +8,8 @@ import { clampQuality, resolveRequestedFormat } from "./imageFormat.js";
  */
 export const normalizeImageOptions = (
     query: Record<string, any>,
-    acceptHeader: string | undefined
+    acceptHeader: string | undefined,
+    sourceContentType: string
 ): ImageRequestOptions => {
     const result: ImageRequestOptions = {
         original: "original" in query
@@ -24,7 +26,8 @@ export const normalizeImageOptions = (
         result.quality = quality;
     }
 
-    const format = resolveRequestedFormat(query.format, acceptHeader);
+    const requestedFormat = RequestedImageFormat.from(query.format);
+    const format = requestedFormat.resolve(acceptHeader, sourceContentType);
     if (format) {
         result.format = format;
     }

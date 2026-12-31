@@ -46,37 +46,6 @@ export const formatFromContentType = (contentType: string): ImageFormat | undefi
     }
 };
 
-/**
- * Resolve a requested format string into a concrete output format.
- *
- * `"auto"` negotiates from the `Accept` header (AVIF ▸ WebP ▸ keep original), which
- * is how we approach `next/image`'s automatic modern-format delivery. Returns
- * `undefined` when the original format should be kept.
- */
-export const resolveRequestedFormat = (
-    requested: string | undefined,
-    acceptHeader: string | undefined
-): ImageFormat | undefined => {
-    if (!requested) {
-        return undefined;
-    }
-
-    if (requested === "auto") {
-        const accept = acceptHeader ?? "";
-        if (accept.includes("image/avif")) {
-            return "avif";
-        }
-        if (accept.includes("image/webp")) {
-            return "webp";
-        }
-        return undefined;
-    }
-
-    return SUPPORTED_OUTPUT_FORMATS.includes(requested as ImageFormat)
-        ? (requested as ImageFormat)
-        : undefined;
-};
-
 /** Clamp a requested quality into the valid 1–100 range; `undefined` when absent/invalid. */
 export const clampQuality = (value: number | undefined): number | undefined => {
     if (value === undefined || Number.isNaN(value)) {

@@ -64,11 +64,12 @@ export class SharpTransform implements ImageAssetTypeHandler.Interface {
 
     async handle(assetRequest: AssetRequest, asset: Asset): Promise<Asset> {
         const rawQuery = assetRequest.getOptions() as Record<string, any>;
-        const acceptHeader = assetRequest.getContext<{ accept?: string }>().accept;
+        const acceptHeader = assetRequest.getContext().accept;
         // oxlint-disable-next-line typescript/no-unused-vars
         const { original, crop, focal, aspectRatio, ...options } = normalizeImageOptions(
             rawQuery,
-            acceptHeader
+            acceptHeader,
+            asset.getContentType()
         );
 
         const assetCrop = await this.loadAssetCrop(asset.getId());

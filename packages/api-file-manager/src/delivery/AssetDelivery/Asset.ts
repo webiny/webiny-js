@@ -1,6 +1,6 @@
 import type { AssetContentsReader, AssetOutputStrategy } from "~/delivery/index.js";
 
-type Setter<T> = (arg: T | undefined) => T;
+type Setter<T> = (arg: T | undefined) => T | undefined;
 
 export interface AssetData {
     id: string;
