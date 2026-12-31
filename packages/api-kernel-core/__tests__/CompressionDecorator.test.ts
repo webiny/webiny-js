@@ -97,6 +97,28 @@ describe("CompressionDecorator", () => {
         expect(JSON.parse(decompressed)).toEqual(largeBody());
     });
 
+    it("should compress brotli at quality 5 instead of the slow default", async () => {
+        const items = Array.from({ length: 2000 }, (_, index) => ({
+            id: `entry-${index}`,
+            slug: `product-${(index * 7919) % 10007}`,
+            price: (index * 31) % 997
+        }));
+        const body = JSON.stringify({ data: items });
+        const router = routerFor({ statusCode: 200, headers: {}, body });
+
+        const result = await router.route(req("br"));
+
+        const atQuality = (quality: number) =>
+            zlib.brotliCompressSync(body, {
+                params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality }
+            });
+        const compressed = result.body as Buffer;
+        expect(compressed.equals(atQuality(5))).toBe(true);
+        expect(compressed.equals(atQuality(4))).toBe(false);
+        expect(compressed.equals(atQuality(11))).toBe(false);
+        expect(zlib.brotliDecompressSync(compressed).toString("utf8")).toBe(body);
+    });
+
     it("should not compress when the client accepts no supported encoding", async () => {
         const body = largeBody();
         const router = routerFor({ statusCode: 200, headers: {}, body });

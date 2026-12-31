@@ -25,6 +25,9 @@ class CompressionDecoratorImpl implements IHttpRouter {
     // cost isn't worth it. Matches the threshold used by the old Fastify (@fastify/compress) setup.
     private static readonly THRESHOLD_BYTES = 1024;
 
+    // Node's default, 11, takes up to 250x longer. Level 4 is no faster and compresses worse.
+    private static readonly BROTLI_QUALITY = 5;
+
     constructor(private decoratee: IHttpRouter) {}
 
     async route(request: IHttpRequest): Promise<IHttpResponse> {
@@ -47,7 +50,7 @@ class CompressionDecoratorImpl implements IHttpRouter {
             return response;
         }
 
-        const compressed = encoding === "br" ? await brotli(serialized) : await gzip(serialized);
+        const compressed = await CompressionDecoratorImpl.compress(serialized, encoding);
 
         return {
             ...response,
@@ -119,6 +122,18 @@ class CompressionDecoratorImpl implements IHttpRouter {
             return "gzip";
         }
         return null;
+    }
+
+    private static compress(body: Buffer, encoding: "br" | "gzip"): Promise<Buffer> {
+        if (encoding === "gzip") {
+            return gzip(body);
+        }
+        return brotli(body, {
+            params: {
+                [zlib.constants.BROTLI_PARAM_QUALITY]: CompressionDecoratorImpl.BROTLI_QUALITY,
+                [zlib.constants.BROTLI_PARAM_SIZE_HINT]: body.length
+            }
+        });
     }
 
     private static mergeVary(existing: string | undefined): string {
