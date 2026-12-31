@@ -60,8 +60,8 @@ export class ServerConnectionManagerImpl implements WebsocketsConnectionManager.
         // connection ids, then comes back here to fetch each live socket by connection id and send.
         // The live sockets only answer "socket for this connection id?" — they can't be searched by
         // identity, so without this registry row a targeted send finds nobody. The registry stores
-        // `connectedOn` as an ISO string (it compares connections against a recency cutoff), so we
-        // convert the epoch-ms `connectedAt`.
+        // `connectedOn` as an ISO string, so we convert the epoch-ms `connectedAt`. A connection's
+        // age never hides it here: the heartbeat finds dead connections by `lastSeen`.
         await this.write({
             action: "register",
             connection: {
