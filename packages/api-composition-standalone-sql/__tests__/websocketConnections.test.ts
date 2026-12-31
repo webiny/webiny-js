@@ -17,6 +17,57 @@ const TABLE = "WebsocketsConnections";
 /* The heartbeat's interval: each tick sweeps the connections not seen for 15 minutes. */
 const HEARTBEAT_MS = 60_000;
 
+/* Older than any cutoff the API ever had for a connection's age. */
+const FOUR_HOURS_MS = 4 * 60 * 60_000;
+
+const CREATE_ROLE = /* GraphQL */ `
+    mutation CreateRole($data: SecurityRoleCreateInput!) {
+        security {
+            createRole(data: $data) {
+                data {
+                    id
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const LIST_CONNECTIONS = /* GraphQL */ `
+    query ListConnections {
+        websockets {
+            listConnections {
+                data {
+                    connectionId
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const DISCONNECT = /* GraphQL */ `
+    mutation Disconnect($connections: [String!]!) {
+        websockets {
+            disconnect(connections: $connections) {
+                data {
+                    connectionId
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
 interface Row {
     connectionId: string;
     owner: string | null;
@@ -95,6 +146,59 @@ const runConnectionLifecycle = async (server: TestServer) => {
     await waitFor("the row to be removed", async () => (await readRows(knex)).length === 0);
 };
 
+/*
+ * A tab open for longer than 3 hours. Its row says it connected 4 hours ago; `lastSeen` stays
+ * recent, as the tab's pings keep it.
+ */
+const runOldConnection = async (server: TestServer) => {
+    const token = await installAndLogIn(server);
+    const socket = await connect(server.port, token);
+    try {
+        await useOldConnection(server, token, socket);
+    } finally {
+        // The server can't close while a socket is open, and would hide why the test failed.
+        socket.terminate();
+    }
+};
+
+const useOldConnection = async (server: TestServer, token: string, socket: WebSocket) => {
+    const { knex } = server;
+    const actions: string[] = [];
+    socket.on("message", raw => {
+        const message = JSON.parse(raw.toString());
+        actions.push(message.action);
+    });
+    await waitFor("the connection's row", async () => (await readRows(knex)).length === 1);
+    const [{ connectionId }] = await readRows(knex);
+    const fourHoursAgo = new Date(Date.now() - FOUR_HOURS_MS).toISOString();
+    await knex(TABLE).where({ connectionId }).update({ connectedOn: fourHoursAgo });
+
+    // A message a request causes: creating a role tells the user's open tabs about it.
+    const created = await server.graphql(
+        CREATE_ROLE,
+        { data: { name: "Editor", slug: "editor", description: "", permissions: [] } },
+        token
+    );
+    expect(created.body.data.security.createRole.error).toBeNull();
+    expect(socket.readyState).toBe(WebSocket.OPEN);
+    await waitFor("the message to arrive", async () => actions.includes("record.changed"));
+
+    // The connection is listed, and can be disconnected.
+    const listed = await server.graphql(LIST_CONNECTIONS, {}, token);
+    expect(listed.body.data.websockets.listConnections).toEqual({
+        data: [{ connectionId }],
+        error: null
+    });
+    const disconnected = await server.graphql(DISCONNECT, { connections: [connectionId] }, token);
+    expect(disconnected.body.data.websockets.disconnect).toEqual({
+        data: [{ connectionId }],
+        error: null
+    });
+    await waitFor("the socket to close", async () => socket.readyState === WebSocket.CLOSED);
+    expect(actions).toContain("forcedDisconnect");
+    expect(await readRows(knex)).toEqual([]);
+};
+
 describe("api-composition-standalone-sql — websocket connections", () => {
     afterEach(() => {
         vi.useRealTimers();
@@ -114,6 +218,25 @@ describe("api-composition-standalone-sql — websocket connections", () => {
         const server = await createPgServer({ keepFakeTimers: true });
         try {
             await runConnectionLifecycle(server);
+        } finally {
+            await server.close();
+        }
+    });
+
+    it("on SQLite, sends to a connection opened 4 hours ago, lists it and disconnects it", async () => {
+        const server = await createServer();
+        try {
+            await server.knex(TABLE).delete();
+            await runOldConnection(server);
+        } finally {
+            await server.close();
+        }
+    });
+
+    it("on PGlite, sends to a connection opened 4 hours ago, lists it and disconnects it", async () => {
+        const server = await createPgServer();
+        try {
+            await runOldConnection(server);
         } finally {
             await server.close();
         }
