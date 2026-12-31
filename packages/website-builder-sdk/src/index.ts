@@ -49,3 +49,4 @@ export * from "./LayoutContentArea.js";
 export * from "./createGlobalElementDocument.js";
 export * from "./withGlobalElementDefaults.js";
 export { StyleSettings } from "./constants.js";
+export * from "./assertBindingShapes.js";

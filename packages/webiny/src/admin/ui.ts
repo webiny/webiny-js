@@ -9,12 +9,13 @@ export { Alert } from "@webiny/admin-ui/Alert/index.js";
 export { AutoComplete } from "@webiny/admin-ui/AutoComplete/index.js";
 export { Avatar } from "@webiny/admin-ui/Avatar/index.js";
 export { BetaBadge } from "@webiny/admin-ui/BetaBadge/BetaBadge.js";
+export { Breadcrumbs, createHomeBreadcrumbItem } from "@webiny/admin-ui/Breadcrumbs/index.js";
 export { Button, CopyButton, IconButton } from "@webiny/admin-ui/Button/index.js";
 export { Card } from "@webiny/admin-ui/Card/index.js";
-export { Checkbox } from "@webiny/admin-ui/Checkbox/index.js";
+export { Checkbox, CheckboxPrimitive } from "@webiny/admin-ui/Checkbox/index.js";
 export { CheckboxGroup } from "@webiny/admin-ui/CheckboxGroup/index.js";
 export { CodeEditor } from "@webiny/admin-ui/CodeEditor/index.js";
-export { ColorPicker } from "@webiny/admin-ui/ColorPicker/index.js";
+export { ColorPicker, ColorPickerPrimitive } from "@webiny/admin-ui/ColorPicker/index.js";
 export {
     CloneIcon,
     CreateIcon,
@@ -62,7 +63,7 @@ export { Markdown } from "@webiny/admin-ui/Markdown/index.js";
 export { MultiAutoComplete } from "@webiny/admin-ui/MultiAutoComplete/index.js";
 export { MultiFilePicker } from "@webiny/admin-ui/MultiFilePicker/index.js";
 export { Portal } from "@webiny/admin-ui/Portal/index.js";
-export { Popover } from "@webiny/admin-ui/Popover/index.js";
+export { Popover, PopoverPrimitive } from "@webiny/admin-ui/Popover/index.js";
 export { ProgressBar } from "@webiny/admin-ui/ProgressBar/index.js";
 export { Radio, RadioGroup } from "@webiny/admin-ui/RadioGroup/index.js";
 export { RangeSlider } from "@webiny/admin-ui/RangeSlider/index.js";
@@ -74,7 +75,7 @@ export { Separator } from "@webiny/admin-ui/Separator/index.js";
 export { Sidebar, SidebarProvider, useSidebar } from "@webiny/admin-ui/Sidebar/index.js";
 export { Skeleton } from "@webiny/admin-ui/Skeleton/index.js";
 export { Slider } from "@webiny/admin-ui/Slider/index.js";
-export { SteppedProgress } from "@webiny/admin-ui/SteppedProgress/index.js";
+export { SteppedProgress, ProgressItemState } from "@webiny/admin-ui/SteppedProgress/index.js";
 export { Switch } from "@webiny/admin-ui/Switch/index.js";
 export { Table } from "@webiny/admin-ui/Table/index.js";
 export { Tabs } from "@webiny/admin-ui/Tabs/index.js";
@@ -106,3 +107,5 @@ export { OptionsMenuLink } from "@webiny/app-admin/components/OptionsMenu/index.
 export { OverlayLayout } from "@webiny/app-admin/components/OverlayLayout/index.js";
 export { DialogsProvider } from "@webiny/app-admin/components/index.js";
 export { useConfirmationDialog } from "@webiny/app-admin/hooks/index.js";
+export { ToggleGroupPrimitive } from "@webiny/admin-ui/ToggleGroup/index.js";
+export { makeDecoratable } from "@webiny/admin-ui/utils.js";
