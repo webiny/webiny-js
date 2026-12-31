@@ -1,5 +1,5 @@
 import {
-    getConnectionKey,
+    DatabaseConnection,
     getSchemaMemory,
     KnexClient,
     SqlSchemaConfig,
@@ -35,7 +35,7 @@ class PgSchemaImpl implements Abstraction.Interface {
         };
         // One memory per database and table set. Test setups drop all tables between tests and reset
         // every memory; the caches go with it.
-        const memoryKey = `cms.pg.schema:${getConnectionKey(knex.client)}:${this.tables.search}`;
+        const memoryKey = `cms.pg.schema:${DatabaseConnection.from(knex.client).key()}:${this.tables.search}`;
         this.memory = getSchemaMemory(memoryKey, () => {
             scopeCache.clear();
             clearEstimateCache();
@@ -55,7 +55,7 @@ class PgSchemaImpl implements Abstraction.Interface {
             // Set up before the API took traffic: no DDL (and no advisory lock) on a cold start.
             return Promise.resolve();
         }
-        return this.memory.once(() => this.create());
+        return this.memory.once(this.knex.client, () => this.create());
     }
 
     public setup(): Promise<void> {

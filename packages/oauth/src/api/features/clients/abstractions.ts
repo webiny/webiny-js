@@ -1,3 +1,4 @@
+import type { KernelInstance } from "@webiny/api-kernel-core";
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { ClientCredentials } from "~/api/domain/ClientCredentials.js";
@@ -80,14 +81,20 @@ export interface ClientMetadataDocumentLoad {
     expiresAt: number;
 }
 
+export interface ClientMetadataDocumentLoadParams {
+    url: string;
+    // Whose requests share a load in progress.
+    kernel: KernelInstance.Interface | undefined;
+    load: () => Promise<ClientMetadataDocumentLoad>;
+}
+
 /**
- * Loads of metadata documents, by URL, for the life of the process: one in progress, shared by
- * every request for that URL until it settles, then its outcome (a client or a refusal) until the
- * `expiresAt` it settled with.
+ * Outcomes of loading metadata documents (a client or a refusal), by URL, for the life of the
+ * process: each is reused until the `expiresAt` it settled with. A load in progress is shared by
+ * every request of the same kernel for that URL.
  */
 export interface IClientMetadataDocumentCache {
-    get(url: string, now: number): Promise<ClientMetadataDocumentOutcome> | null;
-    set(url: string, load: Promise<ClientMetadataDocumentLoad>): void;
+    load(params: ClientMetadataDocumentLoadParams): Promise<ClientMetadataDocumentOutcome>;
 }
 
 export const ClientMetadataDocumentCache = createAbstraction<IClientMetadataDocumentCache>(
@@ -97,6 +104,7 @@ export const ClientMetadataDocumentCache = createAbstraction<IClientMetadataDocu
 export namespace ClientMetadataDocumentCache {
     export type Interface = IClientMetadataDocumentCache;
     export type Load = ClientMetadataDocumentLoad;
+    export type LoadParams = ClientMetadataDocumentLoadParams;
 }
 
 /** What a request to the token, device or revocation endpoint carries about its client. */

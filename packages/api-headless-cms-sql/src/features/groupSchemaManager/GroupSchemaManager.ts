@@ -2,7 +2,7 @@ import type { Knex } from "knex";
 import {
     createTableIfMissing,
     ensureTable,
-    getConnectionKey,
+    DatabaseConnection,
     getSchemaMemory,
     KnexClient,
     recordTable,
@@ -44,7 +44,7 @@ class GroupSchemaManagerImpl implements GroupSchemaManagerAbstraction.Interface 
     ) {
         this.knex = knex;
         this.memory = getSchemaMemory(
-            `cms.sql.GroupSchemaManager:${getConnectionKey(knex.client)}`
+            `cms.sql.GroupSchemaManager:${DatabaseConnection.from(knex.client).key()}`
         );
     }
 

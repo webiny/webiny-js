@@ -1,6 +1,7 @@
 import { Container } from "@webiny/di";
 import { KernelConfig, RootContainerFactory } from "./abstractions.js";
 import { KernelExecutionId } from "./KernelExecutionId.js";
+import { KernelInstance } from "./KernelInstance.js";
 import { DefaultKernelExecutionId } from "./DefaultKernelExecutionId.js";
 import { KernelExecutionScope } from "./KernelExecutionScope.js";
 import { DefaultInputChainRunner } from "./DefaultInputChainRunner.js";
@@ -30,6 +31,7 @@ class RootContainerFactoryImpl implements RootContainerFactory.Interface {
 
         // Registered first, so everything `root` registers can depend on it.
         container.registerInstance(KernelExecutionId, new DefaultKernelExecutionId(this.scope));
+        container.registerInstance(KernelInstance, { id: Symbol("Kernel") });
         // Registered before `root` runs, so `root` can decorate it.
         container.register(DefaultInputChainRunner);
 

@@ -332,6 +332,14 @@ This document provides the correct import paths and type definitions for commonl
 
 ---
 
+### ProcessCache
+
+- **Import:** `import { ProcessCache } from "@webiny/api-core/features/processCache/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/processCache/ProcessCache.ts`
+- **Usage:** Use it for anything loaded once and kept for the life of the process (WCP license, AI models, OAuth client documents). Never keep an unfinished promise in a module variable or a static: on Cloudflare several kernels share one process, and a promise never settles once the kernel that started it is destroyed. `load({ key, owner, load })` shares finished values with the whole process and unfinished work only within `owner`. Pass the kernel as the owner: inject `[KernelInstance, { optional: true }]` from `@webiny/api-kernel-core`. When a load got nothing and returns a stand-in value, return `failed: true` with it, so it never replaces a good value that another kernel loaded at the same time.
+
+---
+
 ### StringFormatter
 
 - **Import:** `import { StringFormatter } from "@webiny/api-core/features/stringFormatter/index.js"`

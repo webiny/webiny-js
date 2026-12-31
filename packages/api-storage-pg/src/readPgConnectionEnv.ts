@@ -38,6 +38,13 @@ export interface PgConnectionEnv {
     /** Pool size (`WEBINY_PG_POOL_MAX`). */
     poolMax?: number;
     /**
+     * Connections the pool keeps open when idle (`WEBINY_PG_POOL_MIN`). `0` closes them all, for a
+     * host that bills for as long as a connection is open.
+     */
+    poolMin?: number;
+    /** The server's version (`WEBINY_PG_VERSION`, e.g. `18.0`), so Knex doesn't ask the server for it. */
+    version?: string;
+    /**
      * How long to retry a read or transaction that lost its connection (`WEBINY_PG_RETRY_MS`);
      * 0 turns retries off.
      */
@@ -202,6 +209,9 @@ export function readPgConnectionEnv(env: Env = process.env): PgConnectionEnv {
         // A database that serves one connection at a time (`<Infra.Core.Pglite>`) sets the pool
         // size.
         poolMax: envInt("WEBINY_PG_POOL_MAX"),
+        // An empty variable is an unset one, not a minimum of 0.
+        poolMin: env.WEBINY_PG_POOL_MIN ? envInt("WEBINY_PG_POOL_MIN") : undefined,
+        version: env.WEBINY_PG_VERSION || undefined,
         retryMs: envInt("WEBINY_PG_RETRY_MS")
     };
 }

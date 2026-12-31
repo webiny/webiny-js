@@ -1,4 +1,5 @@
 import { Container } from "@webiny/di";
+import { KernelInstance } from "@webiny/api-kernel-core";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -71,6 +72,7 @@ const catalog = {
 
 const createRegistry = () => {
     const container = new Container();
+    container.registerInstance(KernelInstance, { id: Symbol("Kernel") });
     const anthropic = new TestSdkFactory("anthropic", "Anthropic", [
         { id: "claude-local", name: "Claude Local" }
     ]);
@@ -153,6 +155,26 @@ describe("AiModelRegistry", () => {
         await createRegistry().listModels();
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("fetches the catalog once for the requests of a kernel that arrive together", async () => {
+        const fetchMock = mockFetch(async () => Response.json(catalog));
+
+        const registry = createRegistry();
+        await Promise.all([registry.listModels(), registry.listModels()]);
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("doesn't wait on a fetch that another kernel abandoned", async () => {
+        const fetchMock = mockFetch(async () => Response.json(catalog));
+        fetchMock.mockReturnValueOnce(new Promise(() => {}));
+        void createRegistry().listModels();
+
+        const models = await createRegistry().listModels();
+
+        expect(models.map(m => m.modelId)).toEqual(["claude-remote", "o3", "custom-model"]);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it("falls back to the SDK factory models when the catalog can't be loaded", async () => {

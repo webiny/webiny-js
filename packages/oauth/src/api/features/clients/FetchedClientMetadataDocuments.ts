@@ -1,3 +1,4 @@
+import { KernelInstance } from "@webiny/api-kernel-core";
 import { Result } from "@webiny/feature/api";
 import type { ClientMetadataDocumentUrl } from "~/api/domain/ClientMetadataDocumentUrl.js";
 import { OAuthUnknownClientError } from "~/api/domain/errors.js";
@@ -10,21 +11,16 @@ import { MetadataDocumentFetcher } from "./abstractions.js";
 class FetchedClientMetadataDocumentsImpl implements ClientMetadataDocuments.Interface {
     constructor(
         private fetcher: MetadataDocumentFetcher.Interface,
-        private cache: ClientMetadataDocumentCache.Interface
+        private cache: ClientMetadataDocumentCache.Interface,
+        private kernel?: KernelInstance.Interface
     ) {}
 
-    async load(url: ClientMetadataDocumentUrl) {
-        const clientId = url.toString();
-
-        const cached = this.cache.get(clientId, Date.now());
-        if (cached) {
-            return cached;
-        }
-
-        const load = this.fetchClient(url);
-        this.cache.set(clientId, load);
-        const settled = await load;
-        return settled.outcome;
+    load(url: ClientMetadataDocumentUrl) {
+        return this.cache.load({
+            url: url.toString(),
+            kernel: this.kernel,
+            load: () => this.fetchClient(url)
+        });
     }
 
     private async fetchClient(
@@ -57,5 +53,9 @@ class FetchedClientMetadataDocumentsImpl implements ClientMetadataDocuments.Inte
 
 export const FetchedClientMetadataDocuments = ClientMetadataDocuments.createImplementation({
     implementation: FetchedClientMetadataDocumentsImpl,
-    dependencies: [MetadataDocumentFetcher, ClientMetadataDocumentCache]
+    dependencies: [
+        MetadataDocumentFetcher,
+        ClientMetadataDocumentCache,
+        [KernelInstance, { optional: true }]
+    ]
 });

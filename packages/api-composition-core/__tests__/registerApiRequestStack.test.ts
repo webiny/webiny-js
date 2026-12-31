@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { KernelInstance } from "@webiny/api-kernel-core";
 import { RequestContainer } from "@webiny/api-kernel-core";
+import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
 import {
     ApiCoreStorageOperationsFactory,
     registerApiCoreStorageOperations,
@@ -87,6 +89,24 @@ describe("registerApiRequestStack", () => {
         expect(() => request.resolve(TenantContext)).toThrow(
             "No registration found for TenantContext"
         );
+    });
+
+    it("loads the license in the name of the kernel, so its requests share one fetch", async () => {
+        const root = createRoot();
+        registerApiCoreStorageOperations(root, storageOperations);
+        const kernel = { id: Symbol("Kernel") };
+        root.registerInstance(KernelInstance, kernel);
+        const load = vi.spyOn(WcpLicenseLoader, "load");
+
+        await registerApiRequestStack(createRequest(root), { extensions: () => [] });
+        await registerApiRequestStack(createRequest(root), { extensions: () => [] });
+
+        expect(load.mock.calls).toEqual([
+            [undefined, kernel],
+            [undefined, kernel]
+        ]);
+        expect(load.mock.calls[1][1]).toBe(kernel);
+        load.mockRestore();
     });
 
     it("registers every RequestStorage in each tenant scope before any feature", async () => {

@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { KernelInstance } from "@webiny/api-kernel-core";
 import { createImplementation } from "@webiny/feature/api";
 import { getWcpApiUrl } from "@webiny/wcp";
 import { AiModelCatalog as AiModelCatalogAbstraction } from "./abstractions.js";
 import type { AiCatalogProvider } from "./abstractions.js";
 import { Logger } from "~/features/logger/index.js";
 import { HttpClient } from "~/features/httpClient/index.js";
+import { ProcessCache } from "~/features/processCache/index.js";
 
 const FETCH_TIMEOUT_MS = 3000;
 const SUCCESS_TTL_MS = 60 * 60 * 1000;
@@ -37,45 +39,34 @@ const catalogSchema = z.object({
     )
 });
 
-interface CachedCatalog {
-    expiresAt: number;
-    providers: Promise<AiCatalogProvider[] | undefined>;
-}
-
 /*
  * Process-wide on purpose: the catalog is the same for every tenant and request, and
  * `Ai.resolveLanguageModel()` reads it on every call, so a warm Lambda should fetch it once.
  */
-let cached: CachedCatalog | undefined;
+const catalog = new ProcessCache<AiCatalogProvider[] | undefined>(1);
 
 class RemoteAiModelCatalogImpl implements AiModelCatalogAbstraction.Interface {
     constructor(
         private readonly httpClient: HttpClient.Interface,
-        private readonly logger: Logger.Interface
+        private readonly logger: Logger.Interface,
+        private readonly kernel?: KernelInstance.Interface
     ) {}
 
     listProviders(): Promise<AiCatalogProvider[] | undefined> {
-        if (cached && cached.expiresAt > Date.now()) {
-            return cached.providers;
-        }
-
-        const entry: CachedCatalog = {
-            expiresAt: Date.now() + SUCCESS_TTL_MS,
-            providers: this.fetchProviders().then(providers => {
-                if (!providers) {
-                    entry.expiresAt = Date.now() + FAILURE_TTL_MS;
-                }
-                return providers;
-            })
-        };
-        cached = entry;
-
-        return entry.providers;
-    }
-
-    private async fetchProviders(): Promise<AiCatalogProvider[] | undefined> {
         const url = getWcpApiUrl("/ai/models");
 
+        return catalog.load({
+            key: url,
+            owner: this.kernel,
+            load: async () => {
+                const providers = await this.fetchProviders(url);
+                const ttl = providers ? SUCCESS_TTL_MS : FAILURE_TTL_MS;
+                return { value: providers, expiresAt: Date.now() + ttl, failed: !providers };
+            }
+        });
+    }
+
+    private async fetchProviders(url: string): Promise<AiCatalogProvider[] | undefined> {
         const response = await this.httpClient.requestJson({ url, timeoutMs: FETCH_TIMEOUT_MS });
         if (response.isFail()) {
             this.logger.warn({ url, error: response.error }, "Failed to load AI models.");
@@ -95,5 +86,5 @@ class RemoteAiModelCatalogImpl implements AiModelCatalogAbstraction.Interface {
 export const RemoteAiModelCatalog = createImplementation({
     abstraction: AiModelCatalogAbstraction,
     implementation: RemoteAiModelCatalogImpl,
-    dependencies: [HttpClient, Logger]
+    dependencies: [HttpClient, Logger, [KernelInstance, { optional: true }]]
 });

@@ -45,6 +45,20 @@ describe("readPgConnectionEnv", () => {
         });
     });
 
+    it("reads the pool's minimum and the server's version", () => {
+        const env = readPgConnectionEnv({ WEBINY_PG_POOL_MIN: "0", WEBINY_PG_VERSION: "18.0" });
+
+        expect(env.poolMin).toBe(0);
+        expect(env.version).toBe("18.0");
+    });
+
+    it("takes an empty minimum or version for an unset one", () => {
+        const env = readPgConnectionEnv({ WEBINY_PG_POOL_MIN: "", WEBINY_PG_VERSION: "" });
+
+        expect(env.poolMin).toBeUndefined();
+        expect(env.version).toBeUndefined();
+    });
+
     it("builds TLS options when a certificate setting is present, instead of WEBINY_PG_SSL", () => {
         const env = readPgConnectionEnv({
             WEBINY_PG_SSL: "true",
