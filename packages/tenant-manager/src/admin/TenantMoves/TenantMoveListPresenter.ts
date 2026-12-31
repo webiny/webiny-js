@@ -81,7 +81,7 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
                 status: "failed",
                 label: move.isSwitched() ? "Catching up failed" : `Move to ${target} failed`,
                 detail: failure,
-                canTryAgain: move.isContinuable() || this.hasTargets(tenant),
+                canTryAgain: move.canBeTriedAgain(this.declared.hasTargetsFor(tenant)),
                 isTryingAgain: this.tryingAgain.has(tenant.id)
             };
         }
@@ -103,7 +103,7 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     canBeMoved(entry: TenantEntry): boolean {
-        return this.hasTargets(this.toTenant(entry));
+        return this.declared.hasTargetsFor(this.toTenant(entry));
     }
 
     hasUnfinishedMove(entry: TenantEntry): boolean {
@@ -141,10 +141,6 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
 
     private toTenant(entry: TenantEntry): Tenant {
         return Tenant.from({ id: entry.entryId, values: entry.values });
-    }
-
-    private hasTargets(tenant: Tenant): boolean {
-        return this.declared.listTargetsFor(tenant).length > 0;
     }
 
     private get declared(): DeclaredStorages {

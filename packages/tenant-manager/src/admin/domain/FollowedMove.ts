@@ -36,6 +36,11 @@ export class FollowedMove {
         return this.data.catchesUpUntil;
     }
 
+    /* All its rounds, also the ones that are no longer listed. */
+    get roundCount(): number {
+        return this.data.move.roundCount;
+    }
+
     get report(): FollowedMoveRecord["report"] {
         return this.data.move.report;
     }
@@ -55,10 +60,20 @@ export class FollowedMove {
         );
     }
 
+    /* Until then it goes on catching up in any case. */
+    isBeforeCatchUpDeadline(now: number): boolean {
+        const { catchesUpUntil } = this.data;
+        return catchesUpUntil !== null && now < Date.parse(catchesUpUntil);
+    }
+
+    hasUnlistedRounds(): boolean {
+        return this.roundCount > this.data.move.rounds.length;
+    }
+
     /* The latest one first. Only the last rounds are known, so the oldest can have any number. */
     listRounds(): NumberedRound[] {
-        const { rounds, roundCount } = this.data.move;
-        const before = roundCount - rounds.length;
+        const { rounds } = this.data.move;
+        const before = this.roundCount - rounds.length;
         return rounds
             .map(({ startedOn, changes }, index) => ({
                 number: before + index + 1,

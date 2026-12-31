@@ -40,7 +40,7 @@ export const TenantMovePanel = createReactiveComponent(function TenantMovePanel(
                     </Alert>
                 ) : null}
                 {vm.isLoading ? <Loader text={"Loading the move..."} /> : null}
-                {vm.move ? <MoveView move={vm.move} /> : null}
+                <MoveView presenter={presenter} />
             </div>
         </Drawer>
     );

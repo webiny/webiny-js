@@ -3,6 +3,7 @@ import { apiError } from "./setupTenantMoves.js";
 import { failure } from "./setupTenantMoves.js";
 import { LATER } from "./setupTenantMoves.js";
 import { moveOf } from "./setupTenantMoves.js";
+import { ROUND_MS } from "./setupTenantMoves.js";
 import { setup } from "./setupTenantMoves.js";
 import { STARTED } from "./setupTenantMoves.js";
 import { stepOf } from "./setupTenantMoves.js";
@@ -386,14 +387,55 @@ describe("Tenant Manager — the panel of a tenant's move", () => {
     });
 
     it("can't start over when there is no storage left to move to", async () => {
-        const { api, panel, openFor } = await openPanel(
+        const { api, panel, open, openFor, stateOf } = await openPanel(
             [tenantEntry("acme")],
             [storages[0], storages[2]]
         );
         api.moves = [moveOf("acme", { status: "failed", error: failure })];
+        await open();
         await openFor("acme");
 
         expect(panel.vm.canTryAgain).toBe(false);
+        expect(stateOf("acme")?.canTryAgain).toBe(false);
+    });
+
+    it("shows the rounds also when the list's answers keep overtaking the panel's", async () => {
+        const { api, open, openFor, move } = await openPanel([tenantEntry("acme")]);
+        const withRounds = (count: number) => ({
+            ...SWITCHED,
+            roundCount: count,
+            rounds: Array.from({ length: count }, (_, index) => roundAt(70 + index, []))
+        });
+        const shownRounds = () => move().catchUp?.rounds.map(round => round.number);
+        // Answers with what was true when it was asked.
+        api.getTenantMove.mockImplementation(() => {
+            const answer = { data: { move: api.moves[0], ...api.catchingUp }, error: null };
+            return new Promise(resolve => setTimeout(() => resolve(answer), 100));
+        });
+        api.moves = [moveOf("acme", withRounds(1))];
+
+        // From here on, the list asks 50 ms after the panel, and has its answer first.
+        await open();
+        await vi.advanceTimersByTimeAsync(ROUND_MS - 50);
+        await openFor("acme");
+        await vi.advanceTimersByTimeAsync(100);
+        expect(shownRounds()).toEqual([1]);
+
+        api.moves = [moveOf("acme", withRounds(2))];
+        await vi.advanceTimersByTimeAsync(ROUND_MS);
+        expect(shownRounds()).toEqual([2, 1]);
+
+        // It finishes between the two requests: the panel's older answer doesn't undo that.
+        await vi.advanceTimersByTimeAsync(ROUND_MS - 80);
+        api.moves = [
+            moveOf("acme", { ...withRounds(3), status: "finished", finishedOn: at(1030) })
+        ];
+        await vi.advanceTimersByTimeAsync(80);
+        expect(move().outcome.title).toBe("The move is finished");
+        expect(shownRounds()).toEqual([2, 1]);
+
+        await vi.advanceTimersByTimeAsync(ROUND_MS);
+        expect(shownRounds()).toEqual([3, 2, 1]);
     });
 
     it("keeps what it knows when the API doesn't answer, and recovers", async () => {

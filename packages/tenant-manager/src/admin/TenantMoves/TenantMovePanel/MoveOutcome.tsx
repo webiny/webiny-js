@@ -1,14 +1,23 @@
 import React from "react";
 import { Alert } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
 import type { TenantMovePanelPresenter } from "../abstractions.js";
 
 interface MoveOutcomeProps {
-    move: TenantMovePanelPresenter.Move;
+    presenter: TenantMovePanelPresenter.Interface;
 }
 
 /* Where the tenant runs right now, and what the move means for it. */
-export const MoveOutcome = ({ move }: MoveOutcomeProps) => {
+export const MoveOutcome = createReactiveComponent(function MoveOutcome({
+    presenter
+}: MoveOutcomeProps) {
+    const move = presenter.vm.move;
+
+    if (!move) {
+        return null;
+    }
+
     const { outcome, runsOn, period } = move;
 
     return (
@@ -32,4 +41,4 @@ export const MoveOutcome = ({ move }: MoveOutcomeProps) => {
             </div>
         </div>
     );
-};
+});

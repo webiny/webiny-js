@@ -35,6 +35,10 @@ export class DeclaredStorages {
         );
     }
 
+    hasTargetsFor(tenant: Tenant): boolean {
+        return this.listTargetsFor(tenant).length > 0;
+    }
+
     /* An installed tenant whose entry names no storage is on the default one. */
     private currentOf(tenant: Tenant): StorageOption | undefined {
         if (!tenant.storage) {

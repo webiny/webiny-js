@@ -86,9 +86,7 @@ export class MoveDescription {
     private get period(): string {
         const { move, dates } = this.params;
         const started = `Started ${dates.format(move.startedOn)}`;
-        return move.finishedOn && !move.isRunning()
-            ? `${started}, ended ${dates.format(move.finishedOn)}`
-            : started;
+        return move.endedOn ? `${started}, ended ${dates.format(move.endedOn)}` : started;
     }
 
     private get outcome(): IMoveOutcomeVm {
@@ -97,7 +95,7 @@ export class MoveDescription {
         if (failure !== null) {
             return { type: "danger", reason: failure, ...this.describeFailure() };
         }
-        if (move.status === "canceled") {
+        if (move.isCanceled()) {
             return {
                 type: "warning",
                 title: "The move was canceled",
@@ -105,7 +103,7 @@ export class MoveDescription {
                 reason: null
             };
         }
-        if (move.status === "finished") {
+        if (move.isFinished()) {
             return {
                 type: "success",
                 title: "The move is finished",
@@ -187,7 +185,6 @@ export class MoveDescription {
             return null;
         }
         const rounds = followed?.listRounds() ?? [];
-        const count = rounds.at(0)?.number ?? 0;
         return {
             arrival: this.arrival,
             duration: this.catchUpDuration,
@@ -197,8 +194,9 @@ export class MoveDescription {
                 time: this.formatTime(startedOn),
                 changes: this.describeChanges(changes)
             })),
-            roundsNote:
-                count > rounds.length ? `The last ${rounds.length} of ${count} rounds.` : null
+            roundsNote: followed?.hasUnlistedRounds()
+                ? `The last ${rounds.length} of ${followed.roundCount} rounds.`
+                : null
         };
     }
 
@@ -225,7 +223,7 @@ export class MoveDescription {
         if (catchesUpUntil === null) {
             return `It goes on catching up for a while, ${reason}.`;
         }
-        return now < Date.parse(catchesUpUntil)
+        return followed.isBeforeCatchUpDeadline(now)
             ? `It goes on catching up until ${this.formatTime(catchesUpUntil)} at least, ${reason}.`
             : "It ends after the next round that finds nothing new, once no work from before the switch is running.";
     }

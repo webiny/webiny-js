@@ -1,14 +1,21 @@
 import React from "react";
 import { ProgressBar } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
 import type { TenantMovePanelPresenter } from "../abstractions.js";
 import { MoveSection } from "./MoveSection.js";
 
 interface MoveCopyProps {
-    copy: NonNullable<TenantMovePanelPresenter.Move["copy"]>;
+    presenter: TenantMovePanelPresenter.Interface;
 }
 
-export const MoveCopy = ({ copy }: MoveCopyProps) => {
+export const MoveCopy = createReactiveComponent(function MoveCopy({ presenter }: MoveCopyProps) {
+    const copy = presenter.vm.move?.copy;
+
+    if (!copy) {
+        return null;
+    }
+
     return (
         <MoveSection title={"Copied data"}>
             {copy.percent !== null ? (
@@ -34,4 +41,4 @@ export const MoveCopy = ({ copy }: MoveCopyProps) => {
             </ul>
         </MoveSection>
     );
-};
+});

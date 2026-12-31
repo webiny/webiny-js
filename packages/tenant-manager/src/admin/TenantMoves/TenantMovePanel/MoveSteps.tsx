@@ -1,14 +1,21 @@
 import React from "react";
 import { Text } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
 import type { TenantMovePanelPresenter } from "../abstractions.js";
 import { MoveSection } from "./MoveSection.js";
 import { StepIcon } from "./StepIcon.js";
 
 interface MoveStepsProps {
-    steps: TenantMovePanelPresenter.Move["steps"];
+    presenter: TenantMovePanelPresenter.Interface;
 }
 
-export const MoveSteps = ({ steps }: MoveStepsProps) => {
+export const MoveSteps = createReactiveComponent(function MoveSteps({ presenter }: MoveStepsProps) {
+    const steps = presenter.vm.move?.steps;
+
+    if (!steps) {
+        return null;
+    }
+
     return (
         <MoveSection title={"Steps"}>
             <ol className={"flex flex-col gap-xs list-none p-0 m-0"}>
@@ -30,4 +37,4 @@ export const MoveSteps = ({ steps }: MoveStepsProps) => {
             </ol>
         </MoveSection>
     );
-};
+});

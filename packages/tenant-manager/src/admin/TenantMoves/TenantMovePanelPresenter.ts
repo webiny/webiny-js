@@ -94,11 +94,10 @@ class TenantMovePanelPresenterImpl implements PresenterAbstraction.Interface {
 
     private get canTryAgain(): boolean {
         const { tenant, move } = this;
-        if (!tenant || !move || move.getFailure() === null) {
+        if (!tenant || !move) {
             return false;
         }
-        // The deploy can have no storage left to move it to.
-        return move.isContinuable() || this.declared.listTargetsFor(tenant).length > 0;
+        return move.canBeTriedAgain(this.declared.hasTargetsFor(tenant));
     }
 
     private get description(): MoveDescription | null {

@@ -1,17 +1,19 @@
 import React from "react";
 import { Text } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
 import type { TenantMovePanelPresenter } from "../abstractions.js";
 
-type CatchUp = NonNullable<TenantMovePanelPresenter.Move["catchUp"]>;
-
 interface MoveRoundsProps {
-    rounds: CatchUp["rounds"];
-    note: CatchUp["roundsNote"];
+    presenter: TenantMovePanelPresenter.Interface;
 }
 
 /* What each round carried over from the old storage. */
-export const MoveRounds = ({ rounds, note }: MoveRoundsProps) => {
-    if (!rounds.length) {
+export const MoveRounds = createReactiveComponent(function MoveRounds({
+    presenter
+}: MoveRoundsProps) {
+    const catchUp = presenter.vm.move?.catchUp;
+
+    if (!catchUp?.rounds.length) {
         return null;
     }
 
@@ -23,7 +25,7 @@ export const MoveRounds = ({ rounds, note }: MoveRoundsProps) => {
                 }
                 aria-label={"Rounds"}
             >
-                {rounds.map(({ number, time, changes }) => (
+                {catchUp.rounds.map(({ number, time, changes }) => (
                     <li key={number} className={"flex gap-md"}>
                         <Text
                             as={"div"}
@@ -38,11 +40,11 @@ export const MoveRounds = ({ rounds, note }: MoveRoundsProps) => {
                     </li>
                 ))}
             </ul>
-            {note ? (
+            {catchUp.roundsNote ? (
                 <Text as={"div"} size={"sm"} className={"text-neutral-strong"}>
-                    {note}
+                    {catchUp.roundsNote}
                 </Text>
             ) : null}
         </div>
     );
-};
+});

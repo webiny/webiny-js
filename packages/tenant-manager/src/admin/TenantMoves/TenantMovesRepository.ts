@@ -12,7 +12,14 @@ import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { TenantMovesGateway } from "./abstractions.js";
 import { TenantMovesRepository as RepositoryAbstraction } from "./abstractions.js";
 
-type Internals = "moves" | "followed" | "requestCount" | "answeredBy" | "gateway" | "cacheProvider";
+type Internals =
+    | "moves"
+    | "followed"
+    | "requestCount"
+    | "answeredBy"
+    | "followedBy"
+    | "gateway"
+    | "cacheProvider";
 
 class TenantMovesRepositoryImpl implements RepositoryAbstraction.Interface {
     private moves = observable.map<string, TenantMove>({}, { deep: false });
@@ -21,6 +28,8 @@ class TenantMovesRepositoryImpl implements RepositoryAbstraction.Interface {
     private requestCount = 0;
     /* Per tenant, the number of the request whose answer is shown. */
     private answeredBy = new Map<string, number>();
+    /* The same for what only `follow` reads. */
+    private followedBy = new Map<string, number>();
 
     constructor(
         private gateway: TenantMovesGateway.Interface,
@@ -31,6 +40,7 @@ class TenantMovesRepositoryImpl implements RepositoryAbstraction.Interface {
             followed: false,
             requestCount: false,
             answeredBy: false,
+            followedBy: false,
             gateway: false,
             cacheProvider: false
         });
@@ -92,26 +102,32 @@ class TenantMovesRepositoryImpl implements RepositoryAbstraction.Interface {
     }
 
     private applyFollowed(data: FollowedMoveData, request: number): void {
-        if (this.accept(data.move, request)) {
-            this.followed.set(data.move.tenantId, FollowedMove.from(data));
+        this.accept(data.move, request);
+        const { tenantId } = data.move;
+        const followed = FollowedMove.from(data);
+        const move = this.moves.get(tenantId);
+        const isOvertaken = (this.followedBy.get(tenantId) ?? 0) > request;
+        // The list may have overtaken it, but the list doesn't read the rounds and the conflicts.
+        if (!isOvertaken && move && followed.isAbout(move)) {
+            this.followedBy.set(tenantId, request);
+            this.followed.set(tenantId, followed);
         }
     }
 
-    /* Whether the answer is news, and is shown now. */
-    private accept(record: TenantMoveSummary, request: number): boolean {
+    /* Shows the answer if it's news. */
+    private accept(record: TenantMoveSummary, request: number): void {
         const answer = TenantMove.from(record);
         const { tenantId } = answer;
         const known = this.moves.get(tenantId);
         const isOvertaken = (this.answeredBy.get(tenantId) ?? 0) > request;
         if (isOvertaken || (known && !known.isReplacedBy(answer))) {
-            return false;
+            return;
         }
         this.answeredBy.set(tenantId, request);
         this.moves.set(tenantId, answer);
         if (answer.isSwitched() && !known?.isSwitched()) {
             this.showStorage(answer);
         }
-        return true;
     }
 
     private async change(

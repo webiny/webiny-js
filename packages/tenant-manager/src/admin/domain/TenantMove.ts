@@ -1,5 +1,4 @@
 import type { TenantMoveRecord } from "~/shared/TenantMoveRecord.js";
-import type { TenantMoveStatus } from "~/shared/TenantMoveRecord.js";
 import type { TenantMoveStepName } from "~/shared/TenantMoveRecord.js";
 import { CopiedData } from "./CopiedData.js";
 
@@ -60,16 +59,13 @@ export class TenantMove {
         return this.record.target;
     }
 
-    get status(): TenantMoveStatus {
-        return this.record.status;
-    }
-
     get startedOn(): string {
         return this.record.startedOn;
     }
 
-    get finishedOn(): string | null {
-        return this.record.finishedOn;
+    /* `null` while it runs, also when it ended before and was tried again. */
+    get endedOn(): string | null {
+        return this.isRunning() ? null : this.record.finishedOn;
     }
 
     get copied(): CopiedData {
@@ -103,6 +99,14 @@ export class TenantMove {
         return this.record.status === "running";
     }
 
+    isCanceled(): boolean {
+        return this.record.status === "canceled";
+    }
+
+    isFinished(): boolean {
+        return this.record.status === "finished";
+    }
+
     /* Until the switch begins. The API has the last word. */
     canBeCanceled(): boolean {
         return this.isRunning() && !this.isSwitched() && this.currentStep !== "switch";
@@ -124,6 +128,11 @@ export class TenantMove {
     /* Trying it again goes on with it. Otherwise it starts over, with a new move. */
     isContinuable(): boolean {
         return this.isFailed() && (this.isSwitched() || this.isSwitchUncertain());
+    }
+
+    /* Starting over needs a storage to move the tenant to, and the deploy can have none left. */
+    canBeTriedAgain(hasTargets: boolean): boolean {
+        return this.isFailed() && (this.isContinuable() || hasTargets);
     }
 
     /* The tenant runs on the new storage. */
@@ -164,9 +173,5 @@ export class TenantMove {
 
     private isFailed(): boolean {
         return this.record.status === "failed";
-    }
-
-    private isFinished(): boolean {
-        return this.record.status === "finished";
     }
 }
