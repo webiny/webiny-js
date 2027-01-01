@@ -93,20 +93,27 @@ const PG_DIALECT: SqlDialect.Name = "postgres";
 const PG_STORAGE_LABEL = "Postgres";
 
 /*
- * The storage's parts of a tenant scope: SQL core (tenancy, security, users, key-value store), audit
- * logs and the websocket connection registry, and what copies a tenant's data from or to them. Each
- * runs on the scope's connection and table settings: the root's for the default storage, the scope's
- * own for an extra one.
+ * The storage's parts of a tenant scope: SQL core (tenancy, security, users, key-value store) and
+ * audit logs, and what copies a tenant's data from or to them. Each runs on the scope's connection
+ * and table settings: the root's for the default storage, the scope's own for an extra one.
  */
 const registerPgParts = (container: Container): void => {
     ApiCoreSqlFeature.register(container);
     PgCoreTenantCopyFeature.register(container);
     AuditLogsSqlFeature.register(container);
     PgAuditLogsTenantCopyFeature.register(container);
+};
+
+/*
+ * The default storage also lists the open websocket connections of every tenant, which are root's
+ * data: a scope on an extra storage reaches them through root's scope (`WebsocketsFeature`).
+ */
+const registerDefaultPgParts = (container: Container): void => {
+    registerPgParts(container);
     WebsocketsSqlFeature.register(container);
 };
 
-const PgRequestStorage: RequestStorage.Interface = createSqlRequestStorage(registerPgParts);
+const PgRequestStorage: RequestStorage.Interface = createSqlRequestStorage(registerDefaultPgParts);
 
 /**
  * The advisory lock every schema setup of one storage takes. Keyed by the table prefix, so storages
@@ -330,13 +337,14 @@ class PgStorage implements SqlStorage {
 
 /**
  * The Postgres SQL storage of the Webiny API, shared by every transport that runs it on Postgres
- * (the standalone server and AWS Lambda): SQL core, websockets and audit logs. It is the project's
- * main storage, or, with an `id`, a tenant storage that the tenants naming it in `settings.storage`
- * run on. A main storage is the deploy's default storage, and so is a tenant storage with `isDefault`:
- * it registers what a main one does, on its own settings (see `SqlStorage.register`). Generic: it
- * holds no CMS and no ACO. Those are modules the project adds with its extensions (`<HeadlessCmsPg />`,
- * `<AcoPg />`), which run on what the storage registers: the connection, the table prefix and the
- * schema-managed setting. Without the CMS module, its schema setup fails, naming it.
+ * (the standalone server and AWS Lambda): SQL core, audit logs and, as the default storage, the
+ * websocket connections. It is the project's main storage, or, with an `id`, a tenant storage that
+ * the tenants naming it in `settings.storage` run on. A main storage is the deploy's default storage,
+ * and so is a tenant storage with `isDefault`: it registers what a main one does, on its own settings
+ * (see `SqlStorage.register`). Generic: it holds no CMS and no ACO. Those are modules the project adds
+ * with its extensions (`<HeadlessCmsPg />`, `<AcoPg />`), which run on what the storage registers: the
+ * connection, the table prefix and the schema-managed setting. Without the CMS module, its schema
+ * setup fails, naming it.
  *
  * In the root it registers only the connection and its settings, and its `SqlSchemaSetupRunner`;
  * its storages register in each request's container (`RequestStorage`).

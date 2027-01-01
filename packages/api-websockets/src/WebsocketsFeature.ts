@@ -1,4 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
+import { ScopeStorage } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { RootScopeConnectionRegistry } from "~/features/ConnectionRegistry/RootScopeConnectionRegistry.js";
 import { ListConnectionsUseCase } from "~/features/ListConnections/ListConnectionsUseCase.js";
 import { SendToConnectionsUseCase } from "~/features/SendToConnections/SendToConnectionsUseCase.js";
 import { SendToIdentityUseCase } from "~/features/SendToIdentity/SendToIdentityUseCase.js";
@@ -11,6 +13,10 @@ import { WebsocketsGraphQLFactory } from "~/graphql/WebsocketsGraphQLFactory.js"
 export const WebsocketsFeature = createFeature({
     name: "Websockets",
     register(container) {
+        // The default storage registers the registry itself, before any feature.
+        if (!ScopeStorage.of(container).isDefault()) {
+            container.register(RootScopeConnectionRegistry).inSingletonScope();
+        }
         container.register(NullWebsocketsTransport);
         container.register(DefaultWebsocketsResponse);
         container.register(ListConnectionsUseCase);

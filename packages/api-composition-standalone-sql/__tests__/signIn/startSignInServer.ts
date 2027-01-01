@@ -7,7 +7,6 @@ import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abs
 import { AdminUsersStorageOperations } from "@webiny/api-core/features/users/shared/storageAbstractions.js";
 import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
 import { UserTenantsRepository } from "@webiny/api-core/features/users/UserTenants/index.js";
-import { JwtIdentityProvider } from "@webiny/api-core/idp/index.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { MailTransportFactory } from "@webiny/api-mailer/domain/MailTransport/abstractions.js";
 import type { MailTransport } from "@webiny/api-mailer/domain/MailTransport/abstractions.js";
@@ -17,6 +16,8 @@ import { TokenIssuer } from "@webiny/self-hosted-auth";
 import { unwrap } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/cmsContent.js";
 import { createCopyProbe } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/copyProbe.js";
 import type { CopyProbeAction } from "../../../api-composition-aws-ddb/__tests__/tenantCopy/contract/copyProbe.js";
+import { createExternalToken } from "../../../api-composition-aws-ddb/__tests__/tenantStorages/externalIdentityProvider.js";
+import { externalIdentityProvider } from "../../../api-composition-aws-ddb/__tests__/tenantStorages/externalIdentityProvider.js";
 import { createMultiStorageServer } from "../createMultiStorageServer.js";
 import type { MultiStorageServer } from "../createMultiStorageServer.js";
 import { installAndLogIn } from "../installAndLogIn.js";
@@ -25,7 +26,6 @@ import { LOGIN } from "../installAndLogIn.js";
 export const PG_A = "pg-a";
 export const PG_B = "pg-b";
 
-const OKTA_ISSUER = "test-okta";
 const KEY_VALUE_TABLES = ["webiny_core_key_value", "webiny_core_key_value_collection"];
 
 interface UserArgs {
@@ -91,33 +91,6 @@ const actions = {
             : { tenants: found.value.map(user => user.tenant).sort() };
     }
 };
-
-/* Signs users in the way Okta and Auth0 do: the identity provider decides, not a user record. */
-class TestOktaIdentityProvider implements JwtIdentityProvider.Interface {
-    isApplicable(payload: JwtIdentityProvider.JwtPayload) {
-        return payload.iss === OKTA_ISSUER;
-    }
-
-    async getIdentity(_: string, { payload }: JwtIdentityProvider.Jwt) {
-        const id = String(payload.sub);
-        return {
-            id,
-            displayName: id,
-            type: "admin",
-            profile: { email: `${id}@example.com`, external: true },
-            context: { canAccessTenant: true }
-        } as JwtIdentityProvider.IdentityData;
-    }
-}
-
-const testOkta = createRegisterExtensionPlugin(({ container }) => {
-    container.register(
-        JwtIdentityProvider.createImplementation({
-            implementation: TestOktaIdentityProvider,
-            dependencies: []
-        })
-    );
-});
 
 const createMailbox = () => {
     const codes: Record<string, string> = {};
@@ -221,7 +194,7 @@ export class SignInServer {
             extensions: [
                 createCopyProbe({ ...actions, ...moreActions }),
                 extension,
-                testOkta,
+                externalIdentityProvider,
                 ...extensions
             ]
         });
@@ -256,12 +229,8 @@ export class SignInServer {
         return { token: login?.token as string | undefined, code: error?.code };
     }
 
-    /* Unsigned: the test's identity provider doesn't check it. */
     oktaToken(id: string): string {
-        const encode = (part: object) => Buffer.from(JSON.stringify(part)).toString("base64url");
-        const header = encode({ alg: "HS256", typ: "JWT" });
-        const payload = encode({ iss: OKTA_ISSUER, sub: id });
-        return `${header}.${payload}.unsigned`;
+        return createExternalToken(id);
     }
 
     /* A token of the user, as if they had signed in with a password. */

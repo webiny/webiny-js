@@ -20,13 +20,14 @@ const tenantManager = createRegisterExtensionPlugin(({ container }) => {
 });
 
 /* Root on DynamoDB, and a Postgres tenant storage. */
-export const startMoveBackend = async (): Promise<MoveBackend> => {
+export const startMoveBackend = async (moreExtensions: unknown[] = []): Promise<MoveBackend> => {
     const pglite = await startPglite();
     const tasks = new LambdaTasks();
     const extensions = [
         ...postgresModules,
         tenantManager,
         createCopyProbe(moveActions),
+        ...moreExtensions,
         tasks.createExtension()
     ];
     const handler = createAwsDdbApiHandler({

@@ -230,13 +230,8 @@ describe("createSqliteStorage", () => {
 
             const results = await runSqlSchemaSetups({ root, request: registerStorages });
             expect(results.map(result => result.storage)).toEqual(["default", "lite-2"]);
-            expect(results[1].steps.sort()).toEqual([
-                "aco",
-                "auditLogs",
-                "cms",
-                "core",
-                "websockets"
-            ]);
+            // Every tenant's open websocket connections are on the default storage.
+            expect(results[1].steps.sort()).toEqual(["aco", "auditLogs", "cms", "core"]);
 
             const scope = root.createChildContainer();
             scope.registerInstance(ScopeTenant, createFixedScopeTenant("t1"));

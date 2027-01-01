@@ -18,8 +18,7 @@ import { InstallTenantFeature } from "./InstallTenant/index.js";
 import { TenantCatchUpRoundsFeature } from "./TenantCatchUpRounds/feature.js";
 import { TenantCopyFeature } from "./TenantCopy/feature.js";
 import { TenantStorageVisitorFeature } from "./TenantStorageVisitor/feature.js";
-import { TenantScope } from "./TenantScopes/abstractions.js";
-import { TenantStorages } from "./TenantStorages/abstractions.js";
+import { ScopeStorage } from "./TenantScopes/ScopeStorage.js";
 import { RootScopeTenancyStorageOperations } from "./RootScope/RootScopeTenancyStorageOperations.js";
 import { RootScopeGlobalKeyValueStore } from "./RootScope/RootScopeGlobalKeyValueStore.js";
 import { DefaultScopeTenancyStorageOperations } from "./RootScope/DefaultScopeTenancyStorageOperations.js";
@@ -67,11 +66,7 @@ export const TenantRegistryFeature = createFeature<ITenancyStorageOperations>({
 export const TenantScopeRegistryFeature = createFeature({
     name: "TenantScopeRegistryFeature",
     register: container => {
-        const [scope] = container.resolveAll(TenantScope);
-        // A bare request (a test's) has no `TenantStorages`: only the default storage.
-        const [storages] = container.resolveAll(TenantStorages);
-        const onDefaultStorage = !scope || !storages || storages.isDefault(scope.storage);
-        if (onDefaultStorage) {
+        if (ScopeStorage.of(container).isDefault()) {
             container.register(DefaultTenancyStorageOperationsProvider);
             container.register(DefaultScopeTenancyStorageOperations).inSingletonScope();
         } else {

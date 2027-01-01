@@ -21,7 +21,7 @@ export interface ITenantStorageDescriptor {
 
 /**
  * One storage's backend: what a tenant scope on that storage registers before any feature, so the
- * features find their storage there (core, CMS, ACO, audit logs, websockets). It runs on what the
+ * features find their storage there (core, CMS, ACO, audit logs). It runs on what the
  * root container holds for the storage once per process: its connection or client, its tables and
  * entities.
  *

@@ -236,7 +236,8 @@ describe("createPgStorage", () => {
         expect(scope.resolve(SqlSchemaConfig).isManaged()).toBe(false);
         expect(scope.resolve(ApiCoreStorageOperationsFactory)).toBeTruthy();
         expect(scope.resolve(AuditLogsStorage)).toBeTruthy();
-        expect(scope.resolve(ConnectionRegistry)).toBeTruthy();
+        // Every tenant's open websocket connections are on the default storage.
+        expect(() => scope.resolve(ConnectionRegistry)).toThrow();
         expect(isPostgresScope(scope)).toBe(true);
     });
 
@@ -265,7 +266,7 @@ describe("createPgStorage", () => {
 
             expect(results).toEqual([
                 { storage: "default", steps: ["core", "auditLogs", "websockets", "cms"] },
-                { storage: "pg-2", steps: ["core", "auditLogs", "websockets", "cms"] }
+                { storage: "pg-2", steps: ["core", "auditLogs", "cms"] }
             ]);
             // Each setup ran in a transaction on its own storage's connection.
             expect(setupConnections["pg-2"][0].isTransaction).toBe(true);

@@ -39,10 +39,9 @@ const SQLITE_STORAGE_LABEL = "SQLite";
 
 /*
  * The storage's parts of a tenant scope: SQL core (tenancy, security, users, key-value store), the
- * SQL CMS, ACO folder-level permissions, audit logs and the websocket connection registry. The SQL
- * CMS has no settings, so it is part of the storage rather than a module the project adds. Each runs
- * on the scope's connection and table settings: the root's for the default storage, the scope's own
- * for an extra one.
+ * SQL CMS, ACO folder-level permissions and audit logs. The SQL CMS has no settings, so it is part of
+ * the storage rather than a module the project adds. Each runs on the scope's connection and table
+ * settings: the root's for the default storage, the scope's own for an extra one.
  */
 const registerSqliteParts = (container: Container): void => {
     ApiCoreSqlFeature.register(container);
@@ -51,10 +50,20 @@ const registerSqliteParts = (container: Container): void => {
     });
     AcoSqlFeature.register(container);
     AuditLogsSqlFeature.register(container);
+};
+
+/*
+ * The default storage also lists the open websocket connections of every tenant, which are root's
+ * data: a scope on an extra storage reaches them through root's scope (`WebsocketsFeature`).
+ */
+const registerDefaultSqliteParts = (container: Container): void => {
+    registerSqliteParts(container);
     WebsocketsSqlFeature.register(container);
 };
 
-const SqliteRequestStorage: RequestStorage.Interface = createSqlRequestStorage(registerSqliteParts);
+const SqliteRequestStorage: RequestStorage.Interface = createSqlRequestStorage(
+    registerDefaultSqliteParts
+);
 
 /** Whether the storage's schema is set up. Shared by the storage's root settings and its runner. */
 interface SchemaState {
@@ -63,9 +72,9 @@ interface SchemaState {
 
 /*
  * SQLite has one writer, so setup takes no lock: a plain transaction, so a failure leaves nothing
- * half-made. It creates the tables the lazy checks would: those of core, audit logs, websockets, the
- * CMS (models, groups, entries) and ACO, plus any module's in the project's extensions (the
- * self-hosted auth logins).
+ * half-made. It creates the tables the lazy checks would: those of core, audit logs, the CMS (models,
+ * groups, entries) and ACO, on the default storage also websockets, plus any module's in the
+ * project's extensions (the self-hosted auth logins).
  */
 class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
     public constructor(
