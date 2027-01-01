@@ -1,6 +1,6 @@
 /**
- * Thrown while reading a request whose body is larger than the server accepts. The router handler
- * answers it with a 413.
+ * Thrown while reading a request whose body is larger than the server accepts. Each transport's
+ * router handler answers it with a 413.
  */
 export class RequestBodyTooLargeError extends Error {
     public constructor(public readonly maxBytes: number) {

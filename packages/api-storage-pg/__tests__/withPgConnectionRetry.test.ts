@@ -10,6 +10,9 @@ import type { Knex } from "knex";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { type SqlConnectionErrorHandler, SqlConnectionErrorHandlers } from "@webiny/api-core-sql";
+import { TableManager } from "@webiny/api-core-sql/TableManager.js";
+import { SqliteStorage as AuditLogsStorage } from "@webiny/api-audit-logs-sql/SqliteStorage.js";
+import type { IAuditLog } from "@webiny/api-audit-logs/storage/types.js";
 import { setPgConnectionErrorHandlers, withPgConnectionRetry } from "~/connectionRetry/index.js";
 import type { IPgConnectionRetryEvent } from "~/connectionRetry/index.js";
 import { type FakePgError, pgErrorResponse } from "./helpers/FakePgServer.js";
@@ -403,5 +406,96 @@ describe("withPgConnectionRetry", () => {
             message: expect.stringContaining(POOLER_LOST.message)
         });
         expect(events).toEqual([]);
+    });
+
+    describe("the audit logs storage on such a connection", () => {
+        const AUDIT_TABLE = "connection_retry_webiny_audit_logs";
+        let storage: AuditLogsStorage;
+
+        const auditLog: IAuditLog = {
+            id: "log-1",
+            tenant: "root",
+            createdBy: { id: "user-1", type: "admin", displayName: "User" },
+            createdOn: new Date("2026-12-01T10:00:00.000Z"),
+            app: "cms",
+            action: "create",
+            message: "Entry created",
+            entity: "entry",
+            entityId: "entry-1",
+            tags: [],
+            expiresAt: new Date("2027-12-01T10:00:00.000Z"),
+            content: "{}"
+        };
+
+        const storedMessages = () => knex(AUDIT_TABLE).pluck("message");
+
+        beforeAll(async () => {
+            // A read first, as in the outer `afterAll`.
+            await knex.raw("SELECT 1");
+            await knex.raw(`DROP TABLE IF EXISTS "${AUDIT_TABLE}"`);
+            storage = new AuditLogsStorage({
+                knex,
+                tableManager: new TableManager(knex, "connection_retry"),
+                scopeTenant: { getId: () => "root" }
+            });
+            // Creates the table.
+            await storage.list({ tenant: "root", app: "cms", limit: 1 });
+        });
+
+        beforeEach(async () => {
+            await knex(AUDIT_TABLE).delete();
+            events = [];
+        });
+
+        afterAll(async () => {
+            await knex.raw("SELECT 1");
+            await knex.raw(`DROP TABLE IF EXISTS "${AUDIT_TABLE}"`);
+        });
+
+        it("saves a new log when its connection is lost during the insert", async () => {
+            proxy.cutOnce(/insert into/i, "beforeServer");
+
+            const result = await storage.store({ data: auditLog });
+
+            expect(result).toEqual({ success: true, data: auditLog });
+            expect(await storedMessages()).toEqual(["Entry created"]);
+            expect(events.map(event => event.type)).toContain("retry");
+        });
+
+        it("saves a new log once when it was saved but the reply was lost", async () => {
+            proxy.cutOnce(/COMMIT/, "afterServer");
+
+            const result = await storage.store({ data: auditLog });
+
+            expect(result).toEqual({ success: true, data: auditLog });
+            expect(await storedMessages()).toEqual(["Entry created"]);
+            expect(events.map(event => event.type)).toContain("commitConfirmed");
+        });
+
+        it("saves a changed log when its connection is lost while saving it", async () => {
+            await storage.store({ data: auditLog });
+            proxy.cutOnce(/insert into/i, "beforeServer");
+
+            const changed = { ...auditLog, message: "Entry changed" };
+            const result = await storage.store({ data: changed });
+
+            expect(result).toEqual({ success: true, data: changed });
+            expect(await storedMessages()).toEqual(["Entry changed"]);
+            expect(events.map(event => event.type)).toContain("retry");
+        });
+
+        it("fails on the ID of another tenant's log, and leaves that log alone", async () => {
+            await storage.store({ data: auditLog });
+            const otherTenant = new AuditLogsStorage({
+                knex,
+                tableManager: new TableManager(knex, "connection_retry"),
+                scopeTenant: { getId: () => "other" }
+            });
+
+            const result = await otherTenant.store({ data: { ...auditLog, message: "Changed" } });
+
+            expect(result.success).toBe(false);
+            expect(await storedMessages()).toEqual(["Entry created"]);
+        });
     });
 });

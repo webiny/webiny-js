@@ -1,9 +1,10 @@
 // Translator: converts a Node `IncomingMessage` into Webiny's transport-agnostic IHttpRequest.
 // Not an Adapter (which implies interface compatibility).
 import type { IncomingMessage } from "node:http";
+import { RequestBody } from "~/index.js";
+import { RequestBodyLimit } from "~/index.js";
+import { RequestBodyTooLargeError } from "~/index.js";
 import type { IHttpRequest } from "~/index.js";
-import { RequestBodyTooLargeError } from "./RequestBodyTooLargeError.js";
-import { parseJsonBody } from "~/features/http/parseJsonBody.js";
 
 /*
  * The whole body is held in memory, so it needs a ceiling: without one, a single large request to
@@ -12,43 +13,13 @@ import { parseJsonBody } from "~/features/http/parseJsonBody.js";
  */
 const DEFAULT_MAX_BODY_BYTES = 128 * 1024 * 1024;
 
-function getMaxBodyBytes(): number {
-    const configured = Number(process.env.WEBINY_API_MAX_REQUEST_BODY_BYTES);
-    if (Number.isFinite(configured) && configured > 0) {
-        return configured;
-    }
-    return DEFAULT_MAX_BODY_BYTES;
-}
-
-function decodeBody(req: IncomingMessage, buffer: Buffer): unknown {
-    const ct = (req.headers["content-type"] || "").toLowerCase();
-    if (ct.includes("application/json")) {
-        const text = buffer.toString("utf8");
-        try {
-            return parseJsonBody(text);
-        } catch {
-            return text;
-        }
-    }
-    if (ct.startsWith("text/") || ct.includes("application/x-www-form-urlencoded")) {
-        // Known text bodies → decode as a string.
-        return buffer.toString("utf8");
-    }
-    /*
-     * Everything else (multipart/form-data file uploads, octet-stream, or an unlabeled raw PUT body
-     * like a multipart upload part) is binary, so routes get the raw bytes. Decoding these as utf8
-     * would corrupt the payload.
-     */
-    return buffer;
-}
-
 async function readBody(req: IncomingMessage): Promise<any> {
-    const maxBytes = getMaxBodyBytes();
+    const limit = RequestBodyLimit.fromEnv(process.env, DEFAULT_MAX_BODY_BYTES);
 
     // Refuse a declared oversize body before reading any of it.
     const declaredLength = Number(req.headers["content-length"]);
-    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
-        throw new RequestBodyTooLargeError(maxBytes);
+    if (limit.isExceededBy(declaredLength)) {
+        throw new RequestBodyTooLargeError(limit.maxBytes);
     }
 
     return new Promise((resolve, reject) => {
@@ -60,12 +31,12 @@ async function readBody(req: IncomingMessage): Promise<any> {
         const onData = (chunk: Buffer | string) => {
             const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
             receivedBytes += buffer.length;
-            if (receivedBytes > maxBytes) {
+            if (limit.isExceededBy(receivedBytes)) {
                 // A chunked body has no declared length, so it can only be caught while reading.
                 req.off("data", onData);
                 req.off("end", onEnd);
                 chunks.length = 0;
-                reject(new RequestBodyTooLargeError(maxBytes));
+                reject(new RequestBodyTooLargeError(limit.maxBytes));
                 return;
             }
             chunks.push(buffer);
@@ -79,7 +50,7 @@ async function readBody(req: IncomingMessage): Promise<any> {
             // Throwing inside an event listener would be uncaught, so failures reject instead.
             try {
                 const buffer = Buffer.concat(chunks);
-                const body = decodeBody(req, buffer);
+                const body = RequestBody.decode(req.headers["content-type"], buffer);
                 resolve(body);
             } catch (error) {
                 reject(error);

@@ -26,6 +26,8 @@ export interface CreatePgTenantStoragesParams {
     env?: Env;
     /** Builds a storage's connection from its settings. Default: `createPgConnection`. */
     connect?: (connection: Record<string, string>) => Knex;
+    /** The schemas were set up before the API started (`CreatePgStorageParams.schemaManaged`). */
+    schemaManaged?: boolean;
 }
 
 /* A storage's setup settings, as a connection's settings: only those that are set. */
@@ -86,7 +88,8 @@ export function createPgTenantStorages(params: CreatePgTenantStoragesParams): Sq
             isDefault: entry.isDefault(),
             knex: connect(entry.connection),
             setupKnex: setupEnv ? () => connect(toConnectionSettings(setupEnv)) : undefined,
-            schema
+            schema,
+            schemaManaged: params.schemaManaged
         });
     });
 }

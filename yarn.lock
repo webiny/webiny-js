@@ -1197,6 +1197,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@cloudflare/workers-types@npm:^5.20261223.1":
+  version: 5.20261225.1
+  resolution: "@cloudflare/workers-types@npm:5.20261225.1"
+  checksum: 10/4e45d28fd19f92962c0048654f2e0ad4481e4d56e7ec512408a5519fc037ddc4803749bc511504dd21ebbf965be6cb8fe8ac1c35254626b87076e1e0409ce5d1
+  languageName: node
+  linkType: hard
+
 "@colors/colors@npm:1.5.0":
   version: 1.5.0
   resolution: "@colors/colors@npm:1.5.0"
@@ -10401,6 +10408,41 @@ __metadata:
     "@webiny/utils": "npm:0.0.0"
     pino: "npm:^10.4.0"
     pino-lambda: "npm:^4.4.1"
+    rimraf: "npm:^6.1.6"
+    typescript: "npm:^7.1.2"
+    vitest: "npm:^5.1.2"
+  peerDependencies:
+    "@webiny/di": ^2.0.0
+  languageName: unknown
+  linkType: soft
+
+"@webiny/api-composition-cloudflare@workspace:packages/api-composition-cloudflare":
+  version: 0.0.0-use.local
+  resolution: "@webiny/api-composition-cloudflare@workspace:packages/api-composition-cloudflare"
+  dependencies:
+    "@cloudflare/workers-types": "npm:^5.20261223.1"
+    "@electric-sql/pglite": "npm:^0.6.4"
+    "@electric-sql/pglite-socket": "npm:^0.3.5"
+    "@webiny/api-aco-pg": "npm:0.0.0"
+    "@webiny/api-composition-core": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-core-sql": "npm:0.0.0"
+    "@webiny/api-file-manager-standalone": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-pg": "npm:0.0.0"
+    "@webiny/api-kernel-core": "npm:0.0.0"
+    "@webiny/api-object-storage": "npm:0.0.0"
+    "@webiny/api-scheduler": "npm:0.0.0"
+    "@webiny/api-storage-pg": "npm:0.0.0"
+    "@webiny/background-tasks": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/handler": "npm:0.0.0"
+    "@webiny/self-hosted-auth": "npm:0.0.0"
+    "@webiny/self-hosted-auth-sql": "npm:0.0.0"
+    knex: "npm:^3.3.0"
     rimraf: "npm:^6.1.6"
     typescript: "npm:^7.1.2"
     vitest: "npm:^5.1.2"

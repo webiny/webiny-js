@@ -2,10 +2,10 @@ import { HttpRouter } from "~/index.js";
 import { corsHeaders } from "~/index.js";
 import { getHeader } from "~/index.js";
 import { internalServerErrorResponse } from "~/index.js";
+import { RequestBodyTooLargeError } from "~/index.js";
 import type { InputContext, IHttpResponse, NextFunction } from "~/index.js";
 import { NodeHttpInputHandler } from "~/nodeHttp/abstractions/NodeHttpInputHandler.js";
 import { nodeHttpRequestFromIncomingMessage } from "~/nodeHttp/translators/NodeHttpTranslator.js";
-import { RequestBodyTooLargeError } from "~/nodeHttp/translators/RequestBodyTooLargeError.js";
 
 /**
  * Terminal handler for the Node HTTP server transport. Translates the raw `IncomingMessage` into an
