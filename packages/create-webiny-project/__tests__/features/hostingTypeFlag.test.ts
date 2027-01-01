@@ -49,15 +49,19 @@ describe("--hosting-type", () => {
         fs.removeSync(tmpDir);
     });
 
-    it.each(["aws", "standalone"])("accepts %s", hostingType => {
-        const cliParams = createCliParams("my-project", hostingType);
+    it.each([
+        ["aws", "aws"],
+        ["standalone", "standalone"],
+        ["server", "standalone"]
+    ])("takes %s as %s", (flag, hostingType) => {
+        const cliParams = createCliParams("my-project", flag);
 
         expect(new EnsureValidHostingType().execute(cliParams)).toBe(hostingType);
     });
 
     it.each([
         ["cloudflare", "Cloudflare hosting isn't available yet."],
-        ["server", `Unknown hosting type "server".`]
+        ["sever", `Unknown hosting type "sever".`]
     ])("stops on %s before creating anything", async (hostingType, message) => {
         const cliParams = createCliParams("my-project", hostingType);
 
@@ -65,7 +69,7 @@ describe("--hosting-type", () => {
 
         const output = printed.join("\n");
         expect(output).toContain(message);
-        expect(output).toContain("aws, standalone");
+        expect(output).toContain("aws, server (same as standalone)");
         expect(fs.readdirSync(tmpDir)).toEqual([]);
     });
 });

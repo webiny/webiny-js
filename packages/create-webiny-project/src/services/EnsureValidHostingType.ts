@@ -5,12 +5,18 @@ import type { HostingType } from "../types.js";
 const { red } = chalk;
 
 export class EnsureValidHostingType {
-    private static readonly AVAILABLE: readonly HostingType[] = ["aws", "standalone"];
+    /** What `--hosting-type` accepts. `server` is a friendlier name for `standalone`. */
+    private static readonly ACCEPTED: ReadonlyMap<string, HostingType> = new Map([
+        ["aws", "aws"],
+        ["server", "standalone"],
+        ["standalone", "standalone"]
+    ]);
 
+    /** Returns the hosting type itself, never an alias. */
     execute({ hostingType }: CliParams): HostingType {
-        const available = EnsureValidHostingType.AVAILABLE.find(type => type === hostingType);
-        if (available) {
-            return available;
+        const accepted = EnsureValidHostingType.ACCEPTED.get(hostingType);
+        if (accepted) {
+            return accepted;
         }
 
         if (hostingType === "cloudflare") {
@@ -19,8 +25,9 @@ export class EnsureValidHostingType {
             console.error(red(`Unknown hosting type "${hostingType}".`));
         }
 
-        const list = EnsureValidHostingType.AVAILABLE.join(", ");
-        console.error(`Hosting types you can use with --hosting-type: ${list}.`);
+        console.error(
+            "Hosting types you can use with --hosting-type: aws, server (same as standalone)."
+        );
         process.exit(1);
     }
 }
