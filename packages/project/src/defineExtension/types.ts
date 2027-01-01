@@ -5,7 +5,7 @@ import { type AppName } from "~/abstractions/types.js";
 import { type ExtensionHosting } from "~/extensions/hosting/hostingType.js";
 
 export type ExtensionTags = {
-    [key: string]: string | undefined;
+    [key: string]: string | readonly string[] | undefined;
     appName?: AppName;
     runtimeContext?: "app-build" | "project" | "cli";
     hosting?: ExtensionHosting;
@@ -14,8 +14,8 @@ export type ExtensionTags = {
 /*
  * The tags a definition passes to `defineExtension`. Unlike `ExtensionTags`, which also describes
  * the partial tag filters passed to `getProjectConfig`, `hosting` is required: the hosting type the
- * extension works in, or "all". Rendering it in a project of another hosting type throws, and a new
- * extension can't end up in every hosting type by leaving the tag out.
+ * extension works in, a list of them, or "all". Rendering it in a project of another hosting type
+ * throws, and a new extension can't end up in every hosting type by leaving the tag out.
  */
 export type ExtensionDefinitionTags = ExtensionTags & {
     hosting: ExtensionHosting;

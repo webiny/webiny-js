@@ -6,6 +6,7 @@ import {
     UiService,
     WcpService
 } from "~/abstractions/index.js";
+import { ProjectHosting } from "~/extensions/hosting/ProjectHosting.js";
 import fs from "fs";
 
 class WcpInjectTelemetryClientAfterBuildImpl implements ApiAfterBuild.Interface {
@@ -18,6 +19,13 @@ class WcpInjectTelemetryClientAfterBuildImpl implements ApiAfterBuild.Interface 
     ) {}
 
     async execute() {
+        // The client wraps an exported `handler`, while a Worker exports a default object and classes.
+        const hosting = ProjectHosting.fromEnv();
+        if (hosting.isCloudflare()) {
+            this.loggerService.info("WCP telemetry is not available on Cloudflare. Skipping...");
+            return;
+        }
+
         const projectId = await this.getProjectIdService.execute();
         if (!projectId) {
             return;

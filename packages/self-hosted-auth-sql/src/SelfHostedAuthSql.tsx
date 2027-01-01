@@ -10,7 +10,7 @@ import { defineExtension } from "@webiny/project/extensions/index.js";
  */
 export const SelfHostedAuthSql = defineExtension({
     type: "Project/SelfHostedAuthSql",
-    tags: { runtimeContext: "project", hosting: "standalone" },
+    tags: { runtimeContext: "project", hosting: ["standalone", "cloudflare"] },
     description: "Store self-hosted auth logins in the API's SQL storage.",
     paramsSchema: z.object({}),
     render: () => {

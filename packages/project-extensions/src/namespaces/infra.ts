@@ -66,11 +66,14 @@ export { useEnv };
  * The AWS versions pass the secrets as build params, baked into the API bundle; the standalone
  * versions pass them as env vars, which the standalone API reads when it starts.
  */
-const Encryption = createHostingSwitch(
-    { aws: AwsEncryption, standalone: StandaloneEncryption },
-    "aws"
-);
-const Hashing = createHostingSwitch({ aws: AwsHashing, standalone: StandaloneHashing }, "aws");
+const Encryption = createHostingSwitch("Infra.Crypto.Encryption", {
+    aws: AwsEncryption,
+    standalone: StandaloneEncryption
+});
+const Hashing = createHostingSwitch("Infra.Crypto.Hashing", {
+    aws: AwsHashing,
+    standalone: StandaloneHashing
+});
 
 /*
  * Standalone file storage, one tag per storage, each with every setting it needs:
@@ -88,9 +91,9 @@ const S3Bucket = {
 };
 
 /**
- * Infrastructure extensions for every hosting type. An extension that only works in one hosting
- * type says so with the `hosting` tag in its definition, and throws when rendered in a project of
- * the other, e.g. `Infra.Vpc` in a standalone project.
+ * Infrastructure extensions for every hosting type. An extension that only works in some
+ * hosting types says so with the `hosting` tag in its definition, and throws when rendered in a
+ * project of another, e.g. `Infra.Vpc` in a standalone project.
  */
 export const Infra = {
     // Grouped crypto config surface.

@@ -19,7 +19,7 @@ const Registrar: React.FC<RegistrarProps> = ({ environments }) => {
 
 export const ProductionEnvironments = defineExtension({
     type: "Infra/ProductionEnvironments",
-    tags: { runtimeContext: "project", hosting: "aws" },
+    tags: { runtimeContext: "project", hosting: ["aws", "cloudflare"] },
     description: "Provide names for environments that are considered production environments.",
     paramsSchema: z.object({
         environments: z.array(

@@ -53,18 +53,19 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  */
 export const TenantStoragePlanetScale = defineExtension({
     type: PLANETSCALE_TENANT_STORAGE_EXTENSION_TYPE,
-    tags: { runtimeContext: "project", hosting: "all" },
+    tags: { runtimeContext: "project", hosting: ["aws", "standalone"] },
     description:
         "Declare an extra storage tenants can be placed on: a PlanetScale Postgres database, through its PgBouncer.",
     multiple: true,
     paramsSchema: tenantStoragePlanetScaleParamsSchema,
     render: params => {
+        const hosting = ProjectHosting.fromEnv();
+
         return (
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
-                {ProjectHosting.fromEnv().isStandalone() ? (
-                    <TenantStoragePlanetScaleStandalone {...params} />
-                ) : (
+                {hosting.isStandalone() && <TenantStoragePlanetScaleStandalone {...params} />}
+                {hosting.isAws() && (
                     <>
                         <ExternalTenantStorage
                             id={params.id}

@@ -68,6 +68,12 @@ describe("local development", () => {
         expect(await renderedVarNames(storedParams.watch)).toEqual(["UNDER_WATCH"]);
     });
 
+    it("renders in a Cloudflare project", async () => {
+        process.env.WEBINY_HOSTING_TYPE = "cloudflare";
+        expect(await renderedVarNames(true)).toEqual(["UNDER_WATCH"]);
+        expect(await renderedVarNames()).toEqual(["NOT_UNDER_WATCH"]);
+    });
+
     it("refuses to render in an AWS project", async () => {
         process.env.WEBINY_HOSTING_TYPE = "aws";
         await expect(renderedVarNames()).rejects.toThrow("Infra.IsLocalDev");

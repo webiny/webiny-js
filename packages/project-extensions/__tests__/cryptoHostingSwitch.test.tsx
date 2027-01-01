@@ -54,4 +54,23 @@ describe("Infra.Crypto per hosting type", () => {
 
         expect(encryption).toBe(AwsEncryption);
     });
+
+    it("refuses a hosting type that has no version", () => {
+        process.env.WEBINY_HOSTING_TYPE = "cloudflare";
+
+        expect(() => renderedComponent(Infra.Crypto.Encryption, {})).toThrow(
+            `"Infra.Crypto.Encryption" is only available in AWS and standalone projects. This project's hosting type is "cloudflare".`
+        );
+        expect(() => renderedComponent(Infra.Crypto.Hashing, {})).toThrow(
+            `"Infra.Crypto.Hashing" is only available in AWS and standalone projects.`
+        );
+    });
+
+    it("refuses an unknown hosting type", () => {
+        process.env.WEBINY_HOSTING_TYPE = "server";
+
+        expect(() => renderedComponent(Infra.Crypto.Encryption, {})).toThrow(
+            `Unknown hosting type "server"`
+        );
+    });
 });

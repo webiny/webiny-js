@@ -21,7 +21,9 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
     // wouldn't know about hosting types at all: the caller (createBuildFunction, or the flavour's own
     // build layer) would pass in the externals policy + assetPrefix as options, keeping this file
     // hosting-agnostic. Good enough while the standalone hosting type is ALPHA; revisit when it settles.
-    const isStandalone = process.env.WEBINY_HOSTING_TYPE === "standalone";
+    const hostingType = process.env.WEBINY_HOSTING_TYPE;
+    // Only the Lambda runtime provides the AWS SDK. Unset means AWS, as in `ProjectHosting`.
+    const isAws = !hostingType || hostingType === "aws";
 
     // Configurable via WEBINY_INFRA_API_MAX_BUNDLE_SIZE (bytes).
     // Only enforced during build — watch mode skips size checks.
@@ -32,7 +34,7 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
     // See the comment where `externals` is used. The web build also bundles the AWS SDK, because the
     // web function runtime doesn't provide it.
     const externals = [/^sharp$/, /^knex(\/|$)/];
-    if (!isStandalone && !web) {
+    if (isAws && !web) {
         externals.push(/^@aws-sdk/, /^aws-sdk$/);
     }
 
@@ -100,7 +102,7 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
                     // export count back to one — silently, with a green build.
                     library: { type: "module" }
                 },
-                // Both hosting types bundle; externalize only what genuinely can't be bundled.
+                // Every hosting type bundles; externalize only what genuinely can't be bundled.
                 // sharp is a native .node binary; knex statically require()s a driver for every SQL
                 // dialect (bundling pulls in uninstalled ones) and lazily loads only the configured
                 // one at runtime (e.g. better-sqlite3). AWS additionally externalizes aws-sdk (the

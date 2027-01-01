@@ -1,3 +1,5 @@
+import type { HostingType } from "../../../types.js";
+
 /** The file a PlanetScale project's one-time database setup runs, inside the created project. */
 export const PLANETSCALE_ROLES_SQL = "node_modules/@webiny/planetscale/infra/planetscale-roles.sql";
 
@@ -20,19 +22,13 @@ export const PLANETSCALE_ENV_VARS = [
 export const PLANETSCALE_MAX_DB_CONNECTIONS_COMMAND =
     "pscale branch resize <database> <branch> --parameters pgbouncer.max_db_connections=15";
 
-/** The project's hosting type: the steps differ only in where the project runs and how it starts. */
-export type PlanetScaleNextStepsHosting = "aws" | "standalone";
-
 /**
  * What a project created with "Postgres (PlanetScale)" needs before it first runs, printed instead
  * of the offer to deploy it (AWS) or alongside the command that starts it (standalone): neither can
  * succeed until the database is set up and the config's variables are set. One
  * `<Infra.Core.PlanetScale />` with the same settings in both hostings, so the same steps.
  */
-export const planetScaleNextSteps = (
-    projectName: string,
-    hosting: PlanetScaleNextStepsHosting
-): string[] => {
+export const planetScaleNextSteps = (projectName: string, hosting: HostingType): string[] => {
     const aws = hosting === "aws";
     return [
         aws

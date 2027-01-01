@@ -57,16 +57,17 @@ import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
  */
 export const Supabase = defineExtension({
     type: SUPABASE_EXTENSION_TYPE,
-    tags: { runtimeContext: "project", hosting: "all" },
+    tags: { runtimeContext: "project", hosting: ["aws", "standalone"] },
     description: "Run the API on a Supabase Postgres database, through its shared pooler.",
     paramsSchema: supabaseParamsSchema,
     render: params => {
+        const hosting = ProjectHosting.fromEnv();
+
         return (
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
-                {ProjectHosting.fromEnv().isStandalone() ? (
-                    <SupabaseStandalone {...params} />
-                ) : (
+                {hosting.isStandalone() && <SupabaseStandalone {...params} />}
+                {hosting.isAws() && (
                     <>
                         <ExternalPostgres
                             storageFamily={SUPABASE_STORAGE_FAMILY}

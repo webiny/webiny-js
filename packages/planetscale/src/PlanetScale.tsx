@@ -60,16 +60,17 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  */
 export const PlanetScale = defineExtension({
     type: PLANETSCALE_EXTENSION_TYPE,
-    tags: { runtimeContext: "project", hosting: "all" },
+    tags: { runtimeContext: "project", hosting: ["aws", "standalone"] },
     description: "Run the API on a PlanetScale Postgres database, through its PgBouncer.",
     paramsSchema: planetScaleParamsSchema,
     render: params => {
+        const hosting = ProjectHosting.fromEnv();
+
         return (
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
-                {ProjectHosting.fromEnv().isStandalone() ? (
-                    <PlanetScaleStandalone {...params} />
-                ) : (
+                {hosting.isStandalone() && <PlanetScaleStandalone {...params} />}
+                {hosting.isAws() && (
                     <>
                         <ExternalPostgres
                             storageFamily={PLANETSCALE_STORAGE_FAMILY}

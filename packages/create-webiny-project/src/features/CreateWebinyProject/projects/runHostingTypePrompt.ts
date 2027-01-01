@@ -1,6 +1,5 @@
 import inquirer from "inquirer";
-
-export type HostingType = "aws" | "standalone";
+import type { HostingType } from "../../../types.js";
 
 const HOSTING_TYPE_OPTIONS: { value: HostingType; name: string }[] = [
     {
