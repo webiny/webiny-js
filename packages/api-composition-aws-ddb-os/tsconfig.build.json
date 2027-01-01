@@ -23,13 +23,16 @@
     { "path": "../api-graphql/tsconfig.build.json" },
     { "path": "../api-headless-cms/tsconfig.build.json" },
     { "path": "../api-headless-cms-pg/tsconfig.build.json" },
+    { "path": "../api-headless-cms-scheduler/tsconfig.build.json" },
     { "path": "../api-kernel-aws/tsconfig.build.json" },
     { "path": "../api-kernel-core/tsconfig.build.json" },
+    { "path": "../api-scheduler/tsconfig.build.json" },
     { "path": "../api-storage-pg/tsconfig.build.json" },
     { "path": "../api-websockets/tsconfig.build.json" },
     { "path": "../cognito/tsconfig.build.json" },
     { "path": "../feature/tsconfig.build.json" },
-    { "path": "../handler/tsconfig.build.json" }
+    { "path": "../handler/tsconfig.build.json" },
+    { "path": "../tenant-manager/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -80,10 +83,14 @@
       "@webiny/api-headless-cms": ["../api-headless-cms/src"],
       "@webiny/api-headless-cms-pg/*": ["../api-headless-cms-pg/src/*"],
       "@webiny/api-headless-cms-pg": ["../api-headless-cms-pg/src"],
+      "@webiny/api-headless-cms-scheduler/*": ["../api-headless-cms-scheduler/src/*"],
+      "@webiny/api-headless-cms-scheduler": ["../api-headless-cms-scheduler/src"],
       "@webiny/api-kernel-aws/*": ["../api-kernel-aws/src/*"],
       "@webiny/api-kernel-aws": ["../api-kernel-aws/src"],
       "@webiny/api-kernel-core/*": ["../api-kernel-core/src/*"],
       "@webiny/api-kernel-core": ["../api-kernel-core/src"],
+      "@webiny/api-scheduler/*": ["../api-scheduler/src/*"],
+      "@webiny/api-scheduler": ["../api-scheduler/src"],
       "@webiny/api-storage-pg/*": ["../api-storage-pg/src/*"],
       "@webiny/api-storage-pg": ["../api-storage-pg/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
@@ -93,7 +100,9 @@
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
       "@webiny/handler/*": ["../handler/src/*"],
-      "@webiny/handler": ["../handler/src"]
+      "@webiny/handler": ["../handler/src"],
+      "@webiny/tenant-manager/*": ["../tenant-manager/src/*"],
+      "@webiny/tenant-manager": ["../tenant-manager/src"]
     }
   }
 }

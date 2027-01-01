@@ -107,8 +107,6 @@ const insertStaleRow = async (knex: Knex): Promise<void> => {
     await knex(TABLE).insert({
         connectionId: "stale-connection",
         identityId: "someone",
-        identityDisplayName: "Someone",
-        identityType: "admin",
         tenant: "root",
         endpoint: "ws://127.0.0.1",
         connectedOn: anHourAgo,

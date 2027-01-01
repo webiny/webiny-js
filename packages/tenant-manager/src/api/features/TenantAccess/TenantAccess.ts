@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
-import { TenantContext, TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
+import { RootTenantId, TenantContext, TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
 import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
@@ -18,11 +18,30 @@ class TenantAccess implements Abstraction.Interface {
         private resolveIdentityTenants: ResolveIdentityTenantsUseCase.Interface
     ) {}
 
+    async isInCurrentTenant() {
+        if (this.identityContext.getIdentity().isAnonymous()) {
+            return false;
+        }
+        if (await this.identityContext.hasFullAccess()) {
+            return true;
+        }
+        // `aacl` is a license flag added to every identity's permissions, not an actual permission.
+        const permissions = await this.identityContext.listPermissions();
+        return permissions.some(permission => permission.name !== "aacl");
+    }
+
     async canCreate() {
         if (!(await this.identityContext.getPermission("tm.tenant"))) {
             return Result.fail(new NotAuthorizedError());
         }
         return Result.ok();
+    }
+
+    async canMoveTenants() {
+        if (!RootTenantId.isRoot(this.tenantContext.getTenant().id)) {
+            return Result.fail(new NotAuthorizedError());
+        }
+        return this.canCreate();
     }
 
     async getListScope(): Promise<Result<Abstraction.ListScope, NotAuthorizedError>> {

@@ -62,14 +62,15 @@ interface IActionState {
     scheduledFor: Date | null;
 }
 
-const event: IScheduledActionEvent = {
+// As a server's timer sends it: `scheduleFor` is the time it fired.
+const createEvent = (): IScheduledActionEvent => ({
     [SCHEDULED_ACTION_EVENT_IDENTIFIER]: {
         id: "action-1",
         namespace: "Cms/Entry/Article",
         tenant: "root",
         scheduleFor: new Date().toISOString()
     }
-};
+});
 
 /*
  * One process's handler chain: the decorator around a decoratee that records each run. `action` is
@@ -113,7 +114,7 @@ const createProcess = (store: GlobalKeyValueStore.Interface, action: IActionStat
 
     const handler = container.resolve(ScheduledActionInputHandler);
     const next = async () => undefined;
-    const fire = () => handler.execute({ input: event } as any, next);
+    const fire = () => handler.execute({ input: createEvent() } as any, next);
 
     return { fire, runs };
 };

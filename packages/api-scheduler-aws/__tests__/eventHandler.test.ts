@@ -16,6 +16,7 @@ import { createMockScheduleClient } from "./__mocks/scheduleClient.js";
 import { SchedulerService } from "@webiny/api-scheduler/shared/abstractions.js";
 import { VoidSchedulerService } from "@webiny/api-scheduler/features/SchedulerService/VoidSchedulerService.js";
 import { ScheduleActionUseCase } from "@webiny/api-scheduler/features/ScheduleAction/index.js";
+import { GetScheduledActionUseCase } from "@webiny/api-scheduler/features/GetScheduledAction/index.js";
 import {
     PublishTestEntryActionHandler,
     PublishTestEntryActionHandlerImpl
@@ -101,6 +102,7 @@ describe("Scheduler Event Handler", () => {
                 type: "admin"
             },
             scheduledFor: scheduleFor,
+            savedOn: expect.any(Date),
             targetId: "target-id#0001",
             tenant: "root",
             title: "Fetched title from handler"
@@ -128,7 +130,7 @@ describe("Scheduler Event Handler", () => {
                         id,
                         namespace,
                         tenant: "root",
-                        scheduleFor: new Date(new Date().getTime() + 3 * 60 * 1000).toISOString()
+                        scheduleFor: scheduleFor.toISOString()
                     }
                 },
                 metadata: {}
@@ -138,6 +140,54 @@ describe("Scheduler Event Handler", () => {
         expect(result).toEqual({
             success: true
         });
+    });
+
+    it("should not run a postponed action when its old schedule still fires", async () => {
+        const { container } = context;
+        const targetId = "target-id#0003";
+        const id = ScheduledActionId.from({
+            namespace,
+            actionType: SCHEDULED_ACTION_PUBLISH,
+            targetId
+        });
+        const schedule = async (scheduleFor: Date) => {
+            const result = await container.resolve(ScheduleActionUseCase).execute({
+                namespace,
+                actionType: SCHEDULED_ACTION_PUBLISH,
+                targetId,
+                scheduleFor,
+                tenant: "root"
+            });
+            expect(result.isOk()).toBeTrue();
+        };
+        const fire = (scheduleFor: Date) => {
+            const event = { id, namespace, tenant: "root", scheduleFor: scheduleFor.toISOString() };
+            return container.resolve(ScheduledActionInputHandler).execute(
+                {
+                    input: { [SCHEDULED_ACTION_EVENT_IDENTIFIER]: event },
+                    metadata: {}
+                },
+                async () => undefined
+            );
+        };
+        // An action is deleted once it has run.
+        const isWaiting = async () => {
+            const result = await container
+                .resolve(GetScheduledActionUseCase)
+                .execute({ id, namespace });
+            return result.isOk();
+        };
+
+        const oldTime = new Date(Date.now() + 5 * 60 * 1000);
+        const newTime = new Date(Date.now() + 65 * 60 * 1000);
+        await schedule(oldTime);
+        await schedule(newTime);
+
+        expect(await fire(oldTime)).toEqual({ success: true });
+        expect(await isWaiting()).toBeTrue();
+
+        expect(await fire(newTime)).toEqual({ success: true });
+        expect(await isWaiting()).toBeFalse();
     });
 
     it("should execute a scheduled action created on a non-root tenant", async () => {
@@ -204,7 +254,7 @@ describe("Scheduler Event Handler", () => {
                         }),
                         namespace: PublishTestEntryActionHandlerImpl.name,
                         tenant: "webiny",
-                        scheduleFor: new Date(Date.now() + 3 * 60 * 1000).toISOString()
+                        scheduleFor: scheduleFor.toISOString()
                     }
                 },
                 metadata: {}

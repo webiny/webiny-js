@@ -10,7 +10,8 @@ const COLUMN_TYPES = {
 };
 
 /**
- * DDL for the three tables. Statements are idempotent, so concurrent processes may run them.
+ * DDL for the three tables. Statements are idempotent, so concurrent processes may run them. The
+ * index on an entry's folder isn't here (`EntriesFolderIndex`).
  */
 export interface ICreateSchemaSqlOptions {
     /* One partial btree per scalar slot (PgStorageConfig.slotIndexes). */

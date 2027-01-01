@@ -35,7 +35,7 @@ class DeleteUserUseCaseImpl implements UseCaseAbstraction.Interface {
 
         // The sign-in account is shared by all of the user's tenants. Look them up before
         // deleting anything, so a failed lookup leaves everything as it was.
-        const recordsResult = await this.findUserRecords.execute(id, { exhaustive: true });
+        const recordsResult = await this.findUserRecords.execute(id);
         if (recordsResult.isFail()) {
             return Result.fail(recordsResult.error);
         }

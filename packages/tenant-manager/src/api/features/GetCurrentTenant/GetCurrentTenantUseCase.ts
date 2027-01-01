@@ -1,5 +1,6 @@
 import { Tenant } from "~/shared/Tenant.js";
 import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
+import { TenantAccess } from "../TenantAccess/abstractions.js";
 import { GetCurrentTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
@@ -10,7 +11,8 @@ class GetCurrentTenantUseCase implements UseCaseAbstraction.Interface {
     constructor(
         private tenantContext: TenantContext.Interface,
         private identityContext: IdentityContext.Interface,
-        private getTenantByIdUseCase: GetTenantByIdUseCase.Interface
+        private getTenantByIdUseCase: GetTenantByIdUseCase.Interface,
+        private tenantAccess: TenantAccess.Interface
     ) {}
 
     async execute(): Promise<Result<Tenant, UseCaseAbstraction.Error>> {
@@ -32,21 +34,11 @@ class GetCurrentTenantUseCase implements UseCaseAbstraction.Interface {
 
         // Security: the tenant comes from the caller-chosen `x-tenant` header, so an identity
         // without access to this tenant only gets its ID, name and logo, not the full entry.
-        if (!(await this.hasAccessToCurrentTenant())) {
+        if (!(await this.tenantAccess.isInCurrentTenant())) {
             return Result.ok(this.toPublicTenant(result.value));
         }
 
         return Result.ok(result.value);
-    }
-
-    private async hasAccessToCurrentTenant(): Promise<boolean> {
-        if (await this.identityContext.hasFullAccess()) {
-            return true;
-        }
-
-        // `aacl` is a license flag added to every identity's permissions, not an actual permission.
-        const permissions = await this.identityContext.listPermissions();
-        return permissions.some(permission => permission.name !== "aacl");
     }
 
     private toPublicTenant(tenant: Tenant): Tenant {
@@ -66,5 +58,5 @@ class GetCurrentTenantUseCase implements UseCaseAbstraction.Interface {
 
 export default UseCaseAbstraction.createImplementation({
     implementation: GetCurrentTenantUseCase,
-    dependencies: [TenantContext, IdentityContext, GetTenantByIdUseCase]
+    dependencies: [TenantContext, IdentityContext, GetTenantByIdUseCase, TenantAccess]
 });

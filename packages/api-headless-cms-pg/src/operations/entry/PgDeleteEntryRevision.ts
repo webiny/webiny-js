@@ -10,7 +10,7 @@ import type {
     CmsModel,
     CmsStorageEntry
 } from "@webiny/api-headless-cms/types/index.js";
-import { entryToRow } from "~/features/entries/entryRow.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 import { modelRef, modelRows, patchAllEntryRevisions } from "~/features/entries/entryQueries.js";
 
 class PgDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.Interface {
@@ -48,7 +48,13 @@ class PgDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.I
                 }
                 await modelRows(trx, entries, ref)
                     .andWhere("id", params.latestStorageEntry.id)
-                    .update(entryToRow(latest, this.storageModelProvider.getModel(model), tenant));
+                    .update(
+                        EntryRow.fromEntry(
+                            latest,
+                            this.storageModelProvider.getModel(model),
+                            tenant
+                        ).toColumns()
+                    );
             }
             await this.indexer.syncEntries(trx, model, [storageEntry.entryId]);
         });

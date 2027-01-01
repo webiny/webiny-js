@@ -18,13 +18,9 @@ import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { createConfigurations } from "@webiny/api-headless-cms-utils-os/configurations.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { createTransformer } from "./transformations/index.js";
-import {
-    createEntryLatestKeys,
-    createEntryRevisionKeys,
-    createPartitionKey,
-    createPublishedSortKey,
-    createRevisionSortKey
-} from "./keys.js";
+import { createEntryLatestKeys, createEntryRevisionKeys } from "./keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "@webiny/api-headless-cms-ddb/domain/EntrySortKey.js";
 import { convertToStorageEntry } from "./storageEntryUtils.js";
 
 class DdbEsDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.Interface {
@@ -48,10 +44,7 @@ class DdbEsDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperatio
         const tenant = this.scopeTenant.getId();
         const model = this.storageModelProvider.getModel(initialModel);
 
-        const partitionKey = createPartitionKey({
-            id: entry.id,
-            tenant
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, entry.id).toString();
 
         const configurations = createConfigurations(this.indexProvider);
         const { index } = await configurations.es({
@@ -71,7 +64,7 @@ class DdbEsDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperatio
             delete: [
                 {
                     PK: partitionKey,
-                    SK: createRevisionSortKey(entry)
+                    SK: EntrySortKey.revision(entry.version).toString()
                 }
             ]
         });
@@ -84,12 +77,12 @@ class DdbEsDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperatio
         if (publishedStorageEntry?.id === entry.id) {
             entityBatch.delete({
                 PK: partitionKey,
-                SK: createPublishedSortKey()
+                SK: EntrySortKey.published().toString()
             });
 
             elasticsearchEntityBatch.delete({
                 PK: partitionKey,
-                SK: createPublishedSortKey()
+                SK: EntrySortKey.published().toString()
             });
         }
 

@@ -55,6 +55,10 @@ export class TenantStoragesImpl implements Abstraction_.Interface {
         return this.describe(backend);
     }
 
+    canMoveTenants(): boolean {
+        return this.backends.size > 1;
+    }
+
     getBackend(id: string): TenantStorageBackend.Interface | undefined {
         return this.backends.get(id);
     }

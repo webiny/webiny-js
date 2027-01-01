@@ -58,6 +58,32 @@ describe("AwsWebsocketsTransport", () => {
         expect(consoleLogs.log[0].stack).toBeDefined();
     });
 
+    it("should send to every connection, a limited number at once, also when one fails", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        const received: string[] = [];
+        let sending = 0;
+        let mostAtOnce = 0;
+        apiGwMock.on(PostToConnectionCommand).callsFake(async ({ ConnectionId }) => {
+            mostAtOnce = Math.max(mostAtOnce, ++sending);
+            await new Promise(resolve => setTimeout(resolve, 1));
+            sending--;
+            if (ConnectionId === "connection-3") {
+                throw new Error("Gone.");
+            }
+            received.push(ConnectionId);
+        });
+        const ids = Array.from({ length: 60 }, (_, index) => `connection-${index}`);
+
+        await new AwsWebsocketsTransport().send(
+            ids.map(connectionId => ({ connectionId, endpoint: "https://domain/stage" })),
+            {}
+        );
+
+        expect(received.sort()).toEqual(ids.filter(id => id !== "connection-3").sort());
+        expect(mostAtOnce).toBe(25);
+    });
+
     it("should log an error when trying to disconnect a connection", async () => {
         apiGwMock
             .on(DeleteConnectionCommand)

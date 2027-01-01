@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IEventHandler } from "~/features/eventPublisher/index.js";
+import type { WebsocketConnectionEvent } from "./WebsocketConnectionEvent.js";
 import type { WebsocketEvent } from "./WebsocketEvent.js";
 
 /**
@@ -18,4 +19,17 @@ export const WebsocketEventHandler = createAbstraction<IEventHandler<WebsocketEv
 export namespace WebsocketEventHandler {
     export type Interface = IEventHandler<WebsocketEvent>;
     export type Event = WebsocketEvent;
+}
+
+/**
+ * Handlers registered against this abstraction hear when the websocket connects and disconnects.
+ * Without a websocket (no URL configured) they never hear anything.
+ */
+export const WebsocketConnectionEventHandler = createAbstraction<
+    IEventHandler<WebsocketConnectionEvent>
+>("App/WebsocketConnectionEventHandler");
+
+export namespace WebsocketConnectionEventHandler {
+    export type Interface = IEventHandler<WebsocketConnectionEvent>;
+    export type Event = WebsocketConnectionEvent;
 }

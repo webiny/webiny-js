@@ -5,6 +5,7 @@ import { CredentialsRepositoryFeature } from "~/api/repositories/CredentialsRepo
 import { DeleteCredentialFeature } from "~/api/features/DeleteCredential/index.js";
 import { DeleteCredentialUseCase } from "~/api/features/DeleteCredential/index.js";
 import { createInMemoryCredentials } from "./helpers/inMemoryCredentials.js";
+import { registerInMemoryLoginDirectory } from "./helpers/inMemoryLoginDirectory.js";
 
 const credential: StorageCredential = {
     userId: "user-123",
@@ -29,6 +30,7 @@ const setup = (options: { deleteThrows?: boolean } = {}) => {
     credentials.register(container);
 
     CredentialsRepositoryFeature.register(container);
+    registerInMemoryLoginDirectory(container, { credentials: credentials.rows });
     DeleteCredentialFeature.register(container);
 
     return { useCase: container.resolve(DeleteCredentialUseCase), rows: credentials.rows };
@@ -38,7 +40,7 @@ describe("DeleteCredentialUseCase", () => {
     it("removes the stored password", async () => {
         const { useCase, rows } = setup();
 
-        const result = await useCase.execute({ userId: "user-123" });
+        const result = await useCase.execute({ userId: "user-123", email: credential.email });
 
         expect(result.isFail()).toBe(false);
         expect(rows).toHaveLength(0);
@@ -47,7 +49,7 @@ describe("DeleteCredentialUseCase", () => {
     it("says nothing went wrong when there was nothing to remove", async () => {
         const { useCase } = setup();
 
-        const result = await useCase.execute({ userId: "nobody" });
+        const result = await useCase.execute({ userId: "nobody", email: "nobody@example.com" });
 
         expect(result.isFail()).toBe(false);
     });
@@ -60,7 +62,7 @@ describe("DeleteCredentialUseCase", () => {
     it("reports a store it could not reach", async () => {
         const { useCase } = setup({ deleteThrows: true });
 
-        const result = await useCase.execute({ userId: "user-123" });
+        const result = await useCase.execute({ userId: "user-123", email: credential.email });
 
         expect(result.isFail()).toBe(true);
         expect(result.isFail() && result.error.code).toBe(

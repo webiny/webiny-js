@@ -42,6 +42,8 @@ export interface IScheduledAction<T extends GenericRecord = GenericRecord> exten
     id: string;
     tenant: string;
     scheduledFor: Date;
+    /* When it was last scheduled, rescheduled, or failed to run. */
+    savedOn: Date;
 }
 
 /**
@@ -104,11 +106,26 @@ export interface ISchedulerServiceExistsParams {
     tenant: string;
 }
 
+export interface ISchedulerServiceRetryLaterParams {
+    id: string;
+    namespace: string;
+    tenant: string;
+    /* When it was due. */
+    scheduleFor: Date;
+    waitingSince: Date;
+    inSeconds: number;
+}
+
 export interface ISchedulerService {
     create(params: ISchedulerServiceCreateParams): Promise<void>;
     update(params: ISchedulerServiceUpdateParams): Promise<void>;
     delete(params: ISchedulerServiceDeleteParams): Promise<void>;
     exists(params: ISchedulerServiceExistsParams): Promise<boolean>;
+    /*
+     * Fires an action that came due once more. Keeps no record of its own schedule: `exists`, `update`
+     * and `delete` are only about that one.
+     */
+    retryLater(params: ISchedulerServiceRetryLaterParams): Promise<void>;
 }
 
 /** Core service for managing scheduled actions. */
@@ -120,6 +137,7 @@ export namespace SchedulerService {
     export type UpdateParams = ISchedulerServiceUpdateParams;
     export type DeleteParams = ISchedulerServiceDeleteParams;
     export type ExistsParams = ISchedulerServiceExistsParams;
+    export type RetryLaterParams = ISchedulerServiceRetryLaterParams;
 }
 
 /**

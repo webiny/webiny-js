@@ -103,7 +103,7 @@ describe("createWebsocketsAuthenticator", () => {
 
         const result = await authenticator("valid", "root");
 
-        expect(result).toEqual({ id: "user-1", displayName: "User One", type: "admin" });
+        expect(result).toEqual({ id: "user-1" });
     });
 
     // No authenticator recognises the token, so it comes back as the anonymous identity, which has

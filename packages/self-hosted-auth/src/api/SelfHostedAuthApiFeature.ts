@@ -5,6 +5,7 @@ import { TokenIssuerFeature } from "./domain/crypto/TokenIssuer.js";
 import { CliResetTokenVerifierFeature } from "./domain/crypto/CliResetTokenVerifier.js";
 import { SelfHostedIdpFeature } from "./features/SelfHostedIdp/index.js";
 import { LoginFeature } from "./features/Login/index.js";
+import { LoginDirectoryFeature } from "./features/LoginDirectory/index.js";
 import { SetPasswordFeature } from "./features/SetPassword/index.js";
 import { CliResetPasswordFeature } from "./features/CliResetPassword/index.js";
 import { DeleteCredentialFeature } from "./features/DeleteCredential/index.js";
@@ -12,7 +13,7 @@ import { RequestPasswordResetFeature } from "./features/RequestPasswordReset/ind
 import { SendPasswordResetCodeFeature } from "./features/SendPasswordResetCode/index.js";
 import { ResetPasswordWithCodeFeature } from "./features/ResetPasswordWithCode/index.js";
 import { CredentialsRepositoryFeature } from "./repositories/CredentialsRepository.js";
-import { PasswordResetCodesRepositoryFeature } from "./repositories/PasswordResetCodesRepository.js";
+import { PasswordResetCodesRepositoryFeature } from "./repositories/PasswordResetCodesRepositoryFeature.js";
 import { PasswordResetCodeGeneratorFeature } from "./domain/crypto/PasswordResetCodeGenerator.js";
 import { UserInstallerFeature } from "./features/UserInstaller/index.js";
 import { CreateAdminUserFeature } from "./features/CreateAdminUser/index.js";
@@ -47,6 +48,7 @@ export const SelfHostedAuthApiFeature = createFeature({
         TokenIssuerFeature.register(container);
         CliResetTokenVerifierFeature.register(container);
         SelfHostedIdpFeature.register(container);
+        LoginDirectoryFeature.register(container);
         LoginFeature.register(container);
         SetPasswordFeature.register(container);
         CliResetPasswordFeature.register(container);

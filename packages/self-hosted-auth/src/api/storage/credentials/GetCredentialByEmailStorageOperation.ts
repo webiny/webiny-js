@@ -6,7 +6,7 @@ export interface IGetCredentialByEmailStorageOperation {
 }
 
 /**
- * The credential for an address, or `null`. Email is the global login key.
+ * The credential for an address, or `null`. An address is unique in a storage.
  */
 export const GetCredentialByEmailStorageOperation =
     createAbstraction<IGetCredentialByEmailStorageOperation>(

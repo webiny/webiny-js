@@ -80,7 +80,9 @@ class TenantScopesImpl implements Abstraction_.Interface {
         // connection.
         const storage = this.storages.forTenant(tenant, opts.storage);
         const backend = this.getBackend(storage, tenant.id);
-        assertTenantEnabled(tenant);
+        if (!opts.allowDisabled) {
+            assertTenantEnabled(tenant);
+        }
 
         const key = `${tenant.id}::${storage.toString()}`;
         return this.run(key, () => this.createScope(key, tenant.id, storage, backend, tenant), cb);
@@ -274,7 +276,8 @@ class TenantScopesImpl implements Abstraction_.Interface {
             const scopeTenant = tenant ?? (await this.loadRootTenant(container));
             scope.setTenant(scopeTenant);
             await this.registration!.register(container);
-            container.resolve(TenantContext).setTenant(scopeTenant);
+            // Whoever enters the scope is checked: a disabled tenant's can be built for its data.
+            container.resolve(TenantContext).setTenant(scopeTenant, { allowDisabled: true });
         };
         await this.building.run(key, () => scope.runInFrame(register));
 

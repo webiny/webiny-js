@@ -27,8 +27,6 @@ export const LIST_CONNECTIONS = /* GraphQL */ `
                     endpoint
                     identity {
                         id
-                        type
-                        displayName
                     }
                     connectedOn
                     tenant
@@ -70,8 +68,6 @@ export const DISCONNECT_IDENTITY_CONNECTIONS = /* GraphQL */ `
                     endpoint
                     identity {
                         id
-                        type
-                        displayName
                     }
                     connectedOn
                     tenant
@@ -113,8 +109,6 @@ export const DISCONNECT_CONNECTIONS = /* GraphQL */ `
                     endpoint
                     identity {
                         id
-                        type
-                        displayName
                     }
                     connectedOn
                     tenant
@@ -153,8 +147,6 @@ export const DISCONNECT_ALL_CONNECTIONS = /* GraphQL */ `
                     endpoint
                     identity {
                         id
-                        type
-                        displayName
                     }
                     connectedOn
                     tenant

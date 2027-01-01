@@ -31,21 +31,27 @@ const firstAnswer: TenantStoragesData = {
             label: "Default (SQLite)",
             type: "sqlite",
             isDefault: true,
-            retired: false
+            retired: false,
+            canMoveTenantsFrom: false,
+            canMoveTenantsTo: false
         },
         {
             id: "local-pg",
             label: "Local Postgres",
             type: "postgres",
             isDefault: false,
-            retired: false
+            retired: false,
+            canMoveTenantsFrom: true,
+            canMoveTenantsTo: true
         },
         {
             id: "old-pg",
             label: "Old Postgres (retired)",
             type: "postgres",
             isDefault: false,
-            retired: true
+            retired: true,
+            canMoveTenantsFrom: true,
+            canMoveTenantsTo: false
         }
     ]
 };

@@ -45,6 +45,37 @@ describe("SchedulerService", () => {
         await service.create(input);
     });
 
+    it("fires an action once more, under another name and with when it was due", async () => {
+        const client = mockClient(SchedulerClient);
+        client.on(CreateScheduleCommand).resolves({});
+        const service = new EventBridgeSchedulerService(() => client, config);
+        const scheduleFor = new Date("2026-12-29T12:00:00.000Z");
+        const waitingSince = new Date("2026-12-29T12:00:03.000Z");
+        const id = "wby-schedule-0123456789abcdef01234567";
+        const startedAt = Date.now();
+
+        const action = { id, tenant, namespace, scheduleFor, waitingSince };
+        await service.retryLater({ ...action, inSeconds: 10 });
+
+        const [{ args }] = client.commandCalls(CreateScheduleCommand);
+        const { Name, ScheduleExpression, Target, ActionAfterCompletion } = args[0].input;
+        expect(Name).toMatch(/^wby-schedule-0123456789abcdef01234567-[0-9a-z]+$/);
+        expect(Name!.length).toBeLessThanOrEqual(64);
+        const [, firesOn] = ScheduleExpression!.match(/^at\((.+)\)$/)!;
+        // Not sooner than EventBridge can do it.
+        expect(Date.parse(`${firesOn}Z`)).toBeGreaterThanOrEqual(startedAt + 59_000);
+        expect(ActionAfterCompletion).toBe("DELETE");
+        expect(JSON.parse(Target!.Input!)).toEqual({
+            WebinyScheduledAction: {
+                id,
+                tenant,
+                namespace,
+                scheduleFor: scheduleFor.toISOString(),
+                waitingSince: waitingSince.toISOString()
+            }
+        });
+    });
+
     it("throws if creating a schedule in the past", async () => {
         const client = mockClient(SchedulerClient);
         client.on(GetScheduleCommand).rejects(

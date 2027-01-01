@@ -11,6 +11,10 @@ class UnavailableSchedulerServiceImpl implements SchedulerService.Interface {
         throw new NotOnCloudflareYetError("Scheduled publishing is");
     }
 
+    async retryLater(): Promise<void> {
+        throw new NotOnCloudflareYetError("Scheduled publishing is");
+    }
+
     async delete(): Promise<void> {}
 
     async exists(): Promise<boolean> {

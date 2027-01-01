@@ -27,6 +27,7 @@ import { ListTaskLogsFeature } from "./features/ListTaskLogs/index.js";
 import { TriggerTaskFeature } from "./features/TriggerTask/feature.js";
 import { AbortTaskFeature } from "./features/AbortTask/feature.js";
 import { GetTaskFeature } from "./features/GetTask/feature.js";
+import { MovedTaskGateFeature } from "./features/MovedTaskGate/feature.js";
 import { TriggerVisibleTaskFeature } from "./features/TriggerVisibleTask/feature.js";
 import { ListVisibleTaskDefinitionsFeature } from "./features/ListVisibleTaskDefinitions/feature.js";
 import { ListTasksFeature } from "./features/ListTasks/feature.js";
@@ -65,6 +66,7 @@ export const BackgroundTasksFeature = createFeature({
 
         // Task use cases, and the public TaskService (trigger, abort, service info) on top of them.
         GetTaskFeature.register(container);
+        MovedTaskGateFeature.register(container);
         ListTasksFeature.register(container);
         CreateTaskFeature.register(container);
         UpdateTaskFeature.register(container);

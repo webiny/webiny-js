@@ -23,7 +23,7 @@ export class FakeWebsocketConnections implements WebsocketsListConnectionsUseCas
         const rows = this.rows.get(identityId) ?? [];
         rows.push({
             connectionId,
-            identity: { id: identityId, displayName: identityId, type: "admin" },
+            identity: { id: identityId },
             tenant,
             connectedOn: new Date().toISOString(),
             endpoint: "wss://websockets.test"

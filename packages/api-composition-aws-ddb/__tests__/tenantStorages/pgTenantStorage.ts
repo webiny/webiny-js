@@ -302,14 +302,18 @@ export const pgRowsMentioning = async (knex: Knex, table: string, text: string) 
 };
 
 /** Sends one GraphQL request to `/graphql` through a Lambda handler, as a tenant. */
-export const createGraphql = (handler: (event: any) => Promise<any>) => {
+export const createGraphql = (handler: (event: any) => Promise<any>, token?: string) => {
     let requestId = 0;
     return async (tenant: string, query: string, variables: Record<string, unknown> = {}) => {
         requestId++;
         const result = await handler({
             httpMethod: "POST",
             path: "/graphql",
-            headers: { "content-type": "application/json", "x-tenant": tenant },
+            headers: {
+                "content-type": "application/json",
+                "x-tenant": tenant,
+                ...(token ? { authorization: `Bearer ${token}` } : {})
+            },
             requestContext: { requestId: `tenant-storages-${requestId}` },
             body: JSON.stringify({ query, variables }),
             isBase64Encoded: false

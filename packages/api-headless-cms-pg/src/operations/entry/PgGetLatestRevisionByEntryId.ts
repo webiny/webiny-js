@@ -10,7 +10,7 @@ import type {
 } from "@webiny/api-headless-cms/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
 import { modelRef, modelRows } from "~/features/entries/entryQueries.js";
-import { rowToEntry } from "~/features/entries/entryRow.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 
 class PgGetLatestRevisionByEntryIdImpl
     implements GetLatestRevisionByEntryIdStorageOperation.Interface
@@ -36,7 +36,7 @@ class PgGetLatestRevisionByEntryIdImpl
         )
             .andWhere({ entry_id: entryId, is_latest: true })
             .first();
-        return row ? rowToEntry<T>(row, this.storageModelProvider.getModel(model)) : null;
+        return row ? EntryRow.toEntry<T>(row, this.storageModelProvider.getModel(model)) : null;
     }
 }
 

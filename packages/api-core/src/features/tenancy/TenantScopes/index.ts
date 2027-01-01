@@ -11,5 +11,6 @@ export {
     TenantScopeInBuildError,
     MissingTenantScopeRegistrationError
 } from "./errors.js";
+export { ScopeStorage } from "./ScopeStorage.js";
 export { TenantScopesRootFeature, TenantNeutralRequestFeature } from "./feature.js";
 export { TenantScopeChainRunnerDecorator } from "./TenantScopeChainRunnerDecorator.js";

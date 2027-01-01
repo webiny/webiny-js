@@ -126,13 +126,16 @@ describe("api-composition-standalone-sql — two Postgres storages in one proces
                     "webiny_core_roles",
                     "webiny_core_key_value",
                     "webiny_audit_logs",
-                    "WebsocketsConnections",
                     "webiny_self_hosted_credentials",
                     "webiny_cms_entries",
                     "webiny_aco_folders"
                 ])
             );
         }
+
+        // The open websocket connections of every tenant are on root's.
+        expect(await tableNames(databases.default.knex)).toContain("WebsocketsConnections");
+        expect(await tableNames(databases[PG2].knex)).not.toContain("WebsocketsConnections");
 
         const token = await installAndLogIn(first);
         // Schema-managed from the start: no request ran DDL on either database.

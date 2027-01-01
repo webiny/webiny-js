@@ -23,7 +23,7 @@ import type {
     FieldSortingRegistry
 } from "@webiny/api-headless-cms-storage";
 import type { PgSchema } from "~/features/schema/abstractions.js";
-import { rowToEntry } from "./entryRow.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 
 interface IListRevisionsOfEntryParams {
     knex: Knex;
@@ -69,7 +69,7 @@ export const listRevisionsOfEntry = async <T extends CmsEntryValues = CmsEntryVa
     const fromStorage = createStorageTransformCallable(input.storageTransformRegistry, model);
     const records: CmsEntry<T>[] = [];
     for (const row of rows) {
-        const entry = rowToEntry(row, model);
+        const entry = EntryRow.toEntry(row, model);
         for (const field of model.fields) {
             entry.values[field.fieldId] = await fromStorage(field, entry.values[field.fieldId]);
         }

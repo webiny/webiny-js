@@ -1,13 +1,14 @@
 import DataLoader from "dataloader";
 import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
-import { createPartitionKey, createPublishedSortKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "@webiny/api-headless-cms-ddb/domain/EntrySortKey.js";
 import type { IDataLoaderParams } from "./types.js";
 import { createBatchScheduleFn } from "./createBatchScheduleFn.js";
 
 export const createGetPublishedRevisionByEntryId = (params: IDataLoaderParams) => {
     const { entity, tenant, modelId } = params;
 
-    const publishedKey = createPublishedSortKey();
+    const publishedKey = EntrySortKey.published().toString();
     return new DataLoader<string, CmsStorageEntry[]>(
         async ids => {
             const reader = entity.createEntityReader();
@@ -15,10 +16,7 @@ export const createGetPublishedRevisionByEntryId = (params: IDataLoaderParams) =
             const keys = new Set<string>();
 
             for (const id of ids) {
-                const partitionKey = createPartitionKey({
-                    tenant,
-                    id
-                });
+                const partitionKey = EntryPartitionKey.from(tenant, id).toString();
                 if (keys.has(partitionKey)) {
                     continue;
                 }

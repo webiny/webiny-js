@@ -1,5 +1,5 @@
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/abstractions.js";
-import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
 import { createCacheKey, createMemoryCache } from "@webiny/api-headless-cms/utils/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
@@ -29,7 +29,7 @@ class DeleteModelOperationsImpl implements DeleteModelOperations.Interface {
 
     constructor(
         private readonly tenantContext: TenantContext.Interface,
-        private readonly keyValueStore: GlobalKeyValueStore.Interface,
+        private readonly keyValueStore: KeyValueStore.Interface,
         private readonly identityContext: IdentityContext.Interface,
         private readonly getModel: GetModelUseCase.Interface,
         private readonly accessControl: AccessControl.Interface,
@@ -89,7 +89,7 @@ class DeleteModelOperationsImpl implements DeleteModelOperations.Interface {
     }
 
     private getStore() {
-        return createDeleteModelStore(this.keyValueStore, this.getTenant());
+        return createDeleteModelStore(this.keyValueStore);
     }
 }
 
@@ -97,7 +97,7 @@ export const DeleteModelOperationsImplementation = DeleteModelOperations.createI
     implementation: DeleteModelOperationsImpl,
     dependencies: [
         TenantContext,
-        GlobalKeyValueStore,
+        KeyValueStore,
         IdentityContext,
         GetModelUseCase,
         AccessControl,

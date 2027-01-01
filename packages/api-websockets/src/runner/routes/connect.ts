@@ -48,11 +48,7 @@ export const websocketsRouteConnect: WebsocketsRouteHandler.Interface = {
             }
 
             await registry.register({
-                identity: {
-                    id: identity.id,
-                    displayName: identity.displayName,
-                    type: identity.type
-                },
+                identity: { id: identity.id },
                 connectionId: event.context.connectionId,
                 tenant,
                 endpoint: event.context.endpoint,

@@ -7,7 +7,7 @@ import { ListEntriesStorageOperation } from "@webiny/api-headless-cms/features/s
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { DeleteModelUseCase } from "@webiny/api-headless-cms/features/contentModel/DeleteModel/index.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
-import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import type { IDeleteModelTaskInput } from "./types.js";
 import type { IDeleteModelTaskOutput } from "./types.js";
@@ -97,7 +97,9 @@ export class DeleteModel implements IDeleteModel {
             console.log("There are still items to be deleted. Continuing the task.");
             return controller.response.continue(
                 {
-                    ...input
+                    ...input,
+                    // They can be before it: storages sort ids differently, and the tenant can be moved.
+                    lastDeletedId: undefined
                 },
                 {
                     seconds: 5
@@ -166,10 +168,7 @@ export class DeleteModel implements IDeleteModel {
     }
 
     private async removeBeingDeleted(model: Pick<CmsModel, "modelId" | "tenant">): Promise<void> {
-        const store = createDeleteModelStore(
-            this.context.container.resolve(GlobalKeyValueStore),
-            model.tenant
-        );
+        const store = createDeleteModelStore(this.context.container.resolve(KeyValueStore));
         await store.remove(model.modelId);
     }
 }

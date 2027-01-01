@@ -5,3 +5,8 @@
 export const getView = (published: boolean, deleted: boolean): number => {
     return (published ? 2 : 1) + (deleted ? 2 : 0);
 };
+
+/* Every view an entry can have a row in. */
+export const VIEWS = [false, true].flatMap(deleted => {
+    return [getView(false, deleted), getView(true, deleted)];
+});

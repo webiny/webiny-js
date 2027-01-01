@@ -37,6 +37,11 @@ export interface ITenantScopesOptions {
      * deploy doesn't declare throws `TenantStorageNotConfiguredError`.
      */
     storage?: string;
+    /**
+     * Enters a disabled tenant's scope too, instead of throwing `TenantIsDisabledError`. For work on
+     * the tenant's data (copying it, finding its users), never for serving its requests.
+     */
+    allowDisabled?: boolean;
 }
 
 /**

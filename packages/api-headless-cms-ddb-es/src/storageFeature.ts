@@ -1,7 +1,9 @@
 import { createFeature } from "@webiny/feature/api/index.js";
 import { FilterUtilFeature } from "@webiny/db-dynamodb/feature/FilterUtil/feature.js";
 import { CmsEntryOpenSearchUtilsFeature } from "@webiny/api-headless-cms-utils-os";
+import { DdbTenantCopyFeature } from "@webiny/api-headless-cms-ddb/features/tenantCopy/feature.js";
 import { FilterRegistriesFeature } from "@webiny/api-headless-cms-storage";
+import { CmsDdbEsEntryEntity } from "~/abstractions/CmsDdbEsEntryEntity.js";
 import { CreateElasticsearchIndexTask } from "~/tasks/CreateElasticsearchIndexTask.js";
 import { CmsEntitiesDbRegistryDecorator } from "~/registry/CmsEntitiesDbRegistryDecorator.js";
 import { DdbEsGroupStorageOpsFeature } from "~/operations/group/feature.js";
@@ -31,5 +33,8 @@ export const HeadlessCmsDdbEsStorageFeature = createFeature({
         DdbEsGroupStorageOpsFeature.register(container);
         DdbEsModelStorageOpsFeature.register(container);
         DdbEsEntryStorageOpsFeature.register(container);
+
+        const entryEntity = container.resolve(CmsDdbEsEntryEntity);
+        DdbTenantCopyFeature.register(container, { entryEntity });
     }
 });

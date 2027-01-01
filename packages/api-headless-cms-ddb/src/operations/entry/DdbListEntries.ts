@@ -12,7 +12,7 @@ import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { StorageTransformRegistry } from "@webiny/api-headless-cms/exports/api/cms/storage.js";
 import { CmsEntrySystemField } from "@webiny/api-headless-cms/features/contentEntry/EntrySystemField/index.js";
-import { createGSIPartitionKey } from "~/operations/entry/keys.js";
+import { EntryModelPartitionKey } from "~/domain/EntryModelPartitionKey.js";
 import { decodeCursor, encodeCursor } from "@webiny/utils";
 import { ValueFilterRegistry } from "@webiny/db-utils";
 import {
@@ -61,9 +61,10 @@ class DdbListEntriesImpl implements ListEntriesStorageOperation.Interface {
         const limit =
             initialLimit <= 0 || initialLimit >= MAX_LIST_LIMIT ? MAX_LIST_LIMIT : initialLimit;
 
-        const type = initialWhere.published ? "P" : "L";
-
-        const partitionKey = createGSIPartitionKey({ tenant, modelId: model.modelId }, type);
+        const modelPartitionKey = initialWhere.published
+            ? EntryModelPartitionKey.published(tenant, model.modelId)
+            : EntryModelPartitionKey.latest(tenant, model.modelId);
+        const partitionKey = modelPartitionKey.toString();
         const options = {
             index: "GSI1",
             gte: " "

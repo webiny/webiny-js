@@ -6,6 +6,7 @@ import { ENTITIES } from "./types.js";
 import type { ListTenantsStorageParams, Tenant } from "@webiny/api-core/types/tenancy.js";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
 import { TenantPath } from "@webiny/api-core/features/tenancy/shared/TenantPath.js";
+import { CorePartitionKey } from "~/domain/CorePartitionKey.js";
 
 /* DynamoDB's limit for a sort key, in bytes. */
 const MAX_SORT_KEY_BYTES = 1024;
@@ -109,7 +110,7 @@ export const createStorageOperations: CreateTenancyStorageOperations = params =>
             const batchReader = entities.tenants.createEntityReader({
                 read: ids.map(id => {
                     return {
-                        PK: `T#${id}`,
+                        PK: CorePartitionKey.tenant(id).toString(),
                         SK: "A"
                     };
                 })
@@ -150,7 +151,7 @@ export const createStorageOperations: CreateTenancyStorageOperations = params =>
 
         async createTenant(data: Tenant): Promise<Tenant> {
             const keys = {
-                PK: `T#${data.id}`,
+                PK: CorePartitionKey.tenant(data.id).toString(),
                 SK: "A",
                 GSI1_PK: "TENANTS",
                 GSI1_SK: createGsi1Sk(data),
@@ -187,7 +188,7 @@ export const createStorageOperations: CreateTenancyStorageOperations = params =>
         },
 
         async updateTenant(data: Tenant): Promise<Tenant> {
-            const tenantPK = `T#${data.id}`;
+            const tenantPK = CorePartitionKey.tenant(data.id).toString();
 
             const keys = {
                 PK: tenantPK,
@@ -215,7 +216,7 @@ export const createStorageOperations: CreateTenancyStorageOperations = params =>
 
         async recordTenantStorage(tenant: Tenant, storage: string): Promise<Tenant | null> {
             const TableName = tableInstance.table.name;
-            const Key = { PK: `T#${tenant.id}`, SK: "A" };
+            const Key = { PK: CorePartitionKey.tenant(tenant.id).toString(), SK: "A" };
 
             try {
                 const { Attributes } = await documentClient.update({
@@ -242,7 +243,7 @@ export const createStorageOperations: CreateTenancyStorageOperations = params =>
 
         async deleteTenant(id: string): Promise<void> {
             await entities.tenants.delete({
-                PK: `T#${id}`,
+                PK: CorePartitionKey.tenant(id).toString(),
                 SK: "A"
             });
         }

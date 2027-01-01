@@ -324,7 +324,7 @@ A deploy can declare extra storages next to its default one (`Infra.Core.TenantS
 - `withTenant(tenant, cb, { storage })` overrides it. Scopes are cached per tenant _and_ storage.
 - A storage the deploy doesn't declare throws `TenantStorageNotConfiguredError` ("storage `x` is not configured") before anything connects.
 
-Storage features (core, CMS, ACO, audit logs, websockets) register **in the scope**, from that storage's `TenantStorageBackend`. The root container keeps only process-wide things: clients, tables, connection pools. So your feature code never picks a storage: resolve services from the scope and they act on the right database. Never register storage-specific code in the root container: lists (`resolveAll`, decorators, event handlers) also return the root's registrations, so it would run in scopes on every other storage too.
+Storage features (core, CMS, ACO, audit logs) register **in the scope**, from that storage's `TenantStorageBackend`. The root container keeps only process-wide things: clients, tables, connection pools. So your feature code never picks a storage: resolve services from the scope and they act on the right database. Never register storage-specific code in the root container: lists (`resolveAll`, decorators, event handlers) also return the root's registrations, so it would run in scopes on every other storage too.
 
 Cross-storage work needs nothing special: a child on storage B reading its parent's permissions runs `withTenant(parent, …)`, which builds the parent's scope on storage A. `withEachTenant` visits each tenant on its own storage.
 
@@ -335,8 +335,9 @@ Every request starts in root's scope: the request reads the requested tenant's r
 - every tenant's core record, at every level (`parent`, `path`, `settings.storage`)
 - the global key-value store (`GlobalKeyValueStore`)
 - every Tenant Manager entry
+- the open websocket connections of every tenant (`ConnectionRegistry`)
 
-In a scope on another storage, the tenant use cases (`GetTenantByIdUseCase`, `ListTenantsUseCase`, …) and `GlobalKeyValueStore` already read and write through root's scope, so inject them as usual. A tenant's own `KeyValueStore` stays on its storage. For root-owned data of your own, use `withRootTenant`. When a sub-tenant's caller must reach root's data, the use case owns the switch: it checks access in the caller's own scope first, then runs the root call without authorization, since the caller holds no permissions in root. The repository it resolves in root's scope is plain code that knows nothing about scopes. The Tenant Manager's use cases work this way:
+In a scope on another storage, the tenant use cases (`GetTenantByIdUseCase`, `ListTenantsUseCase`, …), `GlobalKeyValueStore` and the websocket use cases already read and write through root's scope, so inject them as usual. `ConnectionRegistry` itself answers about all tenants: for the current tenant's connections, use `WebsocketsListConnectionsUseCase` (`webiny/api`). A tenant's own `KeyValueStore` stays on its storage. For root-owned data of your own, use `withRootTenant`. When a sub-tenant's caller must reach root's data, the use case owns the switch: it checks access in the caller's own scope first, then runs the root call without authorization, since the caller holds no permissions in root. The repository it resolves in root's scope is plain code that knows nothing about scopes. The Tenant Manager's use cases work this way:
 
 ```ts
 async execute(tenantId: string) {

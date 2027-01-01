@@ -6,8 +6,8 @@ description: >
   Supabase, Aurora Postgres, a Postgres server or PGlite. Use this skill when the developer wants to
   add, change, retire or remove a tenant storage, place tenants on separate databases, connect Webiny to
   PlanetScale or Supabase, declare several storages at once, set up their database roles and
-  passwords, make a tenant storage the project's default storage (the `default` prop), or pick a
-  tenant's storage in the Tenant Manager. Also relevant for
+  passwords, make a tenant storage the project's default storage (the `default` prop), pick a
+  tenant's storage in the Tenant Manager, or move an installed tenant to another storage. Also relevant for
   Infra.Core.DynamoDb, Infra.Core.PlanetScale, Infra.Core.Supabase, Infra.Core.AuroraPostgres,
   Infra.Core.Sqlite, Infra.Core.Postgres, Infra.Core.Pglite, Infra.Core.TenantStorage.PlanetScale,
   Infra.Core.TenantStorage.Supabase, Infra.Core.TenantStorage.AuroraPostgres, planetscale-roles.sql,
@@ -199,7 +199,7 @@ Rules:
 - Retired storages are labelled "(retired)" and refused when the tenant is installed.
 - A tenant created by a sub-tenant goes on its creator's storage. Sub-tenants have no picker.
 - Code that calls core's `CreateTenantUseCase` picks the storage with `settings.storage`. Without it, the tenant goes on the default storage.
-- Every tenant's core record names its storage, and once installed it can't be changed. Tenants installed while the project had one storage show it as soon as a second one is declared.
+- Every tenant's core record names its storage. Once the tenant is installed, only moving it changes that (see "Moving a tenant to another storage"). Tenants installed while the project had one storage show it as soon as a second one is declared.
 
 ## Full Examples
 
@@ -324,12 +324,46 @@ import { AcoPg } from "@webiny/api-aco-pg/project";
 
 The deploy (before Pulumi runs), `webiny watch`, `serve` and the standalone build print one line derived from the config, e.g. `Storages: default = DynamoDB + OpenSearch (root); pg-eu = Aurora Postgres "Postgres EU"`. Retired storages are marked `(retired)`. A tenant storage marked with `default` comes first: `Storages: main = PGlite "Main" (default, root); eu = PGlite "Europe"`. Read it to confirm every storage you declared is there.
 
+## Moving a tenant to another storage
+
+Root can move an installed tenant from any storage except SQLite to a declared Postgres storage that isn't retired. The root tenant can't be moved, and moving a tenant doesn't move the tenants it created.
+
+1. In root's Tenant Manager, open the tenant's options menu, pick **Change storage** and start the move. A background task copies the tenant's data and checks the content of every record. The tenant can be used all the time, on its current storage.
+2. The tenant switches to the new storage by itself as soon as the copy is checked. From the next request it runs there.
+3. The Storage column then says **Catching up**: what was changed on the old storage during the copy is carried over in rounds. Until the first round has finished, an edit made during the copy shows its old content, a new entry is missing, and a deleted one is back. Catching up takes at least 16 minutes, because work that started before the switch can still write to the old storage.
+
+The people in the tenant see a bar at the top of their Admin after the switch, also in the content entry editor and in the Website Builder editor, whatever their permissions:
+
+- **"Data sync in progress. You can add new content, but please wait before changing existing content."** Until everything that people changed on the old storage has arrived. That's usually a minute or two after the switch, long before the catching up ends. The bar only asks them to wait: nothing is blocked, and it says nothing to those who change content through the API or an SDK.
+- **"Data sync finished. Reload to see the latest content."** In every browser that was open before that, also in one that missed the sync itself. Somebody who goes on with an entry opened earlier could save its old content over the new one.
+- **"Data sync stopped. Some recent changes are missing here. Please contact your administrator."** When catching up failed before their changes had arrived. It goes away after a successful **Try again**.
+
+An open browser shows them within a few seconds, without a reload. Where the websocket is blocked or not set up, it takes up to 30 seconds. The Admin shows one bar at a time, the most severe one, so an error about the project's license hides the first two.
+
+To follow a move, click **Show move** in the Storage column, or pick **Show last move** in the tenant's options menu, also after the move ended. The panel shows only the tenant's latest move. It updates by itself, like the Storage column, also without a websocket:
+
+- The storage the tenant runs on right now, and each step with its time.
+- How much is copied, in total and per kind of data.
+- After the switch: whether the changes made during the copy have arrived, what every round carried over, how long it goes on at least, and how many of the tenant's background tasks wait.
+- **Conflicts:** changes that weren't carried over, mostly because the record was changed on both storages. The new storage keeps its version, and the old storage still has the other one. An entry with all its revisions counts as one record. Compare them by hand if the other version matters.
+- **Records that weren't copied:** records on DynamoDB that no part of Webiny knows, such as a project's own. Copy them yourself if the tenant needs them.
+- **Deleted models that still have entries:** the entries were copied as they are.
+
+**Cancel move** in the panel ends a move until the switch begins. The tenant stays where it is. After the switch, a move can't be canceled.
+
+- A record that was changed on both storages keeps the new storage's version. The old storage still has the other one.
+- The tenant's background tasks move along. One that wasn't finished waits after the switch until what it did on the old storage has arrived. So do scheduled actions, such as scheduled publishing.
+- A failure before the switch leaves the tenant where it is, and **Try again** starts over. After a failure while catching up, the tenant stays on the new storage without some of the latest changes, and its waiting tasks don't run: press **Try again** to go on. If it failed in the middle of the switch, the panel can't say yet on which storage the tenant runs: **Try again** finds out and completes the switch. The Storage column and the panel say why a move failed. Until the move is finished, the tenant can't be moved again.
+- The old data stays on the old storage. Nothing deletes it, and there is no switch back. The tenant can be moved back only if its old storage is a declared Postgres storage that isn't retired. Otherwise the move is one-way: a tenant that left DynamoDB, or a retired storage, can't return to it.
+- Uploaded files aren't copied: they don't depend on the storage.
+- Through GraphQL, as root with the Tenant Manager permission: `tenantManager { moveTenantToStorage(tenantId, storage) }`, `getTenantMove(tenantId)` for its steps, progress, rounds, conflicts, error, waiting tasks and how long it catches up at least, `cancelTenantMove(tenantId, moveId)` until the switch, and `retryTenantMove(tenantId, moveId)` after a failure.
+
 ## Removing a storage
 
 Tenants keep their storage's id in their settings, so a storage can't just disappear:
 
 1. Mark it `retired` and deploy (or restart the standalone server). No new tenant can be placed on it from then on, and the tenants already on it keep running.
-2. Clear its tenants off it, only once step 1 is live: before that, a new tenant can still land on it. There is no move today (an installed tenant's storage can't be changed): delete those tenants, or recreate them on another storage first.
+2. Clear its tenants off it, only once step 1 is live: before that, a new tenant can still land on it. Move those tenants to another storage (see "Moving a tenant to another storage"), or delete them.
 3. Check that no tenant is left on it, then remove the declaration and deploy again. A tenant left behind stops working ("storage is not configured"). On AWS in production, an Aurora cluster is still protected: unprotect it by hand first. A PlanetScale or Supabase database is yours: Webiny never deletes its schema or roles.
 
 Skipping step 1 is refused. On AWS, `EnsureStoragesNotRemoved` (a `CoreBeforeDeploy` hook, rendered by `ProjectAws`, compared with the `storages` core stack output) fails the deploy before Pulumi runs: "Storage `pg-eu` was removed but not retired." On standalone, the server records the declared storages in root's global key-value store at start and refuses to start with the same message. Neither checks whether tenants are left on a retired storage: that's up to the operator.

@@ -6,6 +6,7 @@ import { KeyValueConditionFailedError } from "@webiny/api-core/features/keyValue
 interface IStoredRecord {
     value: unknown;
     expiresAt?: Date;
+    collection?: string;
 }
 
 const isLive = (record: IStoredRecord | undefined): record is IStoredRecord => {
@@ -36,6 +37,10 @@ export const createMemoryKeyValueStore = () => {
     const records = new Map<string, IStoredRecord>();
     const toKey = (key: string, scope?: string) => `${scope ?? "global"}:${key}`;
 
+    const toCollection = (options?: { scope?: string; collection?: string }) => {
+        return options?.collection && toKey(options.collection, options.scope);
+    };
+
     const store: GlobalKeyValueStore.Interface = {
         async get<T>(key: string, options?: { scope?: string }) {
             const scopedKey = toKey(key, options?.scope);
@@ -52,7 +57,8 @@ export const createMemoryKeyValueStore = () => {
             if (condition && !conditionHolds(current, condition)) {
                 return Result.fail(new KeyValueConditionFailedError(key));
             }
-            records.set(scopedKey, { value, expiresAt: options?.expiresAt });
+            const collection = toCollection(options);
+            records.set(scopedKey, { value, expiresAt: options?.expiresAt, collection });
             return Result.ok();
         },
         async delete(key, options) {
@@ -65,8 +71,12 @@ export const createMemoryKeyValueStore = () => {
             records.delete(scopedKey);
             return Result.ok();
         },
-        async list() {
-            return Result.ok({ items: [], cursor: null });
+        async list<T>(params: { scope?: string; collection: string }) {
+            const collection = toCollection(params);
+            const items = [...records]
+                .filter(([, record]) => isLive(record) && record.collection === collection)
+                .map(([key, record]) => ({ key, value: record.value as T }));
+            return Result.ok({ items, cursor: null });
         }
     };
 

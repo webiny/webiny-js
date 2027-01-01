@@ -1,41 +1,12 @@
 import type { Knex } from "knex";
-import type {
-    SecurityStorageOperations,
-    StorageApiKey,
-    StorageRole,
-    StorageTeam
-} from "@webiny/api-core/types/security.js";
+import type { SecurityStorageOperations } from "@webiny/api-core/types/security.js";
 import WebinyError from "@webiny/error";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import type { TableManager } from "~/TableManager.js";
 import { sortItems } from "~/sortItems.js";
-
-/** Every installed tenant has roles, so it shows whose data a database holds. */
-export const ROLES_TABLE = "webiny_core_roles";
-const TEAMS_TABLE = "webiny_core_teams";
-const API_KEYS_TABLE = "webiny_core_api_keys";
-
-interface IRoleRow {
-    id: string;
-    tenant: string;
-    slug: string;
-    data: string;
-}
-
-interface ITeamRow {
-    id: string;
-    tenant: string;
-    slug: string;
-    data: string;
-}
-
-interface IApiKeyRow {
-    id: string;
-    tenant: string;
-    token: string;
-    slug: string;
-    data: string;
-}
+import { ApiKeysTable } from "./ApiKeysTable.js";
+import { RolesTable } from "./RolesTable.js";
+import { TeamsTable } from "./TeamsTable.js";
 
 interface CreateStorageOperationsParams {
     knex: Knex;
@@ -54,64 +25,34 @@ export const createStorageOperations = (
         return { ...record, tenant: scopeTenant.getId() };
     };
 
-    const ensureRolesTable = tableManager.define(ROLES_TABLE, table => {
-        table.text("id").notNullable();
-        table.text("tenant").notNullable();
-        table.text("slug").notNullable();
-        table.text("data").notNullable();
-
-        table.primary(["tenant", "id"]);
-        table.unique(["tenant", "slug"]);
-    });
-
-    const ensureTeamsTable = tableManager.define(TEAMS_TABLE, table => {
-        table.text("id").notNullable();
-        table.text("tenant").notNullable();
-        table.text("slug").notNullable();
-        table.text("data").notNullable();
-
-        table.primary(["tenant", "id"]);
-        table.unique(["tenant", "slug"]);
-    });
-
-    const ensureApiKeysTable = tableManager.define(API_KEYS_TABLE, table => {
-        table.text("id").notNullable();
-        table.text("tenant").notNullable();
-        table.text("token").notNullable();
-        table.text("slug").notNullable();
-        table.text("data").notNullable();
-
-        table.primary(["tenant", "id"]);
-        table.unique(["tenant", "token"]);
-        table.unique(["tenant", "slug"]);
-    });
-
-    const rolesQuery = () => knex<IRoleRow>(tableManager.resolve(ROLES_TABLE));
-    const teamsQuery = () => knex<ITeamRow>(tableManager.resolve(TEAMS_TABLE));
-    const apiKeysQuery = () => knex<IApiKeyRow>(tableManager.resolve(API_KEYS_TABLE));
+    const roles = new RolesTable(knex, tableManager);
+    const teams = new TeamsTable(knex, tableManager);
+    const apiKeys = new ApiKeysTable(knex, tableManager);
 
     return {
         /* Roles */
         async getRole({ where: { tenant, id, slug } }) {
             tenant = scopeTenant.getId();
-            await ensureRolesTable();
+            await roles.ensure();
 
             try {
                 if (id) {
-                    const row = await rolesQuery()
+                    const row = await roles
+                        .query()
                         .where("tenant", tenant)
                         .andWhere("id", id)
                         .first();
 
-                    return row ? (JSON.parse(row.data) as StorageRole) : null;
+                    return row ? roles.toRecord(row) : null;
                 }
 
-                const row = await rolesQuery()
+                const row = await roles
+                    .query()
                     .where("tenant", tenant)
                     .andWhere("slug", slug as string)
                     .first();
 
-                return row ? (JSON.parse(row.data) as StorageRole) : null;
+                return row ? roles.toRecord(row) : null;
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not load role.",
@@ -123,10 +64,10 @@ export const createStorageOperations = (
 
         async listRoles({ where: { tenant, id_in, slug_in }, sort }) {
             tenant = scopeTenant.getId();
-            await ensureRolesTable();
+            await roles.ensure();
 
             try {
-                const qb = rolesQuery().where("tenant", tenant);
+                const qb = roles.query().where("tenant", tenant);
 
                 if (Array.isArray(id_in)) {
                     qb.whereIn("id", id_in);
@@ -135,7 +76,7 @@ export const createStorageOperations = (
                 }
 
                 const rows = await qb;
-                const items = rows.map(row => JSON.parse(row.data) as StorageRole);
+                const items = rows.map(row => roles.toRecord(row));
 
                 return sortItems(items, sort);
             } catch (err) {
@@ -148,15 +89,10 @@ export const createStorageOperations = (
 
         async createRole({ role }) {
             role = inScope(role);
-            await ensureRolesTable();
+            await roles.ensure();
 
             try {
-                await rolesQuery().insert({
-                    id: role.id,
-                    tenant: role.tenant,
-                    slug: role.slug,
-                    data: JSON.stringify(role)
-                });
+                await roles.query().insert(roles.toRow(role));
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not create role.",
@@ -168,10 +104,11 @@ export const createStorageOperations = (
 
         async updateRole({ role }) {
             role = inScope(role);
-            await ensureRolesTable();
+            await roles.ensure();
 
             try {
-                await rolesQuery()
+                await roles
+                    .query()
                     .where("tenant", role.tenant)
                     .andWhere("id", role.id)
                     .update({
@@ -189,10 +126,10 @@ export const createStorageOperations = (
 
         async deleteRole({ role }) {
             role = inScope(role);
-            await ensureRolesTable();
+            await roles.ensure();
 
             try {
-                await rolesQuery().where("tenant", role.tenant).andWhere("id", role.id).delete();
+                await roles.query().where("tenant", role.tenant).andWhere("id", role.id).delete();
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not delete role.",
@@ -205,24 +142,26 @@ export const createStorageOperations = (
         /* Teams */
         async getTeam({ where: { tenant, id, slug } }) {
             tenant = scopeTenant.getId();
-            await ensureTeamsTable();
+            await teams.ensure();
 
             try {
                 if (id) {
-                    const row = await teamsQuery()
+                    const row = await teams
+                        .query()
                         .where("tenant", tenant)
                         .andWhere("id", id)
                         .first();
 
-                    return row ? (JSON.parse(row.data) as StorageTeam) : null;
+                    return row ? teams.toRecord(row) : null;
                 }
 
-                const row = await teamsQuery()
+                const row = await teams
+                    .query()
                     .where("tenant", tenant)
                     .andWhere("slug", slug as string)
                     .first();
 
-                return row ? (JSON.parse(row.data) as StorageTeam) : null;
+                return row ? teams.toRecord(row) : null;
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not load team.",
@@ -234,10 +173,10 @@ export const createStorageOperations = (
 
         async listTeams({ where: { tenant, id_in, slug_in }, sort }) {
             tenant = scopeTenant.getId();
-            await ensureTeamsTable();
+            await teams.ensure();
 
             try {
-                const qb = teamsQuery().where("tenant", tenant);
+                const qb = teams.query().where("tenant", tenant);
 
                 if (Array.isArray(id_in)) {
                     qb.whereIn("id", id_in);
@@ -246,7 +185,7 @@ export const createStorageOperations = (
                 }
 
                 const rows = await qb;
-                const items = rows.map(row => JSON.parse(row.data) as StorageTeam);
+                const items = rows.map(row => teams.toRecord(row));
 
                 return sortItems(items, sort);
             } catch (err) {
@@ -259,15 +198,10 @@ export const createStorageOperations = (
 
         async createTeam({ team }) {
             team = inScope(team);
-            await ensureTeamsTable();
+            await teams.ensure();
 
             try {
-                await teamsQuery().insert({
-                    id: team.id,
-                    tenant: team.tenant,
-                    slug: team.slug,
-                    data: JSON.stringify(team)
-                });
+                await teams.query().insert(teams.toRow(team));
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not create team.",
@@ -279,10 +213,11 @@ export const createStorageOperations = (
 
         async updateTeam({ team }) {
             team = inScope(team);
-            await ensureTeamsTable();
+            await teams.ensure();
 
             try {
-                await teamsQuery()
+                await teams
+                    .query()
                     .where("tenant", team.tenant)
                     .andWhere("id", team.id)
                     .update({
@@ -300,10 +235,10 @@ export const createStorageOperations = (
 
         async deleteTeam({ team }) {
             team = inScope(team);
-            await ensureTeamsTable();
+            await teams.ensure();
 
             try {
-                await teamsQuery().where("tenant", team.tenant).andWhere("id", team.id).delete();
+                await teams.query().where("tenant", team.tenant).andWhere("id", team.id).delete();
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not delete team.",
@@ -316,12 +251,16 @@ export const createStorageOperations = (
         /* API Keys */
         async getApiKey({ id, tenant }) {
             tenant = scopeTenant.getId();
-            await ensureApiKeysTable();
+            await apiKeys.ensure();
 
             try {
-                const row = await apiKeysQuery().where("tenant", tenant).andWhere("id", id).first();
+                const row = await apiKeys
+                    .query()
+                    .where("tenant", tenant)
+                    .andWhere("id", id)
+                    .first();
 
-                return row ? (JSON.parse(row.data) as StorageApiKey) : null;
+                return row ? apiKeys.toRecord(row) : null;
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not load api key.",
@@ -333,15 +272,16 @@ export const createStorageOperations = (
 
         async getApiKeyByToken({ tenant, token }) {
             tenant = scopeTenant.getId();
-            await ensureApiKeysTable();
+            await apiKeys.ensure();
 
             try {
-                const row = await apiKeysQuery()
+                const row = await apiKeys
+                    .query()
                     .where("tenant", tenant)
                     .andWhere("token", token)
                     .first();
 
-                return row ? (JSON.parse(row.data) as StorageApiKey) : null;
+                return row ? apiKeys.toRecord(row) : null;
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not load api key by token.",
@@ -353,15 +293,16 @@ export const createStorageOperations = (
 
         async getApiKeyBySlug({ tenant, slug }) {
             tenant = scopeTenant.getId();
-            await ensureApiKeysTable();
+            await apiKeys.ensure();
 
             try {
-                const row = await apiKeysQuery()
+                const row = await apiKeys
+                    .query()
                     .where("tenant", tenant)
                     .andWhere("slug", slug)
                     .first();
 
-                return row ? (JSON.parse(row.data) as StorageApiKey) : null;
+                return row ? apiKeys.toRecord(row) : null;
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not load api key by slug.",
@@ -373,11 +314,11 @@ export const createStorageOperations = (
 
         async listApiKeys({ where: { tenant }, sort }) {
             tenant = scopeTenant.getId();
-            await ensureApiKeysTable();
+            await apiKeys.ensure();
 
             try {
-                const rows = await apiKeysQuery().where("tenant", tenant);
-                const items = rows.map(row => JSON.parse(row.data) as StorageApiKey);
+                const rows = await apiKeys.query().where("tenant", tenant);
+                const items = rows.map(row => apiKeys.toRecord(row));
 
                 return sortItems(items, sort);
             } catch (err) {
@@ -390,16 +331,10 @@ export const createStorageOperations = (
 
         async createApiKey({ apiKey }) {
             apiKey = inScope(apiKey);
-            await ensureApiKeysTable();
+            await apiKeys.ensure();
 
             try {
-                await apiKeysQuery().insert({
-                    id: apiKey.id,
-                    tenant: apiKey.tenant,
-                    token: apiKey.token,
-                    slug: apiKey.slug,
-                    data: JSON.stringify(apiKey)
-                });
+                await apiKeys.query().insert(apiKeys.toRow(apiKey));
             } catch (err) {
                 throw WebinyError.from(err, {
                     message: "Could not create api key.",
@@ -411,10 +346,11 @@ export const createStorageOperations = (
 
         async updateApiKey({ apiKey }) {
             apiKey = inScope(apiKey);
-            await ensureApiKeysTable();
+            await apiKeys.ensure();
 
             try {
-                await apiKeysQuery()
+                await apiKeys
+                    .query()
                     .where("tenant", apiKey.tenant)
                     .andWhere("id", apiKey.id)
                     .update({
@@ -433,10 +369,11 @@ export const createStorageOperations = (
 
         async deleteApiKey({ apiKey }) {
             apiKey = inScope(apiKey);
-            await ensureApiKeysTable();
+            await apiKeys.ensure();
 
             try {
-                await apiKeysQuery()
+                await apiKeys
+                    .query()
                     .where("tenant", apiKey.tenant)
                     .andWhere("id", apiKey.id)
                     .delete();

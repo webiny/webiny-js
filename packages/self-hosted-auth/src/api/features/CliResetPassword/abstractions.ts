@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type {
+    AccountExistsError,
     CredentialNotFoundForEmailError,
     CredentialsPersistenceError,
     InvalidResetTokenError,
@@ -19,6 +20,7 @@ export type CliResetPasswordError =
     | CredentialNotFoundForEmailError
     | WeakPasswordError
     | NotAuthorizedError
+    | AccountExistsError
     | CredentialsPersistenceError;
 
 export interface ICliResetPasswordUseCase {

@@ -4,6 +4,8 @@ import type { CredentialsPersistenceError } from "~/api/domain/errors.js";
 
 export interface DeleteCredentialInput {
     userId: string;
+    /** The email the user signs in with. It can be used again afterwards. */
+    email: string;
 }
 
 export type DeleteCredentialError = CredentialsPersistenceError;
@@ -13,7 +15,7 @@ export interface IDeleteCredentialUseCase {
 }
 
 /**
- * Removes a user's stored password.
+ * Removes the stored password of a user of the current tenant, and frees its email.
  *
  * Deleting an admin user does not cascade to credentials, so whoever deletes the user has to delete
  * this too. Worth a use case of its own rather than letting callers reach for the repository: a

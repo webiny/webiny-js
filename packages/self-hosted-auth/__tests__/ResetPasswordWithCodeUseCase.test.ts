@@ -3,8 +3,9 @@ import { Container, Result } from "@webiny/feature/api";
 import { Hasher } from "@webiny/api-core/features/hashing/index.js";
 import { CredentialsRepositoryFeature } from "~/api/repositories/CredentialsRepository.js";
 import { createInMemoryCredentials } from "./helpers/inMemoryCredentials.js";
+import { registerInMemoryLoginDirectory } from "./helpers/inMemoryLoginDirectory.js";
 import type { StorageCredential } from "~/api/storage/credentials/index.js";
-import { PasswordResetCodesRepositoryFeature } from "~/api/repositories/PasswordResetCodesRepository.js";
+import { PasswordResetCodesRepositoryFeature } from "~/api/repositories/PasswordResetCodesRepositoryFeature.js";
 import type { StoredPasswordResetCode } from "~/api/storage/passwordResetCodes/index.js";
 import { SetPasswordUseCase } from "~/api/features/SetPassword/index.js";
 import { WeakPasswordError } from "~/api/domain/errors.js";
@@ -66,8 +67,10 @@ const setup = (options: SetupOptions = {}) => {
     PasswordResetCodesRepositoryFeature.register(container);
 
     const resolved = options.credential === undefined ? credential : options.credential;
-    createInMemoryCredentials(resolved ? [resolved] : []).register(container);
+    const credentials = createInMemoryCredentials(resolved ? [resolved] : []);
+    credentials.register(container);
     CredentialsRepositoryFeature.register(container);
+    registerInMemoryLoginDirectory(container, { credentials: credentials.rows });
 
     container.registerInstance(Hasher, {
         hash: async (value: string) => `hashed:${value}`,

@@ -60,7 +60,9 @@ class TenantScopesSingleContainerImpl implements Abstraction_.Interface {
         if (!this.storages.isDefault(storage)) {
             throw new TenantStorageNotConfiguredError(storage, tenant.id);
         }
-        assertTenantEnabled(tenant);
+        if (!opts.allowDisabled) {
+            assertTenantEnabled(tenant);
+        }
 
         const current = this.scope.tenant;
         if (!current || current.id !== tenant.id) {

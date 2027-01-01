@@ -67,7 +67,6 @@ describe("api-composition-aws-pg — tenant storages only", () => {
             "service manifests: api",
             `${EU}: core`,
             `${EU}: auditLogs`,
-            `${EU}: websockets`,
             `${EU}: cms`,
             `${EU}: aco`,
             expect.stringMatching(new RegExp(`^${EU}: idle_session_timeout `))

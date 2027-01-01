@@ -2,11 +2,11 @@ import type { AdminUsersStorageOperations, CreateAdminUsersStorageOperations } f
 import WebinyError from "@webiny/error";
 import { createTable, type IStandardEntityAttributes, sortItems } from "@webiny/db-dynamodb";
 import { createUserEntity } from "./definitions/entities.js";
+import { CorePartitionKey } from "~/domain/CorePartitionKey.js";
 import type {
     AdminUser,
     StorageOperationsGetUserAcrossTenantsParams,
     StorageOperationsGetUserParams,
-    StorageOperationsListUserRecordsParams,
     StorageOperationsListUsersParams
 } from "@webiny/api-core/types/users.js";
 
@@ -28,18 +28,17 @@ export const createStorageOperations: CreateAdminUsersStorageOperations = params
     };
 
     const createUserKeys = (user: Pick<AdminUser, "tenant" | "id">) => ({
-        PK: `T#${user.tenant}#ADMIN_USER#${user.id}`,
+        PK: CorePartitionKey.user(user.tenant, user.id).toString(),
         SK: `A`
     });
-
-    const createUserIndexPartitionKey = (id: string) => `ADMIN_USER#${id}`;
 
     const createUserGSIKeys = (user: AdminUser) => {
         return {
             GSI1_PK: `T#${user.tenant}#ADMIN_USERS`,
             GSI1_SK: user.email,
-            // The user→tenant index: every tenant's record of one user, in one partition.
-            GSI2_PK: createUserIndexPartitionKey(user.id),
+            // The user→tenant index: every tenant's record of one user, in one partition. Webiny 6.5
+            // finds a user's tenants with it, so a project can go back to 6.5. Here root's map does that.
+            GSI2_PK: `ADMIN_USER#${user.id}`,
             GSI2_SK: `T#${user.tenant}`,
             GSI_TENANT: user.tenant
         };
@@ -147,29 +146,6 @@ export const createStorageOperations: CreateAdminUsersStorageOperations = params
                     message: "Could not load user across tenants.",
                     code: "GET_ADMIN_USER_ACROSS_TENANTS_ERROR",
                     data: { id, tenants }
-                });
-            }
-        },
-        // Cross-tenant by design: every tenant's record of one user.
-        async listUserRecords<TUser extends AdminUser = AdminUser>(
-            params: StorageOperationsListUserRecordsParams
-        ): Promise<TUser[]> {
-            const { id } = params;
-
-            try {
-                const items = await entities.users.queryAll<IStandardEntityAttributes<TUser>>({
-                    partitionKey: createUserIndexPartitionKey(id),
-                    options: {
-                        index: "GSI2"
-                    }
-                });
-
-                return items.map(item => item.data as TUser);
-            } catch (err) {
-                throw WebinyError.from(err, {
-                    message: "Could not list user records.",
-                    code: "LIST_ADMIN_USER_RECORDS_ERROR",
-                    data: { id }
                 });
             }
         },

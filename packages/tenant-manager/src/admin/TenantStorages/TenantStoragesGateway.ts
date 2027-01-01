@@ -17,6 +17,8 @@ const LIST_STORAGES = /* GraphQL */ `
                         type
                         isDefault
                         retired
+                        canMoveTenantsFrom
+                        canMoveTenantsTo
                     }
                 }
                 error {

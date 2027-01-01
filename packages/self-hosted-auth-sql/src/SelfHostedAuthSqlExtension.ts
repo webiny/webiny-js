@@ -1,6 +1,8 @@
 import { createFeature } from "@webiny/feature/api";
+import { isPostgresScope } from "@webiny/api-core-sql";
 import { isSqlScope } from "@webiny/api-core-sql";
 import { SelfHostedAuthSqlFeature } from "./SelfHostedAuthSqlFeature.js";
+import { PgLoginsTenantCopyFeature } from "./tenantCopy/feature.js";
 
 /**
  * The API extension `<SelfHostedAuthSql />` adds to the project: the login storage (credentials and
@@ -18,5 +20,8 @@ export const SelfHostedAuthSqlExtension = createFeature({
             return;
         }
         SelfHostedAuthSqlFeature.register(container);
+        if (isPostgresScope(container)) {
+            PgLoginsTenantCopyFeature.register(container);
+        }
     }
 });

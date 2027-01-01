@@ -26,7 +26,7 @@ export class WebsocketsSubscriptionManager implements IWebsocketsSubscriptionMan
         cb: IWebsocketsSubscriptionCallback<IWebsocketsManagerOpenEvent>
     ): IWebsocketsSubscription<IWebsocketsManagerOpenEvent> {
         const value = this.createSubscription<IWebsocketsManagerOpenEvent>("open", cb);
-        this.subscriptions.close[value.id] = value;
+        this.subscriptions.open[value.id] = value;
         return value;
     }
 

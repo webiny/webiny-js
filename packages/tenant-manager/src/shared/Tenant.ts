@@ -28,8 +28,8 @@ export interface TenantExtensions {
     /**
      * The storage the tenant was created on, as picked in the Tenant Manager when the deploy has more
      * than one. A mirror for the form: the tenant runs on the storage its core `settings.storage`
-     * names, which install sets from this, and which wins when the two disagree. Can't change once
-     * installed.
+     * names, which install sets from this, and which wins when the two disagree. Once installed, only
+     * a move to another storage changes it.
      */
     storage?: string | null;
 }
@@ -69,9 +69,23 @@ export class Tenant {
 
     /** The tenant that created this one (root for an entry created before parents were recorded). */
     get parent(): string | null {
-        if (RootTenantId.isRoot(this.dto.id)) {
+        if (this.isRoot()) {
             return null;
         }
         return RootTenantId.orRoot(this.dto.values.parent);
+    }
+
+    /** The id of the storage its entry names, or `null` when it names none. */
+    get storage(): string | null {
+        return this.dto.values.extensions?.storage || null;
+    }
+
+    isRoot(): boolean {
+        return RootTenantId.isRoot(this.dto.id);
+    }
+
+    /** Whether it can be moved to another storage at all: root never, the others once installed. */
+    isMovable(): boolean {
+        return this.dto.values.isInstalled === true && !this.isRoot();
     }
 }

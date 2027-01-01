@@ -11,11 +11,7 @@ describe("websockets connection registry", () => {
         const result = await registry.register({
             connectionId: "connection-1",
             tenant: "root",
-            identity: {
-                id: "id-1",
-                displayName: "John Doe",
-                type: "admin"
-            },
+            identity: { id: "id-1" },
             endpoint: "https://webiny.com/dev",
             connectedOn: new Date().toISOString()
         });
@@ -23,11 +19,7 @@ describe("websockets connection registry", () => {
         expect(result).toEqual({
             connectionId: "connection-1",
             tenant: "root",
-            identity: {
-                id: "id-1",
-                displayName: "John Doe",
-                type: "admin"
-            },
+            identity: { id: "id-1" },
             endpoint: "https://webiny.com/dev",
             connectedOn: expect.any(String)
         });
@@ -36,11 +28,7 @@ describe("websockets connection registry", () => {
             await registry.register({
                 connectionId: `connection-${i}`,
                 tenant: i % 2 ? "root" : "anotherTenant",
-                identity: {
-                    id: `id-${i}`,
-                    displayName: "John Doe",
-                    type: "admin"
-                },
+                identity: { id: `id-${i}` },
                 endpoint: "https://webiny.com/dev",
                 connectedOn: new Date().toISOString()
             });
@@ -91,11 +79,7 @@ describe("websockets connection registry", () => {
         const result = await registry.register({
             connectionId: "connection-1",
             tenant: "root",
-            identity: {
-                id: "id-1",
-                displayName: "John Doe",
-                type: "admin"
-            },
+            identity: { id: "id-1" },
             endpoint: "https://webiny.com/dev",
             connectedOn: new Date().toISOString()
         });
@@ -103,11 +87,7 @@ describe("websockets connection registry", () => {
         expect(result).toEqual({
             connectionId: "connection-1",
             tenant: "root",
-            identity: {
-                id: "id-1",
-                displayName: "John Doe",
-                type: "admin"
-            },
+            identity: { id: "id-1" },
             endpoint: "https://webiny.com/dev",
             connectedOn: expect.any(String)
         });
@@ -138,11 +118,7 @@ describe("websockets connection registry", () => {
             await registry.register({
                 connectionId: `connection-${tenant}`,
                 tenant,
-                identity: {
-                    id: `id-${tenant}`,
-                    displayName: "John Doe",
-                    type: "admin"
-                },
+                identity: { id: `id-${tenant}` },
                 endpoint: "https://webiny.com/dev",
                 connectedOn: new Date().toISOString()
             });

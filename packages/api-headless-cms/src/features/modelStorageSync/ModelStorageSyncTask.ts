@@ -2,6 +2,9 @@ import {
     TaskDefinition,
     TaskHandler
 } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantStorageId } from "@webiny/api-core/exports/api/tenancy.js";
+import { ModelSyncPlace } from "~/domain/modelStorageSync/ModelSyncPlace.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import {
     MODEL_STORAGE_SYNC_TASK,
@@ -40,7 +43,8 @@ const STEP_MS = 10_000;
 class ModelStorageSyncTaskHandlerImpl implements TaskHandler.Interface<IModelStorageSyncTaskInput> {
     public constructor(
         private readonly getModel: GetModelUseCase.Interface,
-        private readonly sync?: ModelStorageSync.Interface
+        private readonly sync?: ModelStorageSync.Interface,
+        private readonly scope?: TenantScope.Interface
     ) {}
 
     public async run(
@@ -57,29 +61,34 @@ class ModelStorageSyncTaskHandlerImpl implements TaskHandler.Interface<IModelSto
         }
         const model = modelResult.value;
 
-        let cursor = input.cursor ?? null;
+        const storage = TenantStorageId.orMain(this.scope?.storage).toString();
+        let place = ModelSyncPlace.resume(input.place, storage);
         for (;;) {
             if (controller.runtime.isAborted()) {
                 return controller.response.aborted();
             }
             if (controller.runtime.isCloseToTimeout()) {
-                return controller.response.continue({ ...input, cursor });
+                return controller.response.continue({ ...input, place: place.toData() });
             }
             const result = await this.sync.run(model, {
-                cursor,
+                cursor: place.cursor,
                 deadline: Date.now() + STEP_MS
             });
             if (result.done) {
                 return controller.response.done(`Model "${model.modelId}" is in sync.`);
             }
-            cursor = result.cursor;
+            place = ModelSyncPlace.at(storage, result.cursor);
         }
     }
 }
 
 const ModelStorageSyncTaskHandler = TaskHandler.createImplementation({
     implementation: ModelStorageSyncTaskHandlerImpl,
-    dependencies: [GetModelUseCase, [ModelStorageSync, { optional: true }]]
+    dependencies: [
+        GetModelUseCase,
+        [ModelStorageSync, { optional: true }],
+        [TenantScope, { optional: true }]
+    ]
 });
 
 class ModelStorageSyncTask implements TaskDefinition.Interface<IModelStorageSyncTaskInput> {

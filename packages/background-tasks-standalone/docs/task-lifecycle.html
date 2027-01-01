@@ -116,7 +116,7 @@ const SCENARIOS = [
         apply: s => { s.db.t1 = task("task-1", { saved: "0 s" }); } },
       { clock: "0 s", caption: "Before handing the task to the loop, A takes its <b>claim</b>: a key-value record naming A as the owner, written only if nobody holds one. It expires in 60 s unless renewed.", code: PKG + "service/InProcessTaskService.ts (claimUntilDue)",
         apply: s => { Object.assign(s.db.t1, { owner: "A", expires: "60 s" }); } },
-      { clock: "0 s", caption: "The loop creates a <b>TaskExecution</b> for the task. A slot is free, so the first iteration runs at once. It finds the claim already A's and extends it.", code: PKG + "loop/TaskExecution.ts (run) · handlers/InProcessBackgroundTaskHandler.ts (hold)",
+      { clock: "0 s", caption: "The loop creates a <b>TaskExecution</b> for the task. A slot is free, so the first iteration runs at once. It finds the claim already A's, extends it, and notes in it that a run is going on and on which storage.", code: PKG + "loop/TaskExecution.ts (run) · claim/KeyValueTaskClaim.ts (startRun)",
         apply: s => { s.procs.A.tasks.t1 = "running"; Object.assign(s.db.t1, { status: "running", progress: "step 0" }); } },
       { clock: "20 s", caption: "While the iteration runs, A renews the claim every 20 s. Other processes see a live claim and leave the task alone.", code: PKG + "claim/ClaimRenewal.ts",
         apply: s => { Object.assign(s.db.t1, { expires: "80 s", progress: "step 4", saved: "20 s" }); } },

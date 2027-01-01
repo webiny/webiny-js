@@ -10,7 +10,7 @@ import type {
     CmsModel,
     CmsStorageEntry
 } from "@webiny/api-headless-cms/types/index.js";
-import { entryToRow } from "~/features/entries/entryRow.js";
+import { EntryRow } from "~/domain/EntryRow.js";
 import { modelRef, modelRows, syncEntryToLatest } from "~/features/entries/entryQueries.js";
 
 class PgUnpublishEntryImpl implements UnpublishEntryStorageOperation.Interface {
@@ -38,11 +38,11 @@ class PgUnpublishEntryImpl implements UnpublishEntryStorageOperation.Interface {
                 .first();
             storageEntry.isLatest = existing?.is_latest ?? storageEntry.isLatest;
             storageEntry.isPublished = false;
-            const { is_latest: _latest, ...row } = entryToRow(
+            const { is_latest: _latest, ...row } = EntryRow.fromEntry(
                 storageEntry,
                 this.storageModelProvider.getModel(model),
                 tenant
-            );
+            ).toColumns();
             await modelRows(trx, entries, ref).andWhere("id", storageEntry.id).update(row);
             await syncEntryToLatest(trx, entries, ref, storageEntry, latest => {
                 latest.live = null;

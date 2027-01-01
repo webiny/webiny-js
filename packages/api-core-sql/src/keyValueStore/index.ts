@@ -5,29 +5,9 @@ import type { IKeyValueDeleteOptions } from "@webiny/api-core/features/keyValueS
 import type { KeyValueComparable } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import { WebinyError } from "@webiny/error";
 import type { TableManager } from "~/TableManager.js";
-
-const TABLE_NAME = "webiny_core_key_value";
-/*
- * Which collection each listable record belongs to. A table of its own because `ensure` only creates
- * tables, so an existing key-value table cannot gain a column, and because a record in no collection,
- * like most of them, then costs nothing here.
- */
-const COLLECTION_TABLE_NAME = "webiny_core_key_value_collection";
-
-interface IKeyValueRow {
-    scopedKey: string;
-    key: string;
-    scope: string;
-    value: string;
-    expiresAt: Date | null;
-}
-
-interface IKeyValueCollectionRow {
-    scopedKey: string;
-    scope: string;
-    collection: string;
-    key: string;
-}
+import { KeyValueCollectionsTable } from "./KeyValueCollectionsTable.js";
+import { KeyValuesTable } from "./KeyValuesTable.js";
+import type { IKeyValueRow } from "./KeyValuesTable.js";
 
 /*
  * An `exists: false` insert fails on the primary key when a live record holds the key. The code names
@@ -53,31 +33,11 @@ export const createStorageOperations = (
 ): IKeyValueStorageOperations => {
     const { knex, tableManager } = params;
 
-    const ensureValuesTable = tableManager.define(TABLE_NAME, table => {
-        table.text("scopedKey").primary().notNullable();
-        table.text("key").notNullable();
-        table.text("scope").notNullable();
-        table.text("value").notNullable();
-        table.datetime("expiresAt");
-    });
-    const ensureCollectionTable = tableManager.define(COLLECTION_TABLE_NAME, table => {
-        table.text("scopedKey").primary().notNullable();
-        table.text("scope").notNullable();
-        table.text("collection").notNullable();
-        table.text("key").notNullable();
-        table.index(["scope", "collection"]);
-    });
+    const values = new KeyValuesTable(knex, tableManager);
+    const collections = new KeyValueCollectionsTable(knex, tableManager);
     const ensureTable = async () => {
-        await ensureValuesTable();
-        await ensureCollectionTable();
-    };
-
-    const query = (trx: Knex = knex) => {
-        return trx<IKeyValueRow>(tableManager.resolve(TABLE_NAME));
-    };
-
-    const collectionQuery = (trx: Knex = knex) => {
-        return trx<IKeyValueCollectionRow>(tableManager.resolve(COLLECTION_TABLE_NAME));
+        await values.ensure();
+        await collections.ensure();
     };
 
     /*
@@ -98,10 +58,6 @@ export const createStorageOperations = (
         }
     };
 
-    const createScopedKey = (key: string, scope: string): string => {
-        return `${scope}:${key}`;
-    };
-
     /*
      * Narrows a query to the live record, and with `equals` to one holding that value. The value is
      * compared as stored, JSON text, byte for byte: a case-insensitive collation would let "P1"
@@ -112,14 +68,11 @@ export const createStorageOperations = (
         scopedKey: string,
         equals: KeyValueComparable | undefined
     ) => {
-        const now = new Date();
-        builder
-            .where("scopedKey", scopedKey)
-            .where(live => live.whereNull("expiresAt").orWhere("expiresAt", ">", now));
+        KeyValuesTable.whereLive(builder.where("scopedKey", scopedKey), new Date());
         if (equals === undefined) {
             return builder;
         }
-        const expectedValue = JSON.stringify(equals);
+        const expectedValue = KeyValuesTable.toStoredValue(equals);
         const binaryValue = binaryKey("value");
         return builder.whereRaw(`${binaryValue.sql} = ?`, [...binaryValue.bindings, expectedValue]);
     };
@@ -129,8 +82,8 @@ export const createStorageOperations = (
             await ensureTable();
 
             try {
-                const scopedKey = createScopedKey(key, scope);
-                const row = await query().where("scopedKey", scopedKey).first();
+                const scopedKey = KeyValuesTable.createScopedKey(key, scope);
+                const row = await values.query().where("scopedKey", scopedKey).first();
 
                 if (!row) {
                     return null;
@@ -138,15 +91,15 @@ export const createStorageOperations = (
 
                 if (row.expiresAt && new Date(row.expiresAt) <= new Date()) {
                     await knex.transaction(async trx => {
-                        await query(trx).where("scopedKey", scopedKey).delete();
-                        await collectionQuery(trx).where("scopedKey", scopedKey).delete();
+                        await values.query(trx).where("scopedKey", scopedKey).delete();
+                        await collections.query(trx).where("scopedKey", scopedKey).delete();
                     });
                     return null;
                 }
 
                 return {
                     key,
-                    value: JSON.parse(row.value)
+                    value: KeyValuesTable.parseValue(row.value)
                 };
             } catch (err) {
                 throw WebinyError.from(err, {
@@ -160,14 +113,9 @@ export const createStorageOperations = (
         async set(key: string, value: any, scope: string, options?: IKeyValueStoreSetOptions) {
             await ensureTable();
 
-            const scopedKey = createScopedKey(key, scope);
-            const row: IKeyValueRow = {
-                scopedKey,
-                key,
-                scope,
-                value: JSON.stringify(value),
-                expiresAt: options?.expiresAt ?? null
-            };
+            const expiresAt = options?.expiresAt ?? null;
+            const row = KeyValuesTable.toRow({ key, scope, value, expiresAt });
+            const { scopedKey } = row;
             const collection = options?.collection;
             const condition = options?.condition;
 
@@ -177,13 +125,14 @@ export const createStorageOperations = (
              */
             const writeCollection = async (trx: Knex) => {
                 if (collection) {
-                    await collectionQuery(trx)
-                        .insert({ scopedKey, scope, collection, key })
+                    await collections
+                        .query(trx)
+                        .insert(KeyValueCollectionsTable.toRow({ key, scope, collection }))
                         .onConflict("scopedKey")
                         .merge();
                     return;
                 }
-                await collectionQuery(trx).where("scopedKey", scopedKey).delete();
+                await collections.query(trx).where("scopedKey", scopedKey).delete();
             };
 
             try {
@@ -200,18 +149,20 @@ export const createStorageOperations = (
                      */
                     await knex.transaction(async trx => {
                         const now = new Date();
-                        const expired = await query(trx)
+                        const expired = await values
+                            .query(trx)
                             .where("scopedKey", scopedKey)
                             .whereNotNull("expiresAt")
                             .where("expiresAt", "<=", now)
                             .first("scopedKey");
                         if (expired) {
-                            await query(trx)
+                            await values
+                                .query(trx)
                                 .where("scopedKey", scopedKey)
                                 .where("expiresAt", "<=", now)
                                 .delete();
                         }
-                        await query(trx).insert(row);
+                        await values.query(trx).insert(row);
                         await writeCollection(trx);
                     });
                     return true;
@@ -220,7 +171,7 @@ export const createStorageOperations = (
                 // `exists: true` or `equals`: only a live record, and the right one, is replaced.
                 if (condition) {
                     return await knex.transaction(async trx => {
-                        const records = query(trx);
+                        const records = values.query(trx);
                         const updated = await whereLive(
                             records,
                             scopedKey,
@@ -238,7 +189,7 @@ export const createStorageOperations = (
                 }
 
                 await knex.transaction(async trx => {
-                    await query(trx).insert(row).onConflict("scopedKey").merge();
+                    await values.query(trx).insert(row).onConflict("scopedKey").merge();
                     await writeCollection(trx);
                 });
                 return true;
@@ -259,8 +210,8 @@ export const createStorageOperations = (
 
             try {
                 const builder = knex
-                    .from({ c: tableManager.resolve(COLLECTION_TABLE_NAME) })
-                    .join({ kv: tableManager.resolve(TABLE_NAME) }, "kv.scopedKey", "c.scopedKey")
+                    .from({ c: collections.name })
+                    .join({ kv: values.name }, "kv.scopedKey", "c.scopedKey")
                     .where("c.scope", scope)
                     .where("c.collection", collection)
                     .select("kv.key", "kv.value", "kv.expiresAt");
@@ -286,7 +237,10 @@ export const createStorageOperations = (
                 return {
                     items: page
                         .filter(row => !row.expiresAt || new Date(row.expiresAt) > now)
-                        .map(row => ({ key: row.key, value: JSON.parse(row.value) })),
+                        .map(row => ({
+                            key: row.key,
+                            value: KeyValuesTable.parseValue(row.value)
+                        })),
                     lastKey: rows.length > limit ? page[page.length - 1].key : null
                 };
             } catch (err) {
@@ -301,13 +255,13 @@ export const createStorageOperations = (
         async delete(key: string, scope: string, options?: IKeyValueDeleteOptions) {
             await ensureTable();
 
-            const scopedKey = createScopedKey(key, scope);
+            const scopedKey = KeyValuesTable.createScopedKey(key, scope);
 
             try {
                 return await knex.transaction(async trx => {
                     const condition = options?.condition;
                     if (condition) {
-                        const records = query(trx);
+                        const records = values.query(trx);
                         const deleted = await whereLive(
                             records,
                             scopedKey,
@@ -317,9 +271,9 @@ export const createStorageOperations = (
                             return false;
                         }
                     } else {
-                        await query(trx).where("scopedKey", scopedKey).delete();
+                        await values.query(trx).where("scopedKey", scopedKey).delete();
                     }
-                    await collectionQuery(trx).where("scopedKey", scopedKey).delete();
+                    await collections.query(trx).where("scopedKey", scopedKey).delete();
                     return true;
                 });
             } catch (err) {

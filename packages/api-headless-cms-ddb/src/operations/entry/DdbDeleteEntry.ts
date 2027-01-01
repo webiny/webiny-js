@@ -7,7 +7,7 @@ import { DeleteEntryStorageOperation } from "@webiny/api-headless-cms/features/s
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
-import { createPartitionKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
 
 class DdbDeleteEntryImpl implements DeleteEntryStorageOperation.Interface {
     constructor(
@@ -21,10 +21,7 @@ class DdbDeleteEntryImpl implements DeleteEntryStorageOperation.Interface {
         const tenant = this.scopeTenant.getId();
         const id = entry.id || entry.entryId;
 
-        const partitionKey = createPartitionKey({
-            id,
-            tenant
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, id).toString();
 
         let records: Awaited<ReturnType<typeof this.entity.queryAll>> = [];
         try {

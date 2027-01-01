@@ -1,50 +1,6 @@
-import { parseIdentifier, zeroPad } from "@webiny/utils";
-import WebinyError from "@webiny/error";
-
-interface BasePartitionKeyParams {
-    tenant: string;
-}
-const createBasePartitionKey = (params: BasePartitionKeyParams): string => {
-    const { tenant } = params;
-    if (!tenant) {
-        throw new WebinyError(`Missing tenant variable when creating entry basePartitionKey`);
-    }
-    return `T#${tenant}#CMS#CME`;
-};
-
-export interface PartitionKeyParams extends BasePartitionKeyParams {
-    id: string;
-}
-export const createPartitionKey = (params: PartitionKeyParams): string => {
-    const { id: initialId } = params;
-    const { id } = parseIdentifier(initialId);
-    return `${createBasePartitionKey(params)}#${id}`;
-};
-
-export interface SortKeyParams {
-    version: number;
-}
-export const createRevisionSortKey = (params: SortKeyParams): string => {
-    return `REV#${zeroPad(params.version)}`;
-};
-
-export const createLatestSortKey = (): string => {
-    return "L";
-};
-
-export const createPublishedSortKey = (): string => {
-    return "P";
-};
-
-export interface GSIPartitionKeyParams {
-    tenant: string;
-    modelId: string;
-}
-export const createGSIPartitionKey = (params: GSIPartitionKeyParams, type: "A" | "L" | "P") => {
-    const { modelId } = params;
-    const partitionKey = createBasePartitionKey(params);
-    return `${partitionKey}#M#${modelId}#${type}`;
-};
+import { EntryModelPartitionKey } from "~/domain/EntryModelPartitionKey.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "~/domain/EntrySortKey.js";
 
 export interface GSISortKeyParams {
     id: string;
@@ -69,9 +25,9 @@ export const createEntryPublishedKeys = (
 ) => {
     const { id, modelId, expiresAt } = params;
     return {
-        PK: createPartitionKey({ id, tenant }),
-        SK: createPublishedSortKey(),
-        GSI1_PK: createGSIPartitionKey({ tenant, modelId }, "P"),
+        PK: EntryPartitionKey.from(tenant, id).toString(),
+        SK: EntrySortKey.published().toString(),
+        GSI1_PK: EntryModelPartitionKey.published(tenant, modelId).toString(),
         GSI1_SK: createGSISortKey(params),
         TYPE: `cms.entry.p`,
         GSI_TENANT: tenant,
@@ -92,9 +48,9 @@ export interface ICreateEntryLatestKeysParams {
 export const createEntryLatestKeys = (params: ICreateEntryLatestKeysParams, tenant: string) => {
     const { id, modelId, expiresAt } = params;
     return {
-        PK: createPartitionKey({ id, tenant }),
-        SK: createLatestSortKey(),
-        GSI1_PK: createGSIPartitionKey({ tenant, modelId }, "L"),
+        PK: EntryPartitionKey.from(tenant, id).toString(),
+        SK: EntrySortKey.latest().toString(),
+        GSI1_PK: EntryModelPartitionKey.latest(tenant, modelId).toString(),
         GSI1_SK: createGSISortKey(params),
         TYPE: `cms.entry.l`,
         GSI_TENANT: tenant,
@@ -114,11 +70,11 @@ export interface ICreateRevisionKeysParams {
  * the record carries.
  */
 export const createEntryRevisionKeys = (params: ICreateRevisionKeysParams, tenant: string) => {
-    const { id, modelId, expiresAt } = params;
+    const { id, version, modelId, expiresAt } = params;
     return {
-        PK: createPartitionKey({ id, tenant }),
-        SK: createRevisionSortKey(params),
-        GSI1_PK: createGSIPartitionKey({ tenant, modelId }, "A"),
+        PK: EntryPartitionKey.from(tenant, id).toString(),
+        SK: EntrySortKey.revision(version).toString(),
+        GSI1_PK: EntryModelPartitionKey.revisions(tenant, modelId).toString(),
         GSI1_SK: createGSISortKey(params),
         TYPE: `cms.entry`,
         GSI_TENANT: tenant,

@@ -1,7 +1,8 @@
 import DataLoader from "dataloader";
 import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import { cleanupItems } from "@webiny/db-dynamodb/utils/cleanup.js";
-import { createPartitionKey, createRevisionSortKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "~/domain/EntrySortKey.js";
 import type { IDataLoaderParams } from "./types.js";
 import { parseIdentifier } from "@webiny/utils";
 import { createBatchScheduleFn } from "./createBatchScheduleFn.js";
@@ -16,17 +17,12 @@ export const createGetRevisionById = (params: IDataLoaderParams) => {
             const keys = new Set<string>();
 
             for (const id of ids) {
-                const partitionKey = createPartitionKey({
-                    tenant,
-                    id
-                });
+                const partitionKey = EntryPartitionKey.from(tenant, id).toString();
                 const { version } = parseIdentifier(id);
                 if (version === null) {
                     continue;
                 }
-                const sortKey = createRevisionSortKey({
-                    version
-                });
+                const sortKey = EntrySortKey.revision(version).toString();
                 const key = `${partitionKey}__${sortKey}`;
                 if (keys.has(key)) {
                     continue;

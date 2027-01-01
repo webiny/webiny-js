@@ -2,37 +2,27 @@ import type { Knex } from "knex";
 import { createAbstraction } from "@webiny/feature/api";
 import { WebinyError } from "@webiny/error";
 import { KnexClient } from "@webiny/api-core-sql";
+import { PgTextArray } from "@webiny/api-core-sql/query/PgTextArray.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { PgSchema } from "@webiny/api-headless-cms-pg/features/schema/abstractions.js";
 import { EntryValuesPatcher } from "@webiny/api-headless-cms-pg/features/entryValuesPatcher/abstractions.js";
-import { rowToEntry } from "@webiny/api-headless-cms-pg/features/entries/entryRow.js";
+import { EntryRow } from "@webiny/api-headless-cms-pg/domain/EntryRow.js";
+import type { IEntryRow } from "@webiny/api-headless-cms-pg/domain/EntryRow.js";
 import { Permissions, ROOT_FOLDER } from "@webiny/shared-aco";
 import type { FolderLevelPermission, FolderPermission } from "@webiny/api-aco/flp/flp.types.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import { CatalogFolder } from "~/domain/CatalogFolder.js";
+import type { DescribedFolder } from "~/domain/CatalogFolder.js";
+import type { ICatalogFolderRow } from "~/domain/CatalogFolder.js";
+import type { FolderParents } from "~/domain/FolderMoves.js";
+import { FolderGrants } from "~/domain/FolderGrants.js";
+import type { IFolderGrantRow } from "~/domain/FolderGrants.js";
+import { FolderTree } from "~/domain/FolderTree.js";
+import { ParentFolderId } from "~/domain/ParentFolderId.js";
 import { FolderCatalogSchema } from "./FolderCatalogSchema.js";
 
-interface FolderRow {
-    id: string;
-    type: string;
-    slug: string;
-    parent_id: string | null;
-    id_path: string[];
-    slug_path: string;
-}
-
-interface GrantRow {
-    folder_id: string;
-    target: FolderPermission["target"];
-    level: FolderPermission["level"];
-}
-
-/** A folder as its entry describes it. */
-interface FolderSource {
-    id: string;
-    type: string;
-    slug: string;
-    parentId: string | null;
+interface FolderSource extends DescribedFolder {
     permissions: FolderPermission[];
 }
 
@@ -52,6 +42,31 @@ export interface ListCandidateIdsParams {
     paths: Array<{ base: string; subtree: boolean }>;
 }
 
+export interface ListOutdatedPathsParams {
+    /* The last id of the page before, or `null` for the first page. */
+    after: string | null;
+    limit: number;
+}
+
+export interface ReadParentsOptions {
+    db?: Knex;
+    /* Until the transaction ends, whoever saves a folder waits for it. */
+    lock?: boolean;
+}
+
+export interface CaughtUpFolders {
+    /* The folders whose entries were added, changed or deleted. */
+    entryIds: string[];
+    /* The ones of them that had no entry here before. */
+    addedIds: string[];
+}
+
+export interface ChildFolder {
+    parentId: string;
+    /* `null` for all others together. */
+    id: string | null;
+}
+
 export interface IFolderCatalog {
     /**
      * Brings the catalog in line with the given folder entries, inside the transaction that wrote
@@ -62,6 +77,44 @@ export interface IFolderCatalog {
      * rebuilding.
      */
     sync(trx: Knex.Transaction, folderModel: CmsModel, entryIds: string[]): Promise<string[]>;
+    /* Builds the tenant's catalog again from its folder entries, after they were written around it. */
+    rebuild(folderModel: CmsModel): Promise<void>;
+    /*
+     * Brings the catalog in line with folder entries that were changed on another storage, inside the
+     * transaction that wrote them. They can come in any order, such as a folder and then the one it's
+     * in. The tenant can be in use meanwhile: until the transaction ends, whoever saves a folder waits
+     * for it. So it only reads and writes these folders, and what is in the ones that moved.
+     */
+    syncCaughtUp(
+        trx: Knex.Transaction,
+        folderModel: CmsModel,
+        folders: CaughtUpFolders
+    ): Promise<void>;
+    /*
+     * The ids of the folders whose entry has another `path` than the catalog, in their order. `sync`
+     * leaves none, but `rebuild` and `syncCaughtUp` only write the catalog.
+     */
+    listOutdatedPathIds(folderModel: CmsModel, params: ListOutdatedPathsParams): Promise<string[]>;
+    /* Writes the catalog's path to the folder's entry. Its search rows need rebuilding then. */
+    updatePath(trx: Knex.Transaction, folderModel: CmsModel, id: string): Promise<void>;
+    /* The ids of all folders in these ones, at any depth. */
+    listDescendantIds(folderModel: CmsModel, ids: string[]): Promise<string[]>;
+    /*
+     * Where these folders are, and all folders above them, as their entries say it. It doesn't build the
+     * catalog, so it can be asked while a tenant's folders are still being copied.
+     */
+    readParents(
+        folderModel: CmsModel,
+        ids: string[],
+        options?: ReadParentsOptions
+    ): Promise<FolderParents>;
+    /* The folders that are directly in these ones. Only the ones in `namedIds` are named. */
+    listChildren(
+        trx: Knex.Transaction,
+        folderModel: CmsModel,
+        parentIds: string[],
+        namedIds: string[]
+    ): Promise<ChildFolder[]>;
     /**
      * The folders' permissions as the FLP catalog reports them: their own, then the ones inherited
      * from their ancestors. Folders not in the catalog are left out.
@@ -89,16 +142,6 @@ const BUILD_LOCK = "aco_folder_catalog:";
 /** Rows per INSERT while building: well under Postgres's 65,535 bind parameters (7 per folder). */
 const BUILD_CHUNK = 1000;
 
-/** A text array as one parameter: knex expands a JS array into a list of parameters. */
-const textArray = (values: string[]): string => {
-    const items = values.map(value => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`);
-    return `{${items.join(",")}}`;
-};
-
-const createPath = (slug: string, parentPath?: string): string => {
-    return parentPath ? `${parentPath}/${slug}` : `${ROOT_FOLDER}/${slug}`;
-};
-
 class FolderCatalogImpl implements FolderCatalog.Interface {
     public constructor(
         private readonly knex: KnexClient.Interface,
@@ -125,6 +168,7 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
         }
 
         const tenant = this.scopeTenant.getId();
+        await this.lockSync(trx, tenant);
         const sources = await this.readSources(trx, folderModel, entryIds);
         const patched = new Set<string>();
         for (const id of entryIds) {
@@ -140,6 +184,177 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
         return Array.from(patched);
     }
 
+    public async rebuild(folderModel: CmsModel): Promise<void> {
+        // Both before the transaction, because each may need a connection of its own.
+        await this.pgSchema.ensure();
+        await this.schema.ensure();
+        const tenant = this.scopeTenant.getId();
+        const { state } = this.schema.getTables();
+        await this.knex.client.transaction(async trx => {
+            await this.lockBuild(trx, tenant);
+            await this.build(trx, folderModel);
+            await trx(state).insert({ tenant }).onConflict("tenant").ignore();
+        });
+        this.schema.rememberBuilt(tenant);
+    }
+
+    public async syncCaughtUp(
+        trx: Knex.Transaction,
+        folderModel: CmsModel,
+        { entryIds, addedIds }: CaughtUpFolders
+    ): Promise<void> {
+        await this.schema.ensureIn(trx);
+        if (await this.ensureBuilt(trx, folderModel)) {
+            return;
+        }
+        const tenant = this.scopeTenant.getId();
+        await this.lockBuild(trx, tenant);
+        const sources = await this.readSources(trx, folderModel, entryIds);
+        const parentIds = [...sources.values()].flatMap(({ parentId }) => parentId ?? []);
+        const stored = await this.findFolders(trx, [...new Set([...entryIds, ...parentIds])]);
+
+        // A build leaves out folders that are inside each other, and what is in them. Now they can get
+        // a place, also the ones that aren't in this batch.
+        const added = new Set(addedIds);
+        if ([...sources.keys()].some(id => !stored.has(id) && !added.has(id))) {
+            await this.build(trx, folderModel);
+            return;
+        }
+
+        // The paths change of everything in a folder that was moved or renamed.
+        const movedIds = entryIds.filter(id => {
+            const folder = stored.get(id);
+            const source = sources.get(id);
+            return folder && !(source && folder.hasSamePlace(source));
+        });
+        const contained = movedIds.length > 0 ? await this.findDescendants(trx, movedIds) : [];
+        const changing = new Map<string, DescribedFolder>(
+            contained.map(folder => [folder.id, folder.describe()])
+        );
+        contained.forEach(folder => stored.set(folder.id, folder));
+        entryIds.forEach(id => changing.delete(id));
+        sources.forEach(source => changing.set(source.id, source));
+
+        const isAbove = ({ id }: CatalogFolder) => !changing.has(id) && !entryIds.includes(id);
+        const folders = [...stored.values()];
+        const wanted = FolderTree.from([...changing.values()], folders.filter(isAbove)).toCatalog();
+        const replaced = folders.filter(folder => !isAbove(folder));
+        await this.writeFolders(trx, tenant, replaced, wanted);
+        await this.writeGrants(
+            trx,
+            tenant,
+            await this.findGrants(trx, entryIds),
+            this.toGrants(wanted, sources)
+        );
+    }
+
+    public async listOutdatedPathIds(
+        folderModel: CmsModel,
+        { after, limit }: ListOutdatedPathsParams
+    ): Promise<string[]> {
+        const db = await this.readyClient(folderModel);
+        const { folders } = this.schema.getTables();
+        const { entries } = this.pgSchema.getTables();
+        const storageId = this.getStorageId(folderModel, "path");
+        const result = await db.raw<{ rows: { id: string }[] }>(
+            `SELECT f.id FROM "${folders}" f
+             CROSS JOIN LATERAL (
+                 SELECT data->'values'->>? AS path FROM "${entries}"
+                 WHERE tenant = f.tenant AND model_id = ? AND entry_id = f.id
+                     AND is_latest AND NOT wby_deleted
+                 ORDER BY version DESC LIMIT 1
+             ) e
+             WHERE f.tenant = ? AND f.id > ? AND e.path IS DISTINCT FROM f.slug_path
+             ORDER BY f.id LIMIT ?`,
+            [storageId, folderModel.modelId, this.scopeTenant.getId(), after ?? "", limit]
+        );
+        return result.rows.map(row => row.id);
+    }
+
+    public async updatePath(
+        trx: Knex.Transaction,
+        folderModel: CmsModel,
+        id: string
+    ): Promise<void> {
+        const tenant = this.scopeTenant.getId();
+        await this.lockSync(trx, tenant);
+        const { folders } = this.schema.getTables();
+        // Read once the entry is locked: whoever moves a folder above it then writes its path later.
+        const folder: Pick<ICatalogFolderRow, "slug_path"> | undefined = await trx(folders)
+            .select("slug_path")
+            .where({ tenant, id })
+            .first();
+        if (folder) {
+            const values = { path: folder.slug_path };
+            await this.patcher.patch(trx, folderModel, [{ entryId: id, values }]);
+        }
+    }
+
+    public async listDescendantIds(folderModel: CmsModel, ids: string[]): Promise<string[]> {
+        const db = await this.readyClient(folderModel);
+        const descendants = await this.findDescendants(db, ids);
+        return descendants.map(folder => folder.id);
+    }
+
+    public async readParents(
+        folderModel: CmsModel,
+        ids: string[],
+        { db = this.knex.client, lock = false }: ReadParentsOptions = {}
+    ): Promise<FolderParents> {
+        const tenant = this.scopeTenant.getId();
+        if (lock) {
+            await this.lockBuild(db as Knex.Transaction, tenant);
+        }
+        const { entries } = this.pgSchema.getTables();
+        const findFolder = (id: string) => `(
+            SELECT entry_id AS id, data->'values'->>? AS parent_id FROM "${entries}"
+            WHERE tenant = scope.tenant AND model_id = ? AND entry_id = ${id}
+                AND is_latest AND NOT wby_deleted
+            ORDER BY version DESC LIMIT 1
+        )`;
+        // The tenant is given as in `lookUp`, for the same reason.
+        const scope = "CROSS JOIN unnest(?::text[]) AS scope (tenant)";
+        const bindings = [
+            PgTextArray.of([tenant]),
+            this.getStorageId(folderModel, "parentId"),
+            folderModel.modelId
+        ];
+        // `UNION` leaves out what it has found already, so it ends also when folders are in a loop.
+        const result = await db.raw<{ rows: { id: string; parent_id: string | null }[] }>(
+            `WITH RECURSIVE found AS (
+                 SELECT folder.id, folder.parent_id FROM unnest(?::text[]) AS listed (id)
+                 ${scope}
+                 CROSS JOIN LATERAL ${findFolder("listed.id")} folder
+                 UNION
+                 SELECT folder.id, folder.parent_id FROM found
+                 ${scope}
+                 CROSS JOIN LATERAL ${findFolder("found.parent_id")} folder
+             )
+             SELECT id, parent_id FROM found`,
+            [PgTextArray.of(ids), ...bindings, ...bindings]
+        );
+        return new Map(
+            result.rows.map(row => [row.id, ParentFolderId.parse(row.parent_id)?.value ?? null])
+        );
+    }
+
+    public async listChildren(
+        trx: Knex.Transaction,
+        folderModel: CmsModel,
+        parentIds: string[],
+        namedIds: string[]
+    ): Promise<ChildFolder[]> {
+        await this.schema.ensureIn(trx);
+        await this.ensureBuilt(trx, folderModel);
+        const { folders } = this.schema.getTables();
+        const result = await trx.raw<{ rows: { parent_id: string; named_id: string | null }[] }>(
+            `SELECT DISTINCT parent_id, CASE WHEN id = ANY(?::text[]) THEN id END AS named_id
+             FROM "${folders}" WHERE tenant = ? AND parent_id = ANY(?::text[])`,
+            [PgTextArray.of(namedIds), this.scopeTenant.getId(), PgTextArray.of(parentIds)]
+        );
+        return result.rows.map(row => ({ parentId: row.parent_id, id: row.named_id }));
+    }
+
     public async getEffective(
         folderModel: CmsModel,
         ids: string[]
@@ -152,10 +367,10 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
         const { folders, grants } = this.schema.getTables();
         const tenant = this.scopeTenant.getId();
 
-        const rows: FolderRow[] = (
+        const rows: ICatalogFolderRow[] = (
             await db.raw(`SELECT * FROM "${folders}" WHERE tenant = ? AND id = ANY(?::text[])`, [
                 tenant,
-                textArray(ids)
+                PgTextArray.of(ids)
             ])
         ).rows;
         if (rows.length === 0) {
@@ -164,18 +379,18 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
 
         // The folders and all their ancestors, with their own grants.
         const chainIds = Array.from(new Set(rows.flatMap(row => row.id_path)));
-        const chain: FolderRow[] = (
+        const chain: ICatalogFolderRow[] = (
             await db.raw(`SELECT * FROM "${folders}" WHERE tenant = ? AND id = ANY(?::text[])`, [
                 tenant,
-                textArray(chainIds)
+                PgTextArray.of(chainIds)
             ])
         ).rows;
-        const grantRows: GrantRow[] = (
+        const grantRows: Omit<IFolderGrantRow, "position">[] = (
             await db.raw(
                 `SELECT folder_id, target, level FROM "${grants}"
                 WHERE tenant = ? AND folder_id = ANY(?::text[])
                 ORDER BY folder_id, position`,
-                [tenant, textArray(chainIds)]
+                [tenant, PgTextArray.of(chainIds)]
             )
         ).rows;
 
@@ -198,10 +413,9 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
             if (known) {
                 return known;
             }
-            const row = byId.get(id);
-            const parentId = row?.parent_id;
+            const parentId = ParentFolderId.parse(byId.get(id)?.parent_id)?.value;
             const parent =
-                parentId && parentId !== ROOT_FOLDER && byId.has(parentId)
+                parentId && byId.has(parentId)
                     ? { id: parentId, permissions: resolve(parentId) }
                     : null;
             const permissions = Permissions.create(explicit.get(id) ?? [], parent);
@@ -274,7 +488,12 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
                 JOIN "${grants}" g ON g.tenant = f.tenant AND g.folder_id = p.id
             )`
         ];
-        const bindings: string[] = [...scopeBindings, tenant, textArray(targets), ...scopeBindings];
+        const bindings: string[] = [
+            ...scopeBindings,
+            tenant,
+            PgTextArray.of(targets),
+            ...scopeBindings
+        ];
 
         // Granted in code: matched by path, as the code-defined rules are.
         const pathConditions: string[] = [];
@@ -334,7 +553,7 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
         }
         const { state } = this.schema.getTables();
         // One builder per tenant; the others wait and then find it built.
-        await trx.raw("SELECT pg_advisory_xact_lock(hashtext(?))", [BUILD_LOCK + tenant]);
+        await this.lockBuild(trx, tenant);
         const built = await trx(state).where({ tenant }).first();
         if (built) {
             this.schema.rememberBuilt(tenant);
@@ -351,70 +570,157 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
         return true;
     }
 
+    private async lockBuild(trx: Knex.Transaction, tenant: string): Promise<void> {
+        await trx.raw("SELECT pg_advisory_xact_lock(hashtext(?))", [BUILD_LOCK + tenant]);
+    }
+
+    /*
+     * Changes of single folders go on next to each other, but not next to a build: it would delete a
+     * folder that was added after it read the entries, and write back permissions that were removed.
+     */
+    private async lockSync(trx: Knex.Transaction, tenant: string): Promise<void> {
+        await trx.raw("SELECT pg_advisory_xact_lock_shared(hashtext(?))", [BUILD_LOCK + tenant]);
+    }
+
     private async build(trx: Knex.Transaction, folderModel: CmsModel): Promise<void> {
         const sources = await this.readSources(trx, folderModel, null);
-        const children = new Map<string | null, FolderSource[]>();
-        for (const source of sources.values()) {
-            const parentId =
-                source.parentId && source.parentId !== ROOT_FOLDER && sources.has(source.parentId)
-                    ? source.parentId
-                    : null;
-            const list = children.get(parentId) ?? [];
-            list.push(source);
-            children.set(parentId, list);
-        }
-
-        /*
-         * Level by level from the roots down, in memory: every folder's row needs its parent's
-         * paths. The tables start empty for the tenant, so the rows are written in a few multi-row
-         * INSERTs, with no per-folder round trips and no grants to delete first.
-         */
+        const wanted = FolderTree.from([...sources.values()]).toCatalog();
         const tenant = this.scopeTenant.getId();
-        const rows: FolderRow[] = [];
-        const grantRows: Array<GrantRow & { tenant: string; position: number }> = [];
-        let current: Array<{ source: FolderSource; parent: FolderRow | null }> = (
-            children.get(null) ?? []
-        ).map(source => ({ source, parent: null }));
-        while (current.length > 0) {
-            const next: typeof current = [];
-            for (const { source, parent } of current) {
-                const row = this.toRow(source, parent);
-                rows.push(row);
-                this.ownPermissions(source.permissions).forEach((permission, position) => {
-                    grantRows.push({
-                        tenant,
-                        folder_id: row.id,
-                        position,
-                        target: permission.target,
-                        level: permission.level
-                    });
-                });
-                for (const child of children.get(source.id) ?? []) {
-                    next.push({ source: child, parent: row });
-                }
-            }
-            current = next;
-        }
-
         const { folders, grants } = this.schema.getTables();
-        for (let start = 0; start < rows.length; start += BUILD_CHUNK) {
-            const chunk = rows.slice(start, start + BUILD_CHUNK);
+        const folderRows: ICatalogFolderRow[] = await trx(folders).where({ tenant });
+        const grantRows: IFolderGrantRow[] = await trx(grants).where({ tenant });
+        await this.writeFolders(trx, tenant, folderRows.map(CatalogFolder.from), wanted);
+        await this.writeGrants(
+            trx,
+            tenant,
+            FolderGrants.from(grantRows),
+            this.toGrants(wanted, sources)
+        );
+    }
+
+    /* The own permissions of the folders that have a place and are in `sources`. */
+    private toGrants(folders: CatalogFolder[], sources: Map<string, FolderSource>): FolderGrants {
+        return FolderGrants.ofFolders(folders.flatMap(({ id }) => sources.get(id) ?? []));
+    }
+
+    private async findFolders(
+        trx: Knex.Transaction,
+        ids: string[]
+    ): Promise<Map<string, CatalogFolder>> {
+        const { folders } = this.schema.getTables();
+        const rows = await this.lookUp<ICatalogFolderRow>(
+            trx,
+            ids,
+            `SELECT id, type, slug, parent_id, id_path, slug_path FROM "${folders}"
+             WHERE tenant = scope.tenant AND id = asked.id`
+        );
+        return new Map(rows.map(row => [row.id, CatalogFolder.from(row)]));
+    }
+
+    private async findGrants(trx: Knex.Transaction, folderIds: string[]): Promise<FolderGrants> {
+        const { grants } = this.schema.getTables();
+        const rows = await this.lookUp<IFolderGrantRow>(
+            trx,
+            folderIds,
+            `SELECT folder_id, position, target, level FROM "${grants}"
+             WHERE tenant = scope.tenant AND folder_id = asked.id`
+        );
+        return FolderGrants.from(rows);
+    }
+
+    /*
+     * Runs a query for each folder: `asked.id` is the folder's id, and `scope.tenant` the tenant. Always in
+     * the index with both. If Postgres saw the tenant in the query, and its statistics didn't know it yet
+     * after a move, it would take every index with a tenant for as good, and could read all of the tenant's
+     * rows each time. `OFFSET 0` keeps the lookups as they are.
+     */
+    private async lookUp<TRow>(
+        db: Knex,
+        ids: string[],
+        query: string,
+        bindings: string[] = []
+    ): Promise<TRow[]> {
+        const { rows } = await db.raw<{ rows: TRow[] }>(
+            `SELECT found.* FROM unnest(?::text[]) AS asked (id)
+             CROSS JOIN unnest(?::text[]) AS scope (tenant)
+             CROSS JOIN LATERAL (${query} OFFSET 0) found`,
+            [PgTextArray.of(ids), PgTextArray.of([this.scopeTenant.getId()]), ...bindings]
+        );
+        return rows;
+    }
+
+    /* All folders in these ones, at any depth, without the ones that were asked for. */
+    private async findDescendants(db: Knex, ids: string[]): Promise<CatalogFolder[]> {
+        const { folders } = this.schema.getTables();
+        const { rows } = await db.raw<{ rows: ICatalogFolderRow[] }>(
+            `SELECT id, type, slug, parent_id, id_path, slug_path FROM "${folders}"
+             WHERE tenant = ? AND id_path && ?::text[] AND NOT (id = ANY(?::text[]))`,
+            [this.scopeTenant.getId(), PgTextArray.of(ids), PgTextArray.of(ids)]
+        );
+        return rows.map(CatalogFolder.from);
+    }
+
+    /* Replaces these folders of the tenant. Only what differs is written, in a few statements. */
+    private async writeFolders(
+        trx: Knex.Transaction,
+        tenant: string,
+        current: CatalogFolder[],
+        wanted: CatalogFolder[]
+    ): Promise<void> {
+        const { folders } = this.schema.getTables();
+        const stored = new Map(current.map(folder => [folder.id, folder]));
+        const ids = new Set(wanted.map(folder => folder.id));
+        const goneIds = [...stored.keys()].filter(id => !ids.has(id));
+        if (goneIds.length > 0) {
+            await trx(folders)
+                .where({ tenant })
+                .whereRaw("id = ANY(?::text[])", [PgTextArray.of(goneIds)])
+                .delete();
+        }
+        const changed = wanted.filter(folder => {
+            const before = stored.get(folder.id);
+            return !before || !folder.hasSameContent(before);
+        });
+        for (let start = 0; start < changed.length; start += BUILD_CHUNK) {
+            const chunk = changed.slice(start, start + BUILD_CHUNK);
             await trx.raw(
                 `INSERT INTO "${folders}" (tenant, id, type, slug, parent_id, id_path, slug_path)
-                VALUES ${chunk.map(() => "(?, ?, ?, ?, ?, ?::text[], ?)").join(", ")}`,
-                chunk.flatMap(row => [
+                VALUES ${chunk.map(() => "(?, ?, ?, ?, ?, ?::text[], ?)").join(", ")}
+                ON CONFLICT (tenant, id) DO UPDATE SET type = excluded.type, slug = excluded.slug,
+                    parent_id = excluded.parent_id, id_path = excluded.id_path,
+                    slug_path = excluded.slug_path`,
+                chunk.flatMap(({ row }) => [
                     tenant,
                     row.id,
                     row.type,
                     row.slug,
                     row.parent_id,
-                    textArray(row.id_path),
+                    PgTextArray.of(row.id_path),
                     row.slug_path
                 ])
             );
         }
-        for (let start = 0; start < grantRows.length; start += BUILD_CHUNK) {
-            await trx(grants).insert(grantRows.slice(start, start + BUILD_CHUNK));
+    }
+
+    /* The same for grants. The ones of a folder are replaced together. */
+    private async writeGrants(
+        trx: Knex.Transaction,
+        tenant: string,
+        current: FolderGrants,
+        wanted: FolderGrants
+    ): Promise<void> {
+        const { grants } = this.schema.getTables();
+        const changedIds = wanted.listChangedFolderIds(current);
+        if (changedIds.length === 0) {
+            return;
+        }
+        await trx(grants)
+            .where({ tenant })
+            .whereRaw("folder_id = ANY(?::text[])", [PgTextArray.of(changedIds)])
+            .delete();
+        const changed = wanted.listRowsOf(changedIds).map(row => ({ tenant, ...row }));
+        for (let start = 0; start < changed.length; start += BUILD_CHUNK) {
+            await trx(grants).insert(changed.slice(start, start + BUILD_CHUNK));
         }
     }
 
@@ -426,15 +732,15 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
         const tenant = this.scopeTenant.getId();
         const { folders } = this.schema.getTables();
 
-        const existing: FolderRow | undefined = (
+        const existing: ICatalogFolderRow | undefined = (
             await trx.raw(`SELECT * FROM "${folders}" WHERE tenant = ? AND id = ? FOR UPDATE`, [
                 tenant,
                 source.id
             ])
         ).rows[0];
 
-        let parent: FolderRow | null = null;
-        if (source.parentId && source.parentId !== ROOT_FOLDER) {
+        let parent: ICatalogFolderRow | null = null;
+        if (source.parentId) {
             parent = (
                 await trx.raw(`SELECT * FROM "${folders}" WHERE tenant = ? AND id = ?`, [
                     tenant,
@@ -457,7 +763,7 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
             }
         }
 
-        const row = this.toRow(source, parent);
+        const { row } = CatalogFolder.place(source, parent && CatalogFolder.from(parent));
         if (!existing) {
             await this.insert(trx, tenant, row, source.permissions);
             return [];
@@ -485,7 +791,7 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
                 WHERE tenant = ? AND id_path @> ARRAY[?]::text[]
                 RETURNING id, slug_path`,
                 [
-                    textArray(row.id_path),
+                    PgTextArray.of(row.id_path),
                     existing.id_path.length,
                     row.slug_path,
                     existing.slug_path.length,
@@ -512,7 +818,7 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
     private async insert(
         trx: Knex.Transaction,
         tenant: string,
-        row: FolderRow,
+        row: ICatalogFolderRow,
         permissions: FolderPermission[]
     ): Promise<void> {
         const { folders } = this.schema.getTables();
@@ -525,7 +831,7 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
                 row.type,
                 row.slug,
                 row.parent_id,
-                textArray(row.id_path),
+                PgTextArray.of(row.id_path),
                 row.slug_path
             ]
         );
@@ -540,37 +846,16 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
     ): Promise<void> {
         const { grants } = this.schema.getTables();
         await trx(grants).where({ tenant, folder_id: folderId }).delete();
-        const own = this.ownPermissions(permissions);
-        if (own.length === 0) {
-            return;
+        const wanted = FolderGrants.ofFolders([{ id: folderId, permissions }]);
+        const rows = wanted.listRowsOf([folderId]).map(row => ({ tenant, ...row }));
+        if (rows.length > 0) {
+            await trx(grants).insert(rows);
         }
-        await trx(grants).insert(
-            own.map((permission, position) => ({
-                tenant,
-                folder_id: folderId,
-                position,
-                target: permission.target,
-                level: permission.level
-            }))
-        );
     }
 
-    /** Only the folder's own permissions; inherited ones are worked out when reading. */
-    private ownPermissions(permissions: FolderPermission[]): FolderPermission[] {
-        return permissions.filter(
-            permission => !permission.plugin && !permission.inheritedFrom?.startsWith("parent:")
-        );
-    }
-
-    private toRow(source: FolderSource, parent: FolderRow | null): FolderRow {
-        return {
-            id: source.id,
-            type: source.type,
-            slug: source.slug,
-            parent_id: parent ? parent.id : ROOT_FOLDER,
-            id_path: [...(parent?.id_path ?? []), source.id],
-            slug_path: createPath(source.slug, parent?.slug_path)
-        };
+    private getStorageId(folderModel: CmsModel, fieldId: string): string {
+        const { fields } = this.storageModelProvider.getModel(folderModel);
+        return fields.find(field => field.fieldId === fieldId)!.storageId;
     }
 
     /** The latest, not deleted folder entries; all of the tenant's when `entryIds` is null. */
@@ -581,25 +866,34 @@ class FolderCatalogImpl implements FolderCatalog.Interface {
     ): Promise<Map<string, FolderSource>> {
         // The entries table exists: write paths ensured it, read paths did in readyClient().
         const { entries } = this.pgSchema.getTables();
-        const query = db(entries).select("entry_id", "data").where({
-            tenant: this.scopeTenant.getId(),
-            model_id: folderModel.modelId,
-            is_latest: true,
-            wby_deleted: false
-        });
-        if (entryIds !== null) {
-            query.whereRaw("entry_id = ANY(?::text[])", [textArray(entryIds)]);
-        }
+        const { modelId } = folderModel;
+        type SourceRow = Pick<IEntryRow, "entry_id" | "data">;
+        const select = `SELECT entry_id, data FROM "${entries}"
+            WHERE model_id = ? AND is_latest AND NOT wby_deleted`;
+        const readAll = async () => {
+            const tenant = this.scopeTenant.getId();
+            const sql = `${select} AND tenant = ?`;
+            return (await db.raw<{ rows: SourceRow[] }>(sql, [modelId, tenant])).rows;
+        };
+        const rows =
+            entryIds === null
+                ? await readAll()
+                : await this.lookUp<SourceRow>(
+                      db,
+                      entryIds,
+                      `${select} AND tenant = scope.tenant AND entry_id = asked.id`,
+                      [modelId]
+                  );
         const storageModel = this.storageModelProvider.getModel(folderModel);
         const sources = new Map<string, FolderSource>();
-        for (const row of await query) {
-            const entry = rowToEntry(row, storageModel);
+        for (const row of rows) {
+            const entry = EntryRow.toEntry(row, storageModel);
             const values = entry.values as Record<string, any>;
             sources.set(row.entry_id, {
                 id: row.entry_id,
                 type: values.type,
                 slug: values.slug,
-                parentId: values.parentId ?? null,
+                parentId: ParentFolderId.parse(values.parentId)?.value ?? null,
                 permissions: (values.permissions ?? []) as FolderPermission[]
             });
         }

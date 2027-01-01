@@ -8,14 +8,18 @@ import { ReactComponent as TenantIcon } from "@webiny/icons/business.svg";
 import { TenantEntryList } from "./TenantEntryList.js";
 import { CurrentTenantProvider } from "./CurrentTenantProvider.js";
 import { CurrentTenantFeature } from "./CurrentTenant/feature.js";
+import { DataSyncBanner } from "./DataSync/DataSyncBanner.js";
+import { DataSyncFeature } from "./DataSync/feature.js";
 import { DisableTenantFeature } from "./DisableTenant/index.js";
 import { EnableTenantFeature } from "./EnableTenant/index.js";
+import { IsNotRootTenant } from "./IsRootTenant.js";
 import { IsRootTenant } from "./IsRootTenant.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { SecurityPermission } from "./SecurityPermission.js";
 import { TmPermissionsFeature } from "./features/permissions/feature.js";
 import { InstallTenantFeature } from "./InstallTenant/index.js";
 import { TenantSwitcherFeature } from "./TenantSwitcher/feature.js";
+import { LiveUpdatesFeature } from "./LiveUpdates/feature.js";
 import { ManageTenantsItem } from "./TenantSwitcher/ManageTenantsItem.js";
 import { TenantStorages } from "./TenantStorages/TenantStorages.js";
 
@@ -42,7 +46,9 @@ export const Extension = () => {
 
     return (
         <>
+            <RegisterFeature feature={LiveUpdatesFeature} />
             <RegisterFeature feature={CurrentTenantFeature} />
+            <RegisterFeature feature={DataSyncFeature} />
             <RegisterFeature feature={TmPermissionsFeature} />
             <RegisterFeature feature={InstallTenantFeature} />
             <CurrentTenantProvider />
@@ -57,6 +63,9 @@ export const Extension = () => {
                     <RegisterFeature feature={EnableTenantFeature} />
                     <HasPermission name={"tm.tenant"}>{tenantManagerMenu}</HasPermission>
                 </IsRootTenant>
+                <IsNotRootTenant>
+                    <DataSyncBanner />
+                </IsNotRootTenant>
             </AdminConfig>
         </>
     );

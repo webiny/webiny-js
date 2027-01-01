@@ -10,7 +10,7 @@ import type {
 } from "@webiny/api-headless-cms/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
 import { modelRef, modelRows } from "~/features/entries/entryQueries.js";
-import { type IEntryRow, rowToEntry } from "~/features/entries/entryRow.js";
+import { EntryRow, type IEntryRow } from "~/domain/EntryRow.js";
 
 class PgGetRevisionsImpl implements GetRevisionsStorageOperation.Interface {
     public constructor(
@@ -35,7 +35,7 @@ class PgGetRevisionsImpl implements GetRevisionsStorageOperation.Interface {
             .andWhere("entry_id", entryId)
             .orderBy("version", "desc");
         return rows.map((row: IEntryRow) =>
-            rowToEntry<T>(row, this.storageModelProvider.getModel(model))
+            EntryRow.toEntry<T>(row, this.storageModelProvider.getModel(model))
         );
     }
 }

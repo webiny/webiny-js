@@ -7,7 +7,8 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { createPartitionKey, createRevisionSortKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "~/domain/EntrySortKey.js";
 
 class DdbDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOperation.Interface {
     constructor(
@@ -35,10 +36,7 @@ class DdbDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOperat
         const entityBatch = this.entity.createEntityWriter();
 
         for (const id of entries) {
-            const partitionKey = createPartitionKey({
-                id,
-                tenant
-            });
+            const partitionKey = EntryPartitionKey.from(tenant, id).toString();
             entityBatch.delete({
                 PK: partitionKey,
                 SK: "L"
@@ -53,13 +51,8 @@ class DdbDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOperat
          */
         for (const revision of revisions) {
             entityBatch.delete({
-                PK: createPartitionKey({
-                    id: revision.id,
-                    tenant
-                }),
-                SK: createRevisionSortKey({
-                    version: revision.version
-                })
+                PK: EntryPartitionKey.from(tenant, revision.id).toString(),
+                SK: EntrySortKey.revision(revision.version).toString()
             });
         }
 

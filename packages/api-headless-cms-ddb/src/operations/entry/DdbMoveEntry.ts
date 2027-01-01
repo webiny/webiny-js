@@ -4,7 +4,7 @@ import { MoveEntryStorageOperation } from "@webiny/api-headless-cms/features/sha
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
-import { createPartitionKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
 
 class DdbMoveEntryImpl implements MoveEntryStorageOperation.Interface {
     constructor(
@@ -23,10 +23,7 @@ class DdbMoveEntryImpl implements MoveEntryStorageOperation.Interface {
         /**
          * First we need to load all the revisions and published / latest entry.
          */
-        const partitionKey = createPartitionKey({
-            id,
-            tenant
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, id).toString();
         const records = await this.entity.queryAll({
             partitionKey,
             options: {

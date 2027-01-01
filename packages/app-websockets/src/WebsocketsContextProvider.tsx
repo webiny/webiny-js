@@ -3,6 +3,7 @@ import { useFeature, useTenantContext } from "@webiny/app-admin";
 import { AuthenticationContextFeature } from "@webiny/app-admin/features/security/AuthenticationContext/feature.js";
 import { EventPublisherFeature } from "@webiny/app/features/eventPublisher/feature.js";
 import { EnvConfigFeature } from "@webiny/app/features/envConfig/feature.js";
+import { WebsocketConnectionEvent } from "@webiny/app/features/websocketEvents/index.js";
 import { WebsocketEvent } from "./events/WebsocketEvent.js";
 import type {
     IncomingGenericData,
@@ -17,7 +18,8 @@ import {
     createWebsocketsActions,
     createWebsocketsConnection,
     createWebsocketsManager,
-    createWebsocketsSubscriptionManager
+    createWebsocketsSubscriptionManager,
+    WebsocketsConnectionWatcher
 } from "./domain/index.js";
 import type { IGenericData, IWebsocketsManager } from "./domain/types.js";
 import type { IWebsocketsSubscription } from "./domain/abstractions/IWebsocketsSubscriptionManager.js";
@@ -106,6 +108,21 @@ export const WebsocketsContextProvider = (props: IWebsocketsContextProviderProps
             abortController.abort();
         };
     }, []);
+
+    /**
+     * Tells feature code when the connection opens and closes. Must come before the effect that connects,
+     * or it would miss the first connection.
+     */
+    useEffect(() => {
+        const watcher = WebsocketsConnectionWatcher.start({
+            subscriptionManager,
+            isConnected: () => socketsRef.current?.isConnected() ?? false,
+            onChange: isConnected => {
+                return eventPublisher.publish(new WebsocketConnectionEvent({ isConnected }));
+            }
+        });
+        return () => watcher.stop();
+    }, [subscriptionManager, eventPublisher]);
 
     useEffect(() => {
         (async () => {

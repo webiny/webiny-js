@@ -8,7 +8,7 @@ import { GetPreviousRevisionStorageOperation } from "@webiny/api-headless-cms/fe
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { createPartitionKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
 import { convertFromStorageEntry } from "./storageEntryUtils.js";
 
 class DdbGetPreviousRevisionImpl implements GetPreviousRevisionStorageOperation.Interface {
@@ -26,10 +26,7 @@ class DdbGetPreviousRevisionImpl implements GetPreviousRevisionStorageOperation.
         const model = this.storageModelProvider.getModel<T>(initialModel);
 
         const { entryId, version } = params;
-        const partitionKey = createPartitionKey({
-            tenant,
-            id: entryId
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, entryId).toString();
 
         const unfilteredRevisions = await this.entity.queryAll({
             partitionKey,

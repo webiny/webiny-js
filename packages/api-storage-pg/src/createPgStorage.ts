@@ -3,6 +3,7 @@ import type { Container } from "@webiny/di";
 import { RequestStorage } from "@webiny/api-core";
 import {
     ApiCoreSqlFeature,
+    PgCoreTenantCopyFeature,
     createSqlRequestStorage,
     createSqlTenantStorageBackend,
     registerTenantStorageBackend,
@@ -22,6 +23,7 @@ import {
 } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WebsocketsSqlFeature } from "@webiny/api-websockets-sql";
 import { AuditLogsSqlFeature } from "@webiny/api-audit-logs-sql";
+import { PgAuditLogsTenantCopyFeature } from "@webiny/api-audit-logs-sql";
 import { createPgConnection } from "./createPgConnection.js";
 import { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 import { PgSchema } from "./PgSchema.js";
@@ -91,17 +93,27 @@ const PG_DIALECT: SqlDialect.Name = "postgres";
 const PG_STORAGE_LABEL = "Postgres";
 
 /*
- * The storage's parts of a tenant scope: SQL core (tenancy, security, users, key-value store), audit
- * logs and the websocket connection registry. Each runs on the scope's connection and table settings:
- * the root's for the default storage, the scope's own for an extra one.
+ * The storage's parts of a tenant scope: SQL core (tenancy, security, users, key-value store) and
+ * audit logs, and what copies a tenant's data from or to them. Each runs on the scope's connection
+ * and table settings: the root's for the default storage, the scope's own for an extra one.
  */
 const registerPgParts = (container: Container): void => {
     ApiCoreSqlFeature.register(container);
+    PgCoreTenantCopyFeature.register(container);
     AuditLogsSqlFeature.register(container);
+    PgAuditLogsTenantCopyFeature.register(container);
+};
+
+/*
+ * The default storage also lists the open websocket connections of every tenant, which are root's
+ * data: a scope on an extra storage reaches them through root's scope (`WebsocketsFeature`).
+ */
+const registerDefaultPgParts = (container: Container): void => {
+    registerPgParts(container);
     WebsocketsSqlFeature.register(container);
 };
 
-const PgRequestStorage: RequestStorage.Interface = createSqlRequestStorage(registerPgParts);
+const PgRequestStorage: RequestStorage.Interface = createSqlRequestStorage(registerDefaultPgParts);
 
 /**
  * The advisory lock every schema setup of one storage takes. Keyed by the table prefix, so storages
@@ -117,10 +129,11 @@ interface SchemaState {
 }
 
 /*
- * It all runs in one transaction that first takes an advisory lock, so several processes starting
+ * It runs in one transaction that first takes an advisory lock, so several processes starting
  * together run it one after another: the second finds everything in place. A failure rolls the
  * whole setup back. The parts that lock on their own (the CMS and the folder catalog) nest in this
- * transaction, so they don't wait for themselves.
+ * transaction, so they don't wait for themselves. Only what Postgres refuses in a transaction comes
+ * after it, without the lock (`ISqlSchemaSetup.afterCommit`).
  */
 class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
     public constructor(
@@ -166,7 +179,7 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
         params: SqlSchemaSetupRunner.RunParams,
         schema: PgSchema | null
     ): Promise<string[]> {
-        const done = await knex.transaction(async trx => {
+        const steps = await knex.transaction(async trx => {
             // Before anything is created, in the session that creates it.
             if (schema) {
                 await assertSetupSchema(trx, schema);
@@ -185,7 +198,8 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
             });
         });
         this.state.managed = true;
-        return done;
+        await steps.afterCommit(knex);
+        return steps.names;
     }
 }
 
@@ -323,13 +337,14 @@ class PgStorage implements SqlStorage {
 
 /**
  * The Postgres SQL storage of the Webiny API, shared by every transport that runs it on Postgres
- * (the standalone server and AWS Lambda): SQL core, websockets and audit logs. It is the project's
- * main storage, or, with an `id`, a tenant storage that the tenants naming it in `settings.storage`
- * run on. A main storage is the deploy's default storage, and so is a tenant storage with `isDefault`:
- * it registers what a main one does, on its own settings (see `SqlStorage.register`). Generic: it
- * holds no CMS and no ACO. Those are modules the project adds with its extensions (`<HeadlessCmsPg />`,
- * `<AcoPg />`), which run on what the storage registers: the connection, the table prefix and the
- * schema-managed setting. Without the CMS module, its schema setup fails, naming it.
+ * (the standalone server and AWS Lambda): SQL core, audit logs and, as the default storage, the
+ * websocket connections. It is the project's main storage, or, with an `id`, a tenant storage that
+ * the tenants naming it in `settings.storage` run on. A main storage is the deploy's default storage,
+ * and so is a tenant storage with `isDefault`: it registers what a main one does, on its own settings
+ * (see `SqlStorage.register`). Generic: it holds no CMS and no ACO. Those are modules the project adds
+ * with its extensions (`<HeadlessCmsPg />`, `<AcoPg />`), which run on what the storage registers: the
+ * connection, the table prefix and the schema-managed setting. Without the CMS module, its schema
+ * setup fails, naming it.
  *
  * In the root it registers only the connection and its settings, and its `SqlSchemaSetupRunner`;
  * its storages register in each request's container (`RequestStorage`).

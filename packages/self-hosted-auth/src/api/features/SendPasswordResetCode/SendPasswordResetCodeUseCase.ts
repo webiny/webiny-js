@@ -3,7 +3,7 @@ import { Hasher } from "@webiny/api-core/features/hashing/index.js";
 import { SendPasswordResetCodeUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { SendPasswordResetCodeInput } from "./abstractions.js";
 import { PasswordResetDeliveryError } from "~/api/domain/errors.js";
-import { CredentialsRepository } from "~/api/repositories/CredentialsRepository.js";
+import { LoginDirectory } from "~/api/features/LoginDirectory/index.js";
 import { PasswordResetCodesRepository } from "~/api/repositories/PasswordResetCodesRepository.js";
 import { PasswordResetCodeGenerator } from "~/api/domain/crypto/PasswordResetCodeGenerator.js";
 import { SendMailUseCase } from "@webiny/api-mailer/features/SendMail/index.js";
@@ -11,7 +11,7 @@ import { createPasswordResetMessage } from "~/api/domain/mail/passwordResetMessa
 
 class SendPasswordResetCodeUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
-        private credentials: CredentialsRepository.Interface,
+        private directory: LoginDirectory.Interface,
         private codes: PasswordResetCodesRepository.Interface,
         private generator: PasswordResetCodeGenerator.Interface,
         private hasher: Hasher.Interface,
@@ -21,13 +21,13 @@ class SendPasswordResetCodeUseCaseImpl implements UseCaseAbstraction.Interface {
     async execute(
         input: SendPasswordResetCodeInput
     ): Promise<Result<UseCaseAbstraction.Outcome, UseCaseAbstraction.Error>> {
-        const found = await this.credentials.getByEmail({ email: input.email });
+        const found = await this.directory.find(input.email);
         if (found.isFail()) {
             return Result.fail(found.error);
         }
 
-        const credential = found.value;
-        if (!credential) {
+        const login = found.value;
+        if (!login) {
             // The row stays without a code and expires on its own.
             return Result.ok("noAccount");
         }
@@ -47,7 +47,7 @@ class SendPasswordResetCodeUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const sent = await this.sendMail.execute(
-            createPasswordResetMessage({ email: credential.email, code })
+            createPasswordResetMessage({ email: login.credential.email, code })
         );
         if (sent.isFail()) {
             return Result.fail(new PasswordResetDeliveryError());
@@ -60,7 +60,7 @@ class SendPasswordResetCodeUseCaseImpl implements UseCaseAbstraction.Interface {
 export const SendPasswordResetCodeUseCase = UseCaseAbstraction.createImplementation({
     implementation: SendPasswordResetCodeUseCaseImpl,
     dependencies: [
-        CredentialsRepository,
+        LoginDirectory,
         PasswordResetCodesRepository,
         PasswordResetCodeGenerator,
         Hasher,

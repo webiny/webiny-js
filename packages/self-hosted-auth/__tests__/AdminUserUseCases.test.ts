@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/feature/api";
 import { Hasher } from "@webiny/api-core/features/hashing/index.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
@@ -16,6 +17,7 @@ import { DeleteAdminUserFeature } from "~/api/features/DeleteAdminUser/index.js"
 import { DeleteAdminUserUseCase } from "~/api/features/DeleteAdminUser/index.js";
 import { createInMemoryCredentials } from "./helpers/inMemoryCredentials.js";
 import type { CredentialOperationOverrides } from "./helpers/inMemoryCredentials.js";
+import { registerInMemoryLoginDirectory } from "./helpers/inMemoryLoginDirectory.js";
 import { createInMemoryAdminUsers } from "./helpers/inMemoryAdminUsers.js";
 import type { InMemoryAdminUsersOptions } from "./helpers/inMemoryAdminUsers.js";
 
@@ -51,6 +53,8 @@ const elsewhereCredential: StorageCredential = {
 interface SetupOptions extends InMemoryAdminUsersOptions {
     users?: AdminUser[];
     credentials?: StorageCredential[];
+    /* Fails every read and write of root's map of emails. */
+    isMapDown?: () => boolean;
     credentialOverrides?: CredentialOperationOverrides;
 }
 
@@ -72,6 +76,11 @@ const setup = (options: SetupOptions = {}) => {
     });
 
     CredentialsRepositoryFeature.register(container);
+    registerInMemoryLoginDirectory(container, {
+        credentials: credentials.rows,
+        users: users.rows,
+        isMapDown: options.isMapDown
+    });
     SetPasswordFeature.register(container);
     DeleteCredentialFeature.register(container);
     CreateAdminUserFeature.register(container);
@@ -155,6 +164,33 @@ describe("CreateAdminUserUseCase", () => {
             "SelfHostedAuth/Credentials/PersistenceError"
         );
         expect(users.map(row => row.id)).toEqual(["jane"]);
+    });
+
+    it("frees the email by itself when it can't be released after a failed password", async () => {
+        let isBroken = false;
+        const credentialOverrides = {
+            save: async () => {
+                isBroken = true;
+                throw new Error("the database is on fire");
+            }
+        };
+        const { create } = setup({ credentialOverrides, isMapDown: () => isBroken });
+        const refusedWith = async () => {
+            const result = await create.execute(newUser);
+            isBroken = false;
+            return result.isFail() && result.error.code;
+        };
+        const notSaved = "SelfHostedAuth/Credentials/PersistenceError";
+        expect(await refusedWith()).toBe(notSaved);
+        expect(await refusedWith()).toBe("SelfHostedAuth/Account/AlreadyExists");
+
+        vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 10 * 60_000 });
+        try {
+            // It gets as far as saving the password again.
+            expect(await refusedWith()).toBe(notSaved);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 

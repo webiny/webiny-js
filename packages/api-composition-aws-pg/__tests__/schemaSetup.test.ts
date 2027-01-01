@@ -111,9 +111,11 @@ describe("createPgStorage — schema setup", () => {
         expect(done).toEqual(["core", "auditLogs", "websockets", "cms", "aco"]);
         expect(statements[0]).toMatch(/^BEGIN/i);
         expect(statements[1]).toMatch(/^SELECT pg_advisory_xact_lock\(hashtext\(/);
-        // After the setup commits, only the database user's setting.
+        // After the setup commits, only a look at the index that a new table already has, and the
+        // database user's setting.
         const commit = statements.findIndex(sql => /^COMMIT/i.test(sql));
         expect(statements.slice(commit + 1)).toEqual([
+            expect.stringMatching(/^SELECT i\.indisvalid/),
             expect.stringMatching(/^ALTER ROLE CURRENT_USER SET idle_session_timeout/)
         ]);
         // Nothing commits on the way: the parts that open a transaction of their own nest in it.
@@ -153,6 +155,35 @@ describe("createPgStorage — schema setup", () => {
         // Additive only: a second run drops nothing. (The CMS re-applies its idempotent
         // `ADD COLUMN IF NOT EXISTS` and `SET STATISTICS`, which change nothing above.)
         expect(statements.filter(sql => /^drop\s/i.test(sql))).toEqual([]);
+    });
+
+    it.each([
+        ["from before the folder index", `DROP INDEX "webiny_cms_entries_folder"`],
+        [
+            "with a folder index whose build was stopped",
+            `UPDATE pg_index SET indisvalid = false WHERE indexrelid = 'webiny_cms_entries_folder'::regclass`
+        ]
+    ])("doesn't block writes to an entries table %s", async (_, before) => {
+        pglite = await startPglite();
+        await pglite.runSchemaSetupEvent(postgresModules);
+        const reader = pglite.createKnex();
+        const catalog = await readCatalog(reader);
+        await reader.raw(before);
+        await reader.destroy();
+
+        const statements: string[] = [];
+        await pglite.runSchemaSetupEvent(postgresModules, knex => {
+            knex.on("query", (query: { sql: string }) => statements.push(query.sql.trim()));
+        });
+
+        const commit = statements.findIndex(sql => /^COMMIT/i.test(sql));
+        const builds = statements.filter(sql => /INDEX.*entries_folder/.test(sql));
+        expect(builds.at(-1)).toMatch(/^CREATE INDEX CONCURRENTLY/);
+        expect(builds.every(sql => statements.indexOf(sql) > commit)).toBe(true);
+        const after = pglite.createKnex();
+        expect(await readCatalog(after)).toEqual(catalog);
+        const invalid = await after.raw("SELECT 1 FROM pg_index WHERE NOT indisvalid");
+        expect(invalid.rows).toEqual([]);
     });
 
     it("refuses the folder catalog without the CMS module, naming the database components that bring it, and creates nothing", async () => {

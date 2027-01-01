@@ -10,7 +10,7 @@ import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/in
 import type { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { CredentialsRepositoryFeature } from "~/api/repositories/CredentialsRepository.js";
-import { PasswordResetCodesRepositoryFeature } from "~/api/repositories/PasswordResetCodesRepository.js";
+import { PasswordResetCodesRepositoryFeature } from "~/api/repositories/PasswordResetCodesRepositoryFeature.js";
 import type { StorageCredential } from "~/api/storage/credentials/index.js";
 import { PasswordResetCodeGenerator } from "~/api/domain/crypto/PasswordResetCodeGenerator.js";
 import { IsMailerConfiguredUseCase } from "@webiny/api-mailer/features/IsMailerConfigured/index.js";
@@ -25,6 +25,7 @@ import { SendPasswordResetCodeUseCase } from "~/api/features/SendPasswordResetCo
 import type { SendPasswordResetCodeInput } from "~/api/features/SendPasswordResetCode/index.js";
 import type { PasswordResetMessageParams } from "~/api/domain/mail/passwordResetMessage.js";
 import { createInMemoryCredentials } from "./helpers/inMemoryCredentials.js";
+import { registerInMemoryLoginDirectory } from "./helpers/inMemoryLoginDirectory.js";
 import { createInMemoryPasswordResetCodes } from "./helpers/inMemoryPasswordResetCodes.js";
 
 const EMAIL = "admin@example.com";
@@ -68,8 +69,10 @@ const setup = (options: SetupOptions = {}) => {
 
     const resolved = options.credential === undefined ? credential : options.credential;
     const seededCredentials = resolved ? [resolved] : [];
-    createInMemoryCredentials(seededCredentials).register(container);
+    const credentials = createInMemoryCredentials(seededCredentials);
+    credentials.register(container);
     CredentialsRepositoryFeature.register(container);
+    registerInMemoryLoginDirectory(container, { credentials: credentials.rows });
 
     container.registerInstance(PasswordResetCodeGenerator, { generate: () => CODE });
     container.registerInstance(Hasher, {

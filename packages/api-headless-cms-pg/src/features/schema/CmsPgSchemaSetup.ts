@@ -1,8 +1,10 @@
+import type { Knex } from "knex";
 import { SqlSchemaSetup } from "@webiny/api-core-sql";
 import { TableNameResolver } from "@webiny/api-headless-cms-sql/features/tableNameResolver/abstractions.js";
 import { ModelSchemaManager } from "@webiny/api-headless-cms-sql/features/modelSchemaManager/abstractions.js";
 import { GroupSchemaManager } from "@webiny/api-headless-cms-sql/features/groupSchemaManager/abstractions.js";
 import { PgSchema } from "./abstractions.js";
+import { EntriesFolderIndex } from "./EntriesFolderIndex.js";
 
 /**
  * The `cms` schema setup step: the models and groups tables, then the entries, search, scopes and
@@ -23,6 +25,10 @@ class CmsPgSchemaSetupImpl implements SqlSchemaSetup.Interface {
         await this.models.setup(this.tables.resolve("models"));
         await this.groups.setup(this.tables.resolve("groups"));
         await this.schema.setup();
+    }
+
+    public async afterCommit(knex: Knex): Promise<void> {
+        await EntriesFolderIndex.of(this.schema.getTables()).build(knex);
     }
 }
 

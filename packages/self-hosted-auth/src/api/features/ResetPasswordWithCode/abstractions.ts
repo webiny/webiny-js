@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { InvalidResetCodeError } from "~/api/domain/errors.js";
+import type { AccountExistsError } from "~/api/domain/errors.js";
 import type { CredentialsPersistenceError } from "~/api/domain/errors.js";
 import type { PasswordResetPersistenceError } from "~/api/domain/errors.js";
 import type { NotAuthorizedError } from "~/api/domain/errors.js";
@@ -16,6 +17,7 @@ export type ResetPasswordWithCodeError =
     | InvalidResetCodeError
     | WeakPasswordError
     | NotAuthorizedError
+    | AccountExistsError
     | PasswordResetPersistenceError
     | CredentialsPersistenceError;
 

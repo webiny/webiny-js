@@ -1,5 +1,7 @@
 export { WebsocketsSendToIdentityUseCase } from "./SendToIdentity/abstractions.js";
 export { NullSendToIdentityUseCase } from "./SendToIdentity/NullSendToIdentityUseCase.js";
+export { WebsocketsSendToTenantUseCase } from "./SendToTenant/abstractions.js";
+export { NullSendToTenantUseCase } from "./SendToTenant/NullSendToTenantUseCase.js";
 export {
     NotifyRecordChangeFeature,
     NotifyRecordChangeUseCase,

@@ -5,6 +5,7 @@ export interface IVoidSchedulerServiceParams {
     update?: (params: SchedulerService.UpdateParams) => Promise<void>;
     delete?: (params: SchedulerService.DeleteParams) => Promise<void>;
     exists?: (params: SchedulerService.ExistsParams) => Promise<boolean>;
+    retryLater?: (params: SchedulerService.RetryLaterParams) => Promise<void>;
 }
 
 export class VoidSchedulerService implements SchedulerService.Interface {
@@ -40,5 +41,9 @@ export class VoidSchedulerService implements SchedulerService.Interface {
             return false;
         }
         return this.callbacks.exists(params);
+    }
+
+    public async retryLater(params: SchedulerService.RetryLaterParams): Promise<void> {
+        await this.callbacks?.retryLater?.(params);
     }
 }

@@ -63,7 +63,8 @@ describe("api-composition-aws-pg — a second Postgres storage", () => {
         });
 
         expect(result.ok).toBe(true);
-        // The default storage first, as it always ran, then the second cluster, each line named.
+        // The default storage first, as it always ran, then the second cluster, each line named. Only
+        // the default one lists the open websocket connections, every tenant's.
         expect(result.done).toEqual([
             "core",
             "auditLogs",
@@ -74,7 +75,6 @@ describe("api-composition-aws-pg — a second Postgres storage", () => {
             "service manifests: api",
             `${PG2}: core`,
             `${PG2}: auditLogs`,
-            `${PG2}: websockets`,
             `${PG2}: cms`,
             `${PG2}: aco`,
             expect.stringMatching(new RegExp(`^${PG2}: idle_session_timeout `))

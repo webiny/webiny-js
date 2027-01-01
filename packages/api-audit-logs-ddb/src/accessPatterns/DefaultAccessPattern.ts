@@ -7,18 +7,11 @@ import type {
     IAccessPatternListResult
 } from "~/abstractions/AccessPattern.js";
 import type { AuditLogsEntity } from "~/entity.js";
+import { AuditLogsPartitionKey } from "~/domain/AuditLogsPartitionKey.js";
 
 export interface IDefaultAccessPatternParams {
     entity: AuditLogsEntity;
 }
-
-interface ICreatePartitionKeyParams {
-    tenant: string;
-}
-
-const createPartitionKey = (params: ICreatePartitionKeyParams) => {
-    return `T#${params.tenant}#AUDIT_LOG`;
-};
 
 export class DefaultAccessPattern<
     T extends IStorageListDefaultParams = IStorageListDefaultParams
@@ -45,14 +38,14 @@ export class DefaultAccessPattern<
         const options = this.createOptions(params);
 
         return await this.query({
-            partitionKey: createPartitionKey(params),
+            partitionKey: AuditLogsPartitionKey.from(params.tenant).toString(),
             options
         });
     }
 
     public createKeys(item: IAuditLog): IAccessPatternCreateKeysResult {
         return {
-            partitionKey: createPartitionKey(item),
+            partitionKey: AuditLogsPartitionKey.from(item.tenant).toString(),
             sortKey: `${item.id}`
         };
     }

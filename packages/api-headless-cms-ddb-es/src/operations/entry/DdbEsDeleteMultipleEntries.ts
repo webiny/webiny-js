@@ -8,7 +8,8 @@ import { CmsDdbEsEntriesEsEntity } from "~/abstractions/CmsDdbEsEntriesEsEntity.
 import { CmsDdbEsDataLoaders } from "~/abstractions/CmsDdbEsDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
-import { createPartitionKey, createRevisionSortKey } from "./keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
+import { EntrySortKey } from "@webiny/api-headless-cms-ddb/domain/EntrySortKey.js";
 
 class DdbEsDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOperation.Interface {
     constructor(
@@ -39,10 +40,7 @@ class DdbEsDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOper
             await Promise.all(
                 entries.map(id =>
                     this.esEntity.queryAll({
-                        partitionKey: createPartitionKey({
-                            id,
-                            tenant
-                        }),
+                        partitionKey: EntryPartitionKey.from(tenant, id).toString(),
                         options: {
                             gte: " "
                         }
@@ -56,10 +54,7 @@ class DdbEsDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOper
             delete: esItems.map(item => ({ PK: item.PK, SK: item.SK }))
         });
         for (const id of entries) {
-            const partitionKey = createPartitionKey({
-                id,
-                tenant
-            });
+            const partitionKey = EntryPartitionKey.from(tenant, id).toString();
             /**
              * Latest and published items.
              */
@@ -71,13 +66,8 @@ class DdbEsDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOper
          */
         for (const revision of revisions) {
             entityBatch.delete({
-                PK: createPartitionKey({
-                    id: revision.id,
-                    tenant
-                }),
-                SK: createRevisionSortKey({
-                    version: revision.version
-                })
+                PK: EntryPartitionKey.from(tenant, revision.id).toString(),
+                SK: EntrySortKey.revision(revision.version).toString()
             });
         }
 

@@ -31,9 +31,11 @@ class TenantContextImpl implements Abstraction.Interface {
      * so switching to another one would leave them acting on the first. Setting the same tenant
      * again refreshes its record: the system install replaces the bootstrap root with the real one.
      */
-    setTenant(tenant: Tenant): void {
+    setTenant(tenant: Tenant, { allowDisabled }: Abstraction.SetTenantOptions = {}): void {
         this.kernelExecution?.assertCurrent("TenantContext");
-        assertTenantEnabled(tenant);
+        if (!allowDisabled) {
+            assertTenantEnabled(tenant);
+        }
 
         if (this.currentTenant && this.currentTenant.id !== tenant.id) {
             throw new TenantAlreadySetError(this.currentTenant.id, tenant.id);

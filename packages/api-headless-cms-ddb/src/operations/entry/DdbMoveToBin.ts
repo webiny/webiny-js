@@ -8,7 +8,7 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { createPartitionKey } from "~/operations/entry/keys.js";
+import { EntryPartitionKey } from "~/domain/EntryPartitionKey.js";
 import {
     isDeletedEntryMetaField,
     pickEntryMetaFields
@@ -38,10 +38,7 @@ class DdbMoveToBinImpl implements MoveToBinStorageOperation.Interface {
         let records: Awaited<ReturnType<typeof this.entity.queryAll>> = [];
         try {
             records = await this.entity.queryAll({
-                partitionKey: createPartitionKey({
-                    id: entry.id,
-                    tenant
-                }),
+                partitionKey: EntryPartitionKey.from(tenant, entry.id).toString(),
                 options: {
                     gte: " "
                 }

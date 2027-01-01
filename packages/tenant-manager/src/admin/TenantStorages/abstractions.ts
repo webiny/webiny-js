@@ -15,6 +15,10 @@ export interface TenantStorageOption {
     isDefault: boolean;
     /** Its tenants keep running on it; no new tenant can be placed on it. */
     retired: boolean;
+    /* An installed tenant on it can be moved to another storage. */
+    canMoveTenantsFrom: boolean;
+    /* An installed tenant on another storage can be moved to it. */
+    canMoveTenantsTo: boolean;
 }
 
 export interface TenantStoragesData {

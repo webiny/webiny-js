@@ -3,9 +3,11 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
+import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
 import { GetTenantByIdUseCase } from "~/api/features/GetTenantById/abstractions.js";
 import { GetCurrentTenantUseCase } from "~/api/features/GetCurrentTenant/abstractions.js";
 import GetCurrentTenantUseCaseImpl from "~/api/features/GetCurrentTenant/GetCurrentTenantUseCase.js";
+import TenantAccessImpl from "~/api/features/TenantAccess/TenantAccess.js";
 import { Tenant } from "~/shared/Tenant.js";
 
 const tenant = Tenant.from({
@@ -38,6 +40,9 @@ const createContainer = (params: {
     container.registerInstance(GetTenantByIdUseCase, {
         execute: async () => Result.ok(tenant)
     } as any);
+    container.registerInstance(Tenancy.GetTenantByIdUseCase, {} as any);
+    container.registerInstance(ResolveIdentityTenantsUseCase, {} as any);
+    container.register(TenantAccessImpl);
     container.register(GetCurrentTenantUseCaseImpl);
     return container;
 };

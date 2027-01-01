@@ -13,18 +13,24 @@ class TenantStorageUpdatePolicy implements PolicyAbstraction.Interface {
         const stored = TenantStorageId.parse(input.stored);
         const requested = TenantStorageId.parse(input.requested);
 
-        if (!requested) {
-            return Result.ok(stored);
+        if (!input.isInstalled) {
+            return Result.ok(requested ?? stored);
+        }
+        if (!requested && !stored) {
+            // With one storage, the Tenant model has no field for it.
+            return Result.ok(null);
         }
 
-        if (input.isInstalled) {
-            const installedOn = stored ?? (await this.recordedStorage(input.tenantId));
-            if (installedOn && !requested.equals(installedOn)) {
-                return Result.fail(new TenantStorageLockedError(input.tenantId));
-            }
+        const installedOn = (await this.recordedStorage(input.tenantId)) ?? stored;
+        if (!installedOn || !requested) {
+            return Result.ok(installedOn ?? requested);
         }
-
-        return Result.ok(requested);
+        // An entry that a switch didn't get to still names the old storage, and so does its form.
+        const isUnchanged = stored !== null && requested.equals(stored);
+        if (!requested.equals(installedOn) && !isUnchanged) {
+            return Result.fail(new TenantStorageLockedError(input.tenantId));
+        }
+        return Result.ok(installedOn);
     }
 
     /* `null` when there is no such tenant: it has no data on any storage. */

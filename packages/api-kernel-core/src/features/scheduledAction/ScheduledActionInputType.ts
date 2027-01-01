@@ -9,6 +9,8 @@ export interface IScheduledActionEventPayload {
     id: string;
     scheduleFor: string;
     tenant: string;
+    /* Set when it came due earlier, and couldn't run yet. */
+    waitingSince?: string;
 }
 
 export interface IScheduledActionEvent {

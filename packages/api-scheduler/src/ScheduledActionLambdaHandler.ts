@@ -36,7 +36,12 @@ class ScheduledActionLambdaHandlerImpl implements ScheduledActionInputHandler.In
         const tenant = tenantResult.value;
 
         return this.tenantScopes.withTenant(tenant, async scope => {
-            const result = await scope.resolve(ExecuteScheduledActionUseCase).execute(input);
+            const result = await scope.resolve(ExecuteScheduledActionUseCase).execute({
+                id: input.id,
+                namespace: input.namespace,
+                tenant: tenant.id,
+                firedFor: new Date(input.scheduleFor)
+            });
 
             if (result.isFail()) {
                 const error = result.error;

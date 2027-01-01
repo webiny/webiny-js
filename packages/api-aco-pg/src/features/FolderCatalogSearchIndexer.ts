@@ -31,6 +31,25 @@ class FolderCatalogSearchIndexerImpl implements SearchIndexer.Interface {
         }
     }
 
+    public async syncCaughtUpEntries(
+        db: Knex.Transaction,
+        model: CmsModel,
+        entries: SearchIndexer.CaughtUpEntries
+    ): Promise<void> {
+        await this.decoratee.syncCaughtUpEntries(db, model, entries);
+        if (model.modelId === FOLDER_MODEL_ID) {
+            await this.catalog.syncCaughtUp(db, model, entries);
+        }
+    }
+
+    public syncSearchRows(
+        db: Knex.Transaction,
+        model: CmsModel,
+        entryIds: string[]
+    ): Promise<void> {
+        return this.decoratee.syncSearchRows(db, model, entryIds);
+    }
+
     public reindexEntries(
         model: CmsModel,
         params: SearchIndexer.ReindexParams

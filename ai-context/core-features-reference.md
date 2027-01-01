@@ -22,16 +22,16 @@ This document provides the correct import paths and type definitions for commonl
 
 - **Import:** `import { TenantScopes, TenantScope } from "@webiny/api-core/exports/api/tenancy.js"` (public: `webiny/api/tenancy`)
 - **Interface Type:** See `packages/api-core/src/features/tenancy/TenantScopes/abstractions.ts`
-- **Usage:** Run work in another tenant's scope: `withTenant(tenant, cb, { storage? })`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`. Resolve that tenant's services from the `TenantScope` the callback gets. Request-level; resolve it from any container of the request.
+- **Usage:** Run work in another tenant's scope: `withTenant(tenant, cb, { storage?, allowDisabled? })`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`. Resolve that tenant's services from the `TenantScope` the callback gets. Request-level; resolve it from any container of the request. A disabled tenant is refused unless `allowDisabled` is set, which is for work on its data (copying it, finding its users): never pass a changed copy of its record.
 - **Storage routing:** each scope runs on one storage, `scope.storage`: the one the tenant's core `settings.storage` names. Root always runs on the default storage. `opts.storage` overrides it; scopes are cached per tenant and storage. An undeclared storage throws `TenantStorageNotConfiguredError` before any connection opens. A record with no storage means the main storage; in a project without one, it throws `TenantStorageNotRecordedError`.
 - **Every request starts in root's scope.** Root's scope is built from the id `root` on the default storage, with no read before it. The request reads the requested tenant's record there, then builds that tenant's scope. A request to root builds one scope, to a sub-tenant two.
-- **Root is the catalog.** Tenant records (at every level), the global key-value store and every Tenant Manager entry are root's data. In a scope on another storage, the tenancy storage operations and `GlobalKeyValueStore` delegate to root's scope (`features/tenancy/RootScope/`).
+- **Root is the catalog.** Tenant records (at every level), the global key-value store and every Tenant Manager entry are root's data. In a scope on another storage, the tenancy storage operations and `GlobalKeyValueStore` delegate to root's scope (`features/tenancy/RootScope/`). So does the websockets' `ConnectionRegistry`. A feature with such data asks `ScopeStorage.of(container).isDefault()` (`@webiny/api-core/features/tenancy/TenantScopes/index.js`) when it registers, and registers an implementation that goes through `withRootTenant` when it isn't.
 
 ### TenantStorages / TenantStorageBackend
 
 - **Import:** `import { TenantStorages, TenantStorageBackend, createDefaultTenantStorageBackend } from "@webiny/api-core/exports/api/tenancy.js"`
 - **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorages/abstractions.ts`
-- **Usage:** `TenantStorages` (root container) lists the declared storages (`id`, `label`, `type`, `retired`, `isDefault`), default first, and returns each one's backend. It is the one place that says which storage is the default (`getDefault()`, `isDefault(id)`) and which one a tenant runs on (`forTenant(tenant)`). An id never implies it: a main storage's is `default`, but a tenant storage can be the default one too. A `TenantStorageBackend` (one per storage id, root container) has `registerScope(container)`: it registers that storage's features (core, CMS, ACO, audit logs, websockets) into a tenant scope, on the connection the root holds for it. The default backend registers every `RequestStorage` of the root, so a composition with no extra storage works unchanged.
+- **Usage:** `TenantStorages` (root container) lists the declared storages (`id`, `label`, `type`, `retired`, `isDefault`), default first, and returns each one's backend. It is the one place that says which storage is the default (`getDefault()`, `isDefault(id)`) and which one a tenant runs on (`forTenant(tenant)`). An id never implies it: a main storage's is `default`, but a tenant storage can be the default one too. A `TenantStorageBackend` (one per storage id, root container) has `registerScope(container)`: it registers that storage's features (core, CMS, ACO, audit logs; on the default storage also the websocket connections) into a tenant scope, on the connection the root holds for it. The default backend registers every `RequestStorage` of the root, so a composition with no extra storage works unchanged.
 - **Where they're built:** SQL storages in `api-core-sql` (`sqlTenantStorage.ts`), Postgres ones in `api-storage-pg` (`createPgTenantStorages`) and, on AWS, `api-composition-aws-pg` (`createAwsPgTenantStorages`). A standalone server reads the declared storages from the `WEBINY_TENANT_STORAGES` env var. On AWS the deploy keeps the list in a Secrets Manager secret, and every API function reads it once at cold start, by the ARN and version in `WEBINY_TENANT_STORAGES_SECRET_ARN` and `WEBINY_TENANT_STORAGES_SECRET_VERSION`; an inline `WEBINY_TENANT_STORAGES` wins. One connection pool per storage per process; Postgres CMS caches are keyed by connection.
 - **Rule:** never register storage-specific code in the root container. `resolveAll`, decorators and event handlers also return the root's registrations, so it would run in scopes on every storage.
 
@@ -40,6 +40,46 @@ This document provides the correct import paths and type definitions for commonl
 - **Import:** `import { TenantStorageReadiness, TenantStorageNotReadyError } from "@webiny/api-core/exports/api/tenancy.js"`
 - **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorageReadiness/abstractions.ts`
 - **Usage:** `check()` returns `Result<void, TenantStorageNotReadyError>`: the scope's storage is reachable and its schema set up. Registered in a scope by its storage (SQL: `SqlTenantStorageReadiness`); a storage with nothing to check registers none. `InstallTenantUseCase` checks it in the new tenant's scope before any `AppInstaller` runs.
+
+### ChangeTenantStorageUseCase
+
+- **Import:** `import { ChangeTenantStorageUseCase } from "@webiny/api-core/features/tenancy/ChangeTenantStorage/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/ChangeTenantStorage/abstractions.ts`
+- **Usage:** `execute({ tenantId, storage })` writes another storage to the tenant's record, which decides where it runs from the next request. It copies nothing and checks neither the caller nor the storage: the Tenant Manager's move does. `UpdateTenantUseCase` always keeps the recorded storage.
+
+### TenantCopier
+
+- **Import:** `import { TenantCopier } from "@webiny/api-core/features/tenancy/TenantCopy/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantCopy/abstractions.ts`
+- **Usage:** `copy({ tenant, source, target, copyId, from?, beforeChange?, afterBatch? })` copies all of a tenant's data to another storage, compares the content of every record there with what was copied, and then brings users, roles, teams, API keys and logins up to date once more. Resolve it in root's scope. It checks for conflicts before it writes, and replaces an earlier copy. `copyId` is the same for everything one move does: once a copy with another id has started, an earlier one can't write any more. `afterBatch` gets a checkpoint (plain JSON) to save, and can answer `"stop"`; `from` continues there in any process. `beforeChange` runs before every change to the target, and ends the copy by throwing. The tenant's record stays as it is.
+- **Storages:** they register a `TenantDataReader` (to be a source) and a `TenantDataWriter` (to be a target) per kind of data. On Postgres, a writer extends `PgTenantDataWriter` (`@webiny/api-core-sql`), which has the rules of a move and notes a fingerprint of every record it writes, in the same transaction.
+
+### TenantCatchUp
+
+- **Import:** `import { TenantCatchUp } from "@webiny/api-core/features/tenancy/TenantCopy/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantCopy/abstractions.ts`
+- **Usage:** After a tenant was switched, `runRound({ tenant, source, target, copyId, from?, beforeChange?, afterBatch? })` reads all of its data on the old storage and carries over what was added, changed or deleted there since the copy or the round before. It works by comparing with the fingerprints, so it doesn't matter who wrote the change. It only changes a record that the new storage still has as the move wrote it. One that was changed on both keeps the new storage's version and is in the report's `conflicts`. So is a group or model whose slug or API name another one on the new storage has, an entry whose folder or model was deleted there, and a folder that would end up inside itself, because each storage moved one of two folders into the other. Folders that only look like that, because they were moved between two reads, are read again in the same round, with what is in them. At the end of a round, a writer's `followUp` brings what depends on the changes up to date, also in records that were added on the new storage: the search rows of changed models, and the paths of folders inside renamed or moved ones. It refuses to run unless the tenant runs on `target`, on the data of the copy with `copyId`. `finish({ tenant, target, copyId })` ends the move and deletes the fingerprints. `TenantCatchUpRounds` repeats it.
+
+### TenantCatchUpRounds
+
+- **Import:** `import { TenantCatchUpRounds } from "@webiny/api-core/features/tenancy/TenantCatchUpRounds/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantCatchUpRounds/abstractions.ts`
+- **Usage:** Repeats `TenantCatchUp` rounds until the new storage has everything. Call `begin({ tenantId, copyId, source, target })` right before `ChangeTenantStorageUseCase`, and then `run({ tenant, copyId, afterBatch? })` in root's scope until it answers `finished`: after `waiting` once its `seconds` have passed, after `paused` at once. The Tenant Manager's move does both. The last round is one that started at least 16 minutes after the first, while no run was active on the old storage, and added, changed and deleted nothing.
+- **What waits:** root's global key-value store has the progress of each tenant that catches up (`CatchUpProgressRepository`). `MovedTaskGate` (`@webiny/background-tasks`) reads it before every run of a task: one that exists on the old storage waits until a round that started after its last run has finished. So does one that only the new storage has, unless it was created after the first round had started (the tenant surely ran on the new storage by then): the old storage can have finished and deleted it. A wait isn't an iteration. `MovedActionGate` (`@webiny/api-scheduler`) keeps a scheduled action waiting until the first round has finished, or until a later one brings what the old storage did with it since: scheduled, rescheduled, canceled or ran it. It goes by when each storage last saved the action, so one that was changed on the new storage doesn't wait.
+- **Hosts:** register a `TenantStorageRuns` where nothing ends work after a while, as Lambda does. The standalone server answers from its task claims, which say on which storage a run works.
+- **A task's saved place:** a place in a list is true only on the storage it was made on, because storages sort differently. Save the storage with it and start over on another one, as `ModelSyncPlace` does (`@webiny/api-headless-cms`).
+
+### TenantMovePreparation
+
+- **Import:** `import { TenantMovePreparation } from "@webiny/api-core/features/tenancy/TenantMovePreparation/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantMovePreparation/abstractions.ts`
+- **Usage:** Register an implementation when root has records about a tenant's data that are filled in later, by asking the storage the tenant runs on. `prepare({ tenant, after })` does one short part of that work before the tenant is copied, and answers with the `next` place. Core adds the tenant's users to root's map of users, and `@webiny/self-hosted-auth` its logins.
+
+### TenantStorageVisitor
+
+- **Import:** `import { TenantStorageVisitor } from "@webiny/api-core/features/tenancy/TenantStorageVisitor/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorageVisitor/abstractions.ts`
+- **Usage:** `visit((scope, tenants) => ..., { filter?, answerWithinMs? })` asks every storage with installed tenants once, the default first, for data that isn't looked up by tenant. `tenants` are the ones that run on the storage now, disabled ones included, so rows a moved tenant left behind don't count. Returns a `Result` of a `StorageVisitResult` (`domain/tenancy`): the `answers`, and the `failures` by storage id, because one storage that fails doesn't stop the others. `unplaced` has an error for each tenant that is on no storage of this deploy, `errors` is all of them, and `hasNoTenants(storageId)` tells an empty storage from one that failed or was filtered out. With `answerWithinMs` it asks the storages at the same time and counts a slower one as failed: use it when somebody waits for the answer, as at sign-in. Rare lookups only: it lists every tenant.
 
 ### ListTenantsUseCase / TenantPath (tenant hierarchy)
 
@@ -53,6 +93,20 @@ This document provides the correct import paths and type definitions for commonl
 - **Import:** `import { IdentityContext } from "@webiny/api-core/features/IdentityContext"`
 - **Interface Type:** See `packages/api-core/src/features/IdentityContext/abstractions.ts`
 - **Usage:** Access current user identity and permissions
+
+### ResolveIdentityTenantsUseCase / FindUserRecordsUseCase (a person's tenants)
+
+- **Import:** `import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js"` (public: `webiny/api/security`), `import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/security/ResolveIdentityTenants/abstractions.ts` and `packages/api-core/src/features/users/FindUserRecords/abstractions.ts`
+- **Usage:** Each tenant's user records are on its own storage. Root keeps a map of which tenants a user is in (`UserTenantsRepository`, ids only, in the global key-value store), and `AdminUsersRepository` updates it on every create and delete. `ResolveIdentityTenantsUseCase` lists a person's tenants from the map; storages that weren't asked for the user yet are asked first, for 2 seconds at most, and count as asked only when none of them failed. `FindUserRecordsUseCase` always asks every storage and fails when one can't answer: use it before anything that depends on "this person has no other tenant".
+- **Rule:** never create or delete a user through `AdminUsersStorageOperations`: the map wouldn't know.
+
+### LoginDirectory (self-hosted auth)
+
+- **Import:** `import { LoginDirectory } from "@webiny/self-hosted-auth/api/features/LoginDirectory/index.js"`
+- **Interface Type:** See `packages/self-hosted-auth/src/api/features/LoginDirectory/abstractions.ts`
+- **Usage:** `find(email)` returns the login and its tenant when only the email is known, read from the storage the tenant runs on now. `inTenantOf(login, cb)` runs in that tenant's scope. `reserve`, `hold`, `claim` and `release` keep an email to one tenant across all storages (`reserve` and `hold` for a few minutes, `claim` for good once the login is saved): `CreateAdminUserUseCase`, `SetPasswordUseCase` and `DeleteCredentialUseCase` call them. Root's map holds a hash of the email and a tenant id. `CredentialsRepository` sees the current storage only. Password reset codes are always on root's storage.
+- **Storage packages** also implement `ListTenantLoginsStorageOperation`, with which a background task (`AddExistingLoginsTask`) adds the logins from before the map to it, once per storage. The first lookup of an email that isn't in the map starts it. Until it's done, `ExistingLoginFinder` looks such an email up on the storages that aren't finished, so nobody waits for the task.
 
 ### EventPublisher
 
@@ -130,7 +184,8 @@ This document provides the correct import paths and type definitions for commonl
 
 - **Import:** `import { ConnectionRegistry } from "@webiny/api-websockets/exports/api.js"`
 - **Interface Type:** See `packages/api-websockets/src/features/ConnectionRegistry/abstractions.ts`
-- **Usage:** DI abstraction for websocket connection storage. Namespace types: `ConnectionRegistry.Interface`, `.Identity`, `.Data`, `.RegisterParams`, `.UnregisterParams`. DDB implementation in `@webiny/api-websockets-ddb`, SQL in `@webiny/api-websockets-sql`.
+- **Usage:** DI abstraction for websocket connection storage. Namespace types: `ConnectionRegistry.Interface`, `.Identity`, `.Data`, `.RegisterParams`, `.UnregisterParams`. DDB implementation in `@webiny/api-websockets-aws/ddb/index.js`, SQL in `@webiny/api-websockets-sql`.
+- **Every tenant's connections are in root's storage.** In a scope on another storage, `WebsocketsFeature` registers `RootScopeConnectionRegistry`, which runs each call in root's scope. So a tenant on an extra storage gets its messages, and pages stay connected when their tenant moves to another storage. Extra storages have no connections table. A connection's `identity` has the `id` only, no name or type, so nothing else about a person leaves their tenant's storage. The registry answers about all tenants: to read the current tenant's connections, use `WebsocketsListConnectionsUseCase`.
 
 ### WebsocketsListConnectionsUseCase
 
@@ -143,6 +198,12 @@ This document provides the correct import paths and type definitions for commonl
 - **Import:** `import { WebsocketsSendToIdentityUseCase } from "@webiny/api-websockets/exports/api.js"`
 - **Interface Type:** See `packages/api-websockets/src/features/SendToIdentity/abstractions.ts`
 - **Usage:** Send a message to all of an identity's connections in the current tenant. Namespace types: `.Interface`, `.Identity`, `.Data<T>`. Call `.execute({ id: userId }, { action, data })`. Make optional with `[WebsocketsSendToIdentityUseCase, { optional: true }]`.
+
+### WebsocketsSendToTenantUseCase
+
+- **Import:** `import { WebsocketsSendToTenantUseCase } from "@webiny/api-core/features/websockets/index.js"`
+- **Interface Type:** See `packages/api-core/src/features/websockets/SendToTenant/abstractions.ts`
+- **Usage:** Send a message to every open page of the current tenant, whoever has it open. Namespace types: `.Interface`, `.Data<T>`, `.Error`. Call `.execute({ action, data })`. For another tenant, resolve it from that tenant's scope inside `TenantScopes.withTenant()`. The receivers' permissions aren't checked, so a message should only say that something changed, and the page then reads it from the API. Without websockets it does nothing. Internal: it isn't exported from `webiny/api`.
 
 ### WebsocketsSendToConnectionsUseCase
 
@@ -597,6 +658,21 @@ Injectable factories that transform raw input into domain `CmsEntry` objects. Li
 - **Import:** `import { TenantEntryStorages } from "packages/tenant-manager/src/api/features/TenantStorage/abstractions.js"`
 - **Interface Type:** See `packages/tenant-manager/src/api/features/TenantStorage/abstractions.ts`
 - **Usage:** `nameIn(model, entries)` fills in `extensions.storage` on tenant entries that don't name one: an installed tenant's from its core record, a sub-tenant's new tenant's from its creator's. Decorators of the CMS read use cases (`ListLatestEntriesUseCase`, `GetLatestEntriesByIdsUseCase`, `GetEntriesByIdsUseCase`) call it, so the Admin, GraphQL and the SDK read the same value. It never writes.
+
+### MoveTenantToStorageUseCase / CancelTenantMoveUseCase / RetryTenantMoveUseCase / GetTenantMoveUseCase / ListTenantMovesUseCase
+
+- **Import:** `import { MoveTenantToStorageUseCase } from "packages/tenant-manager/src/api/features/TenantMove/abstractions.js"`
+- **Interface Type:** See `packages/tenant-manager/src/api/features/TenantMove/abstractions.ts`
+- **Usage:** Move an installed tenant to another Postgres storage. Only for a request to root by an identity with the Tenant Manager permission (`TenantAccess.canMoveTenants`). `MoveTenantToStorageUseCase.execute({ tenantId, storage })` starts one background task that does the whole move, while the tenant can be used: it checks, copies and verifies the data, compares who has access once more, switches the tenant by itself, and then carries over what changed meanwhile (`TenantCatchUpRounds`). The old data is kept. `CancelTenantMoveUseCase.execute({ tenantId, moveId })` ends a move until the switch. `RetryTenantMoveUseCase` takes the same input after a failure: before the switch it starts a new move, after it the same move goes on. A tenant whose move hasn't finished after the switch can't be moved again. `GetTenantMoveUseCase.execute(tenantId)` answers with the latest move, how many of the tenant's tasks wait for it, and until when it catches up at least (`catchesUpUntil`), `ListTenantMovesUseCase.execute({ tenantIds })` with the latest move of each of those tenants, 100 at most, without the ones never moved. GraphQL: `tenantManager { moveTenantToStorage, cancelTenantMove, retryTenantMove, getTenantMove, listTenantMoves }`.
+- **State:** `TenantMovesRepository` keeps it in the global key-value store: a record per move (`TenantMove`: its steps, how much is copied, rounds, conflicts, the error) and one `TenantMoveTurn` per tenant, replaced only by conditional writes. So of a new move, a cancel, the switch and another try only one goes ahead, and an earlier run of the task stops before its next change. A move that saved nothing for 20 minutes counts as failed. From the switch on, the task tries again by itself up to three times in a row before the move fails. A switch that failed for good, with the tenant still on its old storage, leaves a move that was never switched: another one can start, also to another storage. `TenantCopying`, `TenantSwitch` and `TenantCatchingUp` do the work, and answer with a `Result`.
+- **Messages:** `TenantMoveMessages` tells open pages over the websocket that a move changed, after every saved change (`OngoingMove`, and the use cases that start, cancel and retry). Root's pages get `tenantManager.tenantMove.started`, `tenantManager.tenantMove.changed` for another step, round or outcome, and `tenantManager.tenantMove.progressed` for progress within a step, every 2 seconds at most. The moved tenant's pages get `tenantManager.dataSync.changed`. The messages hold nothing else (`packages/tenant-manager/src/shared/liveUpdateActions.ts`). They're sent in the background, one that fails is only logged, and a request or a task's run waits up to 5 seconds for them at its end (`waitUntilSent`), because on Lambda nothing goes on after that.
+- **Admin:** `LiveUpdates` in `packages/tenant-manager/src/admin` knows whether the websocket is connected, from `WebsocketConnectionEventHandler` of `@webiny/app/features/websocketEvents`. `RepeatedRefresh` reads on a message, on focus and after a reconnect. For progress it reads every 3 seconds at most, however many moves are running. By itself the list and the panel ask every 30 seconds then, and every 3 without a websocket. A hidden page doesn't ask.
+
+### GetDataSyncUseCase / CheckDataSyncPossibleUseCase
+
+- **Import:** `import { GetDataSyncUseCase } from "packages/tenant-manager/src/api/features/DataSync/abstractions.js"`
+- **Interface Type:** See `packages/tenant-manager/src/api/features/DataSync/abstractions.ts`
+- **Usage:** What the people in a moved tenant are told. For anybody who is signed in and has any permission in the current tenant (`TenantAccess.isInCurrentTenant`), never about another tenant. `GetDataSyncUseCase.execute()` answers with `{ id, status }`, or `null` while the tenant doesn't run on the target of its latest move, or when the deploy has no storages to move it between. `running` until a catch-up round that started 30 seconds or more after the switch has ended (`TenantMove.hasChangesOfPeople`), `failed` when the move failed before that, then `finished`. It names no storage, error or conflict. `CheckDataSyncPossibleUseCase.execute()` tells whether the deploy has storages to move the tenant between at all (`MovableStorages`): the Admin reads both along with the current tenant, before a page can open any content, and asks for the sync only where one is possible: when a message says that it changed, and by itself every 5 minutes, or every 30 seconds without a websocket. GraphQL: `tenantManager { getDataSync, isDataSyncPossible }`.
 
 ---
 

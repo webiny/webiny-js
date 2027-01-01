@@ -3,6 +3,7 @@ import { BackgroundTaskInputType } from "@webiny/api-kernel-core";
 import { InProcessBackgroundTasksLoop } from "~/loop/InProcessBackgroundTasksLoop.js";
 import { InProcessTaskService } from "~/service/InProcessTaskService.js";
 import { InProcessBackgroundTaskHandler } from "~/handlers/InProcessBackgroundTaskHandler.js";
+import { ClaimedStorageRuns } from "~/claim/ClaimedStorageRuns.js";
 import { KeyValueTaskClaim } from "~/claim/KeyValueTaskClaim.js";
 import { KeyValueTaskRecoveries } from "~/claim/KeyValueTaskRecoveries.js";
 import { TaskRecoverInputType } from "~/recovery/TaskRecoverInputType.js";
@@ -31,6 +32,7 @@ export const BackgroundTasksStandaloneFeature = createFeature({
         container.register(ProcessShutdownSignal).inSingletonScope();
         container.register(KeyValueTaskClaim);
         container.register(KeyValueTaskRecoveries);
+        container.register(ClaimedStorageRuns);
 
         container.register(TaskRecoverInputType);
         container.register(RecoverTasksHandler);

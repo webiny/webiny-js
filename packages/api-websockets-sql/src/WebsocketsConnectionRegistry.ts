@@ -10,8 +10,6 @@ import { toIsoString } from "~/toIsoString.js";
 interface ConnectionRow {
     connectionId: string;
     identityId: string;
-    identityDisplayName: string;
-    identityType: string;
     tenant: string;
     endpoint: string;
     connectedOn: string;
@@ -20,6 +18,9 @@ interface ConnectionRow {
 }
 
 const BASE_TABLE_NAME = "WebsocketsConnections";
+
+/* What older versions stored about a person besides the id. New tables don't have these columns. */
+const UNUSED_IDENTITY_COLUMNS = ["identityDisplayName", "identityType"];
 
 /*
  * Runs `change` unless `isDone` already holds. After an upgrade every browser reconnects at once, so
@@ -84,8 +85,6 @@ export class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Inte
             const row: ConnectionRow = {
                 connectionId: event.connectionId,
                 identityId: event.identity.id,
-                identityDisplayName: event.identity.displayName,
-                identityType: event.identity.type,
                 tenant: event.tenant,
                 endpoint: event.endpoint,
                 connectedOn: event.connectedOn,
@@ -249,8 +248,6 @@ export class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Inte
     private createColumns(table: Knex.CreateTableBuilder): void {
         table.text("connectionId").notNullable().primary();
         table.text("identityId").notNullable();
-        table.text("identityDisplayName").notNullable();
-        table.text("identityType").notNullable();
         table.text("tenant").notNullable();
         table.text("endpoint").notNullable();
         table.datetime("connectedOn").notNullable();
@@ -269,6 +266,7 @@ export class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Inte
         await this.migrateEndpoint();
         await this.migrateLastSeen();
         await this.migrateOwner();
+        await this.clearIdentityColumns();
     }
 
     private async migrateEndpoint(): Promise<void> {
@@ -314,14 +312,33 @@ export class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Inte
         );
     }
 
+    /*
+     * Empties the columns instead of dropping them: a process that still runs the older version, or
+     * a project that goes back to it, writes them on every connect.
+     */
+    private async clearIdentityColumns(): Promise<void> {
+        const columns = await this.knex.client(this.tableName).columnInfo();
+        for (const column of UNUSED_IDENTITY_COLUMNS) {
+            const info = columns[column];
+            if (!info) {
+                continue;
+            }
+            if (!info.nullable) {
+                await this.knex.client.schema.alterTable(this.tableName, table => {
+                    table.setNullable(column);
+                });
+            }
+            await this.knex
+                .client(this.tableName)
+                .whereNotNull(column)
+                .update({ [column]: null });
+        }
+    }
+
     private toData(row: ConnectionRow): ConnectionRegistry.Data {
         return {
             connectionId: row.connectionId,
-            identity: {
-                id: row.identityId,
-                displayName: row.identityDisplayName,
-                type: row.identityType
-            },
+            identity: { id: row.identityId },
             tenant: row.tenant,
             endpoint: row.endpoint,
             connectedOn: toIsoString(row.connectedOn),

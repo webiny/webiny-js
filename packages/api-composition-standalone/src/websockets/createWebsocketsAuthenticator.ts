@@ -112,11 +112,7 @@ export function createWebsocketsAuthenticator(
             }
 
             const identity = scope.resolve(IdentityContext).getIdentity();
-            return {
-                id: identity.id,
-                displayName: identity.displayName,
-                type: identity.type
-            };
+            return { id: identity.id };
         });
     };
 }

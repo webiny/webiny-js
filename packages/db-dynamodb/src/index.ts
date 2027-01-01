@@ -16,6 +16,7 @@ interface IRegisterDbDynamoDbExtension {
 }
 
 export { DynamoDBClient, DynamoDBClientFeature } from "~/feature/DynamoDBClient/index.js";
+export { KnownPartitions } from "~/feature/KnownPartitions/index.js";
 export { FilterUtilFeature } from "~/feature/FilterUtil/index.js";
 export { DynamoDBCoreFeature } from "./DynamoDBCoreFeature.js";
 export type { DynamoDBCoreFeatureConfig } from "./DynamoDBCoreFeature.js";

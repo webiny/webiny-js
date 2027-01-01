@@ -25,7 +25,7 @@ const createNoopRegistry = (): IWebsocketsConnectionRegistry => ({
 const owner = { id: "host-a:1:aaaa" };
 
 const VALID_TOKEN = "valid-token";
-const user = { id: "user-1", displayName: "User One", type: "admin" };
+const user = { id: "user-1" };
 
 // Resolves `VALID_TOKEN` to `user` and every other token to nothing.
 const authenticate = async (token: string) => {

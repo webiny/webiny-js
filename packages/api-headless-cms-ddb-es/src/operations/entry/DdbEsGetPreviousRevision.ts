@@ -7,7 +7,7 @@ import type {
 import { GetPreviousRevisionStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetPreviousRevisionStorageOperation.js";
 import { CmsDdbEsEntryEntity } from "~/abstractions/CmsDdbEsEntryEntity.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { createPartitionKey } from "./keys.js";
+import { EntryPartitionKey } from "@webiny/api-headless-cms-ddb/domain/EntryPartitionKey.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { convertEntryKeysFromStorage } from "./transformations/convertEntryKeys.js";
 import type { IEntityQueryAllParams } from "@webiny/db-dynamodb";
@@ -28,10 +28,7 @@ class DdbEsGetPreviousRevisionImpl implements GetPreviousRevisionStorageOperatio
 
         const { entryId, version } = params;
 
-        const partitionKey = createPartitionKey({
-            tenant,
-            id: entryId
-        });
+        const partitionKey = EntryPartitionKey.from(tenant, entryId).toString();
         const options: IEntityQueryAllParams["options"] = {
             beginsWith: `REV#`,
             reverse: true

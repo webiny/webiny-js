@@ -23,13 +23,16 @@
     { "path": "../api-graphql" },
     { "path": "../api-headless-cms" },
     { "path": "../api-headless-cms-pg" },
+    { "path": "../api-headless-cms-scheduler" },
     { "path": "../api-kernel-aws" },
     { "path": "../api-kernel-core" },
+    { "path": "../api-scheduler" },
     { "path": "../api-storage-pg" },
     { "path": "../api-websockets" },
     { "path": "../cognito" },
     { "path": "../feature" },
-    { "path": "../handler" }
+    { "path": "../handler" },
+    { "path": "../tenant-manager" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -80,10 +83,14 @@
       "@webiny/api-headless-cms": ["../api-headless-cms/src"],
       "@webiny/api-headless-cms-pg/*": ["../api-headless-cms-pg/src/*"],
       "@webiny/api-headless-cms-pg": ["../api-headless-cms-pg/src"],
+      "@webiny/api-headless-cms-scheduler/*": ["../api-headless-cms-scheduler/src/*"],
+      "@webiny/api-headless-cms-scheduler": ["../api-headless-cms-scheduler/src"],
       "@webiny/api-kernel-aws/*": ["../api-kernel-aws/src/*"],
       "@webiny/api-kernel-aws": ["../api-kernel-aws/src"],
       "@webiny/api-kernel-core/*": ["../api-kernel-core/src/*"],
       "@webiny/api-kernel-core": ["../api-kernel-core/src"],
+      "@webiny/api-scheduler/*": ["../api-scheduler/src/*"],
+      "@webiny/api-scheduler": ["../api-scheduler/src"],
       "@webiny/api-storage-pg/*": ["../api-storage-pg/src/*"],
       "@webiny/api-storage-pg": ["../api-storage-pg/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
@@ -93,7 +100,9 @@
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
       "@webiny/handler/*": ["../handler/src/*"],
-      "@webiny/handler": ["../handler/src"]
+      "@webiny/handler": ["../handler/src"],
+      "@webiny/tenant-manager/*": ["../tenant-manager/src/*"],
+      "@webiny/tenant-manager": ["../tenant-manager/src"]
     }
   }
 }

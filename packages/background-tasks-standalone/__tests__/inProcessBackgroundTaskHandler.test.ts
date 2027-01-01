@@ -201,7 +201,7 @@ describe("InProcessBackgroundTaskHandler", () => {
 
         const running = run();
         await vi.advanceTimersByTimeAsync(0);
-        await claim.release(target);
+        await claim.release({ ...target, storage: "default" });
         await otherClaim.take(target, CLAIM_TTL_MS);
         await vi.advanceTimersByTimeAsync(CLAIM_RENEW_EVERY_MS);
 

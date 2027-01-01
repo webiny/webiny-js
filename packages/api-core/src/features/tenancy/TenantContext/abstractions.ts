@@ -2,13 +2,18 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Tenant } from "~/types/tenancy.js";
 import type { TenantScope } from "~/features/tenancy/TenantScopes/abstractions.js";
 
+export interface ISetTenantOptions {
+    /** Sets a disabled tenant too, instead of throwing `TenantIsDisabledError`. */
+    allowDisabled?: boolean;
+}
+
 export interface ITenantContext {
     /**
      * Sets the container's tenant, once: setting the same tenant again refreshes its record, and
      * another tenant throws `TenantAlreadySetError`. To work in another tenant, run the work in that
      * tenant's scope with `TenantScopes.withTenant()`.
      */
-    setTenant(tenant: Tenant): void;
+    setTenant(tenant: Tenant, options?: ISetTenantOptions): void;
     /** The tenant of this container's scope. */
     getTenant(): Tenant;
     /**
@@ -54,4 +59,5 @@ export const TenantContext = createAbstraction<ITenantContext>("TenantContext");
 
 export namespace TenantContext {
     export type Interface = ITenantContext;
+    export type SetTenantOptions = ISetTenantOptions;
 }

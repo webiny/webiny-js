@@ -181,7 +181,7 @@ that tenant's services from the scope. The one sanctioned place to resolve servi
 **Name:** `TenantStorageBackend`
 **Import:** `import { TenantStorageBackend } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/TenantStorages/index.ts`
-**Description:** One storage's backend, registered in the root once per storage id: what a tenant scope on that storage registers before any feature (core, CMS, ACO, audit logs, websockets), on the connection the root holds for it.
+**Description:** One storage's backend, registered in the root once per storage id: what a tenant scope on that storage registers before any feature (core, CMS, ACO, audit logs), on the connection the root holds for it.
 
 ---
 

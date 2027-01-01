@@ -14,6 +14,10 @@ export interface TenantStorageDto {
     isDefault: boolean;
     /** Its tenants keep running on it, but no new tenant can be placed on it. */
     retired: boolean;
+    /* Whether an installed tenant on it can be moved to another storage. */
+    canMoveTenantsFrom: boolean;
+    /* Whether an installed tenant on another storage can be moved to it. */
+    canMoveTenantsTo: boolean;
 }
 
 export interface TenantStoragesDto {
@@ -52,11 +56,12 @@ export interface TenantStorageUpdateInput {
     requested: unknown;
 }
 
-/**
- * A tenant's storage is chosen before it's installed. Once it is, its data is on that storage, so
- * an update that names another one is refused. When the entry names none, the tenant's own record
- * says which storage it's on. An update that names none (an input without
- * `extensions.storage`, or a form without the picker) keeps the stored one.
+/*
+ * A tenant's storage is chosen before it's installed. Once it is, its data is on the storage that the
+ * tenant's own record names, so an update that names another one is refused: only
+ * `MoveTenantToStorageUseCase` changes that record, after the data was copied. An update that names
+ * none (an input without `extensions.storage`, or a form without the picker), or what the entry had
+ * already, gets the recorded one. An entry that names none keeps naming none.
  */
 export interface ITenantStorageUpdatePolicy {
     /** The storage the updated entry names: `null` when neither the update nor the entry names one. */

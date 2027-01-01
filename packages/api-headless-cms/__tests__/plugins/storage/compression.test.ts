@@ -75,6 +75,29 @@ describe("storage compression of field values", () => {
             expect(stored).toEqual({ ...compressed, isArray: true });
         });
 
+        it("compresses an empty long text, but not a missing one", async () => {
+            const transform = createTransform(LongTextStorageTransform);
+
+            const empty = await roundTrip(transform, "");
+            const missing = await roundTrip(transform, null);
+
+            expect(empty.stored).toMatchObject({ compression: "gzip" });
+            expect(empty.read).toBe("");
+            expect(missing).toEqual({ stored: null, read: null });
+        });
+
+        it("stores a long text that is already compressed as it is", async () => {
+            const transform = createTransform(LongTextStorageTransform);
+            const { stored: text } = await roundTrip(transform, "Some long text");
+            const { stored: list } = await roundTrip(transform, ["first", "second"]);
+
+            const textAgain = await roundTrip(transform, text);
+            const listAgain = await roundTrip(transform, list);
+
+            expect(textAgain).toEqual({ stored: text, read: "Some long text" });
+            expect(listAgain).toEqual({ stored: list, read: ["first", "second"] });
+        });
+
         it("compresses rich text and json values", async () => {
             const richText = createTransform(RichTextStorageTransform);
             const json = createTransform(JsonStorageTransform);

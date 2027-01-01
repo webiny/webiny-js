@@ -21,7 +21,7 @@ export interface ITenantStorageDescriptor {
 
 /**
  * One storage's backend: what a tenant scope on that storage registers before any feature, so the
- * features find their storage there (core, CMS, ACO, audit logs, websockets). It runs on what the
+ * features find their storage there (core, CMS, ACO, audit logs). It runs on what the
  * root container holds for the storage once per process: its connection or client, its tables and
  * entities.
  *
@@ -66,6 +66,8 @@ export interface ITenantStorages {
     /** Whether this is the id of the default storage. */
     isDefault(id: string): boolean;
     get(id: string): ITenantStorageDescriptor | undefined;
+    /** Whether a tenant can be moved to another storage: only when there is more than one. */
+    canMoveTenants(): boolean;
     /** The backend of a storage, or `undefined` when the deploy doesn't declare it. */
     getBackend(id: string): ITenantStorageBackend | undefined;
     /**

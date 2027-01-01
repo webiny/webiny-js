@@ -11,7 +11,8 @@ import { normalizeEmail } from "~/api/domain/normalizeEmail.js";
 
 export interface ICredentialsRepository {
     /**
-     * The credential for this address, or `null` when there is none.
+     * The credential for this address on the current storage, or `null` when there is none. It can be
+     * one that a moved tenant left there: `LoginDirectory.find` finds the one that signs in.
      *
      * Absence is an ordinary answer here, not a failure, which is why this returns `null` rather
      * than failing the way `ApiKeysRepository.get` does. Every caller has something specific to do

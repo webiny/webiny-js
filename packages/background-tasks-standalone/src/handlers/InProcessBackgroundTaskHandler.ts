@@ -3,6 +3,8 @@ import { BackgroundTaskInputHandler } from "@webiny/api-kernel-core";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import type { InputContext } from "@webiny/api-kernel-core";
 import type { IBackgroundTaskEvent } from "@webiny/api-kernel-core";
+import { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantStorageId } from "@webiny/api-core/exports/api/tenancy.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { TaskRunner } from "@webiny/background-tasks/api/runner/index.js";
@@ -48,7 +50,8 @@ class InProcessBackgroundTaskHandlerImpl implements BackgroundTaskInputHandler.I
         private readonly container: Container,
         private readonly claim: TaskClaim.Interface,
         private readonly shutdown: ShutdownSignal.Interface,
-        private readonly logger: Logger.Interface
+        private readonly logger: Logger.Interface,
+        private readonly scope?: TenantScope.Interface
     ) {}
 
     public async execute(inputCtx: InputContext<IBackgroundTaskEvent>): Promise<unknown> {
@@ -61,11 +64,12 @@ class InProcessBackgroundTaskHandlerImpl implements BackgroundTaskInputHandler.I
 
         // This runs in the task's tenant scope (`BackgroundTaskTenantSource` names it from the event).
 
-        const target: TaskClaim.Target = {
+        const run: TaskClaim.Run = {
             tenant: taskEvent.tenant,
-            taskId: taskEvent.webinyTaskId
+            taskId: taskEvent.webinyTaskId,
+            storage: TenantStorageId.orMain(this.scope?.storage).toString()
         };
-        const held = await this.hold(target);
+        const held = await this.claim.startRun(run, CLAIM_TTL_MS);
         if (!held) {
             return claimedElsewhere();
         }
@@ -73,14 +77,14 @@ class InProcessBackgroundTaskHandlerImpl implements BackgroundTaskInputHandler.I
         const timer = new ProcessTimer(ITERATION_MAX_DURATION_MS);
         const renewal = new ClaimRenewal({
             claim: this.claim,
-            target,
+            run,
             onLost: () => {
                 // Another process may already be running it. Ask the task to save and stop.
                 timer.expire();
-                this.logger.warn({ ...target }, "Lost the claim on a running background task.");
+                this.logger.warn({ ...run }, "Lost the claim on a running background task.");
             },
             onError: error => {
-                this.logger.warn({ error, ...target }, "Could not extend a background task claim.");
+                this.logger.warn({ error, ...run }, "Could not extend a background task claim.");
             }
         });
 
@@ -105,24 +109,12 @@ class InProcessBackgroundTaskHandlerImpl implements BackgroundTaskInputHandler.I
         }
 
         // The loop reads `status`, `wait` and `delay` from this to decide what happens next.
-        return this.afterIteration(target, result);
+        return this.afterIteration(run, result);
     }
 
-    // Later iterations find the claim already theirs; only the first has to take it.
-    private async hold(target: TaskClaim.Target): Promise<boolean> {
-        const kept = await this.claim.keep(target, CLAIM_TTL_MS);
-        if (kept) {
-            return true;
-        }
-        return this.claim.take(target, CLAIM_TTL_MS);
-    }
-
-    private async afterIteration(
-        target: TaskClaim.Target,
-        result: IResponseResult
-    ): Promise<unknown> {
+    private async afterIteration(run: TaskClaim.Run, result: IResponseResult): Promise<unknown> {
         if (result.status !== TaskResultStatus.CONTINUE) {
-            await this.release(target);
+            await this.release(run);
             return result;
         }
 
@@ -139,11 +131,11 @@ class InProcessBackgroundTaskHandlerImpl implements BackgroundTaskInputHandler.I
          */
         const shuttingDown = this.shutdown.isShuttingDown();
         if (shuttingDown && waitMs === 0) {
-            await this.release(target);
+            await this.release(run);
             return handedBack();
         }
 
-        const kept = await this.claim.keep(target, CLAIM_TTL_MS + waitMs);
+        const kept = await this.claim.endRun(run, CLAIM_TTL_MS + waitMs);
         if (!kept) {
             return claimedElsewhere();
         }
@@ -158,16 +150,22 @@ class InProcessBackgroundTaskHandlerImpl implements BackgroundTaskInputHandler.I
      * A claim that cannot be released runs out on its own. Recovery then finds the task finished and
      * leaves it alone, so the failure is only worth a warning.
      */
-    private async release(target: TaskClaim.Target): Promise<void> {
+    private async release(run: TaskClaim.Run): Promise<void> {
         try {
-            await this.claim.release(target);
+            await this.claim.release(run);
         } catch (error) {
-            this.logger.warn({ error, ...target }, "Could not release a background task claim.");
+            this.logger.warn({ error, ...run }, "Could not release a background task claim.");
         }
     }
 }
 
 export const InProcessBackgroundTaskHandler = BackgroundTaskInputHandler.createImplementation({
     implementation: InProcessBackgroundTaskHandlerImpl,
-    dependencies: [RequestContainer, TaskClaim, ShutdownSignal, Logger]
+    dependencies: [
+        RequestContainer,
+        TaskClaim,
+        ShutdownSignal,
+        Logger,
+        [TenantScope, { optional: true }]
+    ]
 });

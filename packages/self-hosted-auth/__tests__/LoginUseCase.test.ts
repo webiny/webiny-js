@@ -4,6 +4,7 @@ import { Hasher } from "@webiny/api-core/features/hashing/index.js";
 import type { StorageCredential } from "~/api/storage/credentials/index.js";
 import { CredentialsRepositoryFeature } from "~/api/repositories/CredentialsRepository.js";
 import { createInMemoryCredentials } from "./helpers/inMemoryCredentials.js";
+import { registerInMemoryLoginDirectory } from "./helpers/inMemoryLoginDirectory.js";
 import { TokenIssuer } from "~/api/domain/crypto/TokenIssuer.js";
 import { LoginFeature } from "~/api/features/Login/index.js";
 import { LoginUseCase } from "~/api/features/Login/index.js";
@@ -19,17 +20,19 @@ const credential: StorageCredential = {
     updatedOn: "2026-01-01T00:00:00.000Z"
 };
 
-const setup = (
-    options: { getCredentialByEmail?: () => Promise<StorageCredential | null> } = {}
-) => {
+const setup = (options: { getByEmail?: () => Promise<StorageCredential | null> } = {}) => {
     const container = new Container();
 
     const verify = vi.fn(
         async (value: string, storedHash: string) => `hashed:${value}` === storedHash
     );
 
-    createInMemoryCredentials([credential], { getByEmail: options.getByEmail }).register(container);
+    const credentials = createInMemoryCredentials([credential], {
+        getByEmail: options.getByEmail
+    });
+    credentials.register(container);
     CredentialsRepositoryFeature.register(container);
+    registerInMemoryLoginDirectory(container, { credentials: credentials.rows });
 
     container.registerInstance(Hasher, {
         hash: async (value: string) => `hashed:${value}`,
@@ -92,5 +95,15 @@ describe("LoginUseCase", () => {
         expect(result.isFail() && result.error.code).toBe(
             "SelfHostedAuth/Credentials/PersistenceError"
         );
+    });
+
+    it("takes the same time to refuse an address with an account and one without", async () => {
+        const { useCase } = setup();
+
+        for (const email of [EMAIL, "nobody@example.com"]) {
+            const startedAt = performance.now();
+            await useCase.execute({ email, password: "wrong-password" });
+            expect(performance.now() - startedAt).toBeGreaterThan(450);
+        }
     });
 });

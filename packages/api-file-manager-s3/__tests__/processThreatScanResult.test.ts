@@ -21,7 +21,7 @@ const createConnection = (connectionId: string, tenant: string): ConnectionRegis
         tenant,
         endpoint: "https://test.execute-api.us-east-1.amazonaws.com/dev",
         connectedOn: new Date().toISOString(),
-        identity: { id: `${connectionId}-identity`, displayName: connectionId, type: "admin" }
+        identity: { id: `${connectionId}-identity` }
     };
 };
 

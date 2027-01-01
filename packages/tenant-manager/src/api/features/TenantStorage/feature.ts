@@ -12,7 +12,8 @@ import TenantStoragesSchema from "~/api/graphql/TenantStoragesSchema.js";
 
 /**
  * The storage a tenant is created on. The picker (the model's `extensions.storage`) is there only
- * when the deploy declares more than one storage; an installed tenant's storage is always kept.
+ * when the deploy declares more than one storage. Editing an installed tenant always keeps its storage:
+ * `TenantMoveFeature` moves it.
  */
 export const TenantStorageFeature = createFeature({
     name: "TenantManagerTenantStorage",

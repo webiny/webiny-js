@@ -7,3 +7,4 @@ export * from "./GetCredentialByEmailStorageOperation.js";
 export * from "./GetCredentialByUserIdStorageOperation.js";
 export * from "./SaveCredentialStorageOperation.js";
 export * from "./DeleteCredentialStorageOperation.js";
+export * from "./ListTenantLoginsStorageOperation.js";

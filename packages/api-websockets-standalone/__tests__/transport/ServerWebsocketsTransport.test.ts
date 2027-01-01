@@ -31,7 +31,7 @@ const createMockRegistry = (): IWebsocketsConnectionRegistry => ({
 const rows = (owners: Record<string, string | undefined>) => {
     return Object.entries(owners).map(([connectionId, rowOwner]) => ({
         connectionId,
-        identity: { id: "u1", displayName: "U1", type: "admin" },
+        identity: { id: "u1" },
         tenant: "root",
         connectedOn: new Date().toISOString(),
         endpoint: "ws://localhost/ws",

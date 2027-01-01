@@ -84,3 +84,84 @@ export class TenantStoragesNotFoundError extends BaseError {
         super({ message: "Unable to load the tenant storages." });
     }
 }
+
+export class TenantNotMovableError extends BaseError<{ id: string }> {
+    override readonly code = "TenantManager/Tenant/NotMovable" as const;
+
+    public constructor(message: string, id: string) {
+        super({ message, data: { id } });
+    }
+}
+
+export class TenantMoveTargetError extends BaseError<{ storage: string }> {
+    override readonly code = "TenantManager/Storage/NotMoveTarget" as const;
+
+    public constructor(message: string, storage: string) {
+        super({ message, data: { storage } });
+    }
+}
+
+export class TenantMoveRunningError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/Running" as const;
+
+    public constructor(message: string, tenantId: string) {
+        super({ message, data: { tenantId } });
+    }
+}
+
+export class TenantMoveNotFinishedError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotFinished" as const;
+
+    public constructor(message: string, tenantId: string) {
+        super({ message, data: { tenantId } });
+    }
+}
+
+export class TenantMoveNotLatestError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotLatest" as const;
+
+    public constructor(message: string, tenantId: string) {
+        super({ message, data: { tenantId } });
+    }
+}
+
+export class TenantMoveNotCancelableError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotCancelable" as const;
+
+    public constructor(message: string, tenantId: string) {
+        super({ message, data: { tenantId } });
+    }
+}
+
+export class TenantMoveNotRetryableError extends BaseError<{ tenantId: string }> {
+    override readonly code = "TenantManager/TenantMove/NotRetryable" as const;
+
+    public constructor(message: string, tenantId: string) {
+        super({ message, data: { tenantId } });
+    }
+}
+
+export class TenantMoveNotStartedError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/NotStarted" as const;
+
+    public constructor(message: string) {
+        super({ message });
+    }
+}
+
+export class TenantMovePersistenceError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/Persist" as const;
+
+    public constructor(message: string) {
+        super({ message });
+    }
+}
+
+/* Raised by the admin when the API answers with neither a move nor an error. */
+export class TenantMoveNotFoundError extends BaseError {
+    override readonly code = "TenantManager/TenantMove/NotFound" as const;
+
+    public constructor() {
+        super({ message: "Unable to load the tenant's move." });
+    }
+}

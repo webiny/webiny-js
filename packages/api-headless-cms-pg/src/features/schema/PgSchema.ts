@@ -1,3 +1,4 @@
+import type { Knex } from "knex";
 import {
     DatabaseConnection,
     getSchemaMemory,
@@ -8,6 +9,7 @@ import {
 import { TableNameResolver } from "@webiny/api-headless-cms-sql/features/tableNameResolver/abstractions.js";
 import { PgSchema as Abstraction } from "./abstractions.js";
 import { createSchemaSql } from "./createSchemaSql.js";
+import { EntriesFolderIndex } from "./EntriesFolderIndex.js";
 import { PgStorageConfig } from "~/features/config/abstractions.js";
 import { scopeCache } from "~/features/scopes/scopeCache.js";
 import { clearEstimateCache } from "~/features/search/estimateCache.js";
@@ -67,10 +69,23 @@ class PgSchemaImpl implements Abstraction.Interface {
         await this.knex.client.transaction(async trx => {
             // Serialize DDL across processes; IF NOT EXISTS alone races on catalog inserts.
             await trx.raw("SELECT pg_advisory_xact_lock(hashtext(?))", [this.tables.search]);
+            const isNew = await this.isNew(trx);
             for (const sql of statements) {
                 await trx.raw(sql);
             }
+            // A table from before this index gets it from the schema setup, after its transaction.
+            if (isNew) {
+                await trx.raw(EntriesFolderIndex.of(this.tables).createSql());
+            }
         });
+    }
+
+    private async isNew(trx: Knex.Transaction): Promise<boolean> {
+        const result = await trx.raw<{ rows: { is_new: boolean }[] }>(
+            "SELECT to_regclass(?) IS NULL AS is_new",
+            [`"${this.tables.entries}"`]
+        );
+        return result.rows[0].is_new;
     }
 }
 

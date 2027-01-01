@@ -27,6 +27,11 @@ export interface IWebsocketsConnectionRegistryUnregisterParams {
     connectionId: string;
 }
 
+/**
+ * The open connections of every tenant. They are root's data: root's storage has the list, and a
+ * scope on any other storage reaches it through root's scope (`RootScopeConnectionRegistry`). It
+ * answers about all tenants; `WebsocketsListConnectionsUseCase` only about the current one.
+ */
 export interface IWebsocketsConnectionRegistry {
     register(
         event: IWebsocketsConnectionRegistryRegisterParams

@@ -82,6 +82,8 @@ const createContainer = (scopeTenantId: string) => {
         syncEntries: async (_trx, _model, entryIds) => {
             synced.push(entryIds);
         },
+        syncSearchRows: async () => {},
+        syncCaughtUpEntries: async () => {},
         reindexEntries: async () => ({ indexed: 0, cursor: null })
     });
     container.registerInstance(CmsStorageModelProvider, {

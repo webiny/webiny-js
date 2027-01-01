@@ -1,15 +1,16 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { Result } from "@webiny/feature/api";
 import { LoginUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { LoginInput, LoginOutput } from "./abstractions.js";
 import { loginValidation } from "./schema.js";
 import { InvalidCredentialsError } from "~/api/domain/errors.js";
-import { CredentialsRepository } from "~/api/repositories/CredentialsRepository.js";
+import { LoginDirectory } from "~/api/features/LoginDirectory/index.js";
 import { Hasher } from "@webiny/api-core/features/hashing/index.js";
 import { TokenIssuer } from "~/api/domain/crypto/TokenIssuer.js";
 
 class LoginUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
-        private credentials: CredentialsRepository.Interface,
+        private directory: LoginDirectory.Interface,
         private hasher: Hasher.Interface,
         private tokenIssuer: TokenIssuer.Interface
     ) {}
@@ -23,26 +24,30 @@ class LoginUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const { email, password } = validation.data;
+        const refusableFrom = wait(REFUSED_SIGN_IN_MS);
 
-        // Credentials are global (email is the login key), mirroring Cognito's user pool. Tenant
-        // membership is resolved by the security layer, not from the credential.
-        const found = await this.credentials.getByEmail({ email });
+        // The form sends no tenant, so the login is looked up across tenants, on the storage its
+        // tenant runs on now. Tenant membership is resolved by the security layer.
+        const found = await this.directory.find(email);
         if (found.isFail()) {
             return Result.fail(found.error);
         }
 
-        const credential = found.value;
-        if (!credential) {
+        const login = found.value;
+        if (!login) {
             // Anti-enumeration: verify against a throwaway hash even though there is no account, so
             // the "no such user" path spends the same (deliberately slow) scrypt time as the
             // "wrong password" path below. Without this, an attacker could tell which emails are
             // registered by timing the response. Result is discarded — we always fail here.
             await this.hasher.verify(password, DUMMY_HASH);
+            await refusableFrom;
             return Result.fail(new InvalidCredentialsError());
         }
 
+        const { credential } = login;
         const ok = await this.hasher.verify(password, credential.passwordHash);
         if (!ok) {
+            await refusableFrom;
             return Result.fail(new InvalidCredentialsError());
         }
 
@@ -54,6 +59,12 @@ class LoginUseCaseImpl implements UseCaseAbstraction.Interface {
         return Result.ok(issued);
     }
 }
+
+/*
+ * A refused sign-in takes at least this long. Only an email with an account is read on its tenant's
+ * storage, which can be a remote one, so without it the response time would tell who has an account.
+ */
+const REFUSED_SIGN_IN_MS = 500;
 
 /**
  * A well-formed scrypt hash (`scrypt$N$r$p$salt$hash`) of a throwaway value, used only for the
@@ -68,5 +79,5 @@ const DUMMY_HASH =
 
 export const LoginUseCase = UseCaseAbstraction.createImplementation({
     implementation: LoginUseCaseImpl,
-    dependencies: [CredentialsRepository, Hasher, TokenIssuer]
+    dependencies: [LoginDirectory, Hasher, TokenIssuer]
 });

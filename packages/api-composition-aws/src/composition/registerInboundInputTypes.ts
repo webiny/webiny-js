@@ -6,6 +6,7 @@ import { WebSocketInputType } from "@webiny/api-kernel-aws";
 import { BackgroundTasksAwsFeature } from "@webiny/background-tasks-aws";
 import { ScheduledTasksAwsFeature } from "@webiny/background-tasks-aws";
 import { ScheduledActionLambdaHandler } from "@webiny/api-scheduler";
+import { WaitForMovedActionDecorator } from "@webiny/api-scheduler";
 import { WebSocketTenantSource } from "@webiny/api-websockets-aws";
 import { ActivityLogSweepEventBridgeFeature } from "~/activityLogSweep/feature.js";
 
@@ -39,6 +40,7 @@ export function registerInboundInputTypes(container: Container): void {
     // wires only the OUTBOUND side (creating the schedule), so the inbound half belongs here.
     container.register(ScheduledActionInputType);
     container.register(ScheduledActionLambdaHandler);
+    container.registerDecorator(WaitForMovedActionDecorator);
 
     // API Gateway WebSocket invocations ($connect/$disconnect/$default). The connection handlers
     // come from WebsocketsFeature in the tenant scope's stack, and the event runs in the tenant

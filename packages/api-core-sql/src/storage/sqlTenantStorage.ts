@@ -7,7 +7,7 @@ import {
     type SqlConnectionConfig
 } from "~/connection/SqlConnectionFeature.js";
 
-/** A storage's own parts of a tenant scope: core, audit logs, websockets, and so on. */
+/** A storage's own parts of a tenant scope: core, audit logs, and so on. */
 export type RegisterSqlStorageParts = (container: Container) => void | Promise<void>;
 
 /**
@@ -38,8 +38,9 @@ export interface CreateSqlTenantStorageBackendParams {
 /**
  * The backend of an extra SQL storage. A scope on it gets the storage's connection and settings
  * first (`KnexClient`, `SqlSchemaConfig`), over the default storage's in the root, then the storage's
- * parts, on that connection. Its tenant registry and global key-value store
- * are root's, reached through root's scope (`TenantScopeRegistryFeature`).
+ * parts, on that connection. Its tenant registry and global key-value store are root's, reached
+ * through root's scope (`TenantScopeRegistryFeature`), and so are the open websocket connections
+ * (`WebsocketsFeature`): its parts leave those out.
  */
 export const createSqlTenantStorageBackend = (
     params: CreateSqlTenantStorageBackendParams
