@@ -1,9 +1,9 @@
 import { BaseError } from "@webiny/feature/api";
-import type { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import type { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
 
 /**
  * The databases show that the project's root tenant isn't on the storage webiny.config makes the
- * default one. Started like this, the server would look like a new project, or run root on another
+ * default one. Started like this, the API would look like a new project, or run root on another
  * storage's data, so it stops. Nothing was moved or deleted: with the config put back, it starts.
  */
 export class DefaultStorageChangedError extends BaseError<{ storage: string }> {

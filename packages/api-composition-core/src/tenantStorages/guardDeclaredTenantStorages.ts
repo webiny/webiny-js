@@ -8,32 +8,10 @@ import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/ind
 import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { DeclaredTenantStorages } from "./DeclaredTenantStorages.js";
 import type { DeclaredTenantStoragesRecord } from "./DeclaredTenantStorages.js";
+import { TenantStorageRemovedError } from "./TenantStorageRemovedError.js";
 
 /** Where the declared storages are recorded: root's global key-value store. */
 export const DECLARED_TENANT_STORAGES_KEY = "TenantStorages/Declared";
-
-/**
- * A storage that was declared, and not retired, when the server last started, and is declared no
- * more. Tenants may still run on it, and they would stop working: retire it first, so it's no longer
- * offered for new tenants, move its tenants off, then remove it.
- */
-export class TenantStorageRemovedError extends Error {
-    public readonly storages: string[];
-
-    constructor(storages: string[]) {
-        const names = storages.map(id => `\`${id}\``).join(", ");
-        const one = storages.length === 1;
-        super(
-            [
-                `${one ? "Storage" : "Storages"} ${names} ${one ? "was" : "were"} removed but not retired.`,
-                `Tenants may still run on ${one ? "it" : "them"}. Declare ${one ? "it" : "them"} again with \`retired\` set,`,
-                `start the server once, and remove ${one ? "it" : "them"} only once no tenant runs there.`
-            ].join(" ")
-        );
-        this.name = "TenantStorageRemovedError";
-        this.storages = storages;
-    }
-}
 
 export interface GuardDeclaredTenantStoragesParams {
     /** The root container, with every root registration done. */
@@ -43,11 +21,11 @@ export interface GuardDeclaredTenantStoragesParams {
 }
 
 /**
- * The standalone server's guard against removing a storage tenants may still run on. A deploy on
- * AWS compares the config with the stack's outputs before Pulumi runs; a standalone server has no
- * outputs, so it records the extra storages it was started with (`id`, `retired`) in root's global
- * key-value store, and at the next start refuses to start when one that wasn't retired is gone.
- * One read at every start, and a write when the storages changed.
+ * The guard against removing a storage tenants may still run on, for a hosting type without the
+ * outputs of an AWS stack to compare the config with. It records the extra storages the API was
+ * started with (`id`, `retired`) in root's global key-value store, and at the next start refuses to
+ * start when one that wasn't retired is gone. One read each time it runs, and a write when the
+ * storages changed.
  *
  * It runs once every root registration is done, in a request container built for it, in root's
  * scope: the record is root's data, on the default storage.

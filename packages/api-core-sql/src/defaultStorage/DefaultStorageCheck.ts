@@ -1,11 +1,14 @@
-import { SqlStorageContents, type SqlStorages } from "@webiny/api-core-sql";
-import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+// Deep import: the package root pulls in all of api-core.
+import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
+import { SqlStorageContents } from "~/storage/SqlStorageContents.js";
+import type { SqlStorages } from "~/storage/SqlStorages.js";
 import { DefaultStorageChangedError } from "./DefaultStorageChangedError.js";
 
 /**
- * Whether the default storage is still the one the project's root tenant is on. A standalone server
- * has no deployed state to compare its config with, but it connects to every declared storage at
- * start, and root's record names the storage root was created on.
+ * Whether the default storage is still the one the project's root tenant is on, for a hosting type
+ * without deployed state to compare its config with. It reads every declared storage instead: root's
+ * record names the storage root was created on. Their schema must be set up already
+ * (`runSqlSchemaSetups`).
  */
 export class DefaultStorageCheck {
     private constructor(private readonly storages: SqlStorages) {}

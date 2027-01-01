@@ -1,13 +1,13 @@
 import type { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 
-/** What the server records at start: the declared storages, without the default one. */
+/** What is recorded at start: the declared storages, without the default one. */
 export interface DeclaredTenantStoragesRecord {
     storages: { id: string; retired: boolean }[];
 }
 
 type DeclaredTenantStorage = Pick<TenantStorages.Descriptor, "id" | "retired" | "isDefault">;
 
-/** The storages a standalone server was started with: this start's, or the last one's record. */
+/** The storages the API was started with: this start's, or the last one's record. */
 export class DeclaredTenantStorages {
     private constructor(private readonly storages: DeclaredTenantStorage[]) {}
 

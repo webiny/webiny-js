@@ -53,19 +53,18 @@ import { stopBackgroundTasks } from "@webiny/background-tasks-standalone";
 import { FileManagerStandaloneFeature } from "@webiny/api-file-manager-standalone";
 import { registerSchedulerServer, startSchedulerServer } from "~/scheduler/schedulerServer.js";
 import { createWebsocketsAuthenticator } from "~/websockets/createWebsocketsAuthenticator.js";
-import { ConfigPublicUrlsFeature } from "~/publicUrls/feature.js";
-import { StandaloneConfig } from "~/config/abstractions.js";
 import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
-import { assertNoBakedSecrets } from "~/config/bakedSecrets.js";
 import { assertFileStorage } from "~/config/assertFileStorage.js";
-import { StandaloneCryptoConfigFeature } from "~/crypto/feature.js";
 import {
+    assertNoBakedSecrets,
     createLogger,
+    guardDeclaredTenantStorages,
+    HostingConfig,
+    HostingConfigFeature,
     registerRootAllowedRequestHeaders,
     registerRootBuildParams
 } from "@webiny/api-composition-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { guardDeclaredTenantStorages } from "~/tenantStorages/guardDeclaredTenantStorages.js";
 
 export interface CreateWebinyApiHandlerConfig {
     /**
@@ -123,11 +122,10 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
         transports: {
             /*
              * Public URLs and crypto secrets: no deploy step to discover them from, so they
-             * come from env (StandaloneConfig, registered on the root).
+             * come from env (HostingConfig, registered on the root).
              */
             hostingConfig: scopeContainer => {
-                ConfigPublicUrlsFeature.register(scopeContainer);
-                StandaloneCryptoConfigFeature.register(scopeContainer);
+                HostingConfigFeature.register(scopeContainer);
             },
             // Server WebSockets transport; resolves the shared connection manager + adapter
             // from the root (registered as singletons in `root`). Scheduler is NOT a per-request
@@ -155,8 +153,8 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
         keepAliveTimeoutMs: standaloneConfig.keepAliveTimeoutMs,
         root: async rootContainer => {
             /*
-             * Secrets come from env only. A build that bakes one (the shared <Infra.Crypto.*> from
-             * @webiny/project) is refused here, before the server accepts a request.
+             * Secrets come from env only. A build that bakes one (the AWS <Infra.Crypto.*>)
+             * is refused here, before the server accepts a request.
              */
             // Build params come from the deploy, the same for every request and tenant: they live in
             // the root, and every request container and tenant scope reads them from here.
@@ -164,7 +162,7 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             assertNoBakedSecrets(buildParams);
             assertFileStorage(buildParams);
 
-            rootContainer.registerInstance(StandaloneConfig, standaloneConfig);
+            rootContainer.registerInstance(HostingConfig, standaloneConfig.hosting);
             rootContainer.registerInstance(Logger, logger);
 
             // Names this process in shared storage: task claims and websocket connections.
