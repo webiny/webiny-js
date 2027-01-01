@@ -19,6 +19,7 @@
  */
 import {
     attachSqlConnectionErrorHandlers,
+    DefaultStorageCheck,
     runSqlSchemaSetups,
     SqlStorages
 } from "@webiny/api-core-sql";
@@ -28,7 +29,6 @@ import {
     createWebinyApiHandler as createBaseHandler,
     type CreateWebinyApiHandlerConfig as BaseConfig
 } from "@webiny/api-composition-standalone";
-import { DefaultStorageCheck } from "./defaultStorage/DefaultStorageCheck.js";
 
 export type CreateSqlApiHandlerConfig = Pick<BaseConfig, "extensions"> & {
     /**

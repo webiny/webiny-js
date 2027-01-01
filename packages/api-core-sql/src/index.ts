@@ -44,6 +44,7 @@ export type {
 export { SqlStorages } from "./storage/SqlStorages.js";
 export type { SqlStoragesParams } from "./storage/SqlStorages.js";
 export { SqlStorageContents } from "./storage/SqlStorageContents.js";
+export { DefaultStorageCheck, DefaultStorageChangedError } from "./defaultStorage/index.js";
 export { SqlStorageIdentity } from "./storage/SqlStorageIdentity.js";
 export type { SqlStorageIdentityParams } from "./storage/SqlStorageIdentity.js";
 export { isPostgresScope, isSqlScope } from "./scopeStorage/index.js";

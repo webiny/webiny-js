@@ -15,7 +15,7 @@ const BakedPassphrase = BuildParam.createImplementation({
     dependencies: []
 });
 
-// What the shared <Infra.Crypto.Encryption> from @webiny/project bakes into the build.
+// What the AWS <Infra.Crypto.Encryption> bakes into the build.
 const bakedPassphrase = createRegisterBuildParamPlugin(ctx => {
     ctx.container.register(BakedPassphrase);
 });

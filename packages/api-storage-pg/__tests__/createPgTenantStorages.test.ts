@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import knexLib, { type Knex } from "knex";
 import { Container } from "@webiny/di";
 import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
 import { createPgTenantStorages, TENANT_STORAGES_ENV } from "~/index.js";
 
 const entry = (id: string, connection: Record<string, string> = {}, extra = {}) => ({
@@ -130,6 +131,28 @@ describe("createPgTenantStorages", () => {
             })
         ).toThrow(`${TENANT_STORAGES_ENV}[0] must have`);
     });
+
+    it.each([
+        [undefined, false],
+        [true, true]
+    ])(
+        "with schemaManaged %s, starts with the schema managed: %s",
+        async (schemaManaged, managed) => {
+            const { connect } = recordConnections();
+            const storages = createPgTenantStorages({
+                ids: ["main"],
+                defaultId: "main",
+                env: envWith([entry("main", {}, { default: true })]),
+                connect,
+                schemaManaged
+            });
+            const container = new Container();
+            storages.forEach(storage => storage.register(container));
+            expect(container.resolve(SqlSchemaConfig).isManaged()).toBe(managed);
+
+            await Promise.all(storages.map(storage => storage.knex.destroy()));
+        }
+    );
 
     it("builds none when nothing is declared", () => {
         expect(createPgTenantStorages({ ids: [], env: {} })).toEqual([]);

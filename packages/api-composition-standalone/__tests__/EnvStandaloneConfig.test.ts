@@ -1,12 +1,7 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { Container } from "@webiny/feature/api";
-import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
-import { PublicUrlsFeature } from "@webiny/api-core/features/publicUrls/index.js";
 import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
-import { StandaloneConfig } from "~/config/abstractions.js";
-import { ConfigPublicUrlsFeature } from "~/publicUrls/feature.js";
 
 const validEnv = {
     WEBINY_API_URL: "https://api.staging.example.com/",
@@ -20,30 +15,20 @@ describe("EnvStandaloneConfig", () => {
     it("reads every setting from env", () => {
         const config = EnvStandaloneConfig.fromEnv(validEnv);
 
-        expect(config.apiUrl.toString()).toBe("https://api.staging.example.com");
-        expect(config.adminUrl.toString()).toBe("https://admin.staging.example.com");
+        expect(config.hosting.apiUrl.toString()).toBe("https://api.staging.example.com");
+        expect(config.hosting.adminUrl.toString()).toBe("https://admin.staging.example.com");
+        expect(config.hosting.encryption).toEqual({ passphrase: "staging-passphrase", salt: "" });
+        expect(config.hosting.hashing).toEqual({ pepper: "staging-pepper" });
         expect(config.fileStorage).toEqual({ uploadSecret: "staging-upload-secret" });
-        expect(config.encryption).toEqual({ passphrase: "staging-passphrase", salt: "" });
-        expect(config.hashing).toEqual({ pepper: "staging-pepper" });
     });
 
-    it("keeps secrets exactly as given, so derived keys and signatures match", () => {
+    it("keeps the upload secret exactly as given, so signatures match", () => {
         const config = EnvStandaloneConfig.fromEnv({
             ...validEnv,
-            WEBINY_UPLOAD_SECRET: " upload secret ",
-            WEBINY_ENCRYPTION_PASSPHRASE: " passphrase ",
-            WEBINY_HASHING_PEPPER: "pepper\n"
+            WEBINY_UPLOAD_SECRET: " upload secret "
         });
 
         expect(config.fileStorage.uploadSecret).toBe(" upload secret ");
-        expect(config.encryption.passphrase).toBe(" passphrase ");
-        expect(config.hashing.pepper).toBe("pepper\n");
-    });
-
-    it("treats a missing Admin URL as unknown", () => {
-        const config = EnvStandaloneConfig.fromEnv({ ...validEnv, WEBINY_ADMIN_URL: undefined });
-
-        expect(config.adminUrl.isKnown()).toBe(false);
     });
 
     it("names every missing or blank required variable in one error", () => {
@@ -51,25 +36,9 @@ describe("EnvStandaloneConfig", () => {
             [
                 "The standalone API is missing required configuration:",
                 "WEBINY_API_URL is not set.",
-                "WEBINY_UPLOAD_SECRET is not set.",
                 "WEBINY_ENCRYPTION_PASSPHRASE is not set.",
-                "WEBINY_HASHING_PEPPER is not set."
-            ].join("\n  ")
-        );
-    });
-
-    it("rejects URLs that are not absolute http(s) URLs", () => {
-        expect(() =>
-            EnvStandaloneConfig.fromEnv({
-                ...validEnv,
-                WEBINY_API_URL: "api.example.com",
-                WEBINY_ADMIN_URL: "ftp://admin.example.com"
-            })
-        ).toThrowError(
-            [
-                "The standalone API is missing required configuration:",
-                'WEBINY_API_URL is not an absolute http(s) URL: "api.example.com".',
-                'WEBINY_ADMIN_URL is not an absolute http(s) URL: "ftp://admin.example.com".'
+                "WEBINY_HASHING_PEPPER is not set.",
+                "WEBINY_UPLOAD_SECRET is not set."
             ].join("\n  ")
         );
     });
@@ -126,22 +95,5 @@ describe("EnvStandaloneConfig", () => {
         expect(read).toThrowError(
             `WEBINY_KEEP_ALIVE_TIMEOUT_MS must be a positive whole number of milliseconds: "${value}".`
         );
-    });
-});
-
-describe("ConfigPublicUrls", () => {
-    it("returns the URLs from the standalone config", async () => {
-        const container = new Container();
-        const standaloneConfig = EnvStandaloneConfig.fromEnv(validEnv);
-        container.registerInstance(StandaloneConfig, standaloneConfig);
-        PublicUrlsFeature.register(container);
-        ConfigPublicUrlsFeature.register(container);
-
-        const publicUrls = container.resolve(PublicUrls);
-        const apiUrl = await publicUrls.getApiUrl();
-        const adminUrl = await publicUrls.getAdminUrl();
-
-        expect(apiUrl.toString()).toBe("https://api.staging.example.com");
-        expect(adminUrl.toString()).toBe("https://admin.staging.example.com");
     });
 });

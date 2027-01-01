@@ -17,5 +17,19 @@ export {
 } from "./http/index.js";
 export type { IHttpTransportFeature } from "./http/index.js";
 export { registerRootBuildParams } from "./buildParams/registerRootBuildParams.js";
+export { assertNoBakedSecrets } from "./buildParams/assertNoBakedSecrets.js";
+export {
+    HostingConfig,
+    HostingConfigFeature,
+    EnvHostingConfig,
+    EnvSettings
+} from "./hostingConfig/index.js";
+export type { EnvSettingsErrorText } from "./hostingConfig/index.js";
 export { ApiRequestRegistration, getRootRequestContainer } from "./requestRegistration/index.js";
 export type { IRootRequestContainer } from "./requestRegistration/index.js";
+export {
+    guardDeclaredTenantStorages,
+    TenantStorageRemovedError,
+    DECLARED_TENANT_STORAGES_KEY
+} from "./tenantStorages/index.js";
+export type { GuardDeclaredTenantStoragesParams } from "./tenantStorages/index.js";

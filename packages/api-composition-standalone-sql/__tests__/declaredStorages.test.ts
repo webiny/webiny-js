@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPgTenantStorages, TENANT_STORAGES_ENV } from "@webiny/api-storage-pg";
-import { DECLARED_TENANT_STORAGES_KEY } from "@webiny/api-composition-standalone";
+import { DECLARED_TENANT_STORAGES_KEY } from "@webiny/api-composition-core";
 import {
     createMultiStorageServer,
     startPglite,

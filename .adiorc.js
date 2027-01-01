@@ -3,7 +3,8 @@ import { listWorkspaces } from "@webiny/stdlib/node";
 
 export default {
     ignore: {
-        src: ["~tests", "~"],
+        // `cloudflare:workers` is built into Cloudflare's runtime.
+        src: ["~tests", "~", "cloudflare:workers"],
         dependencies: [
             // Packages below are defined as peerDependencies in many 3rd party packages
             // and make yarn go crazy with warnings. We define these packages as "dependencies"

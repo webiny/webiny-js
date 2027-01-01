@@ -133,20 +133,23 @@ export class SqliteStorage implements IStorage {
             // Stored with its scope's tenant, whatever tenant it carries.
             const tenant = this.scopeTenant.getId();
             const row = toRow({ ...params.data, tenant });
+            const table = this.tableManager.resolve(TABLE_NAME);
 
-            const existing = await this.knex<AuditLogRow>(this.tableManager.resolve(TABLE_NAME))
-                .where("id", params.data.id)
-                .andWhere("tenant", tenant)
-                .first();
+            // In a transaction, so a connection that retries lost connections can repeat the write. It
+            // can't repeat a write outside one: nothing would tell whether that one was saved.
+            await this.knex.transaction(async trx => {
+                const saved = await trx<AuditLogRow>(table)
+                    .insert(row)
+                    .onConflict("id")
+                    .merge()
+                    .where(`${table}.tenant`, tenant)
+                    .returning("id");
 
-            if (existing) {
-                await this.knex<AuditLogRow>(this.tableManager.resolve(TABLE_NAME))
-                    .where("id", params.data.id)
-                    .andWhere("tenant", tenant)
-                    .update(row);
-            } else {
-                await this.knex<AuditLogRow>(this.tableManager.resolve(TABLE_NAME)).insert(row);
-            }
+                // The ID is another tenant's log, which the `where` left as it is.
+                if (saved.length === 0) {
+                    throw new Error(`Audit log ID "${row.id}" is already in use.`);
+                }
+            });
 
             return {
                 data: { ...params.data, tenant },
