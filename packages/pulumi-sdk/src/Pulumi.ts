@@ -1,14 +1,16 @@
 import os from "os";
-import { execa, execaSync } from "execa";
+import { execa } from "execa";
 import { type Readable, type Writable } from "node:stream";
 import * as path from "path";
-import fs from "fs-extra";
 import merge from "lodash/merge.js";
 import kebabCase from "lodash/kebabCase.js";
 import set from "lodash/set.js";
 import downloadBinaries from "./downloadBinaries.js";
 import { getPulumiStoreFolder } from "./getPulumiStoreFolder.js";
 import { linkSharedPlugins } from "./linkSharedPlugins.js";
+import { PulumiError } from "./PulumiError.js";
+import { PulumiPluginInstaller } from "./PulumiPluginInstaller.js";
+import type { PulumiPlugin } from "./PulumiPluginInstaller.js";
 
 export interface PulumiProcessResult {
     readonly stdout: string;
@@ -56,6 +58,10 @@ export interface Options {
     storeFolder?: string;
 }
 
+export interface CreateOptions extends Options {
+    plugin: PulumiPlugin;
+}
+
 export interface RunArgs {
     command: Command;
     args?: PulumiArgs;
@@ -71,8 +77,6 @@ export interface InstallArgs {
 
 export const FLAG_NON_INTERACTIVE = "--non-interactive";
 
-export class PulumiError extends Error {}
-
 export class Pulumi {
     options: Options;
     pulumiFolder: string;
@@ -81,12 +85,16 @@ export class Pulumi {
     pulumiBinaryFolder = "";
     pulumiBinaryPath = "";
 
-    static async create(options: Options = {}) {
+    static async create({ plugin, ...options }: CreateOptions) {
         const pulumi = new Pulumi(options);
         // If not already installed, Pulumi binaries will be downloaded in this step.
         await pulumi.install();
-        // No matter if it's a fresh installation or not, we make sure that Pulumi AWS plugin is installed.
-        await pulumi.ensureAwsPluginIsInstalled();
+        // No matter if it's a fresh installation or not, we make sure that the plugin is installed.
+        const pluginInstaller = new PulumiPluginInstaller({
+            pulumiFolder: pulumi.pulumiFolder,
+            pulumiBinaryPath: pulumi.pulumiBinaryPath
+        });
+        pluginInstaller.ensureInstalled(plugin);
         return pulumi;
     }
 
@@ -208,50 +216,5 @@ export class Pulumi {
         this.pulumiBinaryPath = path.join(binaryFolder, "pulumi");
 
         linkSharedPlugins(this.pulumiFolder, this.pulumiPluginsFolder);
-    }
-
-    private async ensureAwsPluginIsInstalled() {
-        let pulumiAwsVersion = "";
-        const { stdout } = execaSync("yarn", [
-            "info",
-            "@pulumi/aws",
-            "-A",
-            "-R",
-            "--name-only",
-            "--json"
-        ]);
-
-        const match = stdout.match(/npm:(.*?)"/);
-        if (match) {
-            pulumiAwsVersion = match[1];
-        }
-
-        if (!pulumiAwsVersion) {
-            throw new PulumiError(
-                "Could not determine the version of @pulumi/aws package. Please ensure it is installed."
-            );
-        }
-
-        const pluginsDir = path.join(this.pulumiFolder, "plugins");
-        // Pulumi names plugin directories with a "v" prefix (e.g. resource-aws-v7.25.0).
-        const requiredPluginDir = `resource-aws-v${pulumiAwsVersion}`;
-
-        const pluginExists = fs.pathExistsSync(
-            path.join(pluginsDir, requiredPluginDir, "pulumi-resource-aws")
-        );
-
-        if (!pluginExists) {
-            execaSync(
-                this.pulumiBinaryPath,
-                ["plugin", "install", "resource", "aws", pulumiAwsVersion],
-                {
-                    stdio: "inherit",
-                    env: {
-                        PULUMI_HOME: this.pulumiFolder,
-                        PULUMI_SKIP_UPDATE_CHECK: "true"
-                    }
-                }
-            );
-        }
     }
 }

@@ -43,7 +43,8 @@ export class DefaultGetPulumiService implements GetPulumiService.Interface {
         return Pulumi.create({
             ...pulumiOptions,
             execa: mergedExeca,
-            pulumiFolder: project.paths.dotWebinyFolder.toString()
+            pulumiFolder: project.paths.dotWebinyFolder.toString(),
+            plugin: { name: "aws", packageName: "@pulumi/aws" }
         });
     }
 }

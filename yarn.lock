@@ -13583,7 +13583,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@webiny/pulumi-sdk@workspace:packages/pulumi-sdk"
   dependencies:
-    "@pulumi/aws": "npm:^7.58.0"
     "@pulumi/pulumi": "npm:^3.283.0"
     "@types/adm-zip": "npm:^0.6.0"
     "@types/lodash": "npm:^4.17.28"
