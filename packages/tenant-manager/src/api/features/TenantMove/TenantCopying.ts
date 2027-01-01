@@ -69,7 +69,7 @@ class TenantCopyingImpl implements Abstraction.Interface {
         const { unrecognised } = report;
         const missingModels = await this.findMissingModels(source, tenant, report);
         if (missingModels.isFail()) {
-            return Result.fail(missingModels.error);
+            return Result.fail(TenantMovePartFailedError.from(missingModels.error));
         }
         await move.save(move => {
             return move.completeCopy({ unrecognised, missingModels: missingModels.value });
@@ -89,7 +89,7 @@ class TenantCopyingImpl implements Abstraction.Interface {
                 await move.assertCurrent();
                 const part = await preparation.prepare({ tenant, after });
                 if (part.isFail()) {
-                    return Result.fail(part.error);
+                    return Result.fail(TenantMovePartFailedError.from(part.error));
                 }
                 after = part.value.next;
                 if (after !== null) {

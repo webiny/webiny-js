@@ -62,7 +62,7 @@ class TenantMovesRepositoryImpl implements Abstraction.Interface {
         if (saved.isFail()) {
             return this.fail(saved.error);
         }
-        const started = await this.writeTurn(move.tenantId, previous?.turn ?? null, move.turn);
+        const started = await this.replaceTurn(move.tenantId, previous?.turn ?? null, move.turn);
         if (started.isFail()) {
             return started;
         }
@@ -94,7 +94,7 @@ class TenantMovesRepositoryImpl implements Abstraction.Interface {
     }
 
     public changeTurn({ tenantId, turn }: TenantMove, to: TenantMoveTurn): AsyncResult<boolean> {
-        return this.writeTurn(tenantId, turn, to);
+        return this.replaceTurn(tenantId, turn, to);
     }
 
     public hasTurn({ tenantId, turn }: TenantMove): AsyncResult<boolean> {
@@ -174,6 +174,20 @@ class TenantMovesRepositoryImpl implements Abstraction.Interface {
     private async readMove(turn: TenantMoveTurn): AsyncResult<TenantMove | null> {
         const stored = await this.get<StoredTenantMove>(TenantMoveKeys.move(turn.moveId));
         return stored.map(stored => stored && TenantMove.fromStored(stored, turn));
+    }
+
+    /*
+     * DynamoDB can answer with an error after it has written something. The write is then sent again, and
+     * refused because of itself.
+     */
+    private async replaceTurn(
+        tenantId: string,
+        from: TenantMoveTurn | null,
+        to: TenantMoveTurn
+    ): AsyncResult<boolean> {
+        const replaced = await this.writeTurn(tenantId, from, to);
+        const isRefused = replaced.isOk() && !replaced.value;
+        return isRefused ? this.writeTurn(tenantId, to, to) : replaced;
     }
 
     /* `false` when the tenant's turn isn't `from`. `null` is for a tenant that has none. */

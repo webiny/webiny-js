@@ -7,6 +7,8 @@ import type { TenantMoveReport } from "~/shared/TenantMoveRecord.js";
 import type { TenantMoveStatus } from "~/shared/TenantMoveRecord.js";
 import type { TenantMoveStepName } from "~/shared/TenantMoveRecord.js";
 import { TenantMoveFailedError } from "./errors.js";
+import { TenantMovePartFailedError } from "./errors.js";
+import { TenantMovePersistenceError } from "./errors.js";
 import { TenantMoveStoppedError } from "./errors.js";
 import { TenantMovePlace } from "./TenantMovePlace.js";
 import type { TenantMovePlaceDto } from "./TenantMovePlace.js";
@@ -19,8 +21,10 @@ export interface StoredTenantMove extends TenantMoveDetails {
     savedOn: string;
     /* Where the task goes on before the switch. After it, `TenantCatchUpRounds` knows. */
     place: TenantMovePlaceDto | null;
-    /* How often in a row the task failed after the switch, and tried again by itself. */
+    /* How often in a row the task failed at the same place, and tried again by itself. */
     failedTries: number;
+    /* That place, as a fingerprint. `null` when nothing failed. */
+    failedAt: string | null;
 }
 
 export type NewTenantMove = Pick<TenantMoveDetails, "tenantId" | "source" | "target">;
@@ -71,7 +75,8 @@ export class TenantMove {
             error: null,
             savedOn: startedOn,
             place: null,
-            failedTries: 0
+            failedTries: 0,
+            failedAt: null
         };
         return new TenantMove(data, TenantMoveTurn.start(id, now));
     }
@@ -172,9 +177,27 @@ export class TenantMove {
         return this.isSwitched || isAtSwitch || phase === "switching" || phase === "catchingUp";
     }
 
-    /* The task can fail for a moment, and after the switch the tenant's own tasks wait for it. */
-    canTryAgainByItself(): boolean {
-        return this.hasToBeCompleted() && this.data.failedTries < MAX_FAILED_TRIES;
+    /*
+     * Whether the task should go on by itself after this error. A database can be gone for a moment, which
+     * must not cost a large tenant its whole copy. After the switch anything is worth another try, because
+     * the tenant's own tasks wait for the move.
+     */
+    canTryAgainByItself(error: Error): boolean {
+        const isWorthIt = this.hasToBeCompleted() || TenantMove.canPass(error);
+        return isWorthIt && this.failedTriesHere < MAX_FAILED_TRIES;
+    }
+
+    /* Every other error says what keeps the move from going on, and would only come back. */
+    private static canPass(error: Error): boolean {
+        return (
+            error instanceof TenantMovePersistenceError ||
+            error instanceof TenantMovePartFailedError
+        );
+    }
+
+    /* A long copy can fail now and then, as long as it gets further in between. */
+    private get failedTriesHere(): number {
+        return this.data.failedAt === this.place.fingerprint ? this.data.failedTries : 0;
     }
 
     /* Whether something failed, and nothing has gone well since then. */
@@ -229,7 +252,12 @@ export class TenantMove {
     markSwitched(now: Date): TenantMove {
         return this.isSwitched
             ? this
-            : this.with({ switchedOn: now.toISOString(), place: null, failedTries: 0 });
+            : this.with({
+                  switchedOn: now.toISOString(),
+                  place: null,
+                  failedTries: 0,
+                  failedAt: null
+              });
     }
 
     addRound(report: TenantCatchUpRounds.RoundReport): TenantMove {
@@ -244,12 +272,15 @@ export class TenantMove {
     }
 
     noteFailedTry(): TenantMove {
-        return this.with({ failedTries: this.data.failedTries + 1 });
+        return this.with({
+            failedTries: this.failedTriesHere + 1,
+            failedAt: this.place.fingerprint
+        });
     }
 
     /* The task got further, so what failed before no longer counts. */
     forgetFailure(): TenantMove {
-        return this.with({ failedTries: 0, error: null, finishedOn: null });
+        return this.with({ failedTries: 0, failedAt: null, error: null, finishedOn: null });
     }
 
     finish(now: Date): TenantMove {

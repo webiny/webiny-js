@@ -101,7 +101,7 @@ class TenantSwitchImpl implements Abstraction.Interface {
      * one that may have switched the tenant: only that one could go on then, and no other could start.
      */
     private async stayBehind(move: OngoingMove, error: Error): Abstraction.Return {
-        if (!move.current.canTryAgainByItself()) {
+        if (!move.current.canTryAgainByItself(error)) {
             await this.goBack(move);
         }
         return Result.fail(TenantNotSwitchedError.failed(move.current.tenantId, error));

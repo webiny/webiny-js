@@ -10,18 +10,22 @@ export const createMemoryStore = () => {
     const collections = new Map<string, string | undefined>();
     /* Fails the calls that change a key with this in it. */
     const broken = { writesTo: "" };
+    /* How many of the next writes fail, and how many are done twice because their answer got lost. */
+    const next = { failures: 0, repeats: 0 };
     const isBroken = (key: string) => broken.writesTo !== "" && key.includes(broken.writesTo);
     const down = () => Result.fail(new KeyValueStorageError(new Error("The store is down.")));
     const copyOf = (value: unknown) => JSON.parse(JSON.stringify(value));
 
-    const used = {
+    const used: GlobalKeyValueStore.Interface = {
         get: async (key: string) => {
             return records.has(key)
                 ? Result.ok(copyOf(records.get(key)))
                 : Result.fail(new KeyNotFoundError(key));
         },
-        set: async (key, value, { condition, collection } = {}) => {
-            if (isBroken(key)) {
+        set: async (key, value, options = {}) => {
+            const { condition, collection } = options;
+            if (isBroken(key) || next.failures > 0) {
+                next.failures = Math.max(0, next.failures - 1);
                 return down();
             }
             const holds =
@@ -34,6 +38,10 @@ export const createMemoryStore = () => {
             }
             records.set(key, copyOf(value));
             collections.set(key, collection);
+            if (next.repeats > 0) {
+                next.repeats--;
+                return used.set(key, value, options);
+            }
             return Result.ok();
         },
         delete: async key => {
@@ -55,5 +63,5 @@ export const createMemoryStore = () => {
         }
     } as GlobalKeyValueStore.Interface;
 
-    return { store: used, records, broken };
+    return { store: used, records, broken, next };
 };

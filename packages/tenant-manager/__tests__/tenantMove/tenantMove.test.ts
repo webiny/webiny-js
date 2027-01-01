@@ -4,6 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { TenantMovePartFailedError } from "~/api/domain/errors.js";
 import { TenantMove } from "~/api/domain/TenantMove.js";
 import { TenantMovePlace } from "~/api/domain/TenantMovePlace.js";
 import { createCheckpoint } from "./createMove.js";
@@ -128,8 +129,8 @@ describe("Tenant manager: a move", () => {
 
     it("has to be completed once the tenant may run on the new storage", () => {
         const move = createMove();
+        const error = new Error("It differs.");
         expect(move.hasToBeCompleted()).toBe(false);
-        expect(move.canTryAgainByItself()).toBe(false);
 
         const atSwitch = move.enterStep("switch", now());
         const failedAtSwitch = atSwitch.withTurn(move.turn.to("failed"));
@@ -137,13 +138,28 @@ describe("Tenant manager: a move", () => {
 
         let catchingUp = move.markSwitched(now()).withTurn(move.turn.to("catchingUp"));
         for (let tries = 0; tries < 3; tries++) {
-            expect(catchingUp.canTryAgainByItself()).toBe(true);
+            expect(catchingUp.canTryAgainByItself(error)).toBe(true);
             catchingUp = catchingUp.noteFailedTry();
         }
-        expect(catchingUp.canTryAgainByItself()).toBe(false);
-        expect(catchingUp.forgetFailure().canTryAgainByItself()).toBe(true);
+        expect(catchingUp.canTryAgainByItself(error)).toBe(false);
+        expect(catchingUp.forgetFailure().canTryAgainByItself(error)).toBe(true);
         const finished = catchingUp.withTurn(move.turn.to("finished"));
         expect(finished.hasToBeCompleted()).toBe(false);
+    });
+
+    it("tries again by itself before the switch when that can help, 3 times at the same place", () => {
+        const passing = TenantMovePartFailedError.from(new Error("The connection was lost."));
+        let move = createMove().moveTo(TenantMovePlace.copying(createCheckpoint("copy", 1)), now());
+        expect(move.canTryAgainByItself(new Error("It differs."))).toBe(false);
+
+        for (let tries = 0; tries < 3; tries++) {
+            expect(move.canTryAgainByItself(passing)).toBe(true);
+            move = move.noteFailedTry();
+        }
+        expect(move.canTryAgainByItself(passing)).toBe(false);
+
+        const further = TenantMovePlace.copying(createCheckpoint("copy", 2));
+        expect(move.moveTo(further, now()).canTryAgainByItself(passing)).toBe(true);
     });
 
     it("keeps what the last 50 rounds changed, and counts all of them", () => {

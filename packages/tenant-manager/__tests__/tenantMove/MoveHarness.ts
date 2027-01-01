@@ -18,6 +18,7 @@ import { TenantCatchUpRounds } from "@webiny/api-core/features/tenancy/TenantCat
 import { TenantCatchUpTargetNotInUseError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantCopier } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantCopyFailedError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
+import { TenantCopyTargetInUseError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantCopyGuard } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantMovePreparation } from "@webiny/api-core/features/tenancy/TenantMovePreparation/index.js";
 import { WebsocketsSendToTenantUseCase } from "@webiny/api-core/features/websockets/index.js";
@@ -89,6 +90,8 @@ export class MoveHarness {
     public rounds: Array<"paused" | "waiting" | "failed"> = [];
     /* What looking up the model of the copied articles fails with. */
     public modelError: Error | null = null;
+    /* What the copier answers with from now on. */
+    public refusal: TenantCopyTargetInUseError | null = null;
     /* The inputs of the tasks that were started. */
     public tasks: MoveTenantTaskInput[] = [];
     /* The messages to open pages, as `<tenant>: <action>`, also those that fail. */
@@ -289,6 +292,9 @@ export class MoveHarness {
                         await this.do(name);
                     } catch (error) {
                         return Result.fail(new TenantCopyFailedError(error as Error));
+                    }
+                    if (this.refusal) {
+                        return Result.fail(this.refusal);
                     }
                     if (next && (await afterBatch!(next)) === "stop") {
                         return Result.ok({ checkpoint: next, stats, report: null });

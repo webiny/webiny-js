@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { ModelPersistenceError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
+import { TenantCopyTargetInUseError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantMoveFailedError } from "~/api/domain/errors.js";
 import { MoveHarness } from "./MoveHarness.js";
 
@@ -20,6 +21,17 @@ describe("Tenant manager: running a move", () => {
     const stepNames = async () => (await harness.describe()).steps.map(step => step.name);
     /* What was done since the last time. */
     const takeDone = () => harness.done.splice(0);
+
+    /* Every try until the task gives up. */
+    const failUntilItGivesUp = async () => {
+        for (let runs = 0; runs < 10; runs++) {
+            const ran = await harness.run();
+            if (ran.isFail()) {
+                return ran.error;
+            }
+        }
+        throw new Error("The task doesn't give up.");
+    };
 
     beforeEach(async () => {
         vi.useFakeTimers({ toFake: ["Date"] });
@@ -76,34 +88,83 @@ describe("Tenant manager: running a move", () => {
         expect(outcomes.length).toBeGreaterThan(6);
     });
 
-    it.each(["users 2", "copy 2", "verify", "access"])(
-        "leaves the tenant where it is when this fails before the switch: %s",
-        async part => {
-            harness.broken.add(part);
+    const PARTS = ["users 2", "copy 2", "verify", "access"];
 
-            const { error } = await harness.run();
-
-            expect(error).toBeInstanceOf(TenantMoveFailedError);
-            expect(error.message).toBe(`${part} failed.`);
-            // With the code of what failed.
-            expect(await harness.describe()).toMatchObject({
-                status: "failed",
-                switchedOn: null,
-                error: { code: "Test/Broken", message: `${part} failed.` }
-            });
-            expect([harness.recorded, harness.entry.storage]).toEqual(["default", "default"]);
-            harness.broken.clear();
-            takeDone();
-            expect((await harness.run()).value).toEqual({ status: "ended" });
-            expect(takeDone()).toEqual([]);
+    it.each(PARTS)("goes on where it was when this fails for a moment: %s", async part => {
+        harness.broken.add(part);
+        for (let tries = 0; tries < 3; tries++) {
+            expect((await harness.run()).value).toEqual({ status: "waiting", seconds: 60 });
+            expect(await harness.describe()).toMatchObject({ status: "running", error: null });
         }
-    );
+        harness.broken.clear();
+
+        await harness.runToEnd();
+
+        // Nothing that was done before is done again.
+        expect(takeDone()).toEqual([...COPIED, ...SWITCHED, "round"]);
+        expect(await harness.describe()).toMatchObject({ id: moveId, status: "finished" });
+    });
+
+    it.each(PARTS)("leaves the tenant where it is when this keeps failing: %s", async part => {
+        harness.broken.add(part);
+
+        const error = await failUntilItGivesUp();
+
+        expect(error).toBeInstanceOf(TenantMoveFailedError);
+        expect(error.message).toBe(`${part} failed.`);
+        // With the code of what failed.
+        expect(await harness.describe()).toMatchObject({
+            status: "failed",
+            switchedOn: null,
+            error: { code: "Test/Broken", message: `${part} failed.` }
+        });
+        expect([harness.recorded, harness.entry.storage]).toEqual(["default", "default"]);
+        harness.broken.clear();
+        takeDone();
+        expect((await harness.run()).value).toEqual({ status: "ended" });
+        expect(takeDone()).toEqual([]);
+    });
+
+    it("doesn't give up on a long copy that gets further between its failures", async () => {
+        const failures = [...Array(3).fill("copy 1"), ...Array(3).fill("copy 2"), "verify"];
+        for (const part of failures) {
+            harness.broken = new Set([part]);
+            expect((await harness.run()).value).toEqual({ status: "waiting", seconds: 60 });
+        }
+        harness.broken.clear();
+
+        await harness.runToEnd();
+
+        expect((await harness.describe()).status).toBe("finished");
+    });
+
+    it("goes on when its state can't be saved for a moment", async () => {
+        harness.before["verify"] = async () => {
+            harness.before = {};
+            harness.memory.next.failures = 1;
+        };
+
+        expect((await harness.run()).value).toEqual({ status: "waiting", seconds: 60 });
+        await harness.runToEnd();
+
+        expect((await harness.describe()).status).toBe("finished");
+    });
+
+    it("doesn't try again when the copy can't be used", async () => {
+        harness.before["verify"] = async () => {
+            harness.refusal = new TenantCopyTargetInUseError("pg", "acme");
+        };
+
+        expect((await harness.run()).error.message).toBe(harness.refusal!.message);
+
+        expect((await harness.describe()).status).toBe("failed");
+    });
 
     it("doesn't switch when it can't tell which models are missing", async () => {
         const modelError = new ModelPersistenceError(new Error("The models can't be read."));
         harness.modelError = modelError;
 
-        expect((await harness.run()).error.message).toBe("The models can't be read.");
+        expect((await failUntilItGivesUp()).message).toBe("The models can't be read.");
 
         expect((await harness.describe()).error!.code).toBe(modelError.code);
         expect(harness.recorded).toBe("default");
@@ -189,17 +250,6 @@ describe("Tenant manager: running a move", () => {
             expect(harness.recorded).toBe("pg");
         }
     );
-
-    /* Every try until the task gives up. */
-    const failUntilItGivesUp = async () => {
-        for (let runs = 0; runs < 10; runs++) {
-            const ran = await harness.run();
-            if (ran.isFail()) {
-                return ran.error;
-            }
-        }
-        throw new Error("The task doesn't give up.");
-    };
 
     it.each(["begin rounds", "change record"])(
         "leaves the tenant free to be moved elsewhere when it can't be switched: %s",

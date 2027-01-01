@@ -6,6 +6,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { WebsocketServiceError } from "@webiny/api-core/features/websockets/index.js";
 import { Result } from "@webiny/feature/api";
+import { TenantCopyTargetInUseError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { MoveHarness } from "./MoveHarness.js";
 import { TENANT } from "./MoveHarness.js";
 
@@ -128,12 +129,12 @@ describe("Tenant manager: what a move tells open pages", () => {
     });
 
     it("tells only root when a move fails or is canceled before the switch", async () => {
-        harness.broken.add("users 1");
+        harness.refusal = new TenantCopyTargetInUseError("pg", "acme");
         await startMove();
         await harness.run();
         expect(new Set(takeMessages())).toEqual(new Set([CHANGED]));
 
-        harness.broken.clear();
+        harness.refusal = null;
         const { id } = (await harness.start()).value;
         expect(takeMessages()).toEqual([STARTED]);
         await harness.cancel(id);

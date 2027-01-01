@@ -4,6 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { TenantCopyTargetInUseError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { MovableStorages } from "~/api/domain/MovableStorages.js";
 import { MoveHarness } from "./MoveHarness.js";
 
@@ -108,13 +109,13 @@ describe("Tenant manager: what the people in a moved tenant see", () => {
     });
 
     it("is nothing when a move fails or is canceled before the switch", async () => {
-        harness.broken.add("verify");
+        harness.refusal = new TenantCopyTargetInUseError("pg", "acme");
         await harness.start();
         await harness.run();
         expect((await harness.describe()).status).toBe("failed");
         expect(await harness.getDataSync()).toBeNull();
 
-        harness.broken.clear();
+        harness.refusal = null;
         const { id } = (await harness.start()).value;
         await harness.cancel(id);
         expect(await harness.getDataSync()).toBeNull();

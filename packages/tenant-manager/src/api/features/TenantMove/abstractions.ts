@@ -6,9 +6,7 @@ import type { TenantCatchUpRounds } from "@webiny/api-core/features/tenancy/Tena
 import type { TenantCopier } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import type { TenantCopyFailedError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import type { TenantCopyGuard } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
-import type { TenantMovePreparation } from "@webiny/api-core/features/tenancy/TenantMovePreparation/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
-import type { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import type { TenantMoveFailedError } from "~/api/domain/errors.js";
 import type { TenantMoveNotCancelableError } from "~/api/domain/errors.js";
 import type { TenantMoveNotFinishedError } from "~/api/domain/errors.js";
@@ -135,10 +133,8 @@ export interface ITenantMovePartErrors {
 }
 
 export interface ITenantCopyingErrors extends ITenantMovePartErrors {
-    preparation: TenantMovePreparation.Error;
     /* What it fails with when something else went wrong is in `failed`. */
     copier: Exclude<TenantCopier.Error, TenantCopyFailedError>;
-    model: GetModelUseCase.Error;
 }
 
 type TenantCopyingError = ITenantCopyingErrors[keyof ITenantCopyingErrors];

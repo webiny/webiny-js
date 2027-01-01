@@ -1,3 +1,4 @@
+import { ContentFingerprint } from "@webiny/api-core/domain/tenancy/ContentFingerprint.js";
 import { TenantCopyAccessPlace } from "@webiny/api-core/domain/tenancy/TenantCopyAccessPlace.js";
 import { TenantCopyProgress } from "@webiny/api-core/domain/tenancy/TenantCopyProgress.js";
 import type { TenantCopyProgressData } from "@webiny/api-core/domain/tenancy/TenantCopyProgress.js";
@@ -59,6 +60,11 @@ export class TenantMovePlace {
 
     get copied(): TenantCopyProgressData[] {
         return this.checkpoint ? TenantCopyProgress.from(this.checkpoint).toData() : [];
+    }
+
+    /* The same for the same place, also once it was read from a database. */
+    get fingerprint(): string {
+        return ContentFingerprint.of(this.dto);
     }
 
     /* Who has access may have changed since it was compared, however short ago. */

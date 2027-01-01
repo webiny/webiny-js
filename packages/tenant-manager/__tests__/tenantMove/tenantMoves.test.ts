@@ -72,6 +72,17 @@ describe("Tenant manager: root's records of the moves of tenants", () => {
         expect(results.map(result => result.value).sort()).toEqual([false, true]);
     });
 
+    it("get further when the answer to a write got lost, and it was sent again", async () => {
+        const move = createMove();
+        memory.next.repeats = 2;
+        expect((await moves.start(move, null)).value).toBe(true);
+
+        memory.next.repeats = 1;
+        expect((await moves.changeTurn(move, move.turn.to("switching"))).value).toBe(true);
+
+        expect((await latest()).turn.phase).toBe("switching");
+    });
+
     it("list the asked tenants' moves, in more than one batch", async () => {
         const tenantIds = Array.from({ length: 25 }, (_, index) => `tenant-${index}`);
         const active = tenantIds.slice(0, 15);

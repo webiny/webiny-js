@@ -89,9 +89,9 @@ class TenantMoveRunnerImpl implements Abstraction.Interface {
             return this.stop(details);
         }
         try {
-            if (move.current.canTryAgainByItself()) {
+            if (move.current.canTryAgainByItself(partError)) {
                 await move.save(move => move.noteFailedTry());
-                this.logger.warn(details, "A moved tenant can't catch up right now. Trying again.");
+                this.logger.warn(details, "A tenant's move can't go on right now. Trying again.");
                 return Result.ok({ status: "waiting", seconds: TRY_AGAIN_AFTER_SECONDS });
             }
             await move.end("failed", move => move.fail(error, new Date()));
