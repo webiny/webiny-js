@@ -37,8 +37,10 @@ class MoveTargetCheckerImpl implements Abstraction.Interface {
                     for (const readiness of scope.resolveAll(TenantStorageReadiness)) {
                         const ready = await readiness.check();
                         if (ready.isFail()) {
-                            const { message } = ready.error;
-                            return Result.fail(TenantMoveTargetError.notReady(storage, message));
+                            const { message, data } = ready.error;
+                            return Result.fail(
+                                TenantMoveTargetError[data.problem](storage, message)
+                            );
                         }
                     }
                     return Result.ok();
@@ -47,7 +49,7 @@ class MoveTargetCheckerImpl implements Abstraction.Interface {
             );
         } catch (error) {
             const { message } = error as Error;
-            return Result.fail(TenantMoveTargetError.notReady(storage, message));
+            return Result.fail(TenantMoveTargetError.unreachable(storage, message));
         }
     }
 }

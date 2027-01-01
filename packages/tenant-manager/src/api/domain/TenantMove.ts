@@ -10,6 +10,7 @@ import { TenantMoveFailedError } from "./errors.js";
 import { TenantMovePartFailedError } from "./errors.js";
 import { TenantMovePersistenceError } from "./errors.js";
 import { TenantMoveStoppedError } from "./errors.js";
+import { TenantMoveTargetError } from "./errors.js";
 import { TenantMovePlace } from "./TenantMovePlace.js";
 import type { TenantMovePlaceDto } from "./TenantMovePlace.js";
 import { TenantMoveTurn } from "./TenantMoveTurn.js";
@@ -189,6 +190,9 @@ export class TenantMove {
 
     /* Every other error says what keeps the move from going on, and would only come back. */
     private static canPass(error: Error): boolean {
+        if (error instanceof TenantMoveTargetError) {
+            return error.canPass;
+        }
         return (
             error instanceof TenantMovePersistenceError ||
             error instanceof TenantMovePartFailedError

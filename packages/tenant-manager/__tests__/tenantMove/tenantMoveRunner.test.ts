@@ -22,12 +22,15 @@ describe("Tenant manager: running a move", () => {
     /* What was done since the last time. */
     const takeDone = () => harness.done.splice(0);
 
-    /* Every try until the task gives up. */
+    /* Every try until the task gives up, with the time it waits in between. */
     const failUntilItGivesUp = async () => {
         for (let runs = 0; runs < 10; runs++) {
             const ran = await harness.run();
             if (ran.isFail()) {
                 return ran.error;
+            }
+            if (ran.value.status === "waiting") {
+                later(ran.value.seconds / 60);
             }
         }
         throw new Error("The task doesn't give up.");
@@ -150,6 +153,43 @@ describe("Tenant manager: running a move", () => {
         expect((await harness.describe()).status).toBe("finished");
     });
 
+    it("waits for as long as its state can't be read or saved", async () => {
+        harness.before["verify"] = async () => {
+            harness.before = {};
+            harness.memory.next.failures = Infinity;
+        };
+        // More often than it tries again for anything else.
+        for (let tries = 0; tries < 6; tries++) {
+            expect((await harness.run()).value).toEqual({ status: "waiting", seconds: 60 });
+            later(1);
+        }
+        harness.memory.next.failures = 0;
+
+        await harness.runToEnd();
+
+        // Only the part whose end wasn't saved is done again.
+        const copied = COPIED.flatMap(part => (part === "verify" ? [part, part] : [part]));
+        expect(takeDone()).toEqual([...copied, ...SWITCHED, "round"]);
+        expect(await harness.describe()).toMatchObject({ id: moveId, status: "finished" });
+    });
+
+    it("says why it failed once that can be saved again", async () => {
+        harness.before["verify"] = async () => {
+            harness.before = {};
+            harness.refusal = new TenantCopyTargetInUseError("pg", "acme");
+            harness.memory.next.failures = 1;
+        };
+        expect((await harness.run()).value).toEqual({ status: "waiting", seconds: 60 });
+        expect((await harness.describe()).status).toBe("running");
+
+        expect((await harness.run()).error.message).toBe(harness.refusal!.message);
+
+        expect(await harness.describe()).toMatchObject({
+            status: "failed",
+            error: { code: harness.refusal!.code }
+        });
+    });
+
     it("doesn't try again when the copy can't be used", async () => {
         harness.before["verify"] = async () => {
             harness.refusal = new TenantCopyTargetInUseError("pg", "acme");
@@ -216,6 +256,36 @@ describe("Tenant manager: running a move", () => {
 
         expect((await harness.describe()).error!.code).toBe("TenantManager/Storage/NotMoveTarget");
         expect((await harness.latest()).hasToBeCompleted()).toBe(false);
+    });
+
+    it("keeps the copy when the new storage can't be reached right at the switch", async () => {
+        harness.isTargetReachable = false;
+        for (let tries = 0; tries < 3; tries++) {
+            expect((await harness.run()).value).toEqual({ status: "waiting", seconds: 60 });
+            expect((await harness.latest()).turn.canBeCanceled()).toBe(true);
+            later(1);
+        }
+        harness.isTargetReachable = true;
+        expect(takeDone().slice(0, COPIED.length)).toEqual(COPIED);
+
+        await harness.runToEnd();
+
+        expect(takeDone().filter(part => part !== "access")).toEqual([...SWITCHED, "round"]);
+        expect(await harness.describe()).toMatchObject({ id: moveId, status: "finished" });
+    });
+
+    it("doesn't switch to a storage that stays out of reach", async () => {
+        harness.isTargetReachable = false;
+
+        expect((await failUntilItGivesUp()).message).toContain("it is down.");
+
+        expect(await harness.describe()).toMatchObject({
+            status: "failed",
+            switchedOn: null,
+            error: { code: "TenantManager/Storage/NotMoveTarget" }
+        });
+        expect((await harness.latest()).hasToBeCompleted()).toBe(false);
+        expect(harness.recorded).toBe("default");
     });
 
     it("doesn't switch a tenant that runs somewhere else by now", async () => {

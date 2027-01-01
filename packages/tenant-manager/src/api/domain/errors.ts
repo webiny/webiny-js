@@ -161,7 +161,12 @@ export class TenantNotMovableError extends BaseError<{ id: string }> {
 export class TenantMoveTargetError extends BaseError<{ storage: string }> {
     override readonly code = "TenantManager/Storage/NotMoveTarget" as const;
 
-    private constructor(storage: string, message: string) {
+    private constructor(
+        storage: string,
+        message: string,
+        /* Whether a later try can end well without anybody changing the storage. */
+        public readonly canPass = false
+    ) {
         super({ message, data: { storage } });
     }
 
@@ -190,11 +195,17 @@ export class TenantMoveTargetError extends BaseError<{ storage: string }> {
         );
     }
 
-    static notReady(storage: string, reason: string): TenantMoveTargetError {
-        return new TenantMoveTargetError(
-            storage,
-            `The tenant can't be moved to ${TenantStorageId.from(storage).describe()}: ${reason}`
-        );
+    /* It doesn't answer, which can be over in a moment. */
+    static unreachable(storage: string, reason: string): TenantMoveTargetError {
+        return new TenantMoveTargetError(storage, this.describeProblem(storage, reason), true);
+    }
+
+    static notSetUp(storage: string, reason: string): TenantMoveTargetError {
+        return new TenantMoveTargetError(storage, this.describeProblem(storage, reason));
+    }
+
+    private static describeProblem(storage: string, reason: string): string {
+        return `The tenant can't be moved to ${TenantStorageId.from(storage).describe()}: ${reason}`;
     }
 }
 

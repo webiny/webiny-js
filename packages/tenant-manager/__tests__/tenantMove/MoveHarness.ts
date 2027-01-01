@@ -7,6 +7,7 @@ import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantStorageId } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantStorages } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantCopyAccessPlace } from "@webiny/api-core/domain/tenancy/TenantCopyAccessPlace.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NullLogger } from "@webiny/api-core/features/logger/index.js";
@@ -71,6 +72,7 @@ const COPY_PARTS = [
             report: null
         })
     },
+    /* Its checkpoint differs each time. */
     { name: "access", next: null }
 ];
 
@@ -86,6 +88,8 @@ export class MoveHarness {
     public recorded = "default";
     public entry = { storage: "default", color: "red" };
     public isInstalled = true;
+    /* Whether the new storage answers when it's checked. */
+    public isTargetReachable = true;
     /* How each round ends, or this part of it. A `failed` one got further first. Then they're finished. */
     public rounds: Array<"paused" | "waiting" | "failed"> = [];
     /* What looking up the model of the copied articles fails with. */
@@ -99,6 +103,7 @@ export class MoveHarness {
     /* How sending each of them ends. */
     public send: () => Promise<Result<void, any>> = async () => Result.ok();
     public readonly memory = createMemoryStore();
+    private accessRound = 0;
     private readonly container = new Container();
     private isAuthorizationEnabled = true;
 
@@ -129,9 +134,12 @@ export class MoveHarness {
         container.registerInstance(MoveTargetChecker, {
             check: async (_, storage) => {
                 const checked = await this.attempt("check target", () => {});
-                return checked.isFail()
-                    ? Result.fail(TenantMoveTargetError.retired(storage))
-                    : Result.ok();
+                if (checked.isFail()) {
+                    return Result.fail(TenantMoveTargetError.retired(storage));
+                }
+                return this.isTargetReachable
+                    ? Result.ok()
+                    : Result.fail(TenantMoveTargetError.unreachable(storage, "it is down."));
             }
         });
     }
@@ -283,10 +291,7 @@ export class MoveHarness {
         container.registerInstance(TenantCopier, {
             copy: async ({ from, beforeChange, afterBatch }) => {
                 const stats = { transferred: {}, blackholed: {}, unmatched: {} };
-                const last = COPY_PARTS.findIndex(({ next }) => next?.stage === from?.stage);
-                const isSame = JSON.stringify(COPY_PARTS[last]?.next) === JSON.stringify(from);
-                const rest = COPY_PARTS.slice(from && isSame ? last + 1 : 0);
-                for (const { name, next } of rest) {
+                for (const { name, next: fixed } of this.listPartsAfter(from)) {
                     try {
                         await beforeChange!();
                         await this.do(name);
@@ -296,7 +301,8 @@ export class MoveHarness {
                     if (this.refusal) {
                         return Result.fail(this.refusal);
                     }
-                    if (next && (await afterBatch!(next)) === "stop") {
+                    const next = fixed ?? this.createComparedCheckpoint();
+                    if ((await afterBatch!(next)) === "stop") {
                         return Result.ok({ checkpoint: next, stats, report: null });
                     }
                 }
@@ -337,6 +343,27 @@ export class MoveHarness {
                 });
             }
         } as unknown as TenantScopes.Interface);
+    }
+
+    private listPartsAfter(from: TenantCopier.Checkpoint | undefined) {
+        if (from?.stage === "access") {
+            // As in the copier: what was compared counts only for a short time.
+            const isCompared = TenantCopyAccessPlace.fromStored(from.place).isRecent(new Date());
+            return isCompared ? [] : COPY_PARTS.slice(-1);
+        }
+        const last = COPY_PARTS.findIndex(({ next }) => next?.stage === from?.stage);
+        const isSame = JSON.stringify(COPY_PARTS[last]?.next) === JSON.stringify(from);
+        return COPY_PARTS.slice(from && isSame ? last + 1 : 0);
+    }
+
+    /* Another one each time that who has access was compared. */
+    private createComparedCheckpoint(): TenantCopier.Checkpoint {
+        return createCheckpoint("access", 4, {
+            at: { kind: "teams", after: null },
+            round: ++this.accessRound,
+            savedOn: new Date().toISOString(),
+            report: null
+        });
     }
 
     private registerSwitch(): void {

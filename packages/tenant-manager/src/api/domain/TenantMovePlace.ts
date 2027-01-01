@@ -62,9 +62,12 @@ export class TenantMovePlace {
         return this.checkpoint ? TenantCopyProgress.from(this.checkpoint).toData() : [];
     }
 
-    /* The same for the same place, also once it was read from a database. */
+    /*
+     * The same for the same place, also once it was read from a database. Comparing who has access is one
+     * place, however far it is: it's done again before each try to switch, so it gets a move no further.
+     */
     get fingerprint(): string {
-        return ContentFingerprint.of(this.dto);
+        return ContentFingerprint.of(this.withoutAccess().toDto());
     }
 
     /* Who has access may have changed since it was compared, however short ago. */

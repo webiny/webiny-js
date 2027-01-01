@@ -232,7 +232,10 @@ export interface IRunTenantMoveParams {
 }
 
 export interface ITenantMoveRunner {
-    /* Goes on with the move until it's told to pause, has to wait, or ends. Saves how it ended. */
+    /*
+     * Goes on with the move until it's told to pause, has to wait, or ends. Saves how it ended, and waits
+     * for as long as that can't be saved.
+     */
     run(params: IRunTenantMoveParams): Promise<Result<TenantMoveOutcome, TenantMoveFailedError>>;
 }
 

@@ -67,4 +67,20 @@ describe("Tenant manager: the place of a move before the switch", () => {
         const copying = TenantMovePlace.copying(createCheckpoint("copy", 1));
         expect(copying.withoutAccess().toDto()).toEqual(copying.toDto());
     });
+
+    it("is the same place however often who has access was compared", () => {
+        const report = { counts: {}, unrecognised: { count: 0, examples: [] } };
+        const compare = (round: number | null, savedOn: string | null) => {
+            const at = round === null ? null : { kind: "teams", after: null };
+            const place = { at, round, savedOn, report };
+            return reload(TenantMovePlace.copying(createCheckpoint("access", 4, place)));
+        };
+
+        const { fingerprint } = compare(1, "2026-01-01T12:00:00.000Z");
+
+        expect(compare(2, "2026-01-01T12:03:00.000Z").fingerprint).toBe(fingerprint);
+        expect(compare(null, null).fingerprint).toBe(fingerprint);
+        const verifying = TenantMovePlace.copying(createCheckpoint("verify", 4));
+        expect(verifying.fingerprint).not.toBe(fingerprint);
+    });
 });

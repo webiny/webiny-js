@@ -2,6 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TenantMoveFailedError } from "~/api/domain/errors.js";
 import { TenantMovePartFailedError } from "~/api/domain/errors.js";
+import { TenantMovePersistenceError } from "~/api/domain/errors.js";
 import { TenantMoveSupersededError } from "~/api/domain/errors.js";
 import { TenantCatchingUp } from "./abstractions.js";
 import { TenantCopying } from "./abstractions.js";
@@ -30,7 +31,8 @@ class TenantMoveRunnerImpl implements Abstraction.Interface {
     public async run({ run, shouldPause }: Abstraction.Params): Abstraction.Return {
         const found = await this.moves.findRun(run);
         if (found.isFail()) {
-            return Result.fail(new TenantMoveFailedError(found.error));
+            const { tenantId, moveId } = run;
+            return this.waitForStore({ error: found.error, tenant: tenantId, move: moveId });
         }
         if (found.value.status !== "current") {
             return found.value.status === "outdated"
@@ -99,6 +101,9 @@ class TenantMoveRunnerImpl implements Abstraction.Interface {
             if (saveError instanceof TenantMoveSupersededError) {
                 return this.stop(details);
             }
+            if (saveError instanceof TenantMovePersistenceError) {
+                return this.waitForStore({ ...details, saveError });
+            }
             // It shows as stopped once it has saved nothing for a while.
             this.logger.error(
                 { ...details, error: saveError },
@@ -107,6 +112,15 @@ class TenantMoveRunnerImpl implements Abstraction.Interface {
         }
         this.logger.error(details, "Could not move a tenant to another storage.");
         return Result.fail(new TenantMoveFailedError(error));
+    }
+
+    /*
+     * Root's store can't be reached, so nothing can be saved, not even a failed try. The task's number of
+     * runs is the limit then. Ending it instead would cost the move its whole copy.
+     */
+    private waitForStore(details: object): Awaited<Abstraction.Return> {
+        this.logger.warn(details, "Could not read or save a tenant's move. Trying again.");
+        return Result.ok({ status: "waiting", seconds: TRY_AGAIN_AFTER_SECONDS });
     }
 
     private stop(details: object): Awaited<Abstraction.Return> {
