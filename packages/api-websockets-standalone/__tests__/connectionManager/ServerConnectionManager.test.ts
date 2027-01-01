@@ -33,7 +33,7 @@ const createAddParams = (
     connectionId,
     socket,
     endpoint: "ws://localhost/ws",
-    identity: { id: "user-1", displayName: "User One", type: "admin" },
+    identity: { id: "user-1" },
     tenant: "root",
     connectedAt: Date.now(),
     host: "localhost",
@@ -303,14 +303,14 @@ describe("ServerConnectionManager", () => {
             const staleEntries = [
                 {
                     connectionId: "stale-1",
-                    identity: { id: "u1", displayName: "U1", type: "admin" },
+                    identity: { id: "u1" },
                     tenant: "root",
                     connectedOn: new Date().toISOString(),
                     endpoint: "ws://localhost/ws"
                 },
                 {
                     connectionId: "stale-2",
-                    identity: { id: "u2", displayName: "U2", type: "admin" },
+                    identity: { id: "u2" },
                     tenant: "root",
                     connectedOn: new Date().toISOString(),
                     endpoint: "ws://localhost/ws"
@@ -333,7 +333,7 @@ describe("ServerConnectionManager", () => {
         it("returns the rows it removed when a later one fails, and keeps the failed one's socket", async () => {
             const stale = (connectionId: string) => ({
                 connectionId,
-                identity: { id: "u1", displayName: "U1", type: "admin" },
+                identity: { id: "u1" },
                 tenant: "root",
                 connectedOn: new Date().toISOString(),
                 endpoint: "ws://localhost/ws"

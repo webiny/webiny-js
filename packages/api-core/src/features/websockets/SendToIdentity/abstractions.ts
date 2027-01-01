@@ -7,7 +7,7 @@ import type { WebsocketServiceError } from "../WebsocketServiceError.js";
 
 export interface ISendToIdentityUseCase {
     execute<T extends GenericRecord = GenericRecord>(
-        identity: Pick<IWebsocketsIdentity, "id">,
+        identity: IWebsocketsIdentity,
         data: IWebsocketsTransportSendData<T>
     ): Promise<Result<void, WebsocketServiceError>>;
 }
@@ -23,6 +23,6 @@ export const WebsocketsSendToIdentityUseCase = createAbstraction<ISendToIdentity
 
 export namespace WebsocketsSendToIdentityUseCase {
     export type Interface = ISendToIdentityUseCase;
-    export type Identity = Pick<IWebsocketsIdentity, "id">;
+    export type Identity = IWebsocketsIdentity;
     export type Data<T extends GenericRecord> = IWebsocketsTransportSendData<T>;
 }

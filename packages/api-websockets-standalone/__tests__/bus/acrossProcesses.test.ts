@@ -100,7 +100,7 @@ const createProcess = async (
             connectionId,
             socket,
             endpoint: "ws://localhost",
-            identity: { id: "user-1", displayName: "User One", type: "admin" },
+            identity: { id: "user-1" },
             tenant: "root",
             connectedAt: Date.now(),
             host: "localhost",
@@ -153,7 +153,7 @@ describe("websocket messages across processes", () => {
         await createProcess("B", registry, bus);
         await registry.register({
             connectionId: "gone",
-            identity: { id: "user-1", displayName: "User One", type: "admin" },
+            identity: { id: "user-1" },
             tenant: "root",
             endpoint: "ws://localhost",
             connectedOn: new Date().toISOString(),
@@ -171,7 +171,7 @@ describe("websocket messages across processes", () => {
         const a = await createProcess("A", registry, bus);
         await registry.register({
             connectionId: "orphan",
-            identity: { id: "user-1", displayName: "User One", type: "admin" },
+            identity: { id: "user-1" },
             tenant: "root",
             endpoint: "ws://localhost",
             connectedOn: new Date().toISOString(),

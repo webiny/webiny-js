@@ -23,4 +23,15 @@ describe("schema graphql", () => {
 
         expect.assertions(types.length);
     });
+
+    it("should expose only the id of a connection's user", async () => {
+        const { introspect } = useGraphQLHandler();
+        const [schema] = await introspect();
+
+        const identity = schema.data.__schema.types.find(
+            (type: any) => type.name === "WebsocketsIdentity"
+        );
+
+        expect(identity.fields.map((field: any) => field.name)).toEqual(["id"]);
+    });
 });

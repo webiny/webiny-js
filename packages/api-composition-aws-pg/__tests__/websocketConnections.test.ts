@@ -41,16 +41,20 @@ const grantWebsocketsAccess = createRegisterExtensionPlugin(({ container }) => {
     );
 });
 
-const insertConnection = async (knex: Knex, connectionId: string, ageMs: number) => {
+const insertConnection = async (
+    knex: Knex,
+    connectionId: string,
+    ageMs: number,
+    columns: Record<string, string> = {}
+) => {
     const connectedAt = new Date(Date.now() - ageMs);
     await knex("WebsocketsConnections").insert({
         connectionId,
         identityId: "someone",
-        identityDisplayName: "Someone",
-        identityType: "admin",
         tenant: "root",
         endpoint: "https://example.execute-api.us-east-1.amazonaws.com/dev",
-        connectedOn: connectedAt.toISOString()
+        connectedOn: connectedAt.toISOString(),
+        ...columns
     });
 };
 
@@ -95,5 +99,32 @@ describe("api-composition-aws-pg — websocket connections", () => {
             data: [{ connectionId: "recent" }],
             error: null
         });
+    });
+
+    it("lose the names an older version stored when the schema is set up", async () => {
+        const table = "WebsocketsConnections";
+        await knex(table).delete();
+        await knex.schema.alterTable(table, builder => {
+            builder.text("identityDisplayName").notNullable();
+            builder.text("identityType").notNullable();
+        });
+        const ofOlderVersion = { identityDisplayName: "Someone", identityType: "admin" };
+        await insertConnection(knex, "before", HOUR_MS, ofOlderVersion);
+
+        // The PGlite server takes one connection at a time, and the setup opens its own.
+        await knex.destroy();
+        await pglite.runSchemaSetupEvent();
+        knex = pglite.createKnex();
+
+        const columns = ["identityId", "identityDisplayName", "identityType"];
+        const rows = await knex(table).select(columns);
+        expect(rows).toEqual([
+            { identityId: "someone", identityDisplayName: null, identityType: null }
+        ]);
+        await insertConnection(knex, "after", HOUR_MS);
+        // The older version, until the new one has replaced it everywhere.
+        await insertConnection(knex, "after-by-older-version", HOUR_MS, ofOlderVersion);
+        const connectionIds = await knex(table).pluck("connectionId");
+        expect(connectionIds).toHaveLength(3);
     });
 });

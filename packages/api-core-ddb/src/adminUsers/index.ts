@@ -36,6 +36,10 @@ export const createStorageOperations: CreateAdminUsersStorageOperations = params
         return {
             GSI1_PK: `T#${user.tenant}#ADMIN_USERS`,
             GSI1_SK: user.email,
+            // The user→tenant index: every tenant's record of one user, in one partition. Webiny 6.5
+            // finds a user's tenants with it, so a project can go back to 6.5. Here root's map does that.
+            GSI2_PK: `ADMIN_USER#${user.id}`,
+            GSI2_SK: `T#${user.tenant}`,
             GSI_TENANT: user.tenant
         };
     };

@@ -13,11 +13,7 @@ import { WebsocketsSchemaSetup } from "../src/WebsocketsSchemaSetup.js";
 const makeRegisterParams = (connectionId: string): ConnectionRegistry.RegisterParams => ({
     connectionId,
     tenant: "root",
-    identity: {
-        id: "user1",
-        displayName: "User One",
-        type: "admin"
-    },
+    identity: { id: "user1" },
     endpoint: "https://example.execute-api.us-east-1.amazonaws.com/dev",
     connectedOn: new Date("2024-01-01T00:00:00.000Z").toISOString()
 });
@@ -298,6 +294,82 @@ describe("WebsocketsConnectionRegistry (SQL)", () => {
 
             const rows = await knex("WebsocketsConnections").select("connectionId");
             expect(rows).toHaveLength(2);
+        });
+    });
+
+    describe("what is stored about a person", () => {
+        const PERSON = { id: "user1", displayName: "User One", type: "admin" };
+
+        const insertAsOlderVersion = async (connectionId: string): Promise<void> => {
+            await knex("WebsocketsConnections").insert({
+                connectionId,
+                identityId: PERSON.id,
+                identityDisplayName: PERSON.displayName,
+                identityType: PERSON.type,
+                tenant: "root",
+                endpoint: "ws://localhost/ws",
+                connectedOn: new Date().toISOString()
+            });
+        };
+
+        const createTableOfOlderVersion = async (): Promise<void> => {
+            await knex.schema.createTable("WebsocketsConnections", table => {
+                table.text("connectionId").notNullable().primary();
+                table.text("identityId").notNullable();
+                table.text("identityDisplayName").notNullable();
+                table.text("identityType").notNullable();
+                table.text("tenant").notNullable();
+                table.text("endpoint").notNullable();
+                table.datetime("connectedOn").notNullable();
+                table.datetime("lastSeen").nullable();
+                table.text("owner").nullable();
+            });
+        };
+
+        it("is the id only", async () => {
+            const params = { ...makeRegisterParams("conn-1"), identity: PERSON };
+            const registered = await registry.register(params);
+
+            expect(registered.identity).toEqual({ id: "user1" });
+            const [row] = await knex("WebsocketsConnections").select("*");
+            expect(Object.keys(row).sort()).toEqual([
+                "connectedOn",
+                "connectionId",
+                "endpoint",
+                "identityId",
+                "lastSeen",
+                "owner",
+                "tenant"
+            ]);
+        });
+
+        it("loses the name and type an older version stored", async () => {
+            await createTableOfOlderVersion();
+            await insertAsOlderVersion("conn-old");
+
+            await registry.register(makeRegisterParams("conn-new"));
+
+            const rows = await knex("WebsocketsConnections")
+                .select("connectionId", "identityId", "identityDisplayName", "identityType")
+                .orderBy("connectionId");
+            const cleared = { identityId: "user1", identityDisplayName: null, identityType: null };
+            expect(rows).toEqual([
+                { connectionId: "conn-new", ...cleared },
+                { connectionId: "conn-old", ...cleared }
+            ]);
+            const connections = await registry.listViaIdentity("user1");
+            expect(connections.map(({ identity }) => identity)).toEqual([
+                { id: "user1" },
+                { id: "user1" }
+            ]);
+        });
+
+        // A process that isn't upgraded yet, or a project that went back to the older version.
+        it("doesn't stop an older version from using the upgraded table", async () => {
+            await createTableOfOlderVersion();
+            await registry.listAll();
+
+            await expect(insertAsOlderVersion("conn-old")).resolves.toBeUndefined();
         });
     });
 });

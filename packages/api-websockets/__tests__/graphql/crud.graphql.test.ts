@@ -50,8 +50,6 @@ const insertConnections = async (
             tenant: tenant || "root",
             identity: {
                 id: `id-${i}`,
-                type: "admin",
-                displayName: `Admin ${i}`,
                 ...identity
             },
             endpoint: "https://webiny.com/dev",

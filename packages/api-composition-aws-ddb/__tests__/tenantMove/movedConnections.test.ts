@@ -58,13 +58,18 @@ describe("the websocket connections of tenants on any storage, on AWS", () => {
     };
 
     /* The connections in root's storage. */
-    const storedConnections = async (): Promise<string[]> => {
+    const storedItems = async () => {
         const { Items = [] } = await getDocumentClient().query({
             TableName: String(process.env.DB_TABLE),
             KeyConditionExpression: "PK = :pk",
             ExpressionAttributeValues: { ":pk": "WS#CONNECTIONS" }
         });
-        return Items.map(item => item.SK);
+        return Items;
+    };
+
+    const storedConnections = async (): Promise<string[]> => {
+        const items = await storedItems();
+        return items.map(item => item.SK);
     };
 
     it("get the messages of their own tenant, and are in root's storage until they close", async () => {
@@ -84,6 +89,20 @@ describe("the websocket connections of tenants on any storage, on AWS", () => {
         await createRole("live", "author");
         expect(sockets.takeMessages("live-page")).toEqual([]);
         expect(await backend.knex.schema.hasTable("WebsocketsConnections")).toBe(false);
+    });
+
+    it("leave only the id of their user in root's storage", async () => {
+        await driver.createTenant("private", backend.target);
+        await sockets.open("private-page", "private");
+
+        const [item] = await storedItems();
+        expect(item.data).toEqual({
+            connectionId: "private-page",
+            identity: { id: "ann" },
+            tenant: "private",
+            endpoint: expect.any(String),
+            connectedOn: expect.any(String)
+        });
     });
 
     it("still get them when the tenant moves while they're open", async () => {

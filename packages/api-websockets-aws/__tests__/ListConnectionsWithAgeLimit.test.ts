@@ -14,7 +14,7 @@ import { useHandler } from "~tests/helpers/useHandler.js";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
-const IDENTITY = { id: "id-1", displayName: "John Doe", type: "admin" };
+const IDENTITY = { id: "id-1" };
 
 const apiGateway = mockClient(ApiGatewayManagementApiClient);
 

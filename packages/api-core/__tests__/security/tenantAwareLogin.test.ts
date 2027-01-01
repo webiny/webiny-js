@@ -678,6 +678,34 @@ describe("Tenant-aware login", () => {
             expect((await readMap("kept")).tenantIds).toEqual(["root"]);
         });
 
+        test("DynamoDB keeps the index that Webiny 6.5 finds a user's tenants with", async ({
+            skip
+        }) => {
+            const usersStorage = storage().usersStorageOperations as any;
+            if (!("getEntities" in usersStorage)) {
+                skip();
+            }
+            const findIndexed = async (id: string): Promise<AdminUser[]> => {
+                const items = await usersStorage.getEntities().users.queryAll({
+                    partitionKey: `ADMIN_USER#${id}`,
+                    options: { index: "GSI2" }
+                });
+                return items.map((item: { data: AdminUser }) => item.data);
+            };
+            const inRoot = createUserData("indexed", "root");
+            const inAcme = createUserData("indexed", "acme");
+            await usersStorage.createUser({ user: inRoot });
+            await usersStorage.createUser({ user: inAcme });
+            await usersStorage.createUser({ user: createUserData("other", "acme") });
+
+            const renamed = { ...inAcme, firstName: "New" };
+            await usersStorage.updateUser({ user: renamed });
+            expect(await findIndexed("indexed")).toEqual([renamed, inRoot]);
+
+            await usersStorage.deleteUser({ user: inAcme });
+            expect(await findIndexed("indexed")).toEqual([inRoot]);
+        });
+
         test("an existing SQL table gets the index on its first use", async ({ skip }) => {
             const knex = (globalThis as any).__testKnex;
             if (!knex) {

@@ -24,7 +24,8 @@ export class WebsocketsConnectionRegistry implements ConnectionRegistry.Interfac
 
         const data: ConnectionRegistry.Data = {
             connectionId,
-            identity,
+            // Only the id, whatever else the caller's object has (see `IWebsocketsIdentity`).
+            identity: { id: identity.id },
             tenant,
             endpoint,
             connectedOn

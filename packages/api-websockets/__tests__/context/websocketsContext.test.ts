@@ -23,11 +23,7 @@ describe("websockets context", () => {
         await registry.register({
             connectionId: "connection-1",
             tenant: "root",
-            identity: {
-                id: "id-1",
-                displayName: "John Doe",
-                type: "admin"
-            },
+            identity: { id: "id-1" },
             endpoint: "https://webiny.com/dev",
             connectedOn: new Date().toISOString()
         });
@@ -41,11 +37,7 @@ describe("websockets context", () => {
             {
                 connectionId: "connection-1",
                 tenant: "root",
-                identity: {
-                    id: "id-1",
-                    displayName: "John Doe",
-                    type: "admin"
-                },
+                identity: { id: "id-1" },
                 endpoint: "https://webiny.com/dev",
                 connectedOn: expect.any(String)
             }
@@ -61,11 +53,7 @@ describe("websockets context", () => {
         await registry.register({
             connectionId: "connection-1",
             tenant: "root",
-            identity: {
-                id: "id-1",
-                displayName: "John Doe",
-                type: "admin"
-            },
+            identity: { id: "id-1" },
             endpoint: "https://webiny.com/dev",
             connectedOn: new Date().toISOString()
         });
@@ -95,7 +83,7 @@ describe("websockets context", () => {
             return registry.register({
                 connectionId,
                 tenant,
-                identity: { id: identityId, displayName: identityId, type: "admin" },
+                identity: { id: identityId },
                 endpoint: "https://webiny.com/dev",
                 connectedOn: new Date().toISOString()
             });

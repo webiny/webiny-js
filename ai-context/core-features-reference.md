@@ -185,7 +185,7 @@ This document provides the correct import paths and type definitions for commonl
 - **Import:** `import { ConnectionRegistry } from "@webiny/api-websockets/exports/api.js"`
 - **Interface Type:** See `packages/api-websockets/src/features/ConnectionRegistry/abstractions.ts`
 - **Usage:** DI abstraction for websocket connection storage. Namespace types: `ConnectionRegistry.Interface`, `.Identity`, `.Data`, `.RegisterParams`, `.UnregisterParams`. DDB implementation in `@webiny/api-websockets-aws/ddb/index.js`, SQL in `@webiny/api-websockets-sql`.
-- **Every tenant's connections are in root's storage.** In a scope on another storage, `WebsocketsFeature` registers `RootScopeConnectionRegistry`, which runs each call in root's scope. So a tenant on an extra storage gets its messages, and pages stay connected when their tenant moves to another storage. Extra storages have no connections table. The registry answers about all tenants: to read the current tenant's connections, use `WebsocketsListConnectionsUseCase`.
+- **Every tenant's connections are in root's storage.** In a scope on another storage, `WebsocketsFeature` registers `RootScopeConnectionRegistry`, which runs each call in root's scope. So a tenant on an extra storage gets its messages, and pages stay connected when their tenant moves to another storage. Extra storages have no connections table. A connection's `identity` has the `id` only, no name or type, so nothing else about a person leaves their tenant's storage. The registry answers about all tenants: to read the current tenant's connections, use `WebsocketsListConnectionsUseCase`.
 
 ### WebsocketsListConnectionsUseCase
 

@@ -33,8 +33,6 @@ class WebsocketsGraphQL implements CoreGraphQLSchemaFactory.Interface {
         builder.addTypeDefs(`
             type WebsocketsIdentity {
                 id: String!
-                type: String
-                displayName: String
             }
 
             type WebsocketsConnection {
