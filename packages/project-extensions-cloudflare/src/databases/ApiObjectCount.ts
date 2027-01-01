@@ -1,13 +1,6 @@
-import { GracefulError } from "@webiny/project";
-
-/*
- * The names and numbers of `ObjectCount` and `ObjectPicker` in @webiny/api-composition-cloudflare.
- * Copies, because a dependency on that package would make a cycle. Its tests compare them.
- */
 const COUNT_VARIABLE = "WEBINY_API_OBJECT_COUNT";
 const DEFAULT_COUNT = 3;
 const MAX_COUNT = 12;
-const MEASURED_OBJECTS = 12;
 
 // The setup Worker reads each tenant storage once, to check that root isn't on it.
 const SETUP_CONNECTIONS_PER_TENANT_STORAGE = 1;
@@ -15,7 +8,14 @@ const SETUP_CONNECTIONS_PER_TENANT_STORAGE = 1;
 const TASK_OBJECTS = 1;
 const VERSIONS_DURING_DEPLOY = 2;
 
+/*
+ * How many objects the API runs on, and the connections they open. The setup Worker uses it too, so
+ * this file is part of a Worker's bundle: it can't import the project SDK.
+ */
 export class ApiObjectCount {
+    // The most objects the setup Worker starts to find those nearest to the database.
+    static readonly maxStarted = 12;
+
     private constructor(readonly count: number) {}
 
     static fromEnv(env: Record<string, string | undefined>): ApiObjectCount {
@@ -25,7 +25,7 @@ export class ApiObjectCount {
         }
         const count = Number(configured);
         if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT) {
-            throw new GracefulError(
+            throw new Error(
                 `${COUNT_VARIABLE} must be a whole number from 1 to ${MAX_COUNT}: "${configured}".`
             );
         }
@@ -42,7 +42,7 @@ export class ApiObjectCount {
      * connection from each object it starts to find those nearest to the database.
      */
     getSetupConnections(poolSize: number): number {
-        return poolSize + MEASURED_OBJECTS;
+        return poolSize + ApiObjectCount.maxStarted;
     }
 
     // What a deploy opens to each other storage. Its schema setup doesn't go through the pooler.

@@ -11,6 +11,9 @@ import type { WorkerSettings } from "./WorkerSettings.js";
 
 const TENANT_STORAGES = "WEBINY_TENANT_STORAGES";
 
+// Cloudflare's limit for one variable or secret of a Worker: 5 KB.
+const MAX_VARIABLE_BYTES = 5120;
+
 /*
  * Every database a project on Cloudflare declares, and what the deploy needs to know about them: the
  * settings of the API Worker and of the setup Worker, and the region they run in. Only the setup
@@ -114,6 +117,18 @@ export class CloudflareDatabases {
                 `A deploy could open ${clients} connections to ${pooler.name}, which accepts ${pooler.maxClients}. ${components}: each of the ${objects.count} API objects, and the one for background tasks, keeps up to ${poolSize} connections per storage, and old and new copies run together during a deploy. Lower \`poolSize\`, set a lower WEBINY_API_OBJECT_COUNT, or move a tenant storage to another database.`
             );
         }
+    }
+
+    // The setup Worker's value has all that the API's has, and more, so it is always the larger one.
+    assertTenantStoragesFit(): void {
+        const value = this.getSetupSettings().secrets[TENANT_STORAGES] ?? "";
+        const bytes = Buffer.byteLength(value);
+        if (bytes <= MAX_VARIABLE_BYTES) {
+            return;
+        }
+        throw new GracefulError(
+            `The project declares ${this.tenantStorages.length} tenant storages, and their settings don't fit in one secret of a Cloudflare Worker: ${TENANT_STORAGES} would be ${bytes} bytes, and Cloudflare accepts ${MAX_VARIABLE_BYTES}. Declare fewer tenant storages.`
+        );
     }
 
     private getAll(): CloudflareDatabase[] {

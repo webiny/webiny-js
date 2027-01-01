@@ -31,6 +31,7 @@
     "@webiny/background-tasks": "0.0.0",
     "@webiny/feature": "0.0.0",
     "@webiny/handler": "0.0.0",
+    "@webiny/project-extensions-cloudflare": "0.0.0",
     "pg-cloudflare": "^1.4.1"
   },
   "peerDependencies": {
@@ -47,7 +48,6 @@
     "@webiny/di": "^2.0.0",
     "@webiny/planetscale": "0.0.0",
     "@webiny/project": "0.0.0",
-    "@webiny/project-extensions-cloudflare": "0.0.0",
     "@webiny/self-hosted-auth": "0.0.0",
     "@webiny/self-hosted-auth-sql": "0.0.0",
     "knex": "^3.3.0",

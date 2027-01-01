@@ -1,6 +1,5 @@
 import { createPgConnection } from "@webiny/api-storage-pg";
 import { createPgTenantStorages } from "@webiny/api-storage-pg";
-import { ApiObjectCount } from "@webiny/project-extensions-cloudflare";
 import type { WorkerSettings } from "@webiny/project-extensions-cloudflare";
 import { afterAll } from "vitest";
 import { beforeAll } from "vitest";
@@ -9,7 +8,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { PgSettings } from "~/index.js";
-import { ObjectCount } from "~/setup/ObjectCount.js";
 import { createWorkers } from "../support/createWorkers.js";
 import type { TestWorkers } from "../support/createWorkers.js";
 import { renderPlanetScale } from "../support/renderPlanetScale.js";
@@ -110,14 +108,5 @@ describe("the settings of a PlanetScale storage", () => {
         );
         expect(Object.keys(apiEntry.connection).join()).not.toContain("SETUP");
         expect(setupEntry.connection.WEBINY_PG_SETUP_USER).toBe("webiny_s1_migrator.abc123def456");
-    });
-
-    it("count as many API objects as the setup Worker picks", () => {
-        for (const env of [{}, { WEBINY_API_OBJECT_COUNT: "12" }]) {
-            expect(ApiObjectCount.fromEnv(env).count).toBe(ObjectCount.fromEnv(env));
-        }
-        const tooMany = { WEBINY_API_OBJECT_COUNT: "13" };
-        expect(() => ObjectCount.fromEnv(tooMany)).toThrow();
-        expect(() => ApiObjectCount.fromEnv(tooMany)).toThrow();
     });
 });

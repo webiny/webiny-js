@@ -6,6 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { GracefulError } from "@webiny/project";
 import { ApiBeforeBuild } from "@webiny/project/abstractions/index.js";
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
 import { ApiObjectCount } from "~/index.js";
@@ -239,10 +240,46 @@ describe("the databases of a Cloudflare project", () => {
                 "could open 67 connections"
             );
         });
+
+        it("are refused with a readable error when that number is wrong", async () => {
+            vi.stubEnv("WEBINY_API_OBJECT_COUNT", "13");
+
+            const result = check(<CloudflarePostgres {...MAIN} />);
+            await expect(result).rejects.toBeInstanceOf(GracefulError);
+            await expect(result).rejects.toThrow("WEBINY_API_OBJECT_COUNT");
+        });
+
+        // Each on its own pooler, so only the size of their settings can be wrong. "é" is two bytes.
+        it("are refused when the tenant storages don't fit in one secret", async () => {
+            const withLabel = (label: string) => (
+                <>
+                    <CloudflarePostgres {...MAIN} />
+                    <CloudflareTenantStorage
+                        {...TENANT}
+                        label={label}
+                        pooler={{ ...TENANT.pooler, id: "acme/two" }}
+                    />
+                </>
+            );
+            const databases = await read(withLabel("é"));
+            const { secrets } = databases.getSetupSettings();
+            const free = 5120 - Buffer.byteLength(secrets.WEBINY_TENANT_STORAGES);
+
+            const largest = `é${"x".repeat(free)}`;
+            await expect(check(withLabel(largest))).resolves.toBeUndefined();
+            await expect(check(withLabel(`${largest}x`))).rejects.toThrow(
+                "WEBINY_TENANT_STORAGES would be 5121 bytes, and Cloudflare accepts 5120"
+            );
+        });
     });
 });
 
 describe("ApiObjectCount", () => {
+    it("is three, unless the project sets another number", () => {
+        expect(ApiObjectCount.fromEnv({}).count).toBe(3);
+        expect(ApiObjectCount.fromEnv({ WEBINY_API_OBJECT_COUNT: "5" }).count).toBe(5);
+    });
+
     it.each(["0", "13", "2.5", "many"])("refuses %s", value => {
         const fromEnv = () => ApiObjectCount.fromEnv({ WEBINY_API_OBJECT_COUNT: value });
         expect(fromEnv).toThrow("WEBINY_API_OBJECT_COUNT");
