@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-31T02:14:18.770Z",
+  "createdAt": "2027-01-01T02:10:14.061Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant was saved. The URL now carries the new entry id (6b35ba686f74ac3d5fd19780#0001), and the heading shows \"E2E tenant 1798683238393\". The Name and Description fields hold the entered values. I didn't check the entry list.",
+    "summary": "The tenant \"E2E tenant 1798769394579\" was saved. The entry now has an id in the URL (6b370af44ce2c73b605911a7#0001), its heading shows the tenant name, and the Save button is disabled.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b35ba686f74ac3d5fd19780%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b370af44ce2c73b605911a7%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -97,6 +97,15 @@
     ],
     "goneAnchors": [
       {
+        "text": "Expand / Collapse"
+      },
+      {
+        "text": "Tag icon"
+      },
+      {
+        "text": "More information"
+      },
+      {
         "role": "heading",
         "name": "Tenant"
       },
@@ -112,22 +121,9 @@
       },
       {
         "text": "Search"
-      },
-      {
-        "role": "textbox",
-        "name": "Search...",
-        "placeholder": "Search..."
-      },
-      {
-        "role": "button",
-        "name": "New Folder"
-      },
-      {
-        "role": "button",
-        "name": "New Entry"
       }
     ],
-    "endWaitMs": 10110,
+    "endWaitMs": 10105,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
