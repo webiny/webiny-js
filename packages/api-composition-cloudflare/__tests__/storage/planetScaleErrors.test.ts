@@ -1,9 +1,3 @@
-import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
-import { SqlConnectionTypeBuildParam } from "@webiny/api-core-sql";
-import { createRegisterBuildParamPlugin } from "@webiny/handler";
-import { createRegisterExtensionPlugin } from "@webiny/handler";
-import { PLANETSCALE_CONNECTION_TYPE } from "@webiny/planetscale/api/index.js";
-import { PlanetScaleConnectionErrors } from "@webiny/planetscale/api/index.js";
 import { afterAll } from "vitest";
 import { beforeAll } from "vitest";
 import { describe } from "vitest";
@@ -13,25 +7,16 @@ import { vi } from "vitest";
 import { createWorkers } from "../support/createWorkers.js";
 import type { TestWorkers } from "../support/createWorkers.js";
 import { PoolerCrash } from "../support/PoolerCrash.js";
-
-// What `<Infra.Core.PlanetScale />` adds to a project's API.
-const planetScale = [
-    createRegisterBuildParamPlugin(ctx => {
-        ctx.container.registerInstance(BuildParam, {
-            key: SqlConnectionTypeBuildParam.forStorage().key,
-            value: PLANETSCALE_CONNECTION_TYPE
-        });
-    }),
-    createRegisterExtensionPlugin(ctx => PlanetScaleConnectionErrors.register(ctx.container))
-];
+import { renderPlanetScale } from "../support/renderPlanetScale.js";
 
 describe("PgBouncer's errors on a PlanetScale storage", () => {
     const crash = new PoolerCrash();
     let workers: TestWorkers;
 
     beforeAll(async () => {
+        const { extensions } = await renderPlanetScale();
         workers = await createWorkers({
-            extensions: planetScale,
+            extensions,
             onPool: knex => crash.watch(knex)
         });
         // The setup connects as another role, on a connection pool of its own.

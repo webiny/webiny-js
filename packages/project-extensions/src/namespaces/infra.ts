@@ -171,7 +171,8 @@ export const Infra = {
         AuroraPostgres,
         // Postgres in a Supabase project, through its shared pooler: AWS (no VPC) and standalone.
         Supabase,
-        // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC) and standalone.
+        // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC), standalone and
+        // Cloudflare.
         PlanetScale,
         // Standalone: a SQLite file.
         Sqlite,

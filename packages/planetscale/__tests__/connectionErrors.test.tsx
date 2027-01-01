@@ -308,7 +308,7 @@ describe("the rendered config", () => {
         migratorRole: "webiny_s1_migrator"
     };
 
-    const render = async (hostingType: "aws" | "standalone") => {
+    const render = async (hostingType: "aws" | "standalone" | "cloudflare") => {
         restoreHostingType = useHostingType(hostingType);
         const children = (
             <>
@@ -323,7 +323,7 @@ describe("the rendered config", () => {
         return (await renderExtensions({ Extensions, sdkParams })) as Record<string, any>;
     };
 
-    for (const hostingType of ["aws", "standalone"] as const) {
+    for (const hostingType of ["aws", "standalone", "cloudflare"] as const) {
         it(`names each storage's connection type in its own build param (${hostingType})`, async () => {
             const config = await render(hostingType);
 

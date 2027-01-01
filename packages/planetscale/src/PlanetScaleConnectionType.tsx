@@ -16,7 +16,7 @@ interface PlanetScaleConnectionTypeProps {
  *   renders it, and the API imports it once. A plain extension, as any feature's: the API reads the
  *   type and its handlers at start (`attachSqlConnectionErrorHandlers`).
  *
- * The same in AWS and standalone projects.
+ * The same in every hosting type.
  */
 export const PlanetScaleConnectionType = ({ storageId }: PlanetScaleConnectionTypeProps) => {
     return (

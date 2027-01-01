@@ -169,9 +169,13 @@ describe("<Infra.Core.PlanetScale /> in a standalone project", () => {
         restoreHostingType();
     });
 
-    it("is one component for both hostings, with the same params", () => {
-        expect(PlanetScale.def.tags.hosting).toEqual(["aws", "standalone"]);
-        expect(TenantStoragePlanetScale.def.tags.hosting).toEqual(["aws", "standalone"]);
+    it("is one component for every hosting type, with the same params", () => {
+        expect(PlanetScale.def.tags.hosting).toEqual(["aws", "standalone", "cloudflare"]);
+        expect(TenantStoragePlanetScale.def.tags.hosting).toEqual([
+            "aws",
+            "standalone",
+            "cloudflare"
+        ]);
     });
 
     it("renders <Infra.Core.Postgres> on PgBouncer as the app role, with TLS and no CA", async () => {

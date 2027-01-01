@@ -5,6 +5,7 @@ export {
     tenantStoragePlanetScaleParamsSchema,
     type PlanetScaleParams,
     type TenantStoragePlanetScaleParams,
+    PLANETSCALE_CLOUDFLARE_POOL_SIZE,
     PLANETSCALE_DEFAULT_APP_ROLE,
     PLANETSCALE_DEFAULT_DATABASE,
     PLANETSCALE_DEFAULT_MIGRATOR_ROLE,

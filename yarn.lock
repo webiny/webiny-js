@@ -10432,6 +10432,7 @@ __metadata:
     "@cloudflare/workers-types": "npm:^5.20261223.1"
     "@electric-sql/pglite": "npm:^0.6.4"
     "@electric-sql/pglite-socket": "npm:^0.3.5"
+    "@types/react": "npm:19.3.4"
     "@webiny/api-aco-pg": "npm:0.0.0"
     "@webiny/api-composition-core": "npm:0.0.0"
     "@webiny/api-core": "npm:0.0.0"
@@ -10450,10 +10451,13 @@ __metadata:
     "@webiny/feature": "npm:0.0.0"
     "@webiny/handler": "npm:0.0.0"
     "@webiny/planetscale": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    "@webiny/project-extensions-cloudflare": "npm:0.0.0"
     "@webiny/self-hosted-auth": "npm:0.0.0"
     "@webiny/self-hosted-auth-sql": "npm:0.0.0"
     knex: "npm:^3.3.0"
     pg-cloudflare: "npm:^1.4.1"
+    react: "npm:19.3.1"
     rimraf: "npm:^6.1.6"
     typescript: "npm:^7.1.2"
     vitest: "npm:^5.1.2"
@@ -13349,6 +13353,7 @@ __metadata:
     "@webiny/project": "npm:0.0.0"
     "@webiny/project-aws": "npm:0.0.0"
     "@webiny/project-extensions-aws": "npm:0.0.0"
+    "@webiny/project-extensions-cloudflare": "npm:0.0.0"
     "@webiny/project-extensions-standalone": "npm:0.0.0"
     "@webiny/project-standalone": "npm:0.0.0"
     "@webiny/pulumi": "npm:0.0.0"
@@ -13494,6 +13499,22 @@ __metadata:
     "@webiny/api-aco-pg": "npm:0.0.0"
     "@webiny/api-headless-cms-pg": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    react: "npm:19.3.1"
+    rimraf: "npm:^6.1.6"
+    typescript: "npm:^7.1.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@webiny/project-extensions-cloudflare@npm:0.0.0, @webiny/project-extensions-cloudflare@workspace:packages/project-extensions-cloudflare":
+  version: 0.0.0-use.local
+  resolution: "@webiny/project-extensions-cloudflare@workspace:packages/project-extensions-cloudflare"
+  dependencies:
+    "@types/react": "npm:19.3.4"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
     "@webiny/project": "npm:0.0.0"
     react: "npm:19.3.1"
     rimraf: "npm:^6.1.6"

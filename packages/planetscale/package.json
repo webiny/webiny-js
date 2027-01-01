@@ -8,7 +8,7 @@
     ".": "./index.js",
     "./*": "./*"
   },
-  "description": "Run the Webiny API on a PlanetScale Postgres database: <Infra.Core.PlanetScale />, in AWS and standalone projects.",
+  "description": "Run the Webiny API on a PlanetScale Postgres database: <Infra.Core.PlanetScale />, in AWS, standalone and Cloudflare projects.",
   "author": "Webiny Ltd.",
   "repository": {
     "type": "git",
@@ -21,6 +21,7 @@
     "@webiny/feature": "0.0.0",
     "@webiny/project": "0.0.0",
     "@webiny/project-extensions-aws": "0.0.0",
+    "@webiny/project-extensions-cloudflare": "0.0.0",
     "@webiny/project-extensions-standalone": "0.0.0",
     "react": "19.3.1",
     "zod": "4.6.7"
