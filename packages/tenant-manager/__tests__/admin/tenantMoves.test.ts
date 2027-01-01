@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiError } from "./setupTenantMoves.js";
 import { failure } from "./setupTenantMoves.js";
@@ -8,6 +11,9 @@ import { STARTED } from "./setupTenantMoves.js";
 import { stepOf } from "./setupTenantMoves.js";
 import { storages } from "./setupTenantMoves.js";
 import { tenantEntry } from "./setupTenantMoves.js";
+import { TENANT_MOVE_CHANGED_ACTION } from "~/shared/liveUpdateActions.js";
+import { TENANT_MOVE_PROGRESSED_ACTION } from "~/shared/liveUpdateActions.js";
+import { TENANT_MOVE_STARTED_ACTION } from "~/shared/liveUpdateActions.js";
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -54,6 +60,168 @@ describe("Tenant Manager — the state of a tenant's move in the list", () => {
         await nextRound();
         // All the tenants once, then only the one being moved, until it's finished.
         expect(askedFor()).toEqual([["acme", "beta"], ["acme"], ["acme"]]);
+    });
+
+    it("shows a move that somebody else started as soon as the API says so, and follows it", async () => {
+        const { api, live, open, nextRound, stateOf, askedFor } = await setup([
+            tenantEntry("acme"),
+            tenantEntry("beta")
+        ]);
+        live.setConnected(true);
+        await open();
+        const hear = async (action: string) => {
+            api.listTenantMoves.mockClear();
+            live.receive(action);
+            await vi.advanceTimersByTimeAsync(0);
+            return askedFor();
+        };
+
+        // No tenant is being moved, as far as the page knows.
+        expect(await hear(TENANT_MOVE_CHANGED_ACTION)).toEqual([]);
+
+        api.moves = [moveOf("acme")];
+        expect(await hear(TENANT_MOVE_STARTED_ACTION)).toEqual([["acme", "beta"]]);
+        expect(stateOf("acme")).toMatchObject({ detail: "Checking the new storage" });
+
+        api.moves = [moveOf("acme", { switchedOn: LATER })];
+        expect(await hear(TENANT_MOVE_CHANGED_ACTION)).toEqual([["acme"]]);
+        expect(stateOf("acme")).toMatchObject({ status: "catchingUp" });
+
+        // Once more, in case the answer was a moment behind, and then only every 30 seconds.
+        await nextRound();
+        expect(askedFor()).toHaveLength(2);
+        await nextRound(9);
+        expect(askedFor()).toHaveLength(2);
+        await nextRound();
+        expect(askedFor()).toHaveLength(3);
+
+        // Without the websocket it's every 3 seconds again.
+        live.setConnected(false);
+        await nextRound(3);
+        expect(askedFor()).toHaveLength(6);
+    });
+
+    it("looks for a new move again when the API's list didn't have it yet", async () => {
+        const { api, live, open, nextRound, stateOf } = await setup([tenantEntry("acme")]);
+        live.setConnected(true);
+        await open();
+        live.receive(TENANT_MOVE_STARTED_ACTION);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(stateOf("acme")).toBeNull();
+
+        api.moves = [moveOf("acme")];
+        await nextRound();
+        expect(stateOf("acme")).toMatchObject({ status: "moving" });
+    });
+
+    it("looks for moves of all tenants after a reconnect, and when the window gets focus", async () => {
+        const { api, live, open, stateOf, askedFor } = await setup([
+            tenantEntry("acme"),
+            tenantEntry("beta")
+        ]);
+        await open();
+        api.moves = [moveOf("acme")];
+        live.setConnected(true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(stateOf("acme")).toMatchObject({ status: "moving" });
+
+        window.dispatchEvent(new Event("focus"));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(askedFor()).toEqual([
+            ["acme", "beta"],
+            ["acme", "beta"],
+            ["acme", "beta"]
+        ]);
+    });
+
+    it("reads once more for a message that comes during a read, and keeps one that fails", async () => {
+        const { api, live, open, nextRound, stateOf } = await setup([tenantEntry("acme")]);
+        live.setConnected(true);
+        await open();
+        api.listTenantMoves.mockClear();
+
+        live.receive(TENANT_MOVE_STARTED_ACTION);
+        live.receive(TENANT_MOVE_STARTED_ACTION);
+        live.receive(TENANT_MOVE_STARTED_ACTION);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(api.listTenantMoves).toHaveBeenCalledTimes(2);
+
+        api.listTenantMoves.mockReturnValueOnce(apiError("Some/Error", "Down."));
+        api.moves = [moveOf("acme")];
+        live.receive(TENANT_MOVE_STARTED_ACTION);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(stateOf("acme")).toBeNull();
+        // After the wait that follows a failure.
+        await nextRound(3);
+        expect(stateOf("acme")).toMatchObject({ status: "moving" });
+    });
+
+    it("looks at all tenants only twice for a new move, also while it gets further all the time", async () => {
+        const { api, live, open, askedFor } = await setup([
+            tenantEntry("acme"),
+            tenantEntry("beta")
+        ]);
+        live.setConnected(true);
+        await open();
+        api.listTenantMoves.mockClear();
+        api.moves = [moveOf("acme")];
+
+        live.receive(TENANT_MOVE_STARTED_ACTION);
+        for (let count = 0; count < 10; count++) {
+            await vi.advanceTimersByTimeAsync(2000);
+            live.receive(TENANT_MOVE_PROGRESSED_ACTION);
+        }
+
+        const asksForAll = askedFor().filter(ids => ids.length === 2);
+        expect(asksForAll).toHaveLength(2);
+    });
+
+    it("asks every 3 seconds at most while moves get further, but at once about another step", async () => {
+        const { api, live, open, nextRound, stateOf, askedFor } = await setup([
+            tenantEntry("acme"),
+            tenantEntry("beta")
+        ]);
+        api.moves = [moveOf("acme"), moveOf("beta")];
+        live.setConnected(true);
+        await open();
+        await nextRound(5);
+        api.listTenantMoves.mockClear();
+
+        // The first one after a quiet time doesn't wait.
+        live.receive(TENANT_MOVE_PROGRESSED_ACTION);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(askedFor()).toHaveLength(1);
+
+        // 5 messages a second, for 30 seconds.
+        for (let count = 0; count < 150; count++) {
+            await vi.advanceTimersByTimeAsync(200);
+            live.receive(TENANT_MOVE_PROGRESSED_ACTION);
+        }
+        expect(askedFor().length).toBeGreaterThanOrEqual(9);
+        expect(askedFor().length).toBeLessThanOrEqual(11);
+
+        await vi.advanceTimersByTimeAsync(200);
+        api.listTenantMoves.mockClear();
+        api.moves = [moveOf("acme", { switchedOn: LATER }), moveOf("beta")];
+        live.receive(TENANT_MOVE_CHANGED_ACTION);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(askedFor()).toHaveLength(1);
+        expect(stateOf("acme")).toMatchObject({ status: "catchingUp" });
+    });
+
+    it("doesn't ask on a hidden page, until it's shown again", async () => {
+        const { api, open, nextRound, stateOf } = await setup([tenantEntry("acme")]);
+        api.moves = [moveOf("acme")];
+        await open();
+        const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+        api.moves = [moveOf("acme", { switchedOn: LATER })];
+        await nextRound(5);
+        expect(api.listTenantMoves).toHaveBeenCalledTimes(1);
+
+        hidden.mockRestore();
+        document.dispatchEvent(new Event("visibilitychange"));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(stateOf("acme")).toMatchObject({ status: "catchingUp" });
     });
 
     it("shows the step a move is at, and how much is copied", async () => {

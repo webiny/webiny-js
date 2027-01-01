@@ -10,6 +10,7 @@ import { MoveTenantToStorageUseCase } from "./MoveTenantToStorageUseCase.js";
 import { RetryTenantMoveUseCase } from "./RetryTenantMoveUseCase.js";
 import { TenantCatchingUp } from "./TenantCatchingUp.js";
 import { TenantCopying } from "./TenantCopying.js";
+import { TenantMoveMessages } from "./TenantMoveMessages.js";
 import { TenantMoveRunner } from "./TenantMoveRunner.js";
 import { TenantMovesRepository } from "./TenantMovesRepository.js";
 import { TenantMoveTaskStarter } from "./TenantMoveTaskStarter.js";
@@ -20,6 +21,7 @@ export const TenantMoveFeature = createFeature({
     name: "TenantManagerTenantMove",
     register(container) {
         container.register(TenantMovesRepository).inSingletonScope();
+        container.register(TenantMoveMessages).inSingletonScope();
         container.register(MoveTargetChecker).inSingletonScope();
         container.register(TenantCopying).inSingletonScope();
         container.register(TenantSwitch).inSingletonScope();

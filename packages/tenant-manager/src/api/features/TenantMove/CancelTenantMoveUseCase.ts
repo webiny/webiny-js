@@ -3,6 +3,7 @@ import { TenantMoveNotCancelableError } from "~/api/domain/errors.js";
 import { TenantMoveNotLatestError } from "~/api/domain/errors.js";
 import { TenantAccess } from "../TenantAccess/abstractions.js";
 import { CancelTenantMoveUseCase as Abstraction } from "./abstractions.js";
+import { TenantMoveMessages } from "./abstractions.js";
 import { TenantMovesRepository } from "./abstractions.js";
 
 /* It can get further between the read and the write, and then the reason has to be the current one. */
@@ -11,7 +12,8 @@ const ATTEMPTS = 2;
 class CancelTenantMoveUseCaseImpl implements Abstraction.Interface {
     public constructor(
         private readonly tenantAccess: TenantAccess.Interface,
-        private readonly moves: TenantMovesRepository.Interface
+        private readonly moves: TenantMovesRepository.Interface,
+        private readonly messages: TenantMoveMessages.Interface
     ) {}
 
     public async execute({ tenantId, moveId }: Abstraction.Input): Abstraction.Return {
@@ -43,7 +45,10 @@ class CancelTenantMoveUseCaseImpl implements Abstraction.Interface {
             }
             if (canceled.value) {
                 // Its task finds out before it changes anything else.
-                return Result.ok(move.withTurn(turn).describe(now));
+                const ended = move.withTurn(turn);
+                this.messages.moveChanged(move, ended);
+                await this.messages.waitUntilSent();
+                return Result.ok(ended.describe(now));
             }
         }
         // Only an outdated read can still say that it's copying.
@@ -53,5 +58,5 @@ class CancelTenantMoveUseCaseImpl implements Abstraction.Interface {
 
 export const CancelTenantMoveUseCase = Abstraction.createImplementation({
     implementation: CancelTenantMoveUseCaseImpl,
-    dependencies: [TenantAccess, TenantMovesRepository]
+    dependencies: [TenantAccess, TenantMovesRepository, TenantMoveMessages]
 });

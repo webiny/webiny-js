@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiError } from "./setupTenantMoves.js";
 import { failure } from "./setupTenantMoves.js";
@@ -9,6 +12,8 @@ import { STARTED } from "./setupTenantMoves.js";
 import { stepOf } from "./setupTenantMoves.js";
 import { storages } from "./setupTenantMoves.js";
 import { tenantEntry } from "./setupTenantMoves.js";
+import { TENANT_MOVE_CHANGED_ACTION } from "~/shared/liveUpdateActions.js";
+import { TENANT_MOVE_STARTED_ACTION } from "~/shared/liveUpdateActions.js";
 
 /* So many seconds after the start. */
 const at = (seconds: number) => new Date(Date.parse(STARTED) + seconds * 1000).toISOString();
@@ -146,6 +151,35 @@ describe("Tenant Manager — the panel of a tenant's move", () => {
         const read = timesRead();
         await nextRound(5);
         expect(timesRead()).toBe(read);
+    });
+
+    it("follows a move as soon as the API says that it changed, also one started anew", async () => {
+        const { api, live, panel, openFor, nextRound, timesRead } = await openPanel([
+            tenantEntry("acme")
+        ]);
+        live.setConnected(true);
+        api.moves = [moveOf("acme")];
+        await openFor("acme");
+        const hear = async (action: string) => {
+            live.receive(action);
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        await nextRound(9);
+        expect(timesRead()).toBe(1);
+        api.moves = [moveOf("acme", { status: "finished", finishedOn: at(69) })];
+        await hear(TENANT_MOVE_CHANGED_ACTION);
+        expect(panel.vm.canCancel).toBe(false);
+        expect(timesRead()).toBe(2);
+
+        // It's over, so a message about another tenant's move doesn't matter.
+        await hear(TENANT_MOVE_CHANGED_ACTION);
+        await nextRound(20);
+        expect(timesRead()).toBe(2);
+
+        api.moves = [moveOf("acme", { id: "another", startedOn: LATER, requestedOn: LATER })];
+        await hear(TENANT_MOVE_STARTED_ACTION);
+        expect(panel.vm.canCancel).toBe(true);
     });
 
     it("shows what each round carried over, and what is still to come", async () => {

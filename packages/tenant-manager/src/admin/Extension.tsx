@@ -19,6 +19,7 @@ import { SecurityPermission } from "./SecurityPermission.js";
 import { TmPermissionsFeature } from "./features/permissions/feature.js";
 import { InstallTenantFeature } from "./InstallTenant/index.js";
 import { TenantSwitcherFeature } from "./TenantSwitcher/feature.js";
+import { LiveUpdatesFeature } from "./LiveUpdates/feature.js";
 import { ManageTenantsItem } from "./TenantSwitcher/ManageTenantsItem.js";
 import { TenantStorages } from "./TenantStorages/TenantStorages.js";
 
@@ -45,6 +46,7 @@ export const Extension = () => {
 
     return (
         <>
+            <RegisterFeature feature={LiveUpdatesFeature} />
             <RegisterFeature feature={CurrentTenantFeature} />
             <RegisterFeature feature={DataSyncFeature} />
             <RegisterFeature feature={TmPermissionsFeature} />

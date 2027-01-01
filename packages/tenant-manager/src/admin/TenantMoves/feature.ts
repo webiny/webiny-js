@@ -8,7 +8,10 @@ import { TenantMovePanelPresenter } from "./TenantMovePanelPresenter.js";
 import { TenantMovesGateway } from "./TenantMovesGateway.js";
 import { TenantMovesRepository } from "./TenantMovesRepository.js";
 
-/* Moving an installed tenant to another storage. Needs `TenantStoragesFeature`, which knows the storages. */
+/*
+ * Moving an installed tenant to another storage. Needs `LiveUpdatesFeature`, and `TenantStoragesFeature`,
+ * which knows the storages.
+ */
 export const TenantMovesFeature = createFeature({
     name: "TenantManager/TenantMoves",
     register(container) {

@@ -4,7 +4,10 @@ import { DataSyncGateway } from "./DataSyncGateway.js";
 import { DataSyncPresenter } from "./DataSyncPresenter.js";
 import { DataSyncRepository } from "./DataSyncRepository.js";
 
-/* Needs `CurrentTenantFeature`, which knows whether the tenant can be moved, and its sync at page load. */
+/*
+ * Needs `LiveUpdatesFeature`, and `CurrentTenantFeature`, which knows whether the tenant can be moved, and
+ * its sync at page load.
+ */
 export const DataSyncFeature = createFeature({
     name: "TenantManager/DataSync",
     register(container) {

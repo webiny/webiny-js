@@ -6,6 +6,7 @@ import { Result } from "@webiny/feature/admin";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { DeclaredStorages } from "~/admin/domain/DeclaredStorages.js";
 import type { TenantMove } from "~/admin/domain/TenantMove.js";
+import { LiveUpdates } from "~/admin/LiveUpdates/abstractions.js";
 import { TenantStoragesRepository } from "~/admin/TenantStorages/abstractions.js";
 import type { TenantEntry } from "~/admin/types.js";
 import { MAX_TENANTS_PER_MOVES_REQUEST } from "~/shared/constants.js";
@@ -14,8 +15,9 @@ import { Tenant } from "~/shared/Tenant.js";
 import type { TenantValues } from "~/shared/Tenant.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { TenantMoveListPresenter as PresenterAbstraction } from "./abstractions.js";
-import { RepeatedRefresh } from "~/admin/shared/RepeatedRefresh.js";
 import type { RefreshOutcome } from "~/admin/shared/RepeatedRefresh.js";
+import type { RefreshRequest } from "~/admin/shared/RepeatedRefresh.js";
+import { MoveUpdates } from "./MoveUpdates.js";
 import { STEP_ACTIVITIES } from "./stepTexts.js";
 
 type Machinery =
@@ -28,7 +30,7 @@ type Machinery =
     | "tryingAgain";
 
 class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
-    private updates = new RepeatedRefresh(isStopped => this.refresh(isStopped));
+    private updates: MoveUpdates;
     private stopFollowing: IReactionDisposer | null = null;
     private loadedIds = new Set<string>();
     private tryingAgain = observable.set<string>();
@@ -36,8 +38,10 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
     constructor(
         private moves: TenantMovesRepository.Interface,
         private storages: TenantStoragesRepository.Interface,
-        private cacheProvider: ContentEntriesCacheProvider.Interface
+        private cacheProvider: ContentEntriesCacheProvider.Interface,
+        liveUpdates: LiveUpdates.Interface
     ) {
+        this.updates = new MoveUpdates(liveUpdates, request => this.refresh(request));
         makeAutoObservable<this, Machinery>(this, {
             moves: false,
             storages: false,
@@ -156,12 +160,12 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     /*
-     * Asks only for the tenants just listed and the ones being moved: the others don't change by
-     * themselves.
+     * Usually asks only for the tenants just listed and the ones being moved: the others change only when
+     * somebody starts a move.
      */
-    private refresh(isStopped: () => boolean): Promise<RefreshOutcome> | null {
+    private refresh({ everything, isStopped }: RefreshRequest): Promise<RefreshOutcome> | null {
         const ids = this.movableIds.filter(
-            id => !this.loadedIds.has(id) || this.moves.getMove(id)?.isRunning()
+            id => everything || !this.loadedIds.has(id) || this.moves.getMove(id)?.isRunning()
         );
         return ids.length ? this.loadInParts(ids, isStopped) : null;
     }
@@ -190,5 +194,10 @@ class TenantMoveListPresenterImpl implements PresenterAbstraction.Interface {
 
 export const TenantMoveListPresenter = PresenterAbstraction.createImplementation({
     implementation: TenantMoveListPresenterImpl,
-    dependencies: [TenantMovesRepository, TenantStoragesRepository, ContentEntriesCacheProvider]
+    dependencies: [
+        TenantMovesRepository,
+        TenantStoragesRepository,
+        ContentEntriesCacheProvider,
+        LiveUpdates
+    ]
 });

@@ -4,14 +4,16 @@ import { DateFormatter } from "@webiny/app-admin/features/dateFormatter/abstract
 import { Result } from "@webiny/feature/admin";
 import { DeclaredStorages } from "~/admin/domain/DeclaredStorages.js";
 import type { TenantMove } from "~/admin/domain/TenantMove.js";
+import { LiveUpdates } from "~/admin/LiveUpdates/abstractions.js";
 import { TenantStoragesRepository } from "~/admin/TenantStorages/abstractions.js";
 import type { TenantEntry } from "~/admin/types.js";
 import { Tenant } from "~/shared/Tenant.js";
 import { TenantMovePanelPresenter as PresenterAbstraction } from "./abstractions.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { MoveDescription } from "./MoveDescription.js";
-import { RepeatedRefresh } from "~/admin/shared/RepeatedRefresh.js";
+import { MoveUpdates } from "./MoveUpdates.js";
 import type { RefreshOutcome } from "~/admin/shared/RepeatedRefresh.js";
+import type { RefreshRequest } from "~/admin/shared/RepeatedRefresh.js";
 
 /* Asking again changes nothing about these. */
 const FINAL_ERRORS = [
@@ -30,13 +32,15 @@ class TenantMovePanelPresenterImpl implements PresenterAbstraction.Interface {
     private error: string | null = null;
     /* What root asked for, until the API has answered. */
     private request: Request | null = null;
-    private updates = new RepeatedRefresh(isStopped => this.refresh(isStopped));
+    private updates: MoveUpdates;
 
     constructor(
         private moves: TenantMovesRepository.Interface,
         private storages: TenantStoragesRepository.Interface,
-        private dates: DateFormatter.Interface
+        private dates: DateFormatter.Interface,
+        liveUpdates: LiveUpdates.Interface
     ) {
+        this.updates = new MoveUpdates(liveUpdates, request => this.refresh(request));
         makeAutoObservable<this, Internals>(this, {
             moves: false,
             storages: false,
@@ -136,15 +140,15 @@ class TenantMovePanelPresenterImpl implements PresenterAbstraction.Interface {
         }
     }
 
-    /* Once a move has ended and that was read too, nothing about it changes. */
-    private refresh(isStopped: () => boolean): Promise<RefreshOutcome> | null {
+    /* Once a move has ended and that was read too, nothing changes unless somebody starts another one. */
+    private refresh({ everything, isStopped }: RefreshRequest): Promise<RefreshOutcome> | null {
         const { tenant, move } = this;
         if (!tenant) {
             return null;
         }
         const followed = this.moves.getFollowed(tenant.id);
         const isComplete = move && followed && !followed.isBehind(move);
-        return isComplete ? null : this.follow(tenant.id, isStopped);
+        return isComplete && !everything ? null : this.follow(tenant.id, isStopped);
     }
 
     private async follow(tenantId: string, isStopped: () => boolean): Promise<RefreshOutcome> {
@@ -168,5 +172,5 @@ class TenantMovePanelPresenterImpl implements PresenterAbstraction.Interface {
 
 export const TenantMovePanelPresenter = PresenterAbstraction.createImplementation({
     implementation: TenantMovePanelPresenterImpl,
-    dependencies: [TenantMovesRepository, TenantStoragesRepository, DateFormatter]
+    dependencies: [TenantMovesRepository, TenantStoragesRepository, DateFormatter, LiveUpdates]
 });

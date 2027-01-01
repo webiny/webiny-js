@@ -5,6 +5,7 @@ import { TenantMoveNotStartedError } from "~/api/domain/errors.js";
 import type { TenantMove } from "~/api/domain/TenantMove.js";
 import { MOVE_TENANT_TASK } from "./abstractions.js";
 import type { MoveTenantTaskInput } from "./abstractions.js";
+import { TenantMoveMessages } from "./abstractions.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { TenantMoveTaskStarter as Abstraction } from "./abstractions.js";
 import { OngoingMove } from "./OngoingMove.js";
@@ -13,6 +14,7 @@ class TenantMoveTaskStarterImpl implements Abstraction.Interface {
     public constructor(
         private readonly taskService: TaskService.Interface,
         private readonly moves: TenantMovesRepository.Interface,
+        private readonly messages: TenantMoveMessages.Interface,
         private readonly logger: Logger.Interface
     ) {}
 
@@ -27,7 +29,7 @@ class TenantMoveTaskStarterImpl implements Abstraction.Interface {
         }
         const notStarted = new TenantMoveNotStartedError(triggered.error);
         try {
-            await new OngoingMove(this.moves, move).end("failed", move => {
+            await new OngoingMove(this.moves, this.messages, move).end("failed", move => {
                 return move.fail(notStarted, new Date());
             });
         } catch (error) {
@@ -42,5 +44,5 @@ class TenantMoveTaskStarterImpl implements Abstraction.Interface {
 
 export const TenantMoveTaskStarter = Abstraction.createImplementation({
     implementation: TenantMoveTaskStarterImpl,
-    dependencies: [TaskService, TenantMovesRepository, Logger]
+    dependencies: [TaskService, TenantMovesRepository, TenantMoveMessages, Logger]
 });

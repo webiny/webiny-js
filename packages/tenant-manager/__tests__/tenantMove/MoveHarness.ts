@@ -20,6 +20,7 @@ import { TenantCopier } from "@webiny/api-core/features/tenancy/TenantCopy/index
 import { TenantCopyFailedError } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantCopyGuard } from "@webiny/api-core/features/tenancy/TenantCopy/index.js";
 import { TenantMovePreparation } from "@webiny/api-core/features/tenancy/TenantMovePreparation/index.js";
+import { WebsocketsSendToTenantUseCase } from "@webiny/api-core/features/websockets/index.js";
 import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import { ModelNotFoundError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import { TenantMoveTargetError } from "~/api/domain/errors.js";
@@ -90,6 +91,10 @@ export class MoveHarness {
     public modelError: Error | null = null;
     /* The inputs of the tasks that were started. */
     public tasks: MoveTenantTaskInput[] = [];
+    /* The messages to open pages, as `<tenant>: <action>`, also those that fail. */
+    public messages: string[] = [];
+    /* How sending each of them ends. */
+    public send: () => Promise<Result<void, any>> = async () => Result.ok();
     public readonly memory = createMemoryStore();
     private readonly container = new Container();
     private isAuthorizationEnabled = true;
@@ -107,6 +112,7 @@ export class MoveHarness {
                 return this.attempt("start task", () => this.tasks.push(input));
             }
         } as unknown as TaskService.Interface);
+        container.registerInstance(WebsocketsSendToTenantUseCase, this.createSender("root"));
         this.registerTenant();
         this.registerCopying();
         this.registerSwitch();
@@ -192,6 +198,15 @@ export class MoveHarness {
             }
         }
         throw new Error("The move doesn't end.");
+    }
+
+    private createSender(tenant: string): WebsocketsSendToTenantUseCase.Interface {
+        return {
+            execute: ({ action }) => {
+                this.messages.push(`${tenant}: ${action}`);
+                return this.send();
+            }
+        };
     }
 
     private async do(part: string): Promise<void> {
@@ -306,8 +321,14 @@ export class MoveHarness {
             }
         } as unknown as IdentityContext.Interface);
         container.registerInstance(TenantScopes, {
-            withTenant: async (_: unknown, cb: (scope: unknown) => unknown) => {
-                return cb({ resolve: () => ({ execute: getModel }) });
+            withTenant: async (tenant: { id: string }, cb: (scope: unknown) => unknown) => {
+                return cb({
+                    resolve: (abstraction: unknown) => {
+                        return abstraction === WebsocketsSendToTenantUseCase
+                            ? this.createSender(tenant.id)
+                            : { execute: getModel };
+                    }
+                });
             }
         } as unknown as TenantScopes.Interface);
     }

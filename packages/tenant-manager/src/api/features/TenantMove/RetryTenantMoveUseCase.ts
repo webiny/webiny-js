@@ -6,6 +6,7 @@ import type { TenantMove } from "~/api/domain/TenantMove.js";
 import { TenantAccess } from "../TenantAccess/abstractions.js";
 import { MoveTenantToStorageUseCase } from "./abstractions.js";
 import { RetryTenantMoveUseCase as Abstraction } from "./abstractions.js";
+import { TenantMoveMessages } from "./abstractions.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { TenantMoveTaskStarter } from "./abstractions.js";
 
@@ -14,7 +15,8 @@ class RetryTenantMoveUseCaseImpl implements Abstraction.Interface {
         private readonly tenantAccess: TenantAccess.Interface,
         private readonly moves: TenantMovesRepository.Interface,
         private readonly moveTenant: MoveTenantToStorageUseCase.Interface,
-        private readonly taskStarter: TenantMoveTaskStarter.Interface
+        private readonly taskStarter: TenantMoveTaskStarter.Interface,
+        private readonly messages: TenantMoveMessages.Interface
     ) {}
 
     public async execute({ tenantId, moveId }: Abstraction.Input): Abstraction.Return {
@@ -51,7 +53,9 @@ class RetryTenantMoveUseCaseImpl implements Abstraction.Interface {
         const again = move.withTurn(turn).forgetFailure();
         // If this fails, the task only gives up earlier when something else goes wrong.
         await this.moves.save(again);
+        this.messages.moveChanged(move, again);
         const started = await this.taskStarter.start(again);
+        await this.messages.waitUntilSent();
         return started.map(() => again.describe(new Date()));
     }
 }
@@ -62,6 +66,7 @@ export const RetryTenantMoveUseCase = Abstraction.createImplementation({
         TenantAccess,
         TenantMovesRepository,
         MoveTenantToStorageUseCase,
-        TenantMoveTaskStarter
+        TenantMoveTaskStarter,
+        TenantMoveMessages
     ]
 });

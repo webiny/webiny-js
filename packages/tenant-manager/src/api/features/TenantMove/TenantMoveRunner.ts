@@ -5,6 +5,7 @@ import { TenantMovePartFailedError } from "~/api/domain/errors.js";
 import { TenantMoveSupersededError } from "~/api/domain/errors.js";
 import { TenantCatchingUp } from "./abstractions.js";
 import { TenantCopying } from "./abstractions.js";
+import { TenantMoveMessages } from "./abstractions.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { TenantMoveRunner as Abstraction } from "./abstractions.js";
 import type { TenantMoveOutcome } from "./abstractions.js";
@@ -22,6 +23,7 @@ class TenantMoveRunnerImpl implements Abstraction.Interface {
         private readonly copying: TenantCopying.Interface,
         private readonly tenantSwitch: TenantSwitch.Interface,
         private readonly catchingUp: TenantCatchingUp.Interface,
+        private readonly messages: TenantMoveMessages.Interface,
         private readonly logger: Logger.Interface
     ) {}
 
@@ -36,9 +38,13 @@ class TenantMoveRunnerImpl implements Abstraction.Interface {
                 : Result.ok({ status: "ended" });
         }
 
-        const move = new OngoingMove(this.moves, found.value.move);
+        const move = new OngoingMove(this.moves, this.messages, found.value.move);
         const outcome = await this.goOn(move, shouldPause);
-        return outcome.isFail() ? this.recover(move, outcome.error) : Result.ok(outcome.value);
+        const ran = outcome.isFail()
+            ? await this.recover(move, outcome.error)
+            : Result.ok(outcome.value);
+        await this.messages.waitUntilSent();
+        return ran;
     }
 
     private async goOn(
@@ -111,5 +117,12 @@ class TenantMoveRunnerImpl implements Abstraction.Interface {
 
 export const TenantMoveRunner = Abstraction.createImplementation({
     implementation: TenantMoveRunnerImpl,
-    dependencies: [TenantMovesRepository, TenantCopying, TenantSwitch, TenantCatchingUp, Logger]
+    dependencies: [
+        TenantMovesRepository,
+        TenantCopying,
+        TenantSwitch,
+        TenantCatchingUp,
+        TenantMoveMessages,
+        Logger
+    ]
 });

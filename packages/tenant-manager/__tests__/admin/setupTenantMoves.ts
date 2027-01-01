@@ -6,6 +6,8 @@ import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import type { FollowedMoveData } from "~/admin/domain/FollowedMove.js";
+import { LiveUpdates } from "~/admin/LiveUpdates/abstractions.js";
+import { LiveUpdatesFeature } from "~/admin/LiveUpdates/feature.js";
 import { TenantMovesFeature } from "~/admin/TenantMoves/feature.js";
 import { TenantStoragesFeature } from "~/admin/TenantStorages/feature.js";
 import type { TenantStorageOption } from "~/admin/TenantStorages/abstractions.js";
@@ -145,6 +147,7 @@ export async function setup(entries: CmsContentEntry[], declared = storages) {
             return iso.slice(hasDate ? 0 : 11, options?.second ? 19 : 16);
         }
     });
+    LiveUpdatesFeature.register(container);
     TenantStoragesFeature.register(container);
     TenantMovesFeature.register(container);
 
@@ -161,6 +164,8 @@ export async function setup(entries: CmsContentEntry[], declared = storages) {
         list: features.listPresenter,
         change: features.changePresenter,
         panel: features.panelPresenter,
+        /* The websocket, which doesn't work until a test connects it. */
+        live: container.resolve(LiveUpdates),
         storageOf: (id: string) => tenant(id).values.extensions?.storage,
         stateOf: (id: string) => features.listPresenter.getState(tenant(id)),
         askedFor: () => api.listTenantMoves.mock.calls.map(([variables]) => variables.tenantIds),

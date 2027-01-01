@@ -5,6 +5,10 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
+import { DATA_SYNC_CHANGED_ACTION } from "@webiny/tenant-manager/shared/liveUpdateActions.js";
+import { TENANT_MOVE_CHANGED_ACTION } from "@webiny/tenant-manager/shared/liveUpdateActions.js";
+import { TENANT_MOVE_PROGRESSED_ACTION } from "@webiny/tenant-manager/shared/liveUpdateActions.js";
+import { TENANT_MOVE_STARTED_ACTION } from "@webiny/tenant-manager/shared/liveUpdateActions.js";
 import { createExternalToken } from "../tenantStorages/externalIdentityProvider.js";
 import { externalIdentityProvider } from "../tenantStorages/externalIdentityProvider.js";
 import { createGraphql } from "../tenantStorages/pgTenantStorage.js";
@@ -86,17 +90,25 @@ describe("the websocket connections of tenants on any storage, on AWS", () => {
         const { handler, tasks, source, target } = backend;
         await driver.createTenant("moving", source);
         await sockets.open("open-page", "moving");
+        await sockets.open("root-page", "root");
 
         expect((await driver.move("moving", target)).error).toBeNull();
+        expect(sockets.takeMessages("root-page")).toEqual([TENANT_MOVE_STARTED_ACTION]);
         const until = async () => (await driver.getStep("moving")) === "catchUp";
         await tasks.run(handler, tasks.takeLast(), { until });
         expect(await driver.run("where", { tenant: "moving" })).toBe(target);
-        sockets.takeMessages("open-page");
+        // Sent before the task's run ended, after which Lambda does nothing in the background.
+        expect(sockets.takeMessages("open-page")).toEqual([DATA_SYNC_CHANGED_ACTION]);
+        // How much progress it's told about depends on how long the move takes.
+        const toRoot = sockets
+            .takeMessages("root-page")
+            .filter(action => action !== TENANT_MOVE_PROGRESSED_ACTION);
+        expect(new Set(toRoot)).toEqual(new Set([TENANT_MOVE_CHANGED_ACTION]));
         await createRole("moving", "after-the-switch");
 
         expect(sockets.takeMessages("open-page")).toEqual(["record.changed"]);
         // A page that closes after the switch is forgotten too.
         await sockets.close("open-page");
-        expect(await storedConnections()).toEqual([]);
+        expect(await storedConnections()).toEqual(["root-page"]);
     });
 });

@@ -1,12 +1,17 @@
 import { makeAutoObservable } from "mobx";
 import { CurrentTenantRepository } from "~/admin/CurrentTenant/abstractions.js";
+import { LiveUpdates } from "~/admin/LiveUpdates/abstractions.js";
+import { RefreshDemand } from "~/admin/domain/RefreshDemand.js";
 import { RepeatedRefresh } from "~/admin/shared/RepeatedRefresh.js";
 import type { RefreshOutcome } from "~/admin/shared/RepeatedRefresh.js";
 import type { DataSyncStatus } from "~/shared/DataSyncRecord.js";
+import { DATA_SYNC_CHANGED_ACTION } from "~/shared/liveUpdateActions.js";
 import { DataSyncPresenter as PresenterAbstraction } from "./abstractions.js";
 import { DataSyncRepository } from "./abstractions.js";
 
 const ASK_EVERY_MS = 30_000;
+/* While the API tells the page about changes. */
+const REST_MS = 5 * 60_000;
 
 type StatusBanner = Omit<PresenterAbstraction.Banner, "id">;
 
@@ -35,17 +40,24 @@ const BANNERS: Record<DataSyncStatus, StatusBanner> = {
 };
 
 class DataSyncPresenterImpl implements PresenterAbstraction.Interface {
-    private updates = new RepeatedRefresh(() => this.refresh(), ASK_EVERY_MS);
+    private updates: RepeatedRefresh;
 
     constructor(
         private repository: DataSyncRepository.Interface,
-        private currentTenant: CurrentTenantRepository.Interface
+        private currentTenant: CurrentTenantRepository.Interface,
+        liveUpdates: LiveUpdates.Interface
     ) {
-        makeAutoObservable<this, "updates" | "repository" | "currentTenant" | "askNow">(this, {
+        this.updates = new RepeatedRefresh({
+            refresh: () => this.refresh(),
+            everyMs: ASK_EVERY_MS,
+            restMs: REST_MS,
+            liveUpdates,
+            messages: { [DATA_SYNC_CHANGED_ACTION]: RefreshDemand.ofEverything().asNews() }
+        });
+        makeAutoObservable<this, "updates" | "repository" | "currentTenant">(this, {
             updates: false,
             repository: false,
-            currentTenant: false,
-            askNow: false
+            currentTenant: false
         });
     }
 
@@ -63,16 +75,12 @@ class DataSyncPresenterImpl implements PresenterAbstraction.Interface {
         if (!this.currentTenant.isDataSyncPossible()) {
             return;
         }
-        window.addEventListener("focus", this.askNow);
-        document.addEventListener("visibilitychange", this.askNow);
         // Usually the page has just read it, along with the tenant.
         const isKnown = this.currentTenant.getDataSyncAtPageLoad() !== undefined;
         this.updates.start(isKnown ? "later" : "now");
     }
 
     dispose(): void {
-        window.removeEventListener("focus", this.askNow);
-        document.removeEventListener("visibilitychange", this.askNow);
         this.updates.stop();
     }
 
@@ -80,13 +88,8 @@ class DataSyncPresenterImpl implements PresenterAbstraction.Interface {
         window.location.reload();
     };
 
-    private askNow = (): void => {
-        this.updates.run();
-    };
-
-    /* Nobody sees the bar of a hidden page, which asks as soon as it's shown again. */
     private refresh(): Promise<RefreshOutcome> | null {
-        return document.hidden || !navigator.onLine ? null : this.load();
+        return navigator.onLine ? this.load() : null;
     }
 
     private async load(): Promise<RefreshOutcome> {
@@ -100,5 +103,5 @@ class DataSyncPresenterImpl implements PresenterAbstraction.Interface {
 
 export const DataSyncPresenter = PresenterAbstraction.createImplementation({
     implementation: DataSyncPresenterImpl,
-    dependencies: [DataSyncRepository, CurrentTenantRepository]
+    dependencies: [DataSyncRepository, CurrentTenantRepository, LiveUpdates]
 });

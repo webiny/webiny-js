@@ -109,6 +109,11 @@ export class TenantMove {
         return this.data.switchedOn !== null;
     }
 
+    /* The one it's at, or was at when it ended. */
+    get currentStep(): TenantMoveStepName | undefined {
+        return this.data.steps.at(-1)?.name;
+    }
+
     /*
      * Read a moment too early: its turn is further than what is saved. DynamoDB can answer with what a
      * record had before.
@@ -128,6 +133,16 @@ export class TenantMove {
 
     isFinished(): boolean {
         return this.turn.phase === "finished";
+    }
+
+    /* Whether at most the work within a step differs, such as how much is copied. */
+    isAtSameStageAs(other: TenantMove, now: Date): boolean {
+        return (
+            this.getStatus(now) === other.getStatus(now) &&
+            this.currentStep === other.currentStep &&
+            this.data.switchedOn === other.data.switchedOn &&
+            this.data.roundCount === other.data.roundCount
+        );
     }
 
     /*
@@ -153,7 +168,7 @@ export class TenantMove {
         if (phase === "canceled" || phase === "finished") {
             return false;
         }
-        const isAtSwitch = this.data.steps.at(-1)?.name === "switch";
+        const isAtSwitch = this.currentStep === "switch";
         return this.isSwitched || isAtSwitch || phase === "switching" || phase === "catchingUp";
     }
 

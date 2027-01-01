@@ -12,6 +12,9 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { CurrentTenantRepository } from "~/admin/CurrentTenant/abstractions.js";
 import { CurrentTenantFeature } from "~/admin/CurrentTenant/feature.js";
 import { DataSyncFeature } from "~/admin/DataSync/feature.js";
+import { LiveUpdates } from "~/admin/LiveUpdates/abstractions.js";
+import { LiveUpdatesFeature } from "~/admin/LiveUpdates/feature.js";
+import { DATA_SYNC_CHANGED_ACTION } from "~/shared/liveUpdateActions.js";
 import type { DataSyncRecord } from "~/shared/DataSyncRecord.js";
 
 const ASK_EVERY_MS = 30_000;
@@ -57,6 +60,7 @@ const setup = async (atPageLoad: DataSyncRecord | null | typeof UNKNOWN, later: 
             return { tenantManager: { getDataSync: { data: error ? null : answer, error } } };
         }
     } as unknown as MainGraphQLClient.Interface);
+    LiveUpdatesFeature.register(container);
     CurrentTenantFeature.register(container);
     DataSyncFeature.register(container);
     await container.resolve(CurrentTenantRepository).loadTenant();
@@ -67,6 +71,8 @@ const setup = async (atPageLoad: DataSyncRecord | null | typeof UNKNOWN, later: 
     await settle();
     return {
         api,
+        /* The websocket, which doesn't work until a test connects it. */
+        live: container.resolve(LiveUpdates),
         presenter,
         banner: () => presenter.vm.banner,
         settle,
@@ -237,6 +243,83 @@ describe("Tenant manager: the data sync bar", () => {
         expect(api.requests).toBe(3);
         await vi.advanceTimersByTimeAsync(ASK_EVERY_MS * 20);
         expect(api.requests).toBe(3);
+    });
+
+    it("follows the sync at once when the API tells the page, and asks rarely by itself", async () => {
+        const { api, live, banner, settle } = await open(null);
+        live.setConnected(true);
+        await settle();
+        // What was sent before it was connected is lost.
+        expect(api.requests).toBe(1);
+
+        for (const [status, message] of [
+            ["running", RUNNING],
+            ["finished", FINISHED]
+        ] as const) {
+            api.answer = sync(status);
+            live.receive(DATA_SYNC_CHANGED_ACTION);
+            await settle();
+            expect(banner()!.message).toBe(message);
+        }
+        expect(api.requests).toBe(3);
+
+        // Once more, in case the API's answer was a moment behind its message.
+        await vi.advanceTimersByTimeAsync(ASK_EVERY_MS);
+        expect(api.requests).toBe(4);
+        await vi.advanceTimersByTimeAsync(5 * 60_000 - 1);
+        expect(api.requests).toBe(4);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(api.requests).toBe(5);
+    });
+
+    it("asks every 30 seconds again while disconnected, and at once after a reconnect", async () => {
+        const { api, live, banner, settle } = await open(null);
+        live.setConnected(true);
+        await settle();
+        await vi.advanceTimersByTimeAsync(ASK_EVERY_MS * 3);
+        expect(api.requests).toBe(1);
+
+        live.setConnected(false);
+        await vi.advanceTimersByTimeAsync(ASK_EVERY_MS * 2);
+        expect(api.requests).toBe(3);
+
+        api.answer = sync("running");
+        live.setConnected(true);
+        await settle();
+        expect(api.requests).toBe(4);
+        expect(banner()!.message).toBe(RUNNING);
+    });
+
+    it("reads what it was told while hidden when it's shown again, and ignores other messages", async () => {
+        const { api, live, banner, settle } = await open(null);
+        live.setConnected(true);
+        await settle();
+        live.receive("record.changed");
+        await settle();
+        expect(api.requests).toBe(1);
+
+        setHidden(true);
+        api.answer = sync("running");
+        live.receive(DATA_SYNC_CHANGED_ACTION);
+        await vi.advanceTimersByTimeAsync(ASK_EVERY_MS * 2);
+        expect(api.requests).toBe(1);
+
+        setHidden(false);
+        document.dispatchEvent(new Event("visibilitychange"));
+        window.dispatchEvent(new Event("focus"));
+        await settle();
+        // Once, though the browser says it twice.
+        expect(api.requests).toBe(2);
+        expect(banner()!.message).toBe(RUNNING);
+    });
+
+    it("hears nothing any more once it's gone", async () => {
+        const { api, live, presenter, settle } = await open(null);
+        presenter.dispose();
+        live.setConnected(true);
+        live.receive(DATA_SYNC_CHANGED_ACTION);
+        await settle();
+        expect(api.requests).toBe(0);
     });
 
     it("never asks in a project where no tenant can be moved", async () => {

@@ -4,6 +4,7 @@ import { RootScopeConnectionRegistry } from "~/features/ConnectionRegistry/RootS
 import { ListConnectionsUseCase } from "~/features/ListConnections/ListConnectionsUseCase.js";
 import { SendToConnectionsUseCase } from "~/features/SendToConnections/SendToConnectionsUseCase.js";
 import { SendToIdentityUseCase } from "~/features/SendToIdentity/SendToIdentityUseCase.js";
+import { SendToTenantUseCase } from "~/features/SendToTenant/SendToTenantUseCase.js";
 import { DisconnectUseCase } from "~/features/Disconnect/DisconnectUseCase.js";
 import { NullWebsocketsTransport } from "~/transport/NullWebsocketsTransport.js";
 import { DefaultWebsocketsResponse } from "~/response/WebsocketsResponse.js";
@@ -22,6 +23,7 @@ export const WebsocketsFeature = createFeature({
         container.register(ListConnectionsUseCase);
         container.register(SendToConnectionsUseCase);
         container.register(SendToIdentityUseCase);
+        container.register(SendToTenantUseCase);
         container.register(DisconnectUseCase);
         registerWebsocketsRoutes(container);
         container.register(WebsocketsGraphQLFactory);

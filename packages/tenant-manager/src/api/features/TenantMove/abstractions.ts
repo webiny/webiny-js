@@ -81,6 +81,31 @@ export namespace TenantMovesRepository {
     export type Run = FoundRun;
 }
 
+export interface ITenantMoveMessages {
+    /*
+     * Call it after every saved change of a move, with what it was before, or `null` for a new one. Sends
+     * in the background, and never fails: what can't be sent is logged.
+     */
+    moveChanged(before: TenantMove | null, after: TenantMove): void;
+    /*
+     * Until everything is sent, but only for a few seconds. Call it before the request or the task's run
+     * ends: on Lambda nothing goes on in the background after that.
+     */
+    waitUntilSent(): Promise<void>;
+}
+
+/*
+ * Tells open pages over the websocket that a move changed: root's pages about all of it, and the pages of
+ * the moved tenant about its data sync. The messages only say that something changed.
+ */
+export const TenantMoveMessages = createAbstraction<ITenantMoveMessages>(
+    "TenantManager/TenantMoveMessages"
+);
+
+export namespace TenantMoveMessages {
+    export type Interface = ITenantMoveMessages;
+}
+
 export interface IMoveTargetChecker {
     /* Fails when an installed tenant can't be moved to the storage, and says why. Writes nothing. */
     check(tenant: Tenant, storage: string): Promise<Result<void, TenantMoveTargetError>>;

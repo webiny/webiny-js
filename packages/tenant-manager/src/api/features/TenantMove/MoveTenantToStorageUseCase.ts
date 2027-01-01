@@ -11,6 +11,7 @@ import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
 import { TenantAccess } from "../TenantAccess/abstractions.js";
 import { MoveTargetChecker } from "./abstractions.js";
 import { MoveTenantToStorageUseCase as Abstraction } from "./abstractions.js";
+import { TenantMoveMessages } from "./abstractions.js";
 import { TenantMovesRepository } from "./abstractions.js";
 import { TenantMoveTaskStarter } from "./abstractions.js";
 
@@ -22,7 +23,8 @@ class MoveTenantToStorageUseCaseImpl implements Abstraction.Interface {
         private readonly storages: TenantStorages.Interface,
         private readonly targetChecker: MoveTargetChecker.Interface,
         private readonly moves: TenantMovesRepository.Interface,
-        private readonly taskStarter: TenantMoveTaskStarter.Interface
+        private readonly taskStarter: TenantMoveTaskStarter.Interface,
+        private readonly messages: TenantMoveMessages.Interface
     ) {}
 
     public async execute({ tenantId, storage }: Abstraction.Input): Abstraction.Return {
@@ -82,7 +84,9 @@ class MoveTenantToStorageUseCaseImpl implements Abstraction.Interface {
         if (!isLatest.value) {
             return Result.fail(new TenantMoveRunningError(tenantId));
         }
+        this.messages.moveChanged(null, move);
         const started = await this.taskStarter.start(move);
+        await this.messages.waitUntilSent();
         return started.map(() => move.describe(now));
     }
 }
@@ -96,6 +100,7 @@ export const MoveTenantToStorageUseCase = Abstraction.createImplementation({
         TenantStorages,
         MoveTargetChecker,
         TenantMovesRepository,
-        TenantMoveTaskStarter
+        TenantMoveTaskStarter,
+        TenantMoveMessages
     ]
 });

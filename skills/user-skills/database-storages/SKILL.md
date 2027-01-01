@@ -338,9 +338,9 @@ The people in the tenant see a bar at the top of their Admin after the switch, a
 - **"Data sync finished. Reload to see the latest content."** In every browser that was open before that, also in one that missed the sync itself. Somebody who goes on with an entry opened earlier could save its old content over the new one.
 - **"Data sync stopped. Some recent changes are missing here. Please contact your administrator."** When catching up failed before their changes had arrived. It goes away after a successful **Try again**.
 
-An open browser shows them within about 30 seconds, without a reload. The Admin shows one bar at a time, the most severe one, so an error about the project's license hides the first two.
+An open browser shows them within a few seconds, without a reload. Where the websocket is blocked or not set up, it takes up to 30 seconds. The Admin shows one bar at a time, the most severe one, so an error about the project's license hides the first two.
 
-To follow a move, click **Show move** in the Storage column, or pick **Show last move** in the tenant's options menu, also after the move ended. The panel shows only the tenant's latest move, and updates by itself:
+To follow a move, click **Show move** in the Storage column, or pick **Show last move** in the tenant's options menu, also after the move ended. The panel shows only the tenant's latest move. It updates by itself, like the Storage column, also without a websocket:
 
 - The storage the tenant runs on right now, and each step with its time.
 - How much is copied, in total and per kind of data.

@@ -7,6 +7,9 @@ import { it } from "vitest";
 import { WebSocket } from "ws";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { Extension as TenantManagerExtension } from "@webiny/tenant-manager/api/Extension.js";
+import { DATA_SYNC_CHANGED_ACTION } from "@webiny/tenant-manager/shared/liveUpdateActions.js";
+import { TENANT_MOVE_CHANGED_ACTION } from "@webiny/tenant-manager/shared/liveUpdateActions.js";
+import { TENANT_MOVE_STARTED_ACTION } from "@webiny/tenant-manager/shared/liveUpdateActions.js";
 import { MoveDriver } from "../../../api-composition-aws-ddb/__tests__/tenantMove/contract/MoveDriver.js";
 import { moveActions } from "../../../api-composition-aws-ddb/__tests__/tenantMove/contract/moveProbe.js";
 import { PG_A } from "../signIn/startSignInServer.js";
@@ -143,15 +146,20 @@ describe("the websocket connections of tenants on any storage", () => {
     it("still get them when the tenant moves while they're open", async () => {
         await driver.createTenant("moving", PG_A);
         const page = await openPage("moving");
+        const rootPage = await openPage("root");
 
         expect((await driver.move("moving", PG_B)).error).toBeNull();
         await expect
             .poll(async () => (await driver.findMove("moving")).roundCount, { timeout: 15_000 })
             .toBe(1);
-        page.actions.length = 0;
-        await createRole("moving", "after-the-switch");
+        // Each page is told about the move what concerns it, and only that.
+        await expect.poll(() => new Set(page.actions)).toEqual(new Set([DATA_SYNC_CHANGED_ACTION]));
+        await expect.poll(() => rootPage.actions).toContain(TENANT_MOVE_CHANGED_ACTION);
+        expect(rootPage.actions[0]).toBe(TENANT_MOVE_STARTED_ACTION);
+        expect(rootPage.actions).not.toContain(DATA_SYNC_CHANGED_ACTION);
 
-        await expect.poll(() => page.actions).toEqual(["record.changed"]);
+        await createRole("moving", "after-the-switch");
+        await expect.poll(() => page.actions).toContain("record.changed");
     });
 
     it("are in root's storage only, until they close", async () => {
