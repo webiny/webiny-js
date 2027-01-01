@@ -212,7 +212,7 @@ describe("requests to the API on Cloudflare", () => {
             isScheduled: false,
             upload: "File uploads are not available on Cloudflare yet.",
             deleteFile: "worked",
-            maxModels: 100
+            maxModels: 200
         });
     });
 

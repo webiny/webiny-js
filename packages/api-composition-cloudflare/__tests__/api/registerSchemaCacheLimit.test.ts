@@ -16,10 +16,10 @@ const createRoot = (): Container => {
 };
 
 describe("registerSchemaCacheLimit", () => {
-    it("keeps schemas of up to 100 models", () => {
+    it("keeps schemas of up to 200 models", () => {
         const root = createRoot();
         registerSchemaCacheLimit(root);
-        expect(root.resolve(BuildParams).get(KEY)).toBe(100);
+        expect(root.resolve(BuildParams).get(KEY)).toBe(200);
     });
 
     it("leaves the project's own limit alone", () => {
