@@ -7,7 +7,11 @@ import { z } from "zod";
 import { defineExtension } from "~/defineExtension/index.js";
 import { type ExtensionHosting } from "~/extensions/hosting/index.js";
 import { registerExtensionImplementation } from "~/extensions/hosting/index.js";
+import { EnvIs } from "~/extensions/infra/Env.js";
+import { EnvIsNot } from "~/extensions/infra/Env.js";
+import { EnvIsNotProd } from "~/extensions/infra/Env.js";
 import { EnvIsProd } from "~/extensions/infra/Env.js";
+import { ProductionEnvironments } from "~/extensions/ProductionEnvironments.js";
 
 const createExtension = (type: string, hosting: ExtensionHosting = "all") => {
     return defineExtension({
@@ -59,10 +63,33 @@ describe("hosting tag", () => {
     it("renders in every hosting type when tagged all", () => {
         const Extension = createExtension("Test/All", "all");
 
-        for (const hostingType of ["aws", "standalone"]) {
+        for (const hostingType of ["aws", "standalone", "cloudflare"]) {
             process.env.WEBINY_HOSTING_TYPE = hostingType;
             expect(() => callComponent(Extension, { enabled: true })).not.toThrow();
         }
+    });
+
+    it("renders only in the hosting types it lists", () => {
+        const Extension = createExtension("Test/Two", ["aws", "cloudflare"]);
+
+        for (const hostingType of ["aws", "cloudflare"]) {
+            process.env.WEBINY_HOSTING_TYPE = hostingType;
+            expect(() => callComponent(Extension, { enabled: true })).not.toThrow();
+        }
+
+        process.env.WEBINY_HOSTING_TYPE = "standalone";
+        expect(() => callComponent(Extension, { enabled: true })).toThrow(
+            `"Test/Two" is only available in AWS and Cloudflare projects. This project's hosting type is "standalone".`
+        );
+    });
+
+    it("refuses an unknown hosting type, even when tagged all", () => {
+        process.env.WEBINY_HOSTING_TYPE = "server";
+        const Extension = createExtension("Test/Unknown", "all");
+
+        expect(() => callComponent(Extension, { enabled: true })).toThrow(
+            `Unknown hosting type "server"`
+        );
     });
 
     it("skips the check when the hosting type is not set", () => {
@@ -116,7 +143,7 @@ describe("hosting tag", () => {
         const define = () => {
             return defineExtension({
                 type: "Test/NoHosting",
-                // @ts-expect-error `tags.hosting` is required: "aws", "standalone" or "all".
+                // @ts-expect-error `tags.hosting` is required: a hosting type, a list of them or "all".
                 tags: { runtimeContext: "project" },
                 paramsSchema: z.object({ enabled: z.boolean() })
             });
@@ -125,11 +152,17 @@ describe("hosting tag", () => {
         expect(define).not.toThrow();
     });
 
-    it("checks the hosting type in the Infra.Env components", () => {
+    it.each([
+        ["Infra.Env.Is", EnvIs],
+        ["Infra.Env.IsNot", EnvIsNot],
+        ["Infra.Env.IsProd", EnvIsProd],
+        ["Infra.Env.IsNotProd", EnvIsNotProd],
+        ["Infra/ProductionEnvironments", ProductionEnvironments]
+    ])("refuses %s in a standalone project", (name, Component) => {
         process.env.WEBINY_HOSTING_TYPE = "standalone";
 
-        expect(() => callComponent(EnvIsProd, { children: null })).toThrow(
-            `"Infra.Env.IsProd" is only available in AWS projects.`
+        expect(() => callComponent(Component, { children: null })).toThrow(
+            `"${name}" is only available in AWS and Cloudflare projects.`
         );
     });
 });

@@ -3,6 +3,7 @@ export * from "./EnsureNoGlobalWebinyCli.js";
 export * from "./EnsureNoTargetFolder.js";
 export * from "./EnsureNoYarnLockPackageJson.js";
 export * from "./EnsureSystemWebinyConfig.js";
+export * from "./EnsureValidHostingType.js";
 export * from "./EnsureValidProjectName.js";
 export * from "./GetCwpVersion.js";
 export * from "./GetProjectRootPath.js";

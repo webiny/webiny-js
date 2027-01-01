@@ -15,15 +15,13 @@ import { supabaseNextSteps } from "./CreateWebinyProject/projects/supabaseNextSt
 import { planetScaleNextSteps } from "./CreateWebinyProject/projects/planetScaleNextSteps.js";
 import { SetupStandaloneWebinyProject } from "./CreateWebinyProject/projects/standalone/SetupStandaloneWebinyProject.js";
 import type { StorageOps as StandaloneStorageOps } from "./CreateWebinyProject/projects/standalone/types.js";
-import {
-    runHostingTypePrompt,
-    type HostingType
-} from "./CreateWebinyProject/projects/runHostingTypePrompt.js";
+import { runHostingTypePrompt } from "./CreateWebinyProject/projects/runHostingTypePrompt.js";
 import {
     Analytics,
     EnsureNoGlobalWebinyCli,
     EnsureNoTargetFolder,
     EnsureNoYarnLockPackageJson,
+    EnsureValidHostingType,
     EnsureValidProjectName,
     GetProjectRootPath,
     InitGit,
@@ -34,6 +32,7 @@ import {
     SetWebinyPackageVersions
 } from "../services/index.js";
 import { CliParams } from "../types.js";
+import type { HostingType } from "../types.js";
 import ora from "ora";
 
 const { green, bold, cyan, gray, yellow } = chalk;
@@ -80,6 +79,11 @@ export class CreateWebinyProject {
         const ensureValidProjectName = new EnsureValidProjectName();
         ensureValidProjectName.execute(projectName);
 
+        // Taken from `--hosting-type` (defaults to "aws"); in interactive mode, the prompt below
+        // replaces it.
+        const ensureValidHostingType = new EnsureValidHostingType();
+        let hostingType: HostingType = ensureValidHostingType.execute(cliArgs);
+
         const ensureNoTargetFolder = new EnsureNoTargetFolder();
         ensureNoTargetFolder.execute(cliArgs);
 
@@ -103,10 +107,6 @@ export class CreateWebinyProject {
         let aiAgent: string = "other";
         let awsStorage: AwsStorage | undefined;
         let standaloneStorage: StandaloneStorageOps | undefined;
-
-        // Hosting type. Resolved interactively below, or taken from `--hosting-type` in non-interactive
-        // mode (defaults to "aws").
-        let hostingType: HostingType = cliArgs.hostingType === "standalone" ? "standalone" : "aws";
 
         // In interactive mode the value above is only a placeholder until the prompt below runs.
         // Telemetry reports "unknown" while that's the case, so a failure before the prompt isn't
@@ -158,16 +158,20 @@ export class CreateWebinyProject {
             const setupBaseWebinyProject = new SetupBaseWebinyProject();
             setupBaseWebinyProject.execute(cliArgs);
 
-            if (hostingType === "standalone") {
+            if (hostingType === "aws") {
+                const setupAwsWebinyProject = new SetupAwsWebinyProject();
+                const awsProjectParams = await setupAwsWebinyProject.execute(cliArgs);
+                aiAgent = awsProjectParams.aiAgent;
+                awsStorage = AwsStorage.from(awsProjectParams.storageOps);
+            } else if (hostingType === "standalone") {
                 const setupStandaloneWebinyProject = new SetupStandaloneWebinyProject();
                 const standaloneProjectParams = await setupStandaloneWebinyProject.execute(cliArgs);
                 aiAgent = standaloneProjectParams.aiAgent;
                 standaloneStorage = standaloneProjectParams.storageOps;
             } else {
-                const setupAwsWebinyProject = new SetupAwsWebinyProject();
-                const awsProjectParams = await setupAwsWebinyProject.execute(cliArgs);
-                aiAgent = awsProjectParams.aiAgent;
-                awsStorage = AwsStorage.from(awsProjectParams.storageOps);
+                // A type error here means a new hosting type has no setup yet.
+                const unsupported: never = hostingType;
+                throw new Error(`Can't create a project of hosting type "${unsupported}".`);
             }
 
             const setWebinyPackageVersions = new SetWebinyPackageVersions();

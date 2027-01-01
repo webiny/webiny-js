@@ -1,5 +1,5 @@
 import React from "react";
-import { assertHostingType } from "~/extensions/hosting/assertHostingType.js";
+import { ProjectHosting } from "~/extensions/hosting/ProjectHosting.js";
 import { useIsLocalDev } from "~/services/GetProjectConfigService/useIsLocalDev.js";
 
 export interface IsNotLocalDevProps {
@@ -8,7 +8,7 @@ export interface IsNotLocalDevProps {
 
 export const IsNotLocalDev: React.FC<IsNotLocalDevProps> = ({ children }) => {
     // On AWS, `webiny watch` runs against deployed infrastructure, so it is not local development.
-    assertHostingType("Infra.IsNotLocalDev", "standalone");
+    ProjectHosting.assertCurrentSupports("Infra.IsNotLocalDev", ["standalone", "cloudflare"]);
     const localDev = useIsLocalDev();
     if (localDev) {
         return null;

@@ -5,7 +5,7 @@ import { Project } from "webiny/extensions";
 import { Cognito } from "@webiny/cognito";
 
 /**
- * AWS-only extensions, rendered by webiny.config.tsx when WEBINY_HOSTING_TYPE !== "standalone".
+ * AWS-only extensions, rendered by webiny.config.tsx when WEBINY_HOSTING_TYPE is "aws" or not set.
  * Everything AWS/Pulumi-specific lives here so it never leaks into the standalone flavour.
  */
 export const AwsExtensions = () => {

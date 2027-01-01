@@ -1,3 +1,6 @@
+// The hosting types a project can be created with.
+export type HostingType = "aws" | "standalone";
+
 export interface CliParams {
     /** Project name (positional argument) */
     projectName: string;
@@ -8,8 +11,8 @@ export interface CliParams {
     /** Name of template to use (defaults to "aws") */
     template: string;
 
-    /** Hosting type: "aws" or "server" (standalone). Used in non-interactive mode. */
-    hostingType: "aws" | "standalone";
+    /** Hosting type, as passed: `EnsureValidHostingType` checks it. Used in non-interactive mode. */
+    hostingType: string;
 
     /** JSON string with template-specific options */
     templateOptions: string | null;

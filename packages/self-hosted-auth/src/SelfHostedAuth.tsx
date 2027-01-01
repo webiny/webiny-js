@@ -28,7 +28,7 @@ const ADMIN_PASSWORD_POLICY: PasswordPolicy.Rules = { minimumLength: MINIMUM_PAS
  */
 export const SelfHostedAuth = defineExtension({
     type: "Project/SelfHostedAuth",
-    tags: { runtimeContext: "project", hosting: "standalone" },
+    tags: { runtimeContext: "project", hosting: ["standalone", "cloudflare"] },
     description: "Enable the self-hosted identity provider (login screen + JWT auth).",
     paramsSchema: z.object({
         tokenExpiresIn: z

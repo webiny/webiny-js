@@ -144,8 +144,8 @@ describe("<Infra.Core.Supabase /> in a standalone project", () => {
     });
 
     it("is one component for both hostings, with the same params", () => {
-        expect(Supabase.def.tags.hosting).toBe("all");
-        expect(TenantStorageSupabase.def.tags.hosting).toBe("all");
+        expect(Supabase.def.tags.hosting).toEqual(["aws", "standalone"]);
+        expect(TenantStorageSupabase.def.tags.hosting).toEqual(["aws", "standalone"]);
     });
 
     it("renders <Infra.Core.Postgres> on the transaction pooler as the app role, with Supabase's CA", async () => {

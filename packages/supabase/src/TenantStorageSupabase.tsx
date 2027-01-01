@@ -52,18 +52,19 @@ import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
  */
 export const TenantStorageSupabase = defineExtension({
     type: SUPABASE_TENANT_STORAGE_EXTENSION_TYPE,
-    tags: { runtimeContext: "project", hosting: "all" },
+    tags: { runtimeContext: "project", hosting: ["aws", "standalone"] },
     description:
         "Declare an extra storage tenants can be placed on: a Supabase database, through its shared pooler.",
     multiple: true,
     paramsSchema: tenantStorageSupabaseParamsSchema,
     render: params => {
+        const hosting = ProjectHosting.fromEnv();
+
         return (
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
-                {ProjectHosting.fromEnv().isStandalone() ? (
-                    <TenantStorageSupabaseStandalone {...params} />
-                ) : (
+                {hosting.isStandalone() && <TenantStorageSupabaseStandalone {...params} />}
+                {hosting.isAws() && (
                     <>
                         <ExternalTenantStorage
                             id={params.id}

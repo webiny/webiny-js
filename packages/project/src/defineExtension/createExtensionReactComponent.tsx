@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Property, useIdGenerator } from "@webiny/react-properties";
 import { type DefineExtensionParams, type ExtensionReactComponentProps } from "./types.js";
 import { type z } from "zod";
-import { assertHostingType } from "~/extensions/hosting/assertHostingType.js";
+import { ProjectHosting } from "~/extensions/hosting/ProjectHosting.js";
 import { getExtensionImplementation } from "~/extensions/hosting/getExtensionImplementation.js";
 
 const KeyValues = (props: Record<string, any>) => {
@@ -57,7 +57,7 @@ export function createExtensionReactComponent<TParamsSchema extends z.ZodTypeAny
     const ExtensionReactComponent: React.FC<
         ExtensionReactComponentProps<TParamsSchema>
     > = props => {
-        assertHostingType(extensionParams.type, extensionParams.tags.hosting);
+        ProjectHosting.assertCurrentSupports(extensionParams.type, extensionParams.tags.hosting);
 
         /*
          * A hosting package may have registered its own component for this extension type. That

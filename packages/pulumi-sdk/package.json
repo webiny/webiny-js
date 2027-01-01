@@ -17,7 +17,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@pulumi/aws": "^7.58.0",
     "@pulumi/pulumi": "^3.283.0",
     "adm-zip": "^0.6.1",
     "execa": "^10.2.1",
@@ -40,8 +39,7 @@
   "adio": {
     "ignore": {
       "dependencies": [
-        "@pulumi/pulumi",
-        "@pulumi/aws"
+        "@pulumi/pulumi"
       ]
     }
   },

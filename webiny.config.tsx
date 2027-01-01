@@ -4,6 +4,7 @@ import { Api } from "webiny/extensions";
 import { Cli } from "webiny/extensions";
 import { Project } from "webiny/extensions";
 import { FeatureFlag } from "@webiny/project";
+import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
 import { McpServer } from "@webiny/mcp-server";
 import { OAuth } from "@webiny/oauth";
 import { MyFeature } from "@/extensions/myFeature/Extension.js";
@@ -17,10 +18,8 @@ import { AiContentExtension } from "@/extensions/bulkActions/aiContent/AiContent
  * In this monorepo we develop both hosting types. The CLI bin sets WEBINY_HOSTING_TYPE ("aws" via
  * `webiny`, "standalone" via `webiny-standalone`). Shared extensions live here; the hosting-specific block
  * below pulls in AWS-only (webiny.config.aws.tsx) or standalone-only (webiny.config.standalone.tsx)
- * extensions so neither leaks into the other hosting type.
+ * extensions so neither leaks into the other hosting type. "cloudflare" gets only the shared ones.
  */
-const isStandalone = process.env.WEBINY_HOSTING_TYPE === "standalone";
-
 export const FeatureFlags = () => (
     <Project.FeatureFlags
         features={{
@@ -33,6 +32,8 @@ export const FeatureFlags = () => (
 );
 
 export const Extensions = () => {
+    const hosting = ProjectHosting.fromEnv();
+
     return (
         <>
             {/* Admin 👇 */}
@@ -149,7 +150,8 @@ export const Extensions = () => {
             />
 
             {/* Hosting-specific 👇 (AWS: Pulumi + Cognito; Server: SelfHostedAuth) */}
-            {isStandalone ? <StandaloneExtensions /> : <AwsExtensions />}
+            {hosting.isAws() && <AwsExtensions />}
+            {hosting.isStandalone() && <StandaloneExtensions />}
         </>
     );
 };
