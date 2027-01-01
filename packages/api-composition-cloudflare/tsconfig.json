@@ -17,6 +17,7 @@
     { "path": "../handler" },
     { "path": "../api-aco-pg" },
     { "path": "../api-headless-cms-pg" },
+    { "path": "../planetscale" },
     { "path": "../self-hosted-auth" },
     { "path": "../self-hosted-auth-sql" }
   ],
@@ -57,6 +58,8 @@
       "@webiny/api-aco-pg": ["../api-aco-pg/src"],
       "@webiny/api-headless-cms-pg/*": ["../api-headless-cms-pg/src/*"],
       "@webiny/api-headless-cms-pg": ["../api-headless-cms-pg/src"],
+      "@webiny/planetscale/*": ["../planetscale/src/*"],
+      "@webiny/planetscale": ["../planetscale/src"],
       "@webiny/self-hosted-auth/*": ["../self-hosted-auth/src/*"],
       "@webiny/self-hosted-auth": ["../self-hosted-auth/src"],
       "@webiny/self-hosted-auth-sql/*": ["../self-hosted-auth-sql/src/*"],

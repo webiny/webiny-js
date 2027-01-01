@@ -27,6 +27,9 @@ const project = [
 
 export interface CreateWorkersOptions {
     extensions?: typeof project;
+    // Opens the socket of each database connection. Default: Node's.
+    openSocket?: () => unknown;
+    onPool?: (knex: Knex) => void;
 }
 
 /*
@@ -62,7 +65,12 @@ export const createWorkers = async (options: CreateWorkersOptions = {}) => {
     const config: CloudflareApiConfig = {
         extensions: () => [...project, ...(options.extensions ?? [])],
         connect: (settings: PgSettings) => {
-            const knex = createPgConnection({ env: settings });
+            const connection: Record<string, unknown> = {};
+            if (options.openSocket) {
+                connection.stream = options.openSocket;
+            }
+            const knex = createPgConnection({ env: settings, connection });
+            options.onPool?.(knex);
             knex.on("query", (query: { sql: string }) => queries.push(query.sql));
             pools.push(knex);
             return knex;

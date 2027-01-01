@@ -15,11 +15,13 @@ import { DatabaseDistance } from "./DatabaseDistance.js";
 import { LostConnections } from "./LostConnections.js";
 import { PgPoolSettings } from "./PgPoolSettings.js";
 import { PoolState } from "./PoolState.js";
+import { SocketCork } from "./SocketCork.js";
 
 export class ApiStorages {
     private constructor(private readonly storages: SqlStorages) {}
 
     static create(config: CloudflareApiConfig, schemaManaged: boolean): ApiStorages {
+        SocketCork.install();
         const open =
             config.connect ?? ((settings: PgSettings) => createPgConnection({ env: settings }));
         const connect = (settings: PgSettings): Knex => {
