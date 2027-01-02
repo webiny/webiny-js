@@ -232,7 +232,8 @@ export class PlanetScaleTenantStorage {
 
     /** The component that declares it, as messages name it. */
     get componentName(): string {
-        return PLANETSCALE_TENANT_STORAGE_COMPONENT.replace(">", ` id="${this.id}">`);
+        const openTag = PLANETSCALE_TENANT_STORAGE_COMPONENT.slice(0, -1);
+        return `${openTag} id="${this.id}">`;
     }
 
     /**
