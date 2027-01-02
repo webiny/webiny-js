@@ -63,3 +63,8 @@ export {
     withRadioValue
 } from "@webiny/website-builder-sdk";
 export { LIST_ITEM_ID, generateListItemId, isListItemId } from "@webiny/website-builder-sdk";
+export {
+    EditorConfig,
+    EditorWithConfig
+} from "@webiny/app-website-builder/BaseEditor/config/EditorConfig.js";
+export { Layout as EditorLayout } from "@webiny/app-website-builder/BaseEditor/config/Layout.js";

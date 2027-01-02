@@ -286,6 +286,11 @@ The Tenant Manager runs on root: every tenant's entry lives in root's CMS (with 
 | `EntryAfterUpdateSystemEventHandler`                | `@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/events.js`                   |
 | `EntryBeforeUpdateRevisionDescriptionEventHandler`  | `@webiny/api-headless-cms/features/contentEntry/UpdateRevisionDescription/events.js`           |
 | `EntryAfterUpdateRevisionDescriptionEventHandler`   | `@webiny/api-headless-cms/features/contentEntry/UpdateRevisionDescription/events.js`           |
+| `CreateEntryRepository`                             | `@webiny/api-headless-cms/features/contentEntry/CreateEntry/abstractions.js`                   |
+| `UpdateEntryRepository`                             | `@webiny/api-headless-cms/features/contentEntry/UpdateEntry/abstractions.js`                   |
+| `DeleteEntryRepository`                             | `@webiny/api-headless-cms/features/contentEntry/DeleteEntry/abstractions.js`                   |
+| `ListEntriesRepository`                             | `@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js`                   |
+| `GetLatestRevisionByEntryIdRepository`              | `@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/abstractions.js`    |
 
 ### webiny/api/cms/model
 
@@ -307,6 +312,7 @@ The Tenant Manager runs on root: every tenant's entry lives in root's CMS (with 
 | `ModelAfterUpdateEventHandler`      | `@webiny/api-headless-cms/features/contentModel/UpdateModel/events.js`           |
 | `ModelBeforeDeleteEventHandler`     | `@webiny/api-headless-cms/features/contentModel/DeleteModel/events.js`           |
 | `ModelAfterDeleteEventHandler`      | `@webiny/api-headless-cms/features/contentModel/DeleteModel/events.js`           |
+| `GetModelRepository`                | `@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js`        |
 
 ### webiny/api/cms/group
 

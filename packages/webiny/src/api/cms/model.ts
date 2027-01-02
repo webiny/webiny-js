@@ -45,3 +45,4 @@ export {
     CMS_MODEL_PUBLISHING_ENABLED_TAG,
     CMS_MODEL_PUBLISHING_DISABLED_TAG
 } from "@webiny/api-headless-cms/constants.js";
+export { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";

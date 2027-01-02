@@ -26,3 +26,4 @@ export type { FormAPI as FormApi, FormOnSubmit, GenericFormData } from "@webiny/
 export { validation } from "@webiny/validation";
 export { Validation } from "@webiny/validation";
 export { ValidationError } from "@webiny/validation";
+export { useFieldRenderers } from "@webiny/app-admin/features/formModel/useFieldRenderers.js";
