@@ -132,7 +132,7 @@ Without a cap, a burst of requests can take every database connection and lock t
 pscale branch resize <database> <branch> --parameters pgbouncer.max_db_connections=15
 ```
 
-15 suits the smallest size (PS-5). On a larger one, use its `max_connections` minus the 3 reserved, minus PlanetScale's own sessions, minus 4. All storages on one branch share the cap.
+15 suits PS-5 and PS-10, which both start with 25 connections. On a larger one, use its `max_connections` minus the 3 reserved, minus PlanetScale's own sessions, minus 4. All storages on one branch share the cap.
 
 ### 4. Set the passwords as env vars
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { tenantStorageIdentitySchema } from "@webiny/project/tenantStorages/index.js";
+import { CloudRegion } from "@webiny/project-extensions-cloudflare/databases/CloudRegion.js";
 // The module alone, not the package's index: a project's config loads no file storage or client.
 // Not `PgSchema` from @webiny/api-storage-pg: that package depends, through others, on
 // @webiny/project-extensions, which re-exports this one, so depending on it makes a cycle.
@@ -40,12 +41,24 @@ export const PLANETSCALE_DEFAULT_SCHEMA = "webiny";
 export const PLANETSCALE_DEFAULT_POOL_SIZE = 8;
 const PLANETSCALE_MAX_POOL_SIZE = 64;
 
+/*
+ * The same for one API object on Cloudflare. Smaller, because several objects run the API all the
+ * time, each with a pool of its own, and a deploy runs old and new ones together.
+ */
+export const PLANETSCALE_CLOUDFLARE_POOL_SIZE = 5;
+
+/*
+ * The clients one branch's PgBouncer accepts (`max_client_conn`), as read on a PS-5. PlanetScale's
+ * docs say 100.
+ */
+export const PLANETSCALE_PGBOUNCER_MAX_CLIENTS = 400;
+
 const rolePassword = (role: string, envVar: string) =>
     z
         .string()
         .min(1, "Must be the role's password.")
         .describe(
-            `The password of the ${role} role, as set by the one-time role setup. On AWS, the deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: an AWS deploy copies every \`WEBINY_*\` variable into the API functions' env.`
+            `The password of the ${role} role, as set by the one-time role setup. On AWS, the deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. On Cloudflare, it is a secret of the Workers that need it: the migrator's goes to the setup Worker only. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: an AWS deploy copies every \`WEBINY_*\` variable into the API functions' env.`
         );
 
 const roleName = (defaultName: string, what: string) =>
@@ -100,7 +113,12 @@ const planetScaleConnectionShape = {
         PLANETSCALE_DEFAULT_MIGRATOR_ROLE,
         "The role that owns the schema, which every deploy's schema setup runs as, on the direct connection."
     ),
-    migratorPassword: rolePassword("schema setup's", "PLANETSCALE_MIGRATOR_PASSWORD")
+    migratorPassword: rolePassword("schema setup's", "PLANETSCALE_MIGRATOR_PASSWORD"),
+    region: CloudRegion.schema
+        .optional()
+        .describe(
+            "Only used on Cloudflare, where the API runs next to the default storage's database: the cloud region the database is in, e.g. `aws:eu-central-1`. Default: read from `host`. Set it when the build says it can't tell."
+        )
 };
 
 export const planetScaleParamsSchema = z.object({
@@ -112,15 +130,15 @@ export const planetScaleParamsSchema = z.object({
         .max(PLANETSCALE_MAX_POOL_SIZE)
         .optional()
         .describe(
-            `The most connections one execution environment of the API's web function keeps open, to this database and to each extra storage; the plain Lambda functions keep 1. Default: ${PLANETSCALE_DEFAULT_POOL_SIZE}.`
+            `The most connections one execution environment of the API's web function keeps open, to this database and to each extra storage; the plain Lambda functions keep 1. On Cloudflare, the same for each API object. Default: ${PLANETSCALE_DEFAULT_POOL_SIZE}, on Cloudflare ${PLANETSCALE_CLOUDFLARE_POOL_SIZE}.`
         )
 });
 
 export type PlanetScaleParams = z.infer<typeof planetScaleParamsSchema>;
 
 /*
- * An extra storage's: its identity and its database. No pool size: the web function gives every
- * storage the default storage's.
+ * An extra storage's: its identity and its database. No pool size: the web function, and an API
+ * object on Cloudflare, gives every storage the default storage's.
  */
 export const tenantStoragePlanetScaleParamsSchema = z.object({
     ...tenantStorageIdentitySchema,

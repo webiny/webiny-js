@@ -1,9 +1,9 @@
 import type { Logger } from "@webiny/api-core/features/logger/index.js";
 import type { SqlSchemaSetupResult } from "@webiny/api-core-sql";
+import { ApiObjectCount } from "@webiny/project-extensions-cloudflare/databases/ApiObjectCount.js";
 import { CloudflareApi } from "~/api/CloudflareApi.js";
 import type { CloudflareApiConfig } from "~/api/types.js";
 import type { ApiObjects } from "~/object/types.js";
-import { ObjectCount } from "./ObjectCount.js";
 import { ObjectPicker } from "./ObjectPicker.js";
 import type { PickedObjects } from "./ObjectPicker.js";
 
@@ -18,7 +18,7 @@ export class SetupSteps {
     }
 
     async pickObjects(objects: ApiObjects, current: string[]): Promise<PickedObjects> {
-        const count = ObjectCount.fromEnv(process.env);
+        const { count } = ApiObjectCount.fromEnv(process.env);
         const ownDistanceMs = await this.withApi(api => api.storages.measureDistance());
         const picker = new ObjectPicker({ objects, count, ownDistanceMs });
         return picker.pick(current);

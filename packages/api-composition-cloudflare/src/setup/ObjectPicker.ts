@@ -1,7 +1,7 @@
+import { ApiObjectCount } from "@webiny/project-extensions-cloudflare/databases/ApiObjectCount.js";
 import type { ApiObjects } from "~/object/types.js";
 import type { MeasuredObject } from "./MeasuredObject.js";
 
-const MAX_STARTED = 12;
 const BATCH_SIZE = 4;
 /*
  * Far enough above what varies between two measurements next to the database, and below the distance
@@ -36,7 +36,7 @@ export class ObjectPicker {
         const { count } = this.params;
         await this.measureAll(current, false);
 
-        for (let started = 0; started < MAX_STARTED; started += BATCH_SIZE) {
+        for (let started = 0; started < ApiObjectCount.maxStarted; started += BATCH_SIZE) {
             if (this.getNear().length >= count) {
                 break;
             }

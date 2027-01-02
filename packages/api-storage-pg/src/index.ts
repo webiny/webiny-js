@@ -20,7 +20,8 @@ export {
     withPgConnectionRetry,
     setPgConnectionErrorHandlers,
     getPgConnectionErrorHandlers,
-    isPgConnectionError
+    isPgConnectionError,
+    PgConnectionErrors
 } from "./connectionRetry/index.js";
 export type {
     IPgConnectionErrorHandlers,

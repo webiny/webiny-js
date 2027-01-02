@@ -13,6 +13,7 @@ import {
 } from "./params.js";
 import { PlanetScaleHooks } from "./PlanetScaleHooks.js";
 import { TenantStoragePlanetScaleStandalone } from "./standalone/TenantStoragePlanetScaleStandalone.js";
+import { TenantStoragePlanetScaleCloudflare } from "./cloudflare/TenantStoragePlanetScaleCloudflare.js";
 import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
 import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
 
@@ -22,9 +23,10 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  * tenants whose `settings.storage` names its `id` run on it; root and every other tenant stay on the
  * default storage: this one when it's marked with `default`, else the main storage, whichever it is
  * (DynamoDB, DynamoDB + OpenSearch, `<Infra.Core.AuroraPostgres />` or `<Infra.Core.PlanetScale />`
- * on AWS; SQLite, Postgres, PGlite or `<Infra.Core.PlanetScale />` in a standalone project), or
+ * on AWS; SQLite, Postgres, PGlite or `<Infra.Core.PlanetScale />` in a standalone project;
+ * `<Infra.Core.PlanetScale />` on Cloudflare), or
  * another tenant storage marked so. Webiny creates no database and needs no
- * VPC for it. The same component, with the same params, in AWS and standalone projects.
+ * VPC for it. The same component, with the same params, in AWS, standalone and Cloudflare projects.
  *
  * It connects as `<Infra.Core.PlanetScale />` does, with a role pair of its own: the API through
  * the branch's PgBouncer (6432) as `<appRole>.<branchId>`, the schema setup directly (5432) as
@@ -46,14 +48,16 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  * - in a standalone project, `TenantStoragePlanetScaleStandalone`:
  *   `<Infra.Core.TenantStorage.Postgres>` on PgBouncer, with its schema and the schema setup's own
  *   connection, and the same refusal as the AWS deploy check before the server is watched or built;
+ * - in a Cloudflare project, `TenantStoragePlanetScaleCloudflare`: the storage for the deploy's
+ *   shared parts (`CloudflareTenantStorage`), and the same refusal;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage.
- * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
+ * - in all of them, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
  *   param names the `planetscale` connection type, and an API extension registers it with
  *   Webiny's PgBouncer error handler, so its connections ask only PlanetScale's handlers.
  */
 export const TenantStoragePlanetScale = defineExtension({
     type: PLANETSCALE_TENANT_STORAGE_EXTENSION_TYPE,
-    tags: { runtimeContext: "project", hosting: ["aws", "standalone"] },
+    tags: { runtimeContext: "project", hosting: ["aws", "standalone", "cloudflare"] },
     description:
         "Declare an extra storage tenants can be placed on: a PlanetScale Postgres database, through its PgBouncer.",
     multiple: true,
@@ -65,6 +69,7 @@ export const TenantStoragePlanetScale = defineExtension({
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
                 {hosting.isStandalone() && <TenantStoragePlanetScaleStandalone {...params} />}
+                {hosting.isCloudflare() && <TenantStoragePlanetScaleCloudflare {...params} />}
                 {hosting.isAws() && (
                     <>
                         <ExternalTenantStorage

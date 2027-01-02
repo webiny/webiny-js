@@ -1,12 +1,13 @@
-export {
-    withPgConnectionRetry,
-    setPgConnectionErrorHandlers,
-    getPgConnectionErrorHandlers
-} from "./withPgConnectionRetry.js";
+export { withPgConnectionRetry } from "./withPgConnectionRetry.js";
 export type {
-    IPgConnectionErrorHandlers,
     IPgConnectionRetryEvent,
     IPgConnectionRetryOptions,
     PgConnectionRetryEventType
 } from "./withPgConnectionRetry.js";
+export {
+    setPgConnectionErrorHandlers,
+    getPgConnectionErrorHandlers
+} from "./pgConnectionErrorHandlers.js";
+export type { IPgConnectionErrorHandlers } from "./pgConnectionErrorHandlers.js";
+export { PgConnectionErrors } from "./PgConnectionErrors.js";
 export { isPgConnectionError } from "./isPgConnectionError.js";

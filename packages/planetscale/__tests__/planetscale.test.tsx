@@ -139,7 +139,7 @@ const createPlanetScaleApi = (
     const api = createApiApp(
         new ExternalPostgresConfig({
             storageFamily: EXTERNAL_POSTGRES.storageFamily,
-            poolSize: planetScale.poolSize
+            poolSize: planetScale.getPoolSize()
         }),
         options
     );
@@ -275,7 +275,8 @@ describe("<Infra.Core.PlanetScale /> in an AWS project's config", () => {
             />
         );
 
-        expect(PlanetScaleConfig.fromProjectConfig(toProjectConfig(defaults))).toMatchObject({
+        const defaultConfig = PlanetScaleConfig.fromProjectConfig(toProjectConfig(defaults))!;
+        expect(defaultConfig).toMatchObject({
             host: HOST,
             branchId: BRANCH,
             database: "postgres",
@@ -283,17 +284,17 @@ describe("<Infra.Core.PlanetScale /> in an AWS project's config", () => {
             appRole: "webiny_app",
             appPassword: APP_PASSWORD,
             migratorRole: "webiny_migrator",
-            migratorPassword: MIGRATOR_PASSWORD,
-            poolSize: 8
+            migratorPassword: MIGRATOR_PASSWORD
         });
+        expect(defaultConfig.getPoolSize()).toBe(8);
         const customConfig = PlanetScaleConfig.fromProjectConfig(toProjectConfig(custom))!;
         expect(customConfig).toMatchObject({
             database: "webiny",
             schema: "cms",
             appRole: "cms_app",
-            migratorRole: "cms_owner",
-            poolSize: 4
+            migratorRole: "cms_owner"
         });
+        expect(customConfig.getPoolSize()).toBe(4);
         expect(customConfig.branchUser("cms_app")).toBe(`cms_app.${BRANCH}`);
         expect(PlanetScaleConfig.fromProjectConfig(toProjectConfig({}))).toBeUndefined();
     });

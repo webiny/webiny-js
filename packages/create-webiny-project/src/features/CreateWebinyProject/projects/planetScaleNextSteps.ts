@@ -15,8 +15,8 @@ export const PLANETSCALE_ENV_VARS = [
 
 /**
  * The cap on the database connections the branch's PgBouncer opens, which Webiny can't set itself:
- * PgBouncer's settings aren't reachable over SQL. 15 suits the smallest database (PS-5); the rule
- * for others is in `@webiny/planetscale`'s DEVELOPMENT.md. The project's creation asks nothing about
+ * PgBouncer's settings aren't reachable over SQL. 15 suits PS-5 and PS-10; the rule for
+ * others is in `@webiny/planetscale`'s DEVELOPMENT.md. The project's creation asks nothing about
  * it: the steps set the default.
  */
 export const PLANETSCALE_MAX_DB_CONNECTIONS_COMMAND =

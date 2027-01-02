@@ -6,21 +6,22 @@ import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
 import {
     PLANETSCALE_COMPONENT,
-    PLANETSCALE_DEFAULT_POOL_SIZE,
     PLANETSCALE_EXTENSION_TYPE,
     PLANETSCALE_STORAGE_FAMILY,
     planetScaleParamsSchema
 } from "./params.js";
+import { PlanetScaleConfig } from "./infra/PlanetScaleConfig.js";
 import { PlanetScaleHooks } from "./PlanetScaleHooks.js";
 import { PlanetScaleStandalone } from "./standalone/PlanetScaleStandalone.js";
+import { PlanetScaleCloudflare } from "./cloudflare/PlanetScaleCloudflare.js";
 import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
 import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
 
 /**
  * Postgres on a PlanetScale Postgres branch: the API, with the Postgres CMS storage and the ACO
- * folder catalog, runs on a PlanetScale database. The same component, with the same params, in AWS
- * and standalone projects: PlanetScale is an external service, reached the same way from both. In
- * both, the API's requests go through the branch's
+ * folder catalog, runs on a PlanetScale database. The same component, with the same params, in
+ * AWS, standalone and Cloudflare projects: PlanetScale is an external service, reached the same way
+ * from each. In all of them, the API's requests go through the branch's
  * PgBouncer (port 6432) as `<appRole>.<branchId>`, the schema setup straight to the database (port
  * 5432) as `<migratorRole>.<branchId>`, both over TLS verified against Node.js's own roots
  * (PlanetScale's certificates are Let's Encrypt's: there is no CA to ship), and the tables live in
@@ -37,7 +38,10 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  * In a standalone project, the server connects as it does to any Postgres
  * (`PlanetScaleStandalone`), and runs the schema setup when it starts.
  *
- * In both, PgBouncer's `max_db_connections` is set on the branch by hand (see DEVELOPMENT.md):
+ * On Cloudflare, the API runs next to the database, in the region `host` names (`region` when it
+ * can't be read from there). The migrator's password goes to the setup Worker only.
+ *
+ * In all of them, PgBouncer's `max_db_connections` is set on the branch by hand (see DEVELOPMENT.md):
  * Webiny can't read or change PgBouncer's settings over its database connection.
  *
  * The roles and the schema are created once, as `postgres`, with the SQL in
@@ -53,14 +57,17 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  * - in a standalone project, `PlanetScaleStandalone`: `<Infra.Core.Postgres>` with PgBouncer's
  *   connection, the schema setup's own, and the same refusal as the AWS deploy check before the
  *   server is watched or built;
+ * - in a Cloudflare project, `PlanetScaleCloudflare`: the database for the deploy's shared parts
+ *   (`CloudflarePostgres`: both Workers' settings, the region, and the check that the pools fit
+ *   PgBouncer's client limit), and the same refusal;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.Core.AuroraPostgres />` does.
- * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
+ * - in all of them, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
  *   param names the `planetscale` connection type, and an API extension registers it with
  *   Webiny's PgBouncer error handler, so its connections ask only PlanetScale's handlers.
  */
 export const PlanetScale = defineExtension({
     type: PLANETSCALE_EXTENSION_TYPE,
-    tags: { runtimeContext: "project", hosting: ["aws", "standalone"] },
+    tags: { runtimeContext: "project", hosting: ["aws", "standalone", "cloudflare"] },
     description: "Run the API on a PlanetScale Postgres database, through its PgBouncer.",
     paramsSchema: planetScaleParamsSchema,
     render: params => {
@@ -70,12 +77,13 @@ export const PlanetScale = defineExtension({
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
                 {hosting.isStandalone() && <PlanetScaleStandalone {...params} />}
+                {hosting.isCloudflare() && <PlanetScaleCloudflare {...params} />}
                 {hosting.isAws() && (
                     <>
                         <ExternalPostgres
                             storageFamily={PLANETSCALE_STORAGE_FAMILY}
                             component={PLANETSCALE_COMPONENT}
-                            poolSize={params.poolSize ?? PLANETSCALE_DEFAULT_POOL_SIZE}
+                            poolSize={PlanetScaleConfig.fromParams(params).getPoolSize()}
                         />
                         <PlanetScaleHooks />
                     </>

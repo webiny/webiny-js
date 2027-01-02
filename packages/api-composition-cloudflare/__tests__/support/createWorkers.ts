@@ -27,6 +27,11 @@ const project = [
 
 export interface CreateWorkersOptions {
     extensions?: typeof project;
+    // Opens the socket of each database connection. Default: Node's.
+    openSocket?: () => unknown;
+    onPool?: (knex: Knex) => void;
+    // Changes the settings of each connection pool before it opens. `local` is the test's database.
+    onConnect?: (settings: PgSettings, local: PgSettings) => PgSettings;
 }
 
 /*
@@ -57,12 +62,19 @@ export const createWorkers = async (options: CreateWorkersOptions = {}) => {
     vi.stubEnv("WEBINY_HASHING_PEPPER", "test-hashing-pepper");
     vi.stubEnv("WEBINY_SETUP_TOKEN", SETUP_TOKEN);
 
+    const local: PgSettings = { WEBINY_PG_HOST: "127.0.0.1", WEBINY_PG_PORT: String(port) };
     const queries: string[] = [];
     const pools: Knex[] = [];
     const config: CloudflareApiConfig = {
         extensions: () => [...project, ...(options.extensions ?? [])],
         connect: (settings: PgSettings) => {
-            const knex = createPgConnection({ env: settings });
+            const connection: Record<string, unknown> = {};
+            if (options.openSocket) {
+                connection.stream = options.openSocket;
+            }
+            const env = options.onConnect?.(settings, local) ?? settings;
+            const knex = createPgConnection({ env, connection });
+            options.onPool?.(knex);
             knex.on("query", (query: { sql: string }) => queries.push(query.sql));
             pools.push(knex);
             return knex;

@@ -1,5 +1,7 @@
+import type React from "react";
 import type * as pulumi from "@pulumi/pulumi";
 import {
+    PLANETSCALE_CLOUDFLARE_POOL_SIZE,
     PLANETSCALE_DEFAULT_APP_ROLE,
     PLANETSCALE_DEFAULT_DATABASE,
     PLANETSCALE_DEFAULT_MIGRATOR_ROLE,
@@ -7,13 +9,23 @@ import {
     PLANETSCALE_DEFAULT_SCHEMA,
     PLANETSCALE_DIRECT_PORT,
     PLANETSCALE_EXTENSION_TYPE,
+    PLANETSCALE_PGBOUNCER_MAX_CLIENTS,
     PLANETSCALE_PGBOUNCER_PORT,
+    PLANETSCALE_STORAGE_FAMILY,
+    PLANETSCALE_TENANT_STORAGE_COMPONENT,
     PLANETSCALE_TENANT_STORAGE_EXTENSION_TYPE,
     type PlanetScaleParams,
     type TenantStoragePlanetScaleParams
 } from "~/params.js";
+import { PlanetScaleRegion } from "~/cloudflare/PlanetScaleRegion.js";
+import type { CloudflarePostgres } from "@webiny/project-extensions-cloudflare/extensions/index.js";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import type { TenantStorageEntry } from "@webiny/project-aws/pulumi/apps/api/ApiTenantStorages.js";
+
+type CloudflareDatabaseDeclaration = Omit<
+    React.ComponentProps<typeof CloudflarePostgres>,
+    "component" | "name" | "remove" | "before" | "after"
+>;
 
 /**
  * A PlanetScale Postgres branch Webiny runs on (the default storage's,
@@ -33,8 +45,10 @@ export class PlanetScaleConfig {
         public readonly appPassword: string,
         public readonly migratorRole: string,
         public readonly migratorPassword: string,
-        /** The web function's connection pool size. */
-        public readonly poolSize: number
+        /** The pool size the config sets. Each hosting type has a default of its own. */
+        private readonly poolSize: number | undefined,
+        /** The cloud region it runs in, as the config sets it. Only used on Cloudflare. */
+        private readonly region: string | undefined
     ) {}
 
     /** The project's `<Infra.Core.PlanetScale />`, or `undefined` when it has none. */
@@ -58,8 +72,19 @@ export class PlanetScaleConfig {
             params.appPassword,
             params.migratorRole ?? PLANETSCALE_DEFAULT_MIGRATOR_ROLE,
             params.migratorPassword,
-            params.poolSize ?? PLANETSCALE_DEFAULT_POOL_SIZE
+            params.poolSize,
+            params.region
         );
+    }
+
+    /** The connections the API's web function, or a standalone server, keeps to each storage. */
+    getPoolSize(): number {
+        return this.poolSize ?? PLANETSCALE_DEFAULT_POOL_SIZE;
+    }
+
+    /** The same for an API object on Cloudflare. */
+    getCloudflarePoolSize(): number {
+        return this.poolSize ?? PLANETSCALE_CLOUDFLARE_POOL_SIZE;
     }
 
     /** The `<role>.<branch id>` user the shared host routes a login by, on both ports. */
@@ -115,11 +140,57 @@ export class PlanetScaleConfig {
     toStandaloneEnv(): Record<string, string> {
         return {
             WEBINY_PG_SCHEMA: this.schema,
-            WEBINY_PG_POOL_MAX: String(this.poolSize),
+            WEBINY_PG_POOL_MAX: String(this.getPoolSize()),
             WEBINY_PG_SETUP_PORT: String(PLANETSCALE_DIRECT_PORT),
             WEBINY_PG_SETUP_USER: this.branchUser(this.migratorRole),
             WEBINY_PG_SETUP_PASSWORD: this.migratorPassword
         };
+    }
+
+    /**
+     * The database as a Cloudflare project declares it to its deploy: the API on PgBouncer as the
+     * app role, and the setup Worker on the database directly as the migrator role. Every storage
+     * on a branch shares the branch's PgBouncer, and so its client limit.
+     */
+    toCloudflareDatabase(): CloudflareDatabaseDeclaration {
+        const declaration: CloudflareDatabaseDeclaration = {
+            family: PLANETSCALE_STORAGE_FAMILY,
+            host: this.host,
+            database: this.database,
+            schema: this.schema,
+            api: {
+                port: PLANETSCALE_PGBOUNCER_PORT,
+                user: this.branchUser(this.appRole),
+                password: this.appPassword
+            },
+            setup: {
+                port: PLANETSCALE_DIRECT_PORT,
+                user: this.branchUser(this.migratorRole),
+                password: this.migratorPassword
+            },
+            poolSize: this.getCloudflarePoolSize(),
+            pooler: {
+                id: `planetscale/${this.branchId}`,
+                name: `the PgBouncer of the PlanetScale branch "${this.branchId}"`,
+                maxClients: PLANETSCALE_PGBOUNCER_MAX_CLIENTS
+            }
+        };
+        const region = this.getRegion();
+        if (region) {
+            declaration.region = region;
+        }
+        return declaration;
+    }
+
+    /**
+     * The region the config sets, else the one the host names. Read while the config renders, before
+     * its params are validated, so an unset env var can leave the host out.
+     */
+    private getRegion(): string | undefined {
+        if (this.region || !this.host) {
+            return this.region;
+        }
+        return PlanetScaleRegion.fromHost(this.host)?.toString();
     }
 }
 
@@ -157,6 +228,12 @@ export class PlanetScaleTenantStorage {
             params.default === true,
             PlanetScaleConfig.fromParams(params)
         );
+    }
+
+    /** The component that declares it, as messages name it. */
+    get componentName(): string {
+        const openTag = PLANETSCALE_TENANT_STORAGE_COMPONENT.slice(0, -1);
+        return `${openTag} id="${this.id}">`;
     }
 
     /**
