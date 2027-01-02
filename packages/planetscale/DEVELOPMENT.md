@@ -203,11 +203,11 @@ and never changes a role's settings.
 
 ### 3. Cap PgBouncer's database connections
 
-PgBouncer opens up to 20 database connections **per role**, with no cap across roles. On the
-smallest database (PS-5: 25 connections, 3 reserved, 4 taken by PlanetScale's own sessions) a burst
-of API requests takes every free connection and keeps it idle for up to 10 minutes. During that time
-the schema setup, and so a deploy or a standalone start, is refused with `53300` (too many
-connections). Cap them, once per branch:
+PgBouncer opens up to 20 database connections **per role**, with no cap across roles. On a PS-5 or a
+PS-10 (25 connections, 3 reserved, 4 taken by PlanetScale's own sessions) a burst of API requests
+takes every free connection and keeps it idle for up to 10 minutes. During that time the schema setup,
+and so a deploy or a standalone start, is refused with `53300` (too many connections). Cap them, once
+per branch:
 
 - on the dashboard: **Clusters**, the branch, the **Parameters** tab, PgBouncer's
   `max_db_connections` = `15`, then **Queue parameter changes** and **Apply changes**; or
@@ -218,9 +218,10 @@ connections). Cap them, once per branch:
   pscale branch parameters <database> <branch>   # to read it back
   ```
 
-The change takes effect in about half a minute, with no restart. **15 suits PS-5.** On a larger
-database, set it to the free connections minus 4: `max_connections`, minus the 3 reserved, minus
-PlanetScale's own sessions (as `postgres`: `select usename, count(*) from pg_stat_activity group by 1`).
+The change takes effect in about half a minute, with no restart. **15 suits PS-5 and PS-10**, which
+both start with 25 connections. On a larger database, or after raising `max_connections`, set it to
+`max_connections`, minus the 3 reserved, minus PlanetScale's own sessions (as `postgres`:
+`select usename, count(*) from pg_stat_activity group by 1`), minus 4 more to leave free.
 Check it again after every resize. The cap covers every role through PgBouncer, so tenant storages
 on the same branch share it; a tenant storage on a branch of its own needs its own cap.
 
@@ -354,8 +355,12 @@ Both components work in a Cloudflare project with the same params and the same r
 command yet that deploys a Cloudflare project: the components declare the databases, and the deploy
 that reads them isn't built.
 
-- Use a **PS-10 or larger**. In the heaviest test on a PS-5, all of its 25 database connections were
-  taken.
+- Use a **PS-10 or larger**. It has twice the CPU and memory of a PS-5, and it's the size Webiny on
+  Cloudflare was tested on. It starts with the same 25 database connections, so it needs the cap of
+  step 3 just as much.
+- Measured on a single-node PS-10 in Frankfurt, with 50 content models and the cap at 15: one query
+  took 2 to 3 ms and a publish about 205 ms inside the Worker. 20 requests at once used at most 19 of
+  the 25 connections, and 20 during a deploy, with no failed request.
 - The API connects straight to PgBouncer (6432) as `<appRole>.<branch id>`, without Hyperdrive. Each
   API object keeps a pool of `poolSize` connections (default 5), one pool per storage. Every storage
   gets the default storage's pool size.
@@ -428,7 +433,15 @@ Two limits apply, and on a small database the second binds:
   PgBouncer together. Requests beyond that wait in PgBouncer, with no error, for up to 120 s
   (`query_wait_timeout`); a request that waits longer fails. Measured on PS-5 with the cap at 15: two
   busy environments used all 15, and no request failed. If requests start waiting, resize the
-  database and raise the cap.
+  database and raise the cap. On a PS-10, `max_connections` can also go from 25 up to 100
+  (`pgconf.max_connections`), which restarts the database.
+
+**Restart the database outside busy hours.** Changing `max_connections` on a single-node PS-10 took the
+database away for about 2 seconds, but PgBouncer held every client for about 30. On Cloudflare an API
+object stops waiting for an answer to start after 30 seconds, so the requests running at that moment
+got a 504, which the API Worker logs with the state of its pools. The next ones worked again without
+any action. The limit doesn't stop the work itself, so a write that got a 504 may still complete:
+check before you repeat it. Connections cut without a restart failed none of 6,535 requests.
 
 PlanetScale may end connections held for more than 24 hours. Webiny's connections recover from a lost
 connection on their next query, so this needs nothing from you.
